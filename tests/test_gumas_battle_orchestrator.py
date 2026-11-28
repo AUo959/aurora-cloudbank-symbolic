@@ -370,3 +370,24 @@ def test_position_for_advantage_reference_carries_track_velocity_and_standoff():
     assert refs["FA"]["velocity_um_s"] == [3, 0, 0]
     # 800/1000 of the shortest active weapon range; the destroyed hull is ignored.
     assert refs["FA"]["standoff_um"] == 4_000_000 * 1_000_000 * 800 // 1000
+
+
+def test_motion_references_ignore_protected_contacts():
+    from simulation.runtime.gumas_battle_orchestrator.orchestrator import _motion_references
+
+    def ship(ship_id, fleet, position, disposition="combat_capable"):
+        return {"ship_id": ship_id, "fleet_id": fleet, "position_um": list(position), "velocity_um_s": [0, 0, 0],
+                "disposition": disposition, "physical": {"effective_weapon_range_m": 1_000_000}}
+
+    state = {"state_sha256": "s", "vessels": [
+        ship("A1", "FA", (0, 0, 0)),
+        ship("B1", "FB", (10, 0, 0)),
+        ship("B2", "FB", (1_000, 0, 0), disposition="destroyed"),
+    ]}
+    decision = {"fleet_id": "FA", "orders": {"specialist_intents": {"navigation": "POSITION_FOR_ADVANTAGE"}}}
+    contact = lambda target: {"target_ship_id": target, "contact_quality_q1000": 800}  # noqa: E731
+    receipt = {"source_phase6_receipt_sha256": "r", "selected_contact_evidence": [contact("B1"), contact("B2")]}
+    refs = _motion_references(state, {"a": decision}, {"a": receipt})
+    assert refs["FA"]["position_um"] == [10, 0, 0]
+    wrecks_only = {"source_phase6_receipt_sha256": "r", "selected_contact_evidence": [contact("B2")]}
+    assert _motion_references(state, {"a": decision}, {"a": wrecks_only}) == {}

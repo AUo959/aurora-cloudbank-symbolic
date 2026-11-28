@@ -233,6 +233,14 @@ With no contact reference, the v1.0 tangent rule above still applies. Likewise, 
 
 Vessels whose disposition is `destroyed` or `disabled` receive no commanded thrust and coast under P17 gravity. Every other vessel's thrust magnitude is scaled by `readiness_q1000.propulsion / 1000`.
 
+**Amendment 2026-11-28b (bounded tactical guidance, movement v1.1.0).** There is no propellant model, so a guidance direction applied as a constant full-throttle burn accelerates without bound. In the Run-0 trace, ships under `EVASIVE_VECTOR` and under contact-less `POSITION_FOR_ADVANTAGE` reached about 30 km/s. For these two intents, when the standoff rule above does not apply, the guidance direction `d` now sets a desired velocity in the P17 frame instead of a burn:
+
+- `desired_velocity = d * TACTICAL_MANEUVER_SPEED_CAP_UM_S`, where `TACTICAL_MANEUVER_SPEED_CAP_UM_S = 4,000,000,000` (4 km/s, equal to the advantage approach cap by design).
+- `dv = desired_velocity - current_velocity`.
+- Thrust is along `unit(dv)` with magnitude `min(max_accel * throttle * propulsion, |dv| / substep)`, clamped to `max_accel`. If `dv` is zero, thrust is zero.
+
+The standoff rule uses the same velocity-error thrust. `WITHDRAW_VECTOR` and `HOLD_VECTOR` are unchanged: withdrawal is still a full radial burn toward the withdrawal boundary.
+
 ### `WITHDRAW_VECTOR`
 
 Direction is normalized radial-outward vector `r`.

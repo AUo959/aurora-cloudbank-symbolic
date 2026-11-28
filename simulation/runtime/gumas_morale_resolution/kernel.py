@@ -32,6 +32,7 @@ from .constants import (
     SURRENDER_PRESSURE_WEIGHTS_Q1000,
     SURRENDER_THRESHOLD_BASE_Q1000,
     SURRENDER_THRESHOLD_RESOLVE_SPAN_Q1000,
+    STANDOFF_WINDOW_MS,
     SURVIVING_PHYSICAL_DISPOSITIONS,
     WITHDRAWAL_BOUNDARY_UM,
     WITHDRAWAL_SUCCESS_FRACTION_Q1000,
@@ -447,6 +448,23 @@ def _contact_lapse_receipt(
     return receipt
 
 
+def _standoff_receipt(prior: Mapping[str, Any] | None, effect_count: int, elapsed_ms: int, both_effective: bool) -> dict[str, Any]:
+    """Track time since the last weapon effect, starting at the first one.
+
+    A battle that engaged and then produced no effect for STANDOFF_WINDOW_MS,
+    while both sides still field combat-effective ships, is a standoff.
+    """
+    prior_last = _optional_int(((prior or {}).get("standoff") or {}).get("last_effect_elapsed_ms"))
+    last_effect = elapsed_ms if effect_count > 0 else prior_last
+    quiet_ms = 0 if last_effect is None else elapsed_ms - last_effect
+    return {
+        "last_effect_elapsed_ms": last_effect,
+        "quiet_ms": quiet_ms,
+        "window_ms": STANDOFF_WINDOW_MS,
+        "standoff": both_effective and last_effect is not None and quiet_ms >= STANDOFF_WINDOW_MS,
+    }
+
+
 _Decision = tuple[str, str | None, str | None]
 
 
@@ -501,6 +519,8 @@ def _separation_mode(ctx: Mapping[str, Any]) -> _Decision | None:
         return "successful_withdrawal", None, opponent if ctx["aggregate"][opponent]["surviving_ship_ids"] else None
     if ctx["contact_broken"]:
         return "contact_broken", None, None
+    if ctx["standoff"]:
+        return "standoff_stalemate", None, None
     return None
 
 
@@ -541,7 +561,7 @@ def _first_decision(ctx: Mapping[str, Any]) -> _Decision:
     return "ongoing", None, None
 
 
-def _outcome(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], active_offers: Mapping[str, bool], disengage_streak: int, withdrawal: Mapping[str, Mapping[str, Any]], surrender: Mapping[str, Mapping[str, Any]], elapsed_ms: int, contact_broken: bool = False) -> dict[str, Any]:
+def _outcome(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], active_offers: Mapping[str, bool], disengage_streak: int, withdrawal: Mapping[str, Mapping[str, Any]], surrender: Mapping[str, Mapping[str, Any]], elapsed_ms: int, contact_broken: bool = False, standoff: bool = False) -> dict[str, Any]:
     ctx: dict[str, Any] = {
         "sides": sides,
         "aggregate": aggregate,
@@ -549,10 +569,11 @@ def _outcome(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], a
         "disengage_streak": disengage_streak,
         "elapsed_ms": elapsed_ms,
         "contact_broken": contact_broken,
+        "standoff": standoff,
         **_side_classes(sides, aggregate, withdrawal, surrender),
     }
     mode, victor, local_control = _first_decision(ctx)
-    return {"terminated": mode != "ongoing", "termination_mode": mode, "victor_side_id": victor, "local_control_side_id": local_control, "withdrawn_side_ids": sorted(ctx["withdrawn"]), "surrendered_side_ids": sorted(ctx["surrendered"]), "incapacitated_side_ids": sorted(ctx["incapacitated"]), "annihilated_side_ids": sorted(ctx["annihilated"]), "stalemate": mode == "hard_limit_stalemate", "reason_code": mode}
+    return {"terminated": mode != "ongoing", "termination_mode": mode, "victor_side_id": victor, "local_control_side_id": local_control, "withdrawn_side_ids": sorted(ctx["withdrawn"]), "surrendered_side_ids": sorted(ctx["surrendered"]), "incapacitated_side_ids": sorted(ctx["incapacitated"]), "annihilated_side_ids": sorted(ctx["annihilated"]), "stalemate": mode in {"hard_limit_stalemate", "standoff_stalemate"}, "reason_code": mode}
 
 
 def _engagement_and_protection(sides: Sequence[str], outcome: Mapping[str, Any], aggregate: Mapping[str, Mapping[str, Any]]) -> tuple[dict[str, str], list[str]]:
@@ -561,7 +582,7 @@ def _engagement_and_protection(sides: Sequence[str], outcome: Mapping[str, Any],
     mode = str(outcome["termination_mode"])
     if mode == "mutual_ceasefire":
         status = {s: "ceasefire" for s in sides}; protected.update(ship for s in sides for ship in aggregate[s]["surviving_ship_ids"])
-    elif mode in {"mutual_disengagement", "mutual_withdrawal", "contact_broken"}:
+    elif mode in {"mutual_disengagement", "mutual_withdrawal", "contact_broken", "standoff_stalemate"}:
         status = {s: "disengaged" for s in sides}; protected.update(ship for s in sides for ship in aggregate[s]["surviving_ship_ids"])
     elif mode in {"mutual_stand_down", "mutual_incapacity"}:
         value = "surrendered" if mode == "mutual_stand_down" else "incapacitated"
@@ -614,7 +635,9 @@ def step_phase8_state(state: Mapping[str, Any], phase7_receipt: Mapping[str, Any
         opponent = next(other for other in sides if other != side)
         surrender[side] = _surrender_receipt(commands_by_side[side], aggregate[side], withdrawal[side], aggregate[opponent])
     contact_lapse = _contact_lapse_receipt(sides, updated_by_side, aggregate, int(phase7_receipt.get("effect_count", 0)), prior, elapsed_ms)
-    outcome = _outcome(sides, aggregate, active_offers, disengage_streak, withdrawal, surrender, elapsed_ms, bool(contact_lapse["contact_broken"]))
+    both_effective = all(aggregate[s]["combat_effective_ship_ids"] for s in sides)
+    standoff = _standoff_receipt(prior, int(phase7_receipt.get("effect_count", 0)), elapsed_ms, both_effective)
+    outcome = _outcome(sides, aggregate, active_offers, disengage_streak, withdrawal, surrender, elapsed_ms, bool(contact_lapse["contact_broken"]), bool(standoff["standoff"]))
     engagement, protected = _engagement_and_protection(sides, outcome, aggregate)
 
     source_identity = _source_identity()
@@ -638,6 +661,7 @@ def step_phase8_state(state: Mapping[str, Any], phase7_receipt: Mapping[str, Any
         "mutual_disengage_streak": disengage_streak,
         "withdrawal_by_side": withdrawal,
         "contact_lapse": contact_lapse,
+        "standoff": standoff,
         "surrender_by_side": surrender,
         "engagement_status_by_side": engagement,
         "protected_ship_ids": protected,

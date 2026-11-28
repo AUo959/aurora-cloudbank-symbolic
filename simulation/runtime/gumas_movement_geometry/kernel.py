@@ -24,6 +24,7 @@ from .constants import (
     STRATEGIC_THROTTLE_CAP_Q1000,
     SUBSTEP_MS,
     SUBSTEPS_PER_MACROSTEP,
+    TACTICAL_MANEUVER_SPEED_CAP_UM_S,
     UNPOWERED_DISPOSITIONS,
 )
 from .geometry import (
@@ -315,28 +316,34 @@ def thrust_acceleration_um_s2(
         raise MovementError("propulsion readiness outside q1000 bounds")
     magnitude = round_half_even_fraction(max_accel * throttle * propulsion, 1_000_000)
     position = position_um if position_um is not None else vessel["position_um"]
-    if (
-        str(order["navigation_intent"]) == "POSITION_FOR_ADVANTAGE"
-        and reference is not None
-        and "standoff_um" in reference
-    ):
+    navigation = str(order["navigation_intent"])
+    if navigation == "POSITION_FOR_ADVANTAGE" and reference is not None and "standoff_um" in reference:
         error = _advantage_velocity_error_um_s(position, vessel["velocity_um_s"], reference)
-        if error == (0, 0, 0) or magnitude == 0:
-            return (0, 0, 0), throttle
-        # Never command more than the velocity change one substep can absorb.
-        limit = min(magnitude, round_half_even_fraction(norm_nearest(error) * 1000, SUBSTEP_MS))
-        if limit == 0:
-            return (0, 0, 0), throttle
-        return clamp_vector_magnitude(scale_q12(normalize_q12(error), limit), max_accel), throttle
-    direction = _guidance_direction_q12(
-        position_um if position_um is not None else vessel["position_um"],
-        order,
-        reference,
-    )
+        return _velocity_error_thrust(error, magnitude, max_accel), throttle
+    direction = _guidance_direction_q12(position, order, reference)
     if direction == (0, 0, 0) or magnitude == 0:
         return (0, 0, 0), throttle
+    if navigation in BOUNDED_GUIDANCE_INTENTS:
+        # Amendment 2026-11-28b: steer to a bounded velocity along the
+        # guidance direction instead of accelerating along it without limit.
+        desired = scale_q12(direction, TACTICAL_MANEUVER_SPEED_CAP_UM_S)
+        return _velocity_error_thrust(subtract(desired, vessel["velocity_um_s"]), magnitude, max_accel), throttle
     vector = scale_q12(direction, magnitude)
     return clamp_vector_magnitude(vector, max_accel), throttle
+
+
+BOUNDED_GUIDANCE_INTENTS = frozenset({"EVASIVE_VECTOR", "POSITION_FOR_ADVANTAGE"})
+
+
+def _velocity_error_thrust(error: Sequence[int], magnitude: int, max_accel: int) -> tuple[int, int, int]:
+    """Thrust toward a velocity error, never more than one substep can absorb."""
+    error = vec3(error)
+    if error == (0, 0, 0) or magnitude == 0:
+        return (0, 0, 0)
+    limit = min(magnitude, round_half_even_fraction(norm_nearest(error) * 1000, SUBSTEP_MS))
+    if limit == 0:
+        return (0, 0, 0)
+    return clamp_vector_magnitude(scale_q12(normalize_q12(error), limit), max_accel)
 
 
 def _position_verlet_predict(

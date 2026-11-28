@@ -223,6 +223,8 @@ For each selected contact, use the selected observer's own effective weapon rang
 
 `ew_opportunity = CLAMP(RHE((600 * uncertainty + 400 * own_ew_margin) / 1000))`
 
+**Amendment 2026-11-28b (engageable threats only).** `contact_quality`, `identity_quality`, `geometry_opportunity`, and `enemy_closing_pressure` are now taken over engageable opposing vessels only: those whose disposition is not in Phase 6 `PROTECTED_DISPOSITIONS`. Their denominator is `threat_count = max(1, number of engageable opposing vessels)` instead of `enemy_roster_count`, and contacts on protected hulls are left out of the sums. Wrecks are easy to track but are not threats. Counting them made a fleet look well tracked while it could not lock any live enemy. Attribution and `enemy_damage_estimate` still use the full roster.
+
 ### 5.3 Cumulative attributable enemy-damage estimate
 
 Each live-observation receipt stores `enemy_damage_estimate_q1000_by_target` for the complete opposing roster.
@@ -306,6 +308,10 @@ When navigation intent is `EVASIVE_VECTOR`:
 6. use `reference_kind = phase9_side_local_contact_centroid`.
 
 `EVASIVE_VECTOR` without a side-local contact fails closed. The orchestrator may not substitute the real opposing fleet centroid.
+
+**Amendment 2026-11-28 (as implemented in CloudBank #1738).** References are also built for `POSITION_FOR_ADVANTAGE`, and the reference then carries the mean contacted-target velocity and `standoff_um` (800/1000 of the fleet's shortest active effective weapon range); see movement amendment 2026-11-28. When no side-local contact exists, both intents omit the reference and Phase 5 uses its tangent fallback, so `EVASIVE_VECTOR` no longer fails closed.
+
+**Amendment 2026-11-28b (engageable references).** Before step 2, contacts whose target disposition is in Phase 6 `PROTECTED_DISPOSITIONS` are dropped. A contact whose target is absent from the bound state fails closed. If no engageable contact remains, the reference is omitted, and Phase 5 uses its bounded tangent patrol. Before this amendment, the centroid included wrecks, which pulled fleets toward debris and away from live enemies.
 
 ## 8. Authoritative macrostep
 

@@ -13,6 +13,8 @@ from simulation.runtime.gumas_movement_geometry.geometry import (
     round_half_even_fraction,
 )
 
+from simulation.runtime.gumas_sensing_weapons.constants import PROTECTED_DISPOSITIONS
+
 from .constants import (
     CANONICAL_JSON_PROFILE,
     GENESIS_MARKER,
@@ -189,6 +191,10 @@ def _own_metrics(vessels: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "own_ew_margin_q1000": mean_round(ew_effective),
         "carrier_opportunity_q1000": mean_round(carrier_effective),
     }
+
+
+def _engageable(vessel: Mapping[str, Any]) -> bool:
+    return str(vessel.get("disposition") or "") not in PROTECTED_DISPOSITIONS
 
 
 def _best_contacts(
@@ -438,19 +444,26 @@ def derive_live_observations(
             ship_id: clamp_q1000(prior_estimates[ship_id] + attributable.get(ship_id, 0)) for ship_id in enemy_ids
         }
 
+        # Amendment 2026-11-28b: the tactical picture (track quality, geometry,
+        # closing pressure) is over engageable enemy hulls only. Wrecks and
+        # other protected hulls are easy to track but are not threats, and
+        # counting them hid how poorly the live enemy was actually tracked.
+        threat_ids = [ship_id for ship_id in enemy_ids if _engageable(vessels[ship_id])]
+        threat_count = max(1, len(threat_ids))
+        threat_contacts = {target: item for target, item in contacts.items() if target in threat_ids}
         contact_quality = round_half_even_fraction(
-            sum(int(item["contact_quality_q1000"]) for item in contacts.values()),
-            len(enemy_ids),
+            sum(int(item["contact_quality_q1000"]) for item in threat_contacts.values()),
+            threat_count,
         )
         identity_quality = round_half_even_fraction(
-            sum(int(item["identity_quality_q1000"]) for item in contacts.values()),
-            len(enemy_ids),
+            sum(int(item["identity_quality_q1000"]) for item in threat_contacts.values()),
+            threat_count,
         )
         uncertainty = 1000 - round_half_even_fraction(contact_quality + identity_quality, 2)
 
         geometry_values: dict[str, int] = {}
         closing_values: dict[str, int] = {}
-        for target_id, contact in contacts.items():
+        for target_id, contact in threat_contacts.items():
             observer = vessels[str(contact["observer_ship_id"])]
             weapon_range_um = (
                 require_int(
@@ -476,8 +489,8 @@ def derive_live_observations(
                 else 0
             )
 
-        geometry_opportunity = round_half_even_fraction(sum(geometry_values.values()), len(enemy_ids))
-        enemy_closing_pressure = round_half_even_fraction(sum(closing_values.values()), len(enemy_ids))
+        geometry_opportunity = round_half_even_fraction(sum(geometry_values.values()), threat_count)
+        enemy_closing_pressure = round_half_even_fraction(sum(closing_values.values()), threat_count)
         enemy_damage_estimate = mean_round(list(estimates.values()))
         relative_advantage = clamp_q1000(
             500 + round_half_even_fraction(enemy_damage_estimate - own_metrics["own_damage_q1000"], 2)

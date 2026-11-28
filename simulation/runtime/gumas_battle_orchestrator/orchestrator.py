@@ -415,9 +415,16 @@ def _motion_references(
         if navigation not in {"EVASIVE_VECTOR", "POSITION_FOR_ADVANTAGE"}:
             continue
         receipt = observation_receipts_by_side[side_id]
-        contacts = receipt.get("selected_contact_evidence") or []
+        # Amendment 2026-11-28b: steer on engageable tracks only. Wrecks and
+        # other protected hulls stay in the observation picture but are not
+        # threats to evade or targets to close on.
+        contacts = [
+            contact
+            for contact in receipt.get("selected_contact_evidence") or []
+            if _engageable(vessels.get(str(contact.get("target_ship_id") or "")))
+        ]
         if not contacts:
-            # No side-local track: both intents fall back to the Phase-5 tangent.
+            # No engageable track: both intents use the bounded Phase-5 tangent patrol.
             continue
         target_positions, target_velocities, qualities = _contact_tracks(vessels, contacts)
         fleet_id = str(decision["fleet_id"])
@@ -433,6 +440,12 @@ def _motion_references(
             reference["standoff_um"] = _advantage_standoff_um(vessels.values(), fleet_id)
         references[fleet_id] = reference
     return references
+
+
+def _engageable(vessel: Mapping[str, Any] | None) -> bool:
+    if vessel is None:
+        raise Phase9Error("motion reference target absent from state")
+    return str(vessel.get("disposition") or "") not in PROTECTED_DISPOSITIONS
 
 
 def _contact_tracks(

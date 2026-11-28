@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 MOVEMENT_CONTRACT_ID = "GUMAS_MOVEMENT_GEOMETRY_v1_0"
-MOVEMENT_VERSION = "1.0.0"
+MOVEMENT_VERSION = "1.1.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 Q12 = 1_000_000_000_000
@@ -89,6 +89,12 @@ NAVIGATION_THROTTLE_DEMAND_Q1000 = {
 # divided by the time constant, capped in magnitude.
 ADVANTAGE_GUIDANCE_TIME_CONSTANT_S = 200
 ADVANTAGE_APPROACH_SPEED_CAP_UM_S = 4_000_000_000
+
+# Bounded guidance for EVASIVE_VECTOR and for POSITION_FOR_ADVANTAGE without a
+# contact reference (amendment 2026-11-28b). The guidance direction becomes a
+# desired velocity of this magnitude in the P17 frame, instead of an unbounded
+# full-throttle burn. Equal to the advantage approach cap by design.
+TACTICAL_MANEUVER_SPEED_CAP_UM_S = ADVANTAGE_APPROACH_SPEED_CAP_UM_S
 
 # Dispositions whose commanded thrust is suppressed (amendment 2026-11-28).
 UNPOWERED_DISPOSITIONS = frozenset({"destroyed", "disabled"})

@@ -561,15 +561,16 @@ def _first_decision(ctx: Mapping[str, Any]) -> _Decision:
     return "ongoing", None, None
 
 
-def _outcome(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], active_offers: Mapping[str, bool], disengage_streak: int, withdrawal: Mapping[str, Mapping[str, Any]], surrender: Mapping[str, Mapping[str, Any]], elapsed_ms: int, contact_broken: bool = False, standoff: bool = False) -> dict[str, Any]:
+def _outcome(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], active_offers: Mapping[str, bool], disengage_streak: int, withdrawal: Mapping[str, Mapping[str, Any]], surrender: Mapping[str, Mapping[str, Any]], elapsed_ms: int, physical_stops: Mapping[str, bool] | None = None) -> dict[str, Any]:
+    stops = physical_stops or {}
     ctx: dict[str, Any] = {
         "sides": sides,
         "aggregate": aggregate,
         "active_offers": active_offers,
         "disengage_streak": disengage_streak,
         "elapsed_ms": elapsed_ms,
-        "contact_broken": contact_broken,
-        "standoff": standoff,
+        "contact_broken": bool(stops.get("contact_broken")),
+        "standoff": bool(stops.get("standoff")),
         **_side_classes(sides, aggregate, withdrawal, surrender),
     }
     mode, victor, local_control = _first_decision(ctx)
@@ -637,7 +638,7 @@ def step_phase8_state(state: Mapping[str, Any], phase7_receipt: Mapping[str, Any
     contact_lapse = _contact_lapse_receipt(sides, updated_by_side, aggregate, int(phase7_receipt.get("effect_count", 0)), prior, elapsed_ms)
     both_effective = all(aggregate[s]["combat_effective_ship_ids"] for s in sides)
     standoff = _standoff_receipt(prior, int(phase7_receipt.get("effect_count", 0)), elapsed_ms, both_effective)
-    outcome = _outcome(sides, aggregate, active_offers, disengage_streak, withdrawal, surrender, elapsed_ms, bool(contact_lapse["contact_broken"]), bool(standoff["standoff"]))
+    outcome = _outcome(sides, aggregate, active_offers, disengage_streak, withdrawal, surrender, elapsed_ms, {"contact_broken": bool(contact_lapse["contact_broken"]), "standoff": bool(standoff["standoff"])})
     engagement, protected = _engagement_and_protection(sides, outcome, aggregate)
 
     source_identity = _source_identity()

@@ -409,6 +409,43 @@ Unilateral surrender:
 - every surviving surrendered vessel is protected from deliberate targeting;
 - physical disposition remains unchanged.
 
+# 6A. Rout (amendment 2026-11-28f, Phase-8 v1.3.0)
+
+Surrender (section 6) needs a `CEASEFIRE_PROBE` or `DISENGAGE` posture. In the 2026-11-28 sim battery, the losing commander never chose either. Every decisive battle was fought until one side had no combat-effective ship left, and the winner kept only one to three of its 19. Battles often end sooner, when one side's fleet breaks and leaves the field. Canon records this outcome: "Hostile forces were routed or disengaged following Sentinel arrival" (`canon/L2/operations/L2_SIM_CAPTURE__MARSHALS_RANGER_SENTINEL__v1.0.md`). A rout is a loss of command control, so unlike surrender it needs no posture.
+
+Break pressure for each side, from the same post-morale aggregate:
+
+`break_pressure_q1000 = round_half_even((400*morale_deficit + 300*cohesion_deficit + 300*combat_deficit) / 1000)`
+
+with the deficits defined as in section 6.3.
+
+The break threshold scales with the section 6.2 commander resolve:
+
+`rout_threshold_q1000 = 450 + round_half_even(commander_resolve_q1000 * 300 / 1000)`
+
+so it lies in `[450, 750]`. The same losses can rout a fleet under a weak commander and leave one under a resolute commander fighting.
+
+A side is **breaking** at a step when all are true:
+
+- the battle is engaged: the section 4 standoff receipt has a non-null `last_effect_elapsed_ms`;
+- the side has at least one surviving vessel;
+- the opposing side has at least one combat-effective vessel;
+- `break_pressure_q1000 >= rout_threshold_q1000`;
+- `break_pressure_q1000 - opposing break_pressure_q1000 >= ROUT_MIN_MARGIN_Q1000` (120).
+
+The margin keeps two equally exhausted fleets fighting, as mutual attrition rather than a rout. Because of the margin, both sides cannot be breaking at once.
+
+`breaking_since_elapsed_ms` is carried from the prior resolution state while the side keeps breaking, set to the current `elapsed_ms` when it starts, and cleared to `null` when it stops. A side **routs** when it has been breaking for at least `ROUT_WINDOW_MS = 120,000` (two minutes, 12 macrosteps). Phase 8 records this per side as `rout_by_side` with `break_pressure_q1000`, `rout_threshold_q1000`, `margin_over_opponent_q1000`, `breaking`, `breaking_since_elapsed_ms`, `window_ms`, and `routed`.
+
+At a rout:
+
+- `termination_mode = rout`;
+- the routed side is recorded in `routed_side_ids`;
+- the opposing side is `victor_side_id` and `local_control_side_id`, because it holds the field;
+- engagement status is `routed` for the routed side, and its surviving ships are protected;
+- `stalemate = false`;
+- physical disposition is unchanged.
+
 # 7. Combat incapacity
 
 A side is combat-incapacitated when:
@@ -466,12 +503,13 @@ Evaluate all predicates from the same committed post-morale snapshot, then selec
 3. `mutual_stand_down`;
 4. `mutual_incapacity` / unilateral `combat_incapacity`;
 5. unilateral `surrender`;
-6. `mutual_disengagement`;
-7. `successful_withdrawal`;
-8. `contact_broken` (amendment 2026-11-28);
-9. `standoff_stalemate` (amendment 2026-11-28b);
-10. `hard_limit_stalemate`;
-11. otherwise `ongoing`.
+6. unilateral `rout` (amendment 2026-11-28f);
+7. `mutual_disengagement`;
+8. `successful_withdrawal`;
+9. `contact_broken` (amendment 2026-11-28);
+10. `standoff_stalemate` (amendment 2026-11-28b);
+11. `hard_limit_stalemate`;
+12. otherwise `ongoing`.
 
 When the same-precedence unilateral predicate is true for both sides, use the corresponding mutual class rather than side-ID tie-breaking.
 
@@ -491,7 +529,8 @@ Instead emit top-level control state:
 - `surrendered`;
 - `withdrawn`;
 - `incapacitated`;
-- `annihilated`.
+- `annihilated`;
+- `routed` (amendment 2026-11-28f).
 
 Also emit sorted `protected_ship_ids`.
 
@@ -504,6 +543,7 @@ Protection rules:
 - mutual stand-down: all surviving ships protected;
 - unilateral surrender: all surviving surrendered-side ships protected;
 - incapacity: surviving incapacitated-side ships protected;
+- rout: surviving routed-side ships protected (amendment 2026-11-28f);
 - successful withdrawal: battle is terminal; surviving withdrawn-side ships and stranded disabled ships are recorded separately;
 - destroyed ships remain invalid targets by Phase-7/Phase-6 rules.
 
@@ -526,6 +566,7 @@ Versioned resolution state must include at minimum:
 - mutual-disengagement streak;
 - withdrawal geometry receipt by side;
 - surrender pressure/threshold receipt by side;
+- rout receipt by side (amendment 2026-11-28f);
 - annihilation/incapacity predicates;
 - engagement status by side;
 - protected ship IDs;
@@ -552,6 +593,7 @@ At minimum:
 - `surrendered_side_ids: []`;
 - `incapacitated_side_ids: []`;
 - `annihilated_side_ids: []`;
+- `routed_side_ids: []` (amendment 2026-11-28f; non-empty only when `termination_mode = rout`);
 - `stalemate: bool`;
 - `reason_code`;
 - numeric/identity evidence references only.

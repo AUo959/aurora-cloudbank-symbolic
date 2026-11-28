@@ -38,5 +38,6 @@ exclude_paths:
   - '**/*_test.py'
   - 'conftest.py'
   - '**/conftest.py'
-  # Byte-preserved historical engine docs (pinned by MANIFEST_SHA256.txt); reference only.
+  # Byte-preserved historical docs (pinned by MANIFEST_SHA256.txt); reference only.
   - 'docs/gumas/engine_history_2026/**'
+  - 'docs/review-notes/external_reviews_2026/**'

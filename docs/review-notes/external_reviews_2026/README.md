@@ -12,4 +12,4 @@ Before this commit these reviews existed only in the owner's local `intake/` fol
 | `aurora-cloudbank-symbolic_README_DRAFT.md` | 2026-05-27 | Proposed README rewrite from that review |
 | `aurora-cloudbank-symbolic_presentation_plan.md` | 2026-07-24 | Presentation-readiness plan |
 
-Files are byte-identical to the originals. Hashes are in [MANIFEST_SHA256.txt](MANIFEST_SHA256.txt). A regex secrets/PII scan found 0 hits.
+Files are byte-identical to the originals. Hashes are in [MANIFEST_SHA256.txt](MANIFEST_SHA256.txt). `.gitattributes` turns off line-ending normalization, and `.codacy.yml` excludes this directory so lint fixes don't break the hashes. A regex secrets/PII scan found 0 hits.

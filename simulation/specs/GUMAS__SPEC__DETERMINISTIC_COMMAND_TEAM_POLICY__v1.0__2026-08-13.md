@@ -262,6 +262,15 @@ Normative directional requirements:
 
 Exact specialist coefficient tables must live in the implementation as versioned immutable data and be covered by snapshot/hash tests. Any coefficient change is a policy-version change.
 
+**Amendment 2026-11-28c (EW adaptation, policy v1.1.0).** In the Run-0 trace, the surviving ships were stealthy. Their side-local engageable contact quality was about 447, below the Phase-6 `MAX_EFFECT_FIRE` threshold of 500. Both EW officers kept choosing `ACTIVE_JAM` or `DECEPTIVE_EMISSIONS` (about 640 vs `PASSIVE_TRACK` about 440–480), so neither fleet ever had a firing solution again. `PASSIVE_TRACK` would add 75 to the officer's own fleet's contact quality, reaching about 522, which is enough to fire.
+
+The policy now has one derived observation term:
+
+- `passive_fire_window = 1000` when `MAX_EFFECT_FIRE_THRESHOLD - PASSIVE_TRACK_BONUS <= contact_quality < MAX_EFFECT_FIRE_THRESHOLD + PASSIVE_TRACK_BONUS` (that is, 425 ≤ q < 575); otherwise `0`. The band is symmetric because the observed quality already includes the bonus while the fleet is passive. A one-sided band made officers go passive, see 522, and switch back to jamming on the next step.
+- `PASSIVE_TRACK` gains `derived.passive_fire_window` with weight 250.
+
+The two thresholds are mirrored in `coefficients.py`, so the policy source identity still covers every input, and a test pins them equal to the Phase-6 constants. `contact_quality` is the Phase-9 engageable-threat mean (Phase-9 amendment 2026-11-28b), so it is a proxy for the fleet's track picture, not a per-target test. Outside the band, the term is zero and v1.0 scoring is unchanged. In particular, nothing changes in the opening engagement, where tracks are well above fire quality.
+
 ## 10. Commander-specialist reconciliation
 
 Phase 4 uses deterministic advisory reconciliation rather than personality prose.

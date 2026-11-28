@@ -13,7 +13,9 @@ from .coefficients import (
     DOCTRINE_COMMANDER_BIAS,
     DOCTRINE_KEYS,
     DOCTRINE_NEUTRAL_Q1000,
+    MAX_EFFECT_FIRE_THRESHOLD_Q1000,
     OBSERVATION_DEFAULTS,
+    PASSIVE_TRACK_BONUS_Q1000,
     POLICY_ID,
     POLICY_VERSION,
     ROLE_ORDER,
@@ -161,10 +163,26 @@ def apply_doctrine(
     return adjusted, deltas
 
 
+def _passive_fire_window(contact_quality: int) -> int:
+    """1000 when the fleet's fire-quality track depends on passive tracking.
+
+    Amendment 2026-11-28c: the side-local engageable contact quality is within
+    the passive-track bonus of the loosest Phase-6 fire threshold, on either
+    side of it. Below the threshold, going passive restores the firing
+    solution. Above it (up to threshold + bonus), the observed quality may
+    already include the bonus, and leaving passive would lose the solution
+    again; the symmetric band keeps the choice from oscillating.
+    """
+    lower = MAX_EFFECT_FIRE_THRESHOLD_Q1000 - PASSIVE_TRACK_BONUS_Q1000
+    upper = MAX_EFFECT_FIRE_THRESHOLD_Q1000 + PASSIVE_TRACK_BONUS_Q1000
+    return 1000 if lower <= contact_quality < upper else 0
+
+
 def _derived_observation(obs: Mapping[str, int]) -> dict[str, int]:
     return {
         "parity": 1000 - min(1000, abs(obs["relative_advantage"] - 500) * 2),
         "contact_deficit": 1000 - obs["contact_quality"],
+        "passive_fire_window": _passive_fire_window(obs["contact_quality"]),
         "repair_deficit": 1000 - obs["repair_need"],
         "mobility_deficit": 1000 - obs["mobility_margin"],
         "logistics_margin": 1000 - obs["logistics_strain"],

@@ -112,7 +112,7 @@
             }
           },
           "phase8_morale_resolution": {
-            "composite_source_sha256": "3e82f80990af49dfcdc389eca547a8073dbe05621b467e9ae694d9bd35bc61a6",
+            "composite_source_sha256": "2fc63b0017a5036189d6d44208f4490bcee6bdd3ceeb4374188056a2a4cd6998",
             "phase8_boundary_source_identity": {
               "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
               "module_sha256": {
@@ -121,10 +121,10 @@
               }
             },
             "resolution_core_source_identity": {
-              "bundle_sha256": "68798aad67e83124ce263b888085508b2e14042082f96fbda6f310ae17e73374",
+              "bundle_sha256": "b10326fa44df785f55a5a33eab0ca232ab841525309c35de389863743be10409",
               "module_sha256": {
                 "constants.py": "10ea1226f528a3f903bb8575b6541b8f5e21840f8ec3ae8a2431603968697de2",
-                "kernel.py": "ead2b05a7e3fe9774ce4ca3cf5d11bef69630b477b423f551e7a70f83541d329"
+                "kernel.py": "73a25e6c3ec8368c435847a2ab0b533e934c106cd730ee3f64c602cb181f770e"
               }
             }
           },
@@ -141,7 +141,7 @@
         }
       },
       "final_elapsed_ms": 6010000,
-      "final_state_sha256": "eac8b453b34130d212753d146922001d7a2eb149e8fb72d3c3283c061308226b",
+      "final_state_sha256": "cc73ea066571ebfa05869ecf365469720185476ea0b4e70fd2d9b8d27bc890b8",
       "historical_canon_status": "non_canon_simulation_instance",
       "input_identities": {
         "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
@@ -150,33 +150,33 @@
         "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
         "initial_state_sha256": "762a8c034a86e7ae3d61e68530bd9f66477ea0889c4a8bce6913998492e7f7a9",
         "resolved_manifest_sha256": "d718b4b53a57dc9ab0d36c807bda2ac0c64cb32957b605a87abf18ccecd19b78",
-        "run_identity_sha256": "992e7b198c65e3e485b4a896b2d5068eeae444be459fa7a30aebdba02131cc94",
+        "run_identity_sha256": "76162f2b01ed5e6201a2d9a234ab027c899412eceada23d0c49077571ec1e8dc",
         "source_set_sha256": "a29ac678c3edfd3230f6ed2c9f86c844c8649d936e11d1d3208eb9413db38cff",
         "t0_roster_sha256": "9f049f5875401ebaa9d6b3e7e8bf4c4595f89d6de9e9c374f9c78466ffea7929",
         "t0_sha256": "707b7fad8723ea28bcd48b4d90ed586059d57c6b1b6914a1b2915fcf3ae43441"
       },
-      "ledger_chain_sha256": "c8671b749f2a826ec8a4417b0ad865251dd63432b57e7c5b0e20d2c895b5ce01",
-      "ledger_genesis_sha256": "a45d8d3f506a183548f0f12501a5c415ce210ba1764e22d3e3d3c9fd448989fc",
-      "ledger_head_sha256": "da00e623f157c3fb3201a384d6bec7adfd364da083c86dd296850c9d99d8158f",
+      "ledger_chain_sha256": "84b1cfee9c98c7213eec4cb80b6f7c14c2085d89bb3f8a297d338024a3e9f8b4",
+      "ledger_genesis_sha256": "0890f8451b8607d0e24471bfb9b32c34538a834eb3e6f051f1b7bab7bd25dba9",
+      "ledger_head_sha256": "ac44d6ebf45a2213a7867612bc5502ab796045249c9bd18ad0489596b27c701f",
       "macrosteps_executed": 601,
       "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
       "phase11_version": "1.0.0",
       "reports": {
         "public_summary_v1": {
-          "evidence_index_sha256": "f98a4b1101a86069200ccc228308bde3dd55847f7317d1bd968c02af20f8cef8",
-          "export_receipt_sha256": "ef6bc400bc59c7da45891583aae3765555a9a5a692b16fde8d9391aa97cbd468",
-          "normalized_report_sha256": "fc8e8d33aae1fc7624a58dd5b5117887c5a44aa188cc49b88e30875341095546",
-          "rendered_report_sha256": "435ae33610f5af2ffd7baf4014a998042f7da70b34a60fd7869f23e79e227519"
+          "evidence_index_sha256": "db385e32c4caf98315de6078900c966e2918f6a803ac581d094aa32800707d26",
+          "export_receipt_sha256": "7d946a23188cf4b9930d4fadaaed58caa9ca4ecf05c696d4db69ac2dcb29b51e",
+          "normalized_report_sha256": "c3a5e3cacd0982fc4aa64a283cb47bdc4b21da77692d85543721bd24d694bec0",
+          "rendered_report_sha256": "97e5eb2ef73282464ed35812f282dc5c8d44f4be54b25c18cb7993676be5568f"
         },
         "simulation_truth_v1": {
-          "evidence_index_sha256": "c7c21b515d716e1f7b7afe1475d2173e4413ed95068ac937bf5b65cdd70c6893",
-          "export_receipt_sha256": "217e6f03ce4f0d3a725a96b25b4057ddb954364860a6d098f64582796dbfd1ad",
-          "normalized_report_sha256": "d1142eb1413f3db41a79d0b2136533bae37e176354e203bb362e10a3492a4af1",
-          "rendered_report_sha256": "0e835c46ea923350f022effcf08a14855e4543cd12f13cb7c9811c394ab2df03"
+          "evidence_index_sha256": "d99313dd90085a91225a81b17478854cda768a32bb3cb7414292930f287f9cef",
+          "export_receipt_sha256": "e2413ce4d1f75430060405fd30b12fbde9f4ec385f73c61f6a2dd06e0be1249e",
+          "normalized_report_sha256": "3d62276f8324ed3b6006660ea862129d5a5a64f17a315e327486a95f99360962",
+          "rendered_report_sha256": "983f4b64aa907705c42054e0c5db98a15ef96579b06b99fd7d6630af3d7a004f"
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "759fe40ec49b4abfe56d957da7fd901e2f63e978c968560b7f40e2569f5bcb8f",
+      "run_receipt_sha256": "cfbb01cdaf45ab81aa196587003ad8798e43a6aece55478c5a4251b1a7f9a661",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
@@ -300,7 +300,7 @@
             }
           },
           "phase8_morale_resolution": {
-            "composite_source_sha256": "3e82f80990af49dfcdc389eca547a8073dbe05621b467e9ae694d9bd35bc61a6",
+            "composite_source_sha256": "2fc63b0017a5036189d6d44208f4490bcee6bdd3ceeb4374188056a2a4cd6998",
             "phase8_boundary_source_identity": {
               "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
               "module_sha256": {
@@ -309,10 +309,10 @@
               }
             },
             "resolution_core_source_identity": {
-              "bundle_sha256": "68798aad67e83124ce263b888085508b2e14042082f96fbda6f310ae17e73374",
+              "bundle_sha256": "b10326fa44df785f55a5a33eab0ca232ab841525309c35de389863743be10409",
               "module_sha256": {
                 "constants.py": "10ea1226f528a3f903bb8575b6541b8f5e21840f8ec3ae8a2431603968697de2",
-                "kernel.py": "ead2b05a7e3fe9774ce4ca3cf5d11bef69630b477b423f551e7a70f83541d329"
+                "kernel.py": "73a25e6c3ec8368c435847a2ab0b533e934c106cd730ee3f64c602cb181f770e"
               }
             }
           },
@@ -329,7 +329,7 @@
         }
       },
       "final_elapsed_ms": 6050000,
-      "final_state_sha256": "35af8a6db2d998ab10e76a61b64baf3cd02fb902cde43dbaf404ee6e15805695",
+      "final_state_sha256": "1ec7620035abb62cf42403a1c831de82889642c79033f5e24cc6d2ff74bbf18a",
       "historical_canon_status": "non_canon_simulation_instance",
       "input_identities": {
         "authority_resolution_sha256": "fab5328c1a69a5f73b2b2fbb09bd6e5dae3d79699aa5c8992c074b53e3985718",
@@ -338,33 +338,33 @@
         "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
         "initial_state_sha256": "9f66cb68ed319e4a3ce218d69e9be45192996005931ec57a6968789413fc4c6f",
         "resolved_manifest_sha256": "cc327984cfdcaa7013a2c27f3a440c70b19dccb7f38d7f36f30c738ad7619b73",
-        "run_identity_sha256": "b0c637b13294417e0129423805854e3361ad973fcf78de615793e6c475fa1e84",
+        "run_identity_sha256": "64f6d249430ebcc5dad2accde7542b3a2daa83f5bf29614706fca00680db83cd",
         "source_set_sha256": "4bd9e4bf00ff42fce375a12181cee7d58af2d00e2be39dfd71a846de231f2cff",
         "t0_roster_sha256": "392cdfe52ca4122b21af5ee6877d46680c033125e241d33a03da87dcf1b65ed2",
         "t0_sha256": "7ce6450ffa0fb17608c76e3f7e69597ecee2905eb4f6a55ff2f668feca4b22cd"
       },
-      "ledger_chain_sha256": "417824f92100d1dcb4cdd5e0ef28b70820c55d74ed2f53287a3b33f9218e14cf",
-      "ledger_genesis_sha256": "a7429b84aef88628cc193e2a6c18a56c45a6a685d5e4f3a01f65332c3d40a503",
-      "ledger_head_sha256": "d04f4a4029adaa0f4c9a749824688ae52c411ff975b3ff35eb4572bba2102b26",
+      "ledger_chain_sha256": "b11bfb98f27192a2efd37ac9bc57153bf5e8c6e7f3cb5d42dd17b3b42bf89af5",
+      "ledger_genesis_sha256": "ea81b1868f96788ab30923dbc079b31bee1cbd95e06effe9622f83000d4fc0a5",
+      "ledger_head_sha256": "818a688d5d34fd547ce07d7ff24a2b5bada20d1e794bfffdef536238b1fb922c",
       "macrosteps_executed": 605,
       "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
       "phase11_version": "1.0.0",
       "reports": {
         "public_summary_v1": {
-          "evidence_index_sha256": "99f5bc7e4838a84d01793ffb4d1fcdd0af16eddbd9bb518086da99b00a7f64ed",
-          "export_receipt_sha256": "4341d4a34185177ac5771a4ebb2af457de5a5e1f6c441ec0f4299e19592b8bf3",
-          "normalized_report_sha256": "f0de4ac845d3bbcbb345b927b44211dd912f6fd99c3b7c1b342289479debf868",
-          "rendered_report_sha256": "43f8e27ea657a03ae83fdf8dbcb4e7c76974d2933ada647acdf822c211c32344"
+          "evidence_index_sha256": "aeb98c66d259595f3a0faf1afc1ba2f7b3612aeefb26ce4f77b3e63b5ad22b21",
+          "export_receipt_sha256": "168df80420e9a1bf57c6cb969b7c1fc15582f79bd941a005646f99303376d40c",
+          "normalized_report_sha256": "57c0bba193f9993522f560571032759494b7652f627d88da473b586f97c4303d",
+          "rendered_report_sha256": "565cc4d3b357b6f7e8b9e86f8b9d46a666c0a39c50be87d3ee6d201b3b79f539"
         },
         "simulation_truth_v1": {
-          "evidence_index_sha256": "1183ee36546cd9f24447ab75000ebd37c656fccad878eb923b758fbcb2e80fcc",
-          "export_receipt_sha256": "418a38ec874e17473990d2179d97fe55bf180b686a92de7481af0c4dc853c33c",
-          "normalized_report_sha256": "e149382ab1742cc4dde5675cac76eefe8c038f43e8fc980924253d325395d512",
-          "rendered_report_sha256": "3ba453e87129ac04f903623cf9b462c4762fe329192a1865609047ac4e823909"
+          "evidence_index_sha256": "098faa870e50322d561e2d57d14f8c4162a170524701ad9f8bf50f0c5d099e26",
+          "export_receipt_sha256": "339ab6615ef3b8b639d188608b77a62c650ac40980a76f14670659dde001d5db",
+          "normalized_report_sha256": "c61279f187b9e0630076dd02ab463935e8039bd24871a8c7a0da2b31b2909327",
+          "rendered_report_sha256": "d9be603ec54171dcbea02f46bc704206aff1424eacb4ddf157b9f3b7ff167fbb"
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "edb11f5e8f4e4a48fb8dec6cf23869c19c90be28497fd2a294894d9c5af57cca",
+      "run_receipt_sha256": "b16e5a3a0a5ad5a42e7a77e8270cb5f6031d119dd5b075b1f8d1fcc219445b8f",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
@@ -488,7 +488,7 @@
             }
           },
           "phase8_morale_resolution": {
-            "composite_source_sha256": "3e82f80990af49dfcdc389eca547a8073dbe05621b467e9ae694d9bd35bc61a6",
+            "composite_source_sha256": "2fc63b0017a5036189d6d44208f4490bcee6bdd3ceeb4374188056a2a4cd6998",
             "phase8_boundary_source_identity": {
               "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
               "module_sha256": {
@@ -497,10 +497,10 @@
               }
             },
             "resolution_core_source_identity": {
-              "bundle_sha256": "68798aad67e83124ce263b888085508b2e14042082f96fbda6f310ae17e73374",
+              "bundle_sha256": "b10326fa44df785f55a5a33eab0ca232ab841525309c35de389863743be10409",
               "module_sha256": {
                 "constants.py": "10ea1226f528a3f903bb8575b6541b8f5e21840f8ec3ae8a2431603968697de2",
-                "kernel.py": "ead2b05a7e3fe9774ce4ca3cf5d11bef69630b477b423f551e7a70f83541d329"
+                "kernel.py": "73a25e6c3ec8368c435847a2ab0b533e934c106cd730ee3f64c602cb181f770e"
               }
             }
           },
@@ -517,7 +517,7 @@
         }
       },
       "final_elapsed_ms": 6050000,
-      "final_state_sha256": "08137def49cb3582481c509322941e66b3088703ff1656e9bc60eb3048b03a5e",
+      "final_state_sha256": "72023181ecbce31f198cdb0d91d1022e561cea94f4093a80c502450f0a205107",
       "historical_canon_status": "non_canon_simulation_instance",
       "input_identities": {
         "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
@@ -526,33 +526,33 @@
         "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
         "initial_state_sha256": "68b44b31f42369608215d8542d4351b9fd1770e2315df915e9403a59d5af2d7e",
         "resolved_manifest_sha256": "9e4a184431887e79f76e9d023709886d4eadcd7f708b026966c011c2d41928e1",
-        "run_identity_sha256": "d9300c35754349c980718e9679c331a3a52731662837d6d7ebc1f867a5e443aa",
+        "run_identity_sha256": "1fafa68275d29d1f2b3c0d52c07301c41a8481ce3e80cdde144074dc2eef7ba5",
         "source_set_sha256": "a29ac678c3edfd3230f6ed2c9f86c844c8649d936e11d1d3208eb9413db38cff",
         "t0_roster_sha256": "11d22e6de49e18768a94b4a0f43170b70ae6b0fd901dafa6d610f7f1e180ff85",
         "t0_sha256": "05634f702bd888ce17e7d6586a06cc071d2e41e6e47191dc5b857b429942a444"
       },
-      "ledger_chain_sha256": "17a79e52c19b520f9991b0e62d1ce6804796041668c16e7edc3b749f94dc134c",
-      "ledger_genesis_sha256": "3743bc03b2693c59d43fef89663d16c42c063ddb32cf047f8a3b930ca60ac8a6",
-      "ledger_head_sha256": "a01a045cfc12cc990994a2a6bdf2b708f756efebbf126677e53f7fd080c49b4b",
+      "ledger_chain_sha256": "147232691ad30aa579ad98daa1a35f40b163ac22d4841c8a3cc75abd7cd93f0b",
+      "ledger_genesis_sha256": "5d36729fb798330fb6aa13b4ee35c90f05bff49ed509812932f4b0d4b10d97d6",
+      "ledger_head_sha256": "acf9676b097c124389a5e0acc37d1f908356558e2b8c01a93be8218c42b13890",
       "macrosteps_executed": 605,
       "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
       "phase11_version": "1.0.0",
       "reports": {
         "public_summary_v1": {
-          "evidence_index_sha256": "d1fa83c064a3e6880c2ba98eb019b8ae3e281370908c76aac755ff639ac68c31",
-          "export_receipt_sha256": "8ff5ee877fbfab8ac7848e14c5f3acb7c470fb414a2a1ba941e83fec11b71b26",
-          "normalized_report_sha256": "2b1f25c56e3dbdaa9b838212644f0972428e9895a849b3ef1d2cd114b762f8f6",
-          "rendered_report_sha256": "7c8e8fdf498be04f4c9cb2701b518d2c1c3be62347901a13c26b5ca708b99157"
+          "evidence_index_sha256": "9c89676fcc3ddc5bfdb9d55352b906a708d65b02e792c857e29a04f766629236",
+          "export_receipt_sha256": "324ca4adc38e10b38ebeaf2f76230138c184b80a13a657296fd7bdd060439559",
+          "normalized_report_sha256": "1ac6424e1739d8ec9f709529a2c70a2fa1c40564c69e9e30df119c7934d864d5",
+          "rendered_report_sha256": "d96998a6d306ca0b9e37aa109f38125500ca2b8d46698606660a6f9bf7bbda85"
         },
         "simulation_truth_v1": {
-          "evidence_index_sha256": "da6eb2554ba140b575a986bb3188dd8f33a19928bee60312f3754c96b375906b",
-          "export_receipt_sha256": "69380e96751990c223cf25aef206f16d5181e1cdd75e26e4c3a5914d126c2897",
-          "normalized_report_sha256": "2ec378ecbae02c2f7e5c28982f46b514d60e97c512b46644637b253884db6955",
-          "rendered_report_sha256": "2208dcdbb4fe8ebd6d7ae2f94d9957d8906d845574ef608fc791943d1916774c"
+          "evidence_index_sha256": "4011b9e4634a9776612d47d826e6236a26b99fb6d956713a8f66eb88406ed300",
+          "export_receipt_sha256": "e1fc59ed25f4b157f6a464b7d76c651a50dd85a38c23fa849dd75da813c0b14b",
+          "normalized_report_sha256": "0ce31a03a351fba5219220181abe9457f21e5506ae850f335bb7b4a42c484b85",
+          "rendered_report_sha256": "a69a76d15d7a4f631b96785537147df089dc82b72b91c7cd9b585258a612f714"
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "54efcd054505d86a1dea613ebd03ee3e06da5ce20073a66cc81af0548b777208",
+      "run_receipt_sha256": "00364bd53734384637b288542e722d54d71c6f907d63f0d1fa917994e036c154",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
@@ -663,7 +663,7 @@
     },
     "schema": "aurora://simulation/gumas/phase11_control_receipt/v1.0"
   },
-  "evidence_sha256": "cb1667c04369fb11c1d597bac4aa226859e5696b0d4b5dd4c0abb7f99774a99c",
+  "evidence_sha256": "c866e89d52fbdee0b45ca4c9136ce5380ff8bf586be96a7c0c455e925efcfcaa",
   "historical_canon_status": "non_canon_simulation_instance",
   "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
   "phase11_version": "1.0.0",
@@ -776,7 +776,7 @@
           }
         },
         "phase8_morale_resolution": {
-          "composite_source_sha256": "3e82f80990af49dfcdc389eca547a8073dbe05621b467e9ae694d9bd35bc61a6",
+          "composite_source_sha256": "2fc63b0017a5036189d6d44208f4490bcee6bdd3ceeb4374188056a2a4cd6998",
           "phase8_boundary_source_identity": {
             "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
             "module_sha256": {
@@ -785,10 +785,10 @@
             }
           },
           "resolution_core_source_identity": {
-            "bundle_sha256": "68798aad67e83124ce263b888085508b2e14042082f96fbda6f310ae17e73374",
+            "bundle_sha256": "b10326fa44df785f55a5a33eab0ca232ab841525309c35de389863743be10409",
             "module_sha256": {
               "constants.py": "10ea1226f528a3f903bb8575b6541b8f5e21840f8ec3ae8a2431603968697de2",
-              "kernel.py": "ead2b05a7e3fe9774ce4ca3cf5d11bef69630b477b423f551e7a70f83541d329"
+              "kernel.py": "73a25e6c3ec8368c435847a2ab0b533e934c106cd730ee3f64c602cb181f770e"
             }
           }
         },
@@ -805,7 +805,7 @@
       }
     },
     "final_elapsed_ms": 6050000,
-    "final_state_sha256": "08137def49cb3582481c509322941e66b3088703ff1656e9bc60eb3048b03a5e",
+    "final_state_sha256": "72023181ecbce31f198cdb0d91d1022e561cea94f4093a80c502450f0a205107",
     "historical_canon_status": "non_canon_simulation_instance",
     "input_identities": {
       "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
@@ -814,33 +814,33 @@
       "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
       "initial_state_sha256": "68b44b31f42369608215d8542d4351b9fd1770e2315df915e9403a59d5af2d7e",
       "resolved_manifest_sha256": "9e4a184431887e79f76e9d023709886d4eadcd7f708b026966c011c2d41928e1",
-      "run_identity_sha256": "d9300c35754349c980718e9679c331a3a52731662837d6d7ebc1f867a5e443aa",
+      "run_identity_sha256": "1fafa68275d29d1f2b3c0d52c07301c41a8481ce3e80cdde144074dc2eef7ba5",
       "source_set_sha256": "a29ac678c3edfd3230f6ed2c9f86c844c8649d936e11d1d3208eb9413db38cff",
       "t0_roster_sha256": "11d22e6de49e18768a94b4a0f43170b70ae6b0fd901dafa6d610f7f1e180ff85",
       "t0_sha256": "05634f702bd888ce17e7d6586a06cc071d2e41e6e47191dc5b857b429942a444"
     },
-    "ledger_chain_sha256": "17a79e52c19b520f9991b0e62d1ce6804796041668c16e7edc3b749f94dc134c",
-    "ledger_genesis_sha256": "3743bc03b2693c59d43fef89663d16c42c063ddb32cf047f8a3b930ca60ac8a6",
-    "ledger_head_sha256": "a01a045cfc12cc990994a2a6bdf2b708f756efebbf126677e53f7fd080c49b4b",
+    "ledger_chain_sha256": "147232691ad30aa579ad98daa1a35f40b163ac22d4841c8a3cc75abd7cd93f0b",
+    "ledger_genesis_sha256": "5d36729fb798330fb6aa13b4ee35c90f05bff49ed509812932f4b0d4b10d97d6",
+    "ledger_head_sha256": "acf9676b097c124389a5e0acc37d1f908356558e2b8c01a93be8218c42b13890",
     "macrosteps_executed": 605,
     "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
     "phase11_version": "1.0.0",
     "reports": {
       "public_summary_v1": {
-        "evidence_index_sha256": "d1fa83c064a3e6880c2ba98eb019b8ae3e281370908c76aac755ff639ac68c31",
-        "export_receipt_sha256": "8ff5ee877fbfab8ac7848e14c5f3acb7c470fb414a2a1ba941e83fec11b71b26",
-        "normalized_report_sha256": "2b1f25c56e3dbdaa9b838212644f0972428e9895a849b3ef1d2cd114b762f8f6",
-        "rendered_report_sha256": "7c8e8fdf498be04f4c9cb2701b518d2c1c3be62347901a13c26b5ca708b99157"
+        "evidence_index_sha256": "9c89676fcc3ddc5bfdb9d55352b906a708d65b02e792c857e29a04f766629236",
+        "export_receipt_sha256": "324ca4adc38e10b38ebeaf2f76230138c184b80a13a657296fd7bdd060439559",
+        "normalized_report_sha256": "1ac6424e1739d8ec9f709529a2c70a2fa1c40564c69e9e30df119c7934d864d5",
+        "rendered_report_sha256": "d96998a6d306ca0b9e37aa109f38125500ca2b8d46698606660a6f9bf7bbda85"
       },
       "simulation_truth_v1": {
-        "evidence_index_sha256": "da6eb2554ba140b575a986bb3188dd8f33a19928bee60312f3754c96b375906b",
-        "export_receipt_sha256": "69380e96751990c223cf25aef206f16d5181e1cdd75e26e4c3a5914d126c2897",
-        "normalized_report_sha256": "2ec378ecbae02c2f7e5c28982f46b514d60e97c512b46644637b253884db6955",
-        "rendered_report_sha256": "2208dcdbb4fe8ebd6d7ae2f94d9957d8906d845574ef608fc791943d1916774c"
+        "evidence_index_sha256": "4011b9e4634a9776612d47d826e6236a26b99fb6d956713a8f66eb88406ed300",
+        "export_receipt_sha256": "e1fc59ed25f4b157f6a464b7d76c651a50dd85a38c23fa849dd75da813c0b14b",
+        "normalized_report_sha256": "0ce31a03a351fba5219220181abe9457f21e5506ae850f335bb7b4a42c484b85",
+        "rendered_report_sha256": "a69a76d15d7a4f631b96785537147df089dc82b72b91c7cd9b585258a612f714"
       }
     },
     "run0_executed": true,
-    "run_receipt_sha256": "58534c64023174ba4d2e66d05115c1f9c140609a8ee47b6f1f99bf496eab5047",
+    "run_receipt_sha256": "7da29d98dac1c251cf4ec221e2b8531fe764663a365ae3339dc040becc83a016",
     "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
     "terminal_outcome": {
       "annihilated_side_ids": [],

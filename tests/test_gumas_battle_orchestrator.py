@@ -372,7 +372,7 @@ def test_position_for_advantage_reference_carries_track_velocity_and_standoff():
     assert refs["FA"]["standoff_um"] == 4_000_000 * 1_000_000 * 800 // 1000
 
 
-def test_motion_references_ignore_protected_contacts():
+def test_motion_references_ignore_contacts_assessed_out_of_action():
     from simulation.runtime.gumas_battle_orchestrator.orchestrator import _motion_references
 
     def ship(ship_id, fleet, position, disposition="combat_capable"):
@@ -382,12 +382,80 @@ def test_motion_references_ignore_protected_contacts():
     state = {"state_sha256": "s", "vessels": [
         ship("A1", "FA", (0, 0, 0)),
         ship("B1", "FB", (10, 0, 0)),
-        ship("B2", "FB", (1_000, 0, 0), disposition="destroyed"),
+        ship("B2", "FB", (1_000, 0, 0)),
     ]}
     decision = {"fleet_id": "FA", "orders": {"specialist_intents": {"navigation": "POSITION_FOR_ADVANTAGE"}}}
     contact = lambda target: {"target_ship_id": target, "contact_quality_q1000": 800}  # noqa: E731
-    receipt = {"source_phase6_receipt_sha256": "r", "selected_contact_evidence": [contact("B1"), contact("B2")]}
-    refs = _motion_references(state, {"a": decision}, {"a": receipt})
+
+    def receipt(targets, estimates):
+        return {"source_phase6_receipt_sha256": "r",
+                "selected_contact_evidence": [contact(target) for target in targets],
+                "enemy_damage_estimate_q1000_by_target": estimates}
+
+    assessed = receipt(["B1", "B2"], {"B1": 0, "B2": 850})
+    refs = _motion_references(state, {"a": decision}, {"a": assessed})
     assert refs["FA"]["position_um"] == [10, 0, 0]
-    wrecks_only = {"source_phase6_receipt_sha256": "r", "selected_contact_evidence": [contact("B2")]}
-    assert _motion_references(state, {"a": decision}, {"a": wrecks_only}) == {}
+    assert _motion_references(state, {"a": decision}, {"a": receipt(["B2"], {"B1": 0, "B2": 900})}) == {}
+
+    # Section 4.2: raw enemy disposition is never consulted. A wreck the side
+    # has no attributable evidence for is still steered on.
+    state["vessels"][2]["disposition"] = "destroyed"
+    unassessed = receipt(["B1", "B2"], {"B1": 0, "B2": 849})
+    assert _motion_references(state, {"a": decision}, {"a": unassessed})["FA"]["position_um"] == [505, 0, 0]
+
+
+def test_threat_picture_uses_side_local_damage_evidence_not_raw_disposition():
+    baseline, _, state, context = _synthetic_run()
+    first = execute_macrostep(state, baseline, context)
+    committed = first["committed_state"]
+    loyal_id = next(v["ship_id"] for v in committed["vessels"] if v["side_id"] == "loyalist")
+    rebel_ids = sorted(v["ship_id"] for v in committed["vessels"] if v["side_id"] == "rebel")
+    contacted, uncontacted = rebel_ids[0], rebel_ids[1]
+
+    contact = {
+        "observer_ship_id": loyal_id,
+        "target_ship_id": contacted,
+        "distance_um": 1_100_000_000_000,
+        "contact_quality_q1000": 800,
+        "identity_quality_q1000": 700,
+        "classification": "hostile_confirmed",
+    }
+    contact["contact_sha256"] = hash_without_field(contact, "contact_sha256")
+
+    def observe(state_value, hull_loss):
+        effect_id = "attributable-effect"
+        phase6 = {
+            "contacts": [contact],
+            "effect_descriptors": [{"effect_id": effect_id, "source_ship_id": loyal_id, "target_ship_id": contacted}],
+        }
+        phase6["phase6_receipt_sha256"] = hash_without_field(phase6, "phase6_receipt_sha256")
+        phase7 = {"target_damage_receipts": [
+            {"target_ship_id": contacted, "effect_ids": [effect_id], "hull": {"new_hull_loss_q1000": hull_loss}}
+        ]}
+        phase7["phase7_receipt_sha256"] = hash_without_field(phase7, "phase7_receipt_sha256")
+        observed, _ = derive_live_observations(
+            state_value,
+            baseline,
+            context,
+            previous_phase6_receipt=phase6,
+            previous_phase7_receipt=phase7,
+            previous_resolution_state=first["phase8_resolution_state"],
+            previous_phase8_receipt=first["phase8_receipt"],
+            previous_observation_receipts_by_side=first["observation_receipts_by_side"],
+        )
+        return observed["loyalist"]
+
+    original = observe(committed, 200)
+    assert original["contact_quality"] > 0
+
+    # Hidden enemy dispositions, contacted or not, must not move the picture.
+    for target in (uncontacted, contacted):
+        mutated = copy.deepcopy(committed)
+        next(v for v in mutated["vessels"] if v["ship_id"] == target)["disposition"] = "destroyed"
+        _rehash_state(mutated)
+        assert observe(mutated, 200) == original
+
+    # The side's own attributable hull-loss evidence does remove the threat.
+    assessed = observe(committed, 850)
+    assert assessed["contact_quality"] == 0
+    assert assessed["enemy_damage_estimate"] > original["enemy_damage_estimate"]

@@ -13,9 +13,9 @@ from simulation.runtime.gumas_movement_geometry.geometry import (
     round_half_even_fraction,
 )
 
-from simulation.runtime.gumas_sensing_weapons.constants import PROTECTED_DISPOSITIONS
 
 from .constants import (
+    ASSESSED_OUT_OF_ACTION_HULL_LOSS_Q1000,
     CANONICAL_JSON_PROFILE,
     GENESIS_MARKER,
     MISSION_PRESSURE_FLOOR_Q1000,
@@ -193,8 +193,13 @@ def _own_metrics(vessels: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _engageable(vessel: Mapping[str, Any]) -> bool:
-    return str(vessel.get("disposition") or "") not in PROTECTED_DISPOSITIONS
+def assessed_engageable(damage_estimate_q1000: int) -> bool:
+    """Whether a side still treats an enemy hull as a threat.
+
+    Uses only the side's own attributable hull-loss estimate, never the
+    enemy's raw disposition (Phase-9 spec section 4.2).
+    """
+    return damage_estimate_q1000 < ASSESSED_OUT_OF_ACTION_HULL_LOSS_Q1000
 
 
 def _best_contacts(
@@ -445,10 +450,12 @@ def derive_live_observations(
         }
 
         # Amendment 2026-11-28b: the tactical picture (track quality, geometry,
-        # closing pressure) is over engageable enemy hulls only. Wrecks and
-        # other protected hulls are easy to track but are not threats, and
-        # counting them hid how poorly the live enemy was actually tracked.
-        threat_ids = [ship_id for ship_id in enemy_ids if _engageable(vessels[ship_id])]
+        # closing pressure) is over enemy hulls the side still assesses as
+        # threats. Hulls its own attributable damage has put out of action are
+        # easy to track but are not threats, and counting them hid how poorly
+        # the live enemy was tracked. The assessment reads side-local evidence
+        # only, never raw enemy disposition (section 4.2).
+        threat_ids = [ship_id for ship_id in enemy_ids if assessed_engageable(estimates[ship_id])]
         threat_count = max(1, len(threat_ids))
         threat_contacts = {target: item for target, item in contacts.items() if target in threat_ids}
         contact_quality = round_half_even_fraction(

@@ -51,7 +51,7 @@ from .identity import (
     sha256_canonical,
     source_identity,
 )
-from .live_observation import derive_live_observations
+from .live_observation import assessed_engageable, derive_live_observations
 
 
 def _phase7_identity() -> dict[str, Any]:
@@ -415,14 +415,7 @@ def _motion_references(
         if navigation not in {"EVASIVE_VECTOR", "POSITION_FOR_ADVANTAGE"}:
             continue
         receipt = observation_receipts_by_side[side_id]
-        # Amendment 2026-11-28b: steer on engageable tracks only. Wrecks and
-        # other protected hulls stay in the observation picture but are not
-        # threats to evade or targets to close on.
-        contacts = [
-            contact
-            for contact in receipt.get("selected_contact_evidence") or []
-            if _engageable(vessels.get(str(contact.get("target_ship_id") or "")))
-        ]
+        contacts = _assessed_threat_contacts(receipt)
         if not contacts:
             # No engageable track: both intents use the bounded Phase-5 tangent patrol.
             continue
@@ -442,10 +435,19 @@ def _motion_references(
     return references
 
 
-def _engageable(vessel: Mapping[str, Any] | None) -> bool:
-    if vessel is None:
-        raise Phase9Error("motion reference target absent from state")
-    return str(vessel.get("disposition") or "") not in PROTECTED_DISPOSITIONS
+def _assessed_threat_contacts(receipt: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """Contacts on hulls the side still assesses as threats (amendment 2026-11-28b).
+
+    Hulls the side's own attributable damage has put out of action stay in the
+    observation picture but are not threats to evade or targets to close on.
+    Only side-local evidence is read, never raw target disposition (section 4.2).
+    """
+    estimates = receipt.get("enemy_damage_estimate_q1000_by_target") or {}
+    return [
+        contact
+        for contact in receipt.get("selected_contact_evidence") or []
+        if assessed_engageable(int(estimates.get(str(contact.get("target_ship_id") or ""), 0)))
+    ]
 
 
 def _contact_tracks(

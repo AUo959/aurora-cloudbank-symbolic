@@ -1,0 +1,23 @@
+{
+  "entity_id": "cls_draft_velar_outrider",
+  "entity_kind": "ship_class",
+  "name": "Velar Outrider (draft)",
+  "certainty": "DRAFT",
+  "status": "draft",
+  "faction_bindings": [
+    "velar_imperium"
+  ],
+  "division": "interceptor",
+  "role": "Fast patrol craft screening a house fleet",
+  "key_features": [
+    "High speed",
+    "Sensors"
+  ],
+  "notes": "DRAFT exploratory hull for GUMAS asymmetric-doctrine batteries (owner decision 2026-11-28: 'Draft classes, exploratory only'). Canon holds no velar_imperium ship class. Grounding: High Houses 'command legacy fleets' (polity_velar_imperium.social_structure), Margrave Orders defend border systems, Loyalist houses 'reactivated ancient Velar fleets' (char_sira_velkonn, loc_nyros_expanse). No proper name, hull figure or performance number is asserted; capability is derived by the unchanged resolver from the division and feature text below. Not canon; route to aurora-canon-reconciler before any promotion.",
+  "draft_metadata": {
+    "origin": "aurora-cloudbank-symbolic simulation/drafts/velar_remnant",
+    "decision": "Travis 2026-11-28 decision card: Draft classes, exploratory only",
+    "reconciler_route": "aurora-canon-reconciler conflict scan before any CanonRec landing",
+    "evidence_grade": false
+  }
+}

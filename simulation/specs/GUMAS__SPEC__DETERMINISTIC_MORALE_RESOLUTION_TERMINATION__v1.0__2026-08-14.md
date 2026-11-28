@@ -421,9 +421,9 @@ with the deficits defined as in section 6.3.
 
 The break threshold scales with the section 6.2 commander resolve:
 
-`rout_threshold_q1000 = 450 + round_half_even(commander_resolve_q1000 * 300 / 1000)`
+`rout_threshold_q1000 = 250 + round_half_even(commander_resolve_q1000 * 300 / 1000)`
 
-so it lies in `[450, 750]`. The same losses can rout a fleet under a weak commander and leave one under a resolute commander fighting.
+so it lies in `[250, 550]`. The same losses can rout a fleet under a weak commander and leave one under a resolute commander fighting.
 
 A side is **breaking** at a step when all are true:
 
@@ -436,6 +436,8 @@ A side is **breaking** at a step when all are true:
 The margin keeps two equally exhausted fleets fighting, as mutual attrition rather than a rout. Because of the margin, both sides cannot be breaking at once.
 
 `breaking_since_elapsed_ms` is carried from the prior resolution state while the side keeps breaking, set to the current `elapsed_ms` when it starts, and cleared to `null` when it stops. A side **routs** when it has been breaking for at least `ROUT_WINDOW_MS = 120,000` (two minutes, 12 macrosteps). Phase 8 records this per side as `rout_by_side` with `break_pressure_q1000`, `rout_threshold_q1000`, `margin_over_opponent_q1000`, `breaking`, `breaking_since_elapsed_ms`, `window_ms`, and `routed`.
+
+Calibration (non-evidentiary, 2026-11-28): the baseline commanders resolve to about 640, which gives a threshold near 440. On three control seeds with equal fleets, the base seed's loyalists routed at macrostep 237 (4 combat-effective ships against 6), about 25 macrosteps before they would have been incapacitated. In the other two seeds the break pressures stayed within the margin of each other, so they were fought out to incapacity. A higher base (450) moved the one rout to macrostep 254, where it was barely distinguishable from incapacity.
 
 At a rout:
 

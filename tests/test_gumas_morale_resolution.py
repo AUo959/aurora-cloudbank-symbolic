@@ -184,8 +184,8 @@ def test_rout_needs_engagement_margin_and_scales_with_resolve():
     # Both fleets equally broken: mutual exhaustion, not a rout.
     even=_rout_drive(20,rebel_morale=150)
     assert all(not r["rout_by_side"]["loyalist"]["breaking"] for r in even)
-    low=_rout_drive(1,morale=500,resolve="low")[0]["rout_by_side"]["loyalist"]
-    high=_rout_drive(1,morale=500,resolve="high")[0]["rout_by_side"]["loyalist"]
+    low=_rout_drive(1,morale=600,resolve="low")[0]["rout_by_side"]["loyalist"]
+    high=_rout_drive(1,morale=600,resolve="high")[0]["rout_by_side"]["loyalist"]
     assert low["break_pressure_q1000"]==high["break_pressure_q1000"]
     assert low["rout_threshold_q1000"]<high["rout_threshold_q1000"]
     assert low["breaking"] and not high["breaking"]

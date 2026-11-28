@@ -27,12 +27,17 @@ from .constants import (
     MUTUAL_DISENGAGE_REQUIRED_STREAK,
     PHASE8_CONTRACT_ID,
     PHASE8_VERSION,
+    ROUT_BREAK_WEIGHTS_Q1000,
+    ROUT_MIN_MARGIN_Q1000,
+    ROUT_THRESHOLD_BASE_Q1000,
+    ROUT_THRESHOLD_RESOLVE_SPAN_Q1000,
+    ROUT_WINDOW_MS,
+    STANDOFF_WINDOW_MS,
     SURRENDER_MAX_COMBAT_EFFECTIVE_FRACTION_Q1000,
     SURRENDER_MAX_FLEET_MORALE_Q1000,
     SURRENDER_PRESSURE_WEIGHTS_Q1000,
     SURRENDER_THRESHOLD_BASE_Q1000,
     SURRENDER_THRESHOLD_RESOLVE_SPAN_Q1000,
-    STANDOFF_WINDOW_MS,
     SURVIVING_PHYSICAL_DISPOSITIONS,
     WITHDRAWAL_BOUNDARY_UM,
     WITHDRAWAL_SUCCESS_FRACTION_Q1000,
@@ -465,6 +470,66 @@ def _standoff_receipt(prior: Mapping[str, Any] | None, effect_count: int, elapse
     }
 
 
+def _break_pressure(aggregate: Mapping[str, Any]) -> int:
+    terms = {
+        "morale_deficit": 1000 - int(aggregate["fleet_morale_q1000"]),
+        "cohesion_deficit": 1000 - int(aggregate["fleet_cohesion_q1000"]),
+        "combat_deficit": 1000 - int(aggregate["combat_effective_fraction_q1000"]),
+    }
+    return _weighted_q1000(terms, ROUT_BREAK_WEIGHTS_Q1000)
+
+
+def _side_breaking(side: str, opponent: str, aggregate: Mapping[str, Mapping[str, Any]], pressure: Mapping[str, int], threshold: int) -> bool:
+    return (
+        bool(aggregate[side]["surviving_ship_ids"])
+        and bool(aggregate[opponent]["combat_effective_ship_ids"])
+        and pressure[side] >= threshold
+        and pressure[side] - pressure[opponent] >= ROUT_MIN_MARGIN_Q1000
+    )
+
+
+def _breaking_since(breaking: bool, prior_side: Mapping[str, Any], elapsed_ms: int) -> int | None:
+    if not breaking:
+        return None
+    prior_start = _optional_int(prior_side.get("breaking_since_elapsed_ms"))
+    return prior_start if prior_start is not None else elapsed_ms
+
+
+def _rout_receipt(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], surrender: Mapping[str, Mapping[str, Any]], prior: Mapping[str, Any] | None, elapsed_ms: int, engaged: bool) -> dict[str, dict[str, Any]]:
+    """Per-side rout state (amendment 2026-11-28f).
+
+    A side is breaking when, after the first weapon effect, its break pressure
+    reaches its resolve-scaled threshold and exceeds the opponent's by at least
+    ROUT_MIN_MARGIN_Q1000 while the opponent still has combat-effective ships.
+    It routs once it has been breaking continuously for ROUT_WINDOW_MS. No
+    strategic posture is required: a rout is the loss of command control.
+    """
+    prior_rout = (prior or {}).get("rout_by_side") or {}
+    pressure = {side: _break_pressure(aggregate[side]) for side in sides}
+    result: dict[str, dict[str, Any]] = {}
+    for side in sides:
+        opponent = _other_side(sides, [side])
+        resolve = int(surrender[side]["commander_resolve_q1000"])
+        threshold = ROUT_THRESHOLD_BASE_Q1000 + round_half_even_fraction(resolve * ROUT_THRESHOLD_RESOLVE_SPAN_Q1000, 1000)
+        breaking = engaged and _side_breaking(side, opponent, aggregate, pressure, threshold)
+        start = _breaking_since(breaking, prior_rout.get(side) or {}, elapsed_ms)
+        result[side] = {
+            "break_pressure_q1000": pressure[side],
+            "rout_threshold_q1000": threshold,
+            "margin_over_opponent_q1000": pressure[side] - pressure[opponent],
+            "breaking": breaking,
+            "breaking_since_elapsed_ms": start,
+            "window_ms": ROUT_WINDOW_MS,
+            "routed": start is not None and elapsed_ms - start >= ROUT_WINDOW_MS,
+        }
+    return result
+
+
+def _routed_sides(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], surrender: Mapping[str, Mapping[str, Any]], prior: Mapping[str, Any] | None, elapsed_ms: int, standoff: Mapping[str, Any]) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    rout = _rout_receipt(sides, aggregate, surrender, prior, elapsed_ms, standoff["last_effect_elapsed_ms"] is not None)
+    return rout, [side for side in sides if rout[side]["routed"]]
+
+
 _Decision = tuple[str, str | None, str | None]
 
 
@@ -508,6 +573,13 @@ def _surrender_mode(ctx: Mapping[str, Any]) -> _Decision | None:
     return None
 
 
+def _rout_mode(ctx: Mapping[str, Any]) -> _Decision | None:
+    if len(ctx["routed"]) == 1:
+        victor = _other_side(ctx["sides"], ctx["routed"])
+        return "rout", victor, victor
+    return None
+
+
 def _separation_mode(ctx: Mapping[str, Any]) -> _Decision | None:
     withdrawn = ctx["withdrawn"]
     if ctx["disengage_streak"] >= MUTUAL_DISENGAGE_REQUIRED_STREAK:
@@ -534,6 +606,7 @@ _TERMINATION_PRECEDENCE = (
     _negotiated_mode,
     _incapacity_mode,
     _surrender_mode,
+    _rout_mode,
     _separation_mode,
     _clock_mode,
 )
@@ -561,7 +634,7 @@ def _first_decision(ctx: Mapping[str, Any]) -> _Decision:
     return "ongoing", None, None
 
 
-def _outcome(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], active_offers: Mapping[str, bool], disengage_streak: int, withdrawal: Mapping[str, Mapping[str, Any]], surrender: Mapping[str, Mapping[str, Any]], elapsed_ms: int, physical_stops: Mapping[str, bool] | None = None) -> dict[str, Any]:
+def _outcome(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], active_offers: Mapping[str, bool], disengage_streak: int, withdrawal: Mapping[str, Mapping[str, Any]], surrender: Mapping[str, Mapping[str, Any]], elapsed_ms: int, physical_stops: Mapping[str, Any] | None = None) -> dict[str, Any]:
     stops = physical_stops or {}
     ctx: dict[str, Any] = {
         "sides": sides,
@@ -571,10 +644,11 @@ def _outcome(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], a
         "elapsed_ms": elapsed_ms,
         "contact_broken": bool(stops.get("contact_broken")),
         "standoff": bool(stops.get("standoff")),
+        "routed": sorted(stops.get("routed") or []),
         **_side_classes(sides, aggregate, withdrawal, surrender),
     }
     mode, victor, local_control = _first_decision(ctx)
-    return {"terminated": mode != "ongoing", "termination_mode": mode, "victor_side_id": victor, "local_control_side_id": local_control, "withdrawn_side_ids": sorted(ctx["withdrawn"]), "surrendered_side_ids": sorted(ctx["surrendered"]), "incapacitated_side_ids": sorted(ctx["incapacitated"]), "annihilated_side_ids": sorted(ctx["annihilated"]), "stalemate": mode in {"hard_limit_stalemate", "standoff_stalemate"}, "reason_code": mode}
+    return {"terminated": mode != "ongoing", "termination_mode": mode, "victor_side_id": victor, "local_control_side_id": local_control, "withdrawn_side_ids": sorted(ctx["withdrawn"]), "surrendered_side_ids": sorted(ctx["surrendered"]), "incapacitated_side_ids": sorted(ctx["incapacitated"]), "annihilated_side_ids": sorted(ctx["annihilated"]), "routed_side_ids": sorted(ctx["routed"]) if mode == "rout" else [], "stalemate": mode in {"hard_limit_stalemate", "standoff_stalemate"}, "reason_code": mode}
 
 
 def _engagement_and_protection(sides: Sequence[str], outcome: Mapping[str, Any], aggregate: Mapping[str, Mapping[str, Any]]) -> tuple[dict[str, str], list[str]]:
@@ -593,6 +667,7 @@ def _engagement_and_protection(sides: Sequence[str], outcome: Mapping[str, Any],
         for s in outcome["incapacitated_side_ids"]: status[s] = "incapacitated"; protected.update(aggregate[s]["surviving_ship_ids"])
         for s in outcome["surrendered_side_ids"]: status[s] = "surrendered"; protected.update(aggregate[s]["surviving_ship_ids"])
         for s in outcome["withdrawn_side_ids"]: status[s] = "withdrawn"; protected.update(aggregate[s]["surviving_ship_ids"])
+        for s in outcome.get("routed_side_ids") or []: status[s] = "routed"; protected.update(aggregate[s]["surviving_ship_ids"])
     return dict(sorted(status.items())), sorted(protected)
 
 
@@ -638,7 +713,8 @@ def step_phase8_state(state: Mapping[str, Any], phase7_receipt: Mapping[str, Any
     contact_lapse = _contact_lapse_receipt(sides, updated_by_side, aggregate, int(phase7_receipt.get("effect_count", 0)), prior, elapsed_ms)
     both_effective = all(aggregate[s]["combat_effective_ship_ids"] for s in sides)
     standoff = _standoff_receipt(prior, int(phase7_receipt.get("effect_count", 0)), elapsed_ms, both_effective)
-    outcome = _outcome(sides, aggregate, active_offers, disengage_streak, withdrawal, surrender, elapsed_ms, {"contact_broken": bool(contact_lapse["contact_broken"]), "standoff": bool(standoff["standoff"])})
+    rout, routed = _routed_sides(sides, aggregate, surrender, prior, elapsed_ms, standoff)
+    outcome = _outcome(sides, aggregate, active_offers, disengage_streak, withdrawal, surrender, elapsed_ms, {"contact_broken": bool(contact_lapse["contact_broken"]), "standoff": bool(standoff["standoff"]), "routed": routed})
     engagement, protected = _engagement_and_protection(sides, outcome, aggregate)
 
     source_identity = _source_identity()
@@ -663,6 +739,7 @@ def step_phase8_state(state: Mapping[str, Any], phase7_receipt: Mapping[str, Any
         "withdrawal_by_side": withdrawal,
         "contact_lapse": contact_lapse,
         "standoff": standoff,
+        "rout_by_side": rout,
         "surrender_by_side": surrender,
         "engagement_status_by_side": engagement,
         "protected_ship_ids": protected,

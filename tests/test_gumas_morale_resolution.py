@@ -147,3 +147,55 @@ def test_standoff_clock_waits_for_first_effect_and_resets_on_hits():
     assert all(r["standoff"]["last_effect_elapsed_ms"] is None and r["standoff"]["quiet_ms"]==0 for r in never)
     hits=_drive([near]*6,effects={1:1,4:2})
     assert [r["standoff"]["quiet_ms"] for r in hits]==[0,0,10000,20000,0,10000]
+
+
+def _rout_drive(steps, *, morale=200, rebel_morale=900, resolve="mid", lp="PRESS", first_effect=True):
+    prior=None; out=[]
+    for k in range(steps):
+        vs=[vessel("L1","loyalist","F-L",morale=morale,cohesion=300),
+            vessel("L2","loyalist","F-L",disposition="disabled",weapons=100,morale=morale,cohesion=300),
+            vessel("R1","rebel","F-R",morale=rebel_morale,cohesion=rebel_morale),
+            vessel("R2","rebel","F-R",morale=rebel_morale,cohesion=rebel_morale)]
+        s=state(elapsed=100000+k*10000,macrostep=10+k,vessels=vs)
+        effects=1 if (first_effect and k==0) else 0
+        prior=run(s,phase7_receipt(s,(),effects),commands(lp=lp,resolve=resolve),prior)[1]; out.append(prior)
+        if prior["terminal_outcome"]["terminated"]: break
+    return out
+
+
+def test_rout_after_sustained_break_whatever_the_posture():
+    from simulation.runtime.gumas_morale_resolution.constants import ROUT_WINDOW_MS
+    window=ROUT_WINDOW_MS//10000
+    rs=_rout_drive(window+5)
+    assert len(rs)==window+1
+    assert all(not r["terminal_outcome"]["terminated"] for r in rs[:-1])
+    last=rs[-1]; o=last["terminal_outcome"]; lr=last["rout_by_side"]["loyalist"]
+    assert lr["breaking"] and lr["routed"] and lr["breaking_since_elapsed_ms"]==100000
+    assert o["termination_mode"]=="rout" and o["victor_side_id"]=="rebel" and o["local_control_side_id"]=="rebel"
+    assert o["routed_side_ids"]==["loyalist"] and o["stalemate"] is False
+    assert last["engagement_status_by_side"]=={"loyalist":"routed","rebel":"engaged"}
+    assert set(last["protected_ship_ids"])=={"L1","L2"}
+    assert not last["rout_by_side"]["rebel"]["breaking"]
+
+
+def test_rout_needs_engagement_margin_and_scales_with_resolve():
+    never_engaged=_rout_drive(20,first_effect=False)
+    assert all(not r["rout_by_side"]["loyalist"]["breaking"] for r in never_engaged)
+    # Both fleets equally broken: mutual exhaustion, not a rout.
+    even=_rout_drive(20,rebel_morale=150)
+    assert all(not r["rout_by_side"]["loyalist"]["breaking"] for r in even)
+    low=_rout_drive(1,morale=500,resolve="low")[0]["rout_by_side"]["loyalist"]
+    high=_rout_drive(1,morale=500,resolve="high")[0]["rout_by_side"]["loyalist"]
+    assert low["break_pressure_q1000"]==high["break_pressure_q1000"]
+    assert low["rout_threshold_q1000"]<high["rout_threshold_q1000"]
+    assert low["breaking"] and not high["breaking"]
+
+
+def test_rout_clock_resets_when_the_break_eases():
+    rs=_rout_drive(3)
+    assert [r["rout_by_side"]["loyalist"]["breaking_since_elapsed_ms"] for r in rs]==[100000]*3
+    # A recovered step (morale restored) clears the carried start.
+    vs=[vessel("L1","loyalist","F-L"),vessel("L2","loyalist","F-L"),vessel("R1","rebel","F-R"),vessel("R2","rebel","F-R")]
+    s=state(elapsed=130000,macrostep=13,vessels=vs)
+    eased=run(s,phase7_receipt(s),commands(),rs[-1])[1]["rout_by_side"]["loyalist"]
+    assert not eased["breaking"] and eased["breaking_since_elapsed_ms"] is None

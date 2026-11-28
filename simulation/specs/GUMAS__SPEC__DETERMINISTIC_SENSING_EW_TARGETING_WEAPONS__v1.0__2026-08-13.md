@@ -128,6 +128,14 @@ Classification thresholds:
 
 Weapon targeting requires `hostile_confirmed` unless a later versioned ROE explicitly allows otherwise.
 
+**Amendment 2026-11-28d (hostile-ID track memory, Phase-6 v1.1.0).** A confirmation now persists while the track is unbroken:
+
+- The Phase-6 state carries a sorted top-level `hostile_track_memory` field. Each entry is an `observer_ship_id|target_ship_id` pair whose contact was `hostile_confirmed` on the step that produced the state.
+- On the next step, a contact for a remembered pair is classified `hostile_confirmed` even if its identity quality has fallen below 600. Its `classification_basis` is then `unbroken_track_memory`; otherwise it is `identity_quality`.
+- A pair drops out of memory the first step it has no contact: out of sensor range, occulted, or the observer destroyed. After that it must be re-confirmed from identity quality.
+- Memory is per observer. One ship's confirmation does not confirm the target for another ship.
+- A malformed memory field fails closed.
+
 ## Electronic warfare
 
 EW actions come only from accepted `ew_sensors` specialist intents:
@@ -186,7 +194,7 @@ A target is eligible only when all are true:
 
 1. target is an initial combatant on the opposing side;
 2. target disposition is not `surrendered`, `disabled`, `destroyed`, or another later protected/noncombatant state;
-3. committed contact classification is `hostile_confirmed`;
+3. committed contact classification is eligible for the tactical intent (see the ROE amendment below);
 4. committed contact quality meets the tactical fire threshold;
 5. target is within the shooter's `effective_weapon_range_m`;
 6. P17 does not occult shooter-to-target line of sight at the authoritative phase;
@@ -199,6 +207,14 @@ Fire thresholds by tactical intent:
 - `MAX_EFFECT_FIRE`: contact quality >= `500`.
 
 ROE remains: military targets only; disabled or surrendered vessels are not valid targets.
+
+**Amendment 2026-11-28e (versioned ROE, Phase-6 v1.1.0).** The classifications each tactical intent may engage are:
+
+- `HOLD_FIRE`: none;
+- `CONTROLLED_FIRE`: `hostile_confirmed` only;
+- `MAX_EFFECT_FIRE`: `hostile_confirmed` or `suspected_hostile`.
+
+`unknown` contacts are never engaged. The reason comes from the canon check recorded in `GUMAS__FINDING__STEALTH_VS_FIRE_CONTROL_CANON_CHECK__v1.0__2026-11-28.md`. Stealth-saturated classes (Sentinel, Obsidian; stealth 1000) top out at an identity quality of about 492 against each other, so under the v1.0 rule they could never be engaged. The concluded canon Dark Star Incident records Union forces fighting an unidentified cloaked fleet. In Run 0, the battle then resolves at macrostep 266 instead of ending in a standoff. The owner selected this option on 2026-11-28.
 
 ## Target selection
 

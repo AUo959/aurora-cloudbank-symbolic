@@ -263,6 +263,24 @@ At `contact_broken`:
 
 This mode is placed in the §10 precedence between `successful_withdrawal` and `hard_limit_stalemate`. It is a physical stop-state. It invents no motive, posture, or surrender.
 
+**Amendment 2026-11-28b (standoff, Phase-8 v1.2.0).** With bounded Phase-5 guidance (movement amendment 2026-11-28b), the Run-0 survivors no longer drift apart. They hold about 3,500 km apart, inside weapon reach, and none of them can lock the other: the survivors are stealthy, and their contact quality stays below the fire thresholds. `contact_broken` never fires, because the sides are in reach, so the run again reaches the 6 h limit. Phase 8 now also tracks a `standoff` receipt:
+
+- `last_effect_elapsed_ms`: the `elapsed_ms` of the latest step in which Phase 7 received at least one effect descriptor, carried forward from the prior state. It is `null` until the first effect.
+- `quiet_ms = elapsed_ms - last_effect_elapsed_ms`, or `0` while `last_effect_elapsed_ms` is `null`.
+- Scenario-local `STANDOFF_WINDOW_MS = 3,600,000` (60 min).
+- `standoff` is true when both sides still have a combat-effective ship, `last_effect_elapsed_ms` is not `null`, and `quiet_ms >= STANDOFF_WINDOW_MS`.
+
+The clock waits for the first effect, so a long opening approach never counts as a standoff. Any effect resets it.
+
+At `standoff`:
+
+- `termination_mode = standoff_stalemate`;
+- no victor and no local control;
+- `stalemate = true`, because neither side can hurt the other and the outcome is a draw, as at the hard limit;
+- engagement status is `disengaged` for both sides, and all surviving ships are protected, as for broken contact.
+
+This mode is placed in the §10 precedence between `contact_broken` and `hard_limit_stalemate`. Broken contact is the more specific physical outcome, so it wins when both hold.
+
 # 5. Physical withdrawal
 
 ## 5.1 Boundary
@@ -451,8 +469,9 @@ Evaluate all predicates from the same committed post-morale snapshot, then selec
 6. `mutual_disengagement`;
 7. `successful_withdrawal`;
 8. `contact_broken` (amendment 2026-11-28);
-9. `hard_limit_stalemate`;
-10. otherwise `ongoing`.
+9. `standoff_stalemate` (amendment 2026-11-28b);
+10. `hard_limit_stalemate`;
+11. otherwise `ongoing`.
 
 When the same-precedence unilateral predicate is true for both sides, use the corresponding mutual class rather than side-ID tie-breaking.
 
@@ -481,6 +500,7 @@ Protection rules:
 - mutual ceasefire: all surviving ships protected;
 - mutual disengagement: all surviving ships protected;
 - broken contact: all surviving ships protected;
+- standoff: all surviving ships protected;
 - mutual stand-down: all surviving ships protected;
 - unilateral surrender: all surviving surrendered-side ships protected;
 - incapacity: surviving incapacitated-side ships protected;

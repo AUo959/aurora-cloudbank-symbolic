@@ -323,3 +323,25 @@ def test_wrecks_coast_and_propulsion_readiness_scales_thrust():
     damaged["readiness_q1000"] = {"propulsion": 500}
     half, _ = thrust_acceleration_um_s2(damaged, order, None)
     assert norm_nearest(half) * 2 == pytest.approx(norm_nearest(full), abs=2)
+
+
+def test_evasive_and_patrol_guidance_are_speed_bounded():
+    from simulation.runtime.gumas_movement_geometry.constants import TACTICAL_MANEUVER_SPEED_CAP_UM_S as cap
+    tangent_at_cap = _vessel("A", "rebel", (6_000_000_000_000, 0, 0), (0, cap, 0), 100_000)
+    evasive = _order("rebel", "PRESS", "EVASIVE_VECTOR", "PRIORITIZE_PROPULSION")
+    patrol = _advantage_order("rebel")
+    assert thrust_acceleration_um_s2(tangent_at_cap, evasive, None)[0] == (0, 0, 0)
+    assert thrust_acceleration_um_s2(tangent_at_cap, patrol, None)[0] == (0, 0, 0)
+    overspeed = _vessel("A", "rebel", (6_000_000_000_000, 0, 0), (0, 3 * cap, 0), 100_000)
+    brake, _ = thrust_acceleration_um_s2(overspeed, evasive, None)
+    assert brake[1] < 0
+
+
+def test_evasive_speed_stays_bounded_over_many_steps():
+    from simulation.runtime.gumas_movement_geometry.constants import TACTICAL_MANEUVER_SPEED_CAP_UM_S as cap
+    state = _state([_vessel("A", "rebel", (6_000_000_000_000, 0, 0), (0, 0, 0), 100_000)])
+    orders = {"rebel": _order("rebel", "PRESS", "EVASIVE_VECTOR", "PRIORITIZE_PROPULSION")}
+    for _ in range(120):
+        state, _ = step_motion_state(state, orders)
+    speed = norm_nearest(state["vessels"][0]["velocity_um_s"])
+    assert cap * 9 // 10 <= speed <= cap * 11 // 10

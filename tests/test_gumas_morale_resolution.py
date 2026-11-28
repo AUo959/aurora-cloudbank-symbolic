@@ -129,3 +129,21 @@ def test_contact_lapse_resets_when_closing_in_reach_or_firing():
 def test_contact_lapse_requires_integer_weapon_range():
     with pytest.raises(Phase8Error, match="effective weapon range"):
         _lapse_step(1,0,range_m=None)
+
+
+def test_standoff_after_an_hour_without_effects_in_reach():
+    from simulation.runtime.gumas_morale_resolution.constants import STANDOFF_WINDOW_MS
+    steps=STANDOFF_WINDOW_MS//10000
+    near=100*1_000_000_000  # well inside the 500 km fixture reach
+    rs=_drive([near]*(steps+5),effects={0:1})
+    last=rs[-1]; o=last["terminal_outcome"]
+    assert len(rs)==steps+1 and last["standoff"]["quiet_ms"]==STANDOFF_WINDOW_MS
+    assert o["termination_mode"]=="standoff_stalemate" and o["stalemate"] is True and o["victor_side_id"] is None
+
+
+def test_standoff_clock_waits_for_first_effect_and_resets_on_hits():
+    near=100*1_000_000_000
+    never=_drive([near]*30)
+    assert all(r["standoff"]["last_effect_elapsed_ms"] is None and r["standoff"]["quiet_ms"]==0 for r in never)
+    hits=_drive([near]*6,effects={1:1,4:2})
+    assert [r["standoff"]["quiet_ms"] for r in hits]==[0,0,10000,20000,0,10000]

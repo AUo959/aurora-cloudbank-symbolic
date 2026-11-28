@@ -51,7 +51,7 @@ from .identity import (
     sha256_canonical,
     source_identity,
 )
-from .live_observation import derive_live_observations
+from .live_observation import assessed_engageable, derive_live_observations
 
 
 def _phase7_identity() -> dict[str, Any]:
@@ -415,9 +415,9 @@ def _motion_references(
         if navigation not in {"EVASIVE_VECTOR", "POSITION_FOR_ADVANTAGE"}:
             continue
         receipt = observation_receipts_by_side[side_id]
-        contacts = receipt.get("selected_contact_evidence") or []
+        contacts = _assessed_threat_contacts(receipt)
         if not contacts:
-            # No side-local track: both intents fall back to the Phase-5 tangent.
+            # No engageable track: both intents use the bounded Phase-5 tangent patrol.
             continue
         target_positions, target_velocities, qualities = _contact_tracks(vessels, contacts)
         fleet_id = str(decision["fleet_id"])
@@ -433,6 +433,21 @@ def _motion_references(
             reference["standoff_um"] = _advantage_standoff_um(vessels.values(), fleet_id)
         references[fleet_id] = reference
     return references
+
+
+def _assessed_threat_contacts(receipt: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """Contacts on hulls the side still assesses as threats (amendment 2026-11-28b).
+
+    Hulls the side's own attributable damage has put out of action stay in the
+    observation picture but are not threats to evade or targets to close on.
+    Only side-local evidence is read, never raw target disposition (section 4.2).
+    """
+    estimates = receipt.get("enemy_damage_estimate_q1000_by_target") or {}
+    return [
+        contact
+        for contact in receipt.get("selected_contact_evidence") or []
+        if assessed_engageable(int(estimates.get(str(contact.get("target_ship_id") or ""), 0)))
+    ]
 
 
 def _contact_tracks(

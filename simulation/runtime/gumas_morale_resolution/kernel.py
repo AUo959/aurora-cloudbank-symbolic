@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -19,6 +20,7 @@ from .constants import (
     CANONICAL_JSON_PROFILE,
     CEASEFIRE_OFFER_TTL_MACROSTEPS,
     COHESION_LOSS_WEIGHTS_Q1000,
+    CONTACT_LAPSE_WINDOW_MS,
     HARD_LIMIT_MS,
     KNOWN_STRATEGIC_POSTURES,
     MORALE_LOSS_WEIGHTS_Q1000,
@@ -350,40 +352,207 @@ def _surrender_receipt(command_receipt: Mapping[str, Any], aggregate: Mapping[st
     return {"eligible_posture": eligible, "commander_resolve_q1000": resolve, "surrender_threshold_q1000": threshold, "pressure_terms_q1000": terms, "surrender_pressure_q1000": pressure, "predicate": predicate}
 
 
-def _outcome(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], active_offers: Mapping[str, bool], disengage_streak: int, withdrawal: Mapping[str, Mapping[str, Any]], surrender: Mapping[str, Mapping[str, Any]], elapsed_ms: int) -> dict[str, Any]:
-    annihilated = [s for s in sides if not aggregate[s]["surviving_ship_ids"]]
-    incapacitated = [s for s in sides if aggregate[s]["surviving_ship_ids"] and not aggregate[s]["combat_effective_ship_ids"]]
-    surrendered = [s for s in sides if surrender[s]["predicate"]]
-    withdrawn = [s for s in sides if withdrawal[s]["success"]]
-    mode = "ongoing"; victor = None; local_control = None; stalemate = False
+def _optional_int(value: Any) -> int | None:
+    return int(value) if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _effective_weapon_reach_um(effective: Mapping[str, Sequence[Mapping[str, Any]]]) -> int:
+    reach_um = 0
+    for side_vessels in effective.values():
+        for vessel in side_vessels:
+            range_m = (vessel.get("physical") or {}).get("effective_weapon_range_m")
+            if isinstance(range_m, bool) or not isinstance(range_m, int) or range_m <= 0:
+                raise Phase8Error(f"{vessel['ship_id']} effective weapon range must be a positive integer")
+            reach_um = max(reach_um, range_m * 1_000_000)
+    return reach_um
+
+
+def _min_cross_side_separation_sq(effective: Mapping[str, Sequence[Mapping[str, Any]]], sides: Sequence[str]) -> int:
+    first, second = sides
+    return min(
+        sum((int(a) - int(b)) ** 2 for a, b in zip(x["position_um"], y["position_um"]))
+        for x in effective[first]
+        for y in effective[second]
+    )
+
+
+def _lapse_start(lapsed: bool, prior_lapse: Mapping[str, Any], elapsed_ms: int) -> int | None:
+    if not lapsed:
+        return None
+    prior_start = _optional_int(prior_lapse.get("lapse_started_elapsed_ms"))
+    return prior_start if prior_start is not None else elapsed_ms
+
+
+def _effective_vessels(sides: Sequence[str], vessels_by_side: Mapping[str, Sequence[Mapping[str, Any]]], aggregate: Mapping[str, Mapping[str, Any]]) -> dict[str, list[Mapping[str, Any]]]:
+    effective_ids = {s: set(aggregate[s]["combat_effective_ship_ids"]) for s in sides}
+    return {s: [v for v in vessels_by_side[s] if str(v["ship_id"]) in effective_ids[s]] for s in sides}
+
+
+def _closing_and_lapsed(out_of_reach: bool, effect_count: int, separation: int, prior_separation: int | None) -> tuple[bool, bool]:
+    if prior_separation is None:
+        return False, False
+    closing = separation < prior_separation
+    return closing, out_of_reach and effect_count == 0 and not closing
+
+
+def _contact_lapse_receipt(
+    sides: Sequence[str],
+    vessels_by_side: Mapping[str, Sequence[Mapping[str, Any]]],
+    aggregate: Mapping[str, Mapping[str, Any]],
+    effect_count: int,
+    prior: Mapping[str, Any] | None,
+    elapsed_ms: int,
+) -> dict[str, Any]:
+    """Track whether the two sides have physically broken contact.
+
+    A step is lapsed when every cross-side pair of combat-effective ships is
+    beyond the longest effective weapon range on either side, Phase 7 applied
+    no effect, and the closest pair is not closing relative to the prior step.
+    The lapse window starts at the first such step and resets on any other.
+    """
+    receipt: dict[str, Any] = {
+        "min_effective_separation_um": None,
+        "max_effective_weapon_range_um": None,
+        "out_of_reach": False,
+        "closing": False,
+        "lapsed_this_step": False,
+        "lapse_started_elapsed_ms": None,
+        "lapse_duration_ms": 0,
+        "window_ms": CONTACT_LAPSE_WINDOW_MS,
+        "contact_broken": False,
+    }
+    effective = _effective_vessels(sides, vessels_by_side, aggregate)
+    if not all(effective.values()):
+        return receipt  # incapacity/annihilation already terminates this step
+    reach_um = _effective_weapon_reach_um(effective)
+    min_sq = _min_cross_side_separation_sq(effective, sides)
+    separation = math.isqrt(min_sq)
+    prior_lapse = (prior or {}).get("contact_lapse") or {}
+    out_of_reach = min_sq > reach_um * reach_um
+    closing, lapsed = _closing_and_lapsed(out_of_reach, effect_count, separation, _optional_int(prior_lapse.get("min_effective_separation_um")))
+    start = _lapse_start(lapsed, prior_lapse, elapsed_ms)
+    duration = 0 if start is None else elapsed_ms - start
+    receipt.update(
+        {
+            "min_effective_separation_um": separation,
+            "max_effective_weapon_range_um": reach_um,
+            "out_of_reach": out_of_reach,
+            "closing": closing,
+            "lapsed_this_step": lapsed,
+            "lapse_started_elapsed_ms": start,
+            "lapse_duration_ms": duration,
+            "contact_broken": lapsed and duration >= CONTACT_LAPSE_WINDOW_MS,
+        }
+    )
+    return receipt
+
+
+_Decision = tuple[str, str | None, str | None]
+
+
+def _other_side(sides: Sequence[str], excluded: Sequence[str]) -> str:
+    return next(s for s in sides if s not in excluded)
+
+
+def _annihilation_mode(ctx: Mapping[str, Any]) -> _Decision | None:
+    annihilated = ctx["annihilated"]
     if len(annihilated) == 2:
-        mode = "mutual_annihilation"
-    elif len(annihilated) == 1:
-        mode = "annihilation"; victor = next(s for s in sides if s not in annihilated); local_control = victor
-    elif all(active_offers[s] for s in sides):
-        mode = "mutual_ceasefire"
-    elif len(surrendered) == 2:
-        mode = "mutual_stand_down"
-    elif len(incapacitated) == 2:
-        mode = "mutual_incapacity"
-    elif len(incapacitated) == 1:
-        mode = "combat_incapacity"; winner = next(s for s in sides if s not in incapacitated)
-        if aggregate[winner]["combat_effective_ship_ids"]:
-            victor = winner; local_control = winner
-    elif len(surrendered) == 1:
-        mode = "surrender"; victor = next(s for s in sides if s not in surrendered); local_control = victor
-    elif disengage_streak >= MUTUAL_DISENGAGE_REQUIRED_STREAK:
-        mode = "mutual_disengagement"
-    elif len(withdrawn) == 2:
-        mode = "mutual_withdrawal"
-    elif len(withdrawn) == 1:
-        mode = "successful_withdrawal"; opponent = next(s for s in sides if s not in withdrawn)
-        if aggregate[opponent]["surviving_ship_ids"]:
-            local_control = opponent
-    elif elapsed_ms >= HARD_LIMIT_MS:
-        mode = "hard_limit_stalemate"; stalemate = True
-    terminated = mode != "ongoing"
-    return {"terminated": terminated, "termination_mode": mode, "victor_side_id": victor, "local_control_side_id": local_control, "withdrawn_side_ids": sorted(withdrawn), "surrendered_side_ids": sorted(surrendered), "incapacitated_side_ids": sorted(incapacitated), "annihilated_side_ids": sorted(annihilated), "stalemate": stalemate, "reason_code": mode}
+        return "mutual_annihilation", None, None
+    if len(annihilated) == 1:
+        victor = _other_side(ctx["sides"], annihilated)
+        return "annihilation", victor, victor
+    return None
+
+
+def _negotiated_mode(ctx: Mapping[str, Any]) -> _Decision | None:
+    if all(ctx["active_offers"][s] for s in ctx["sides"]):
+        return "mutual_ceasefire", None, None
+    if len(ctx["surrendered"]) == 2:
+        return "mutual_stand_down", None, None
+    return None
+
+
+def _incapacity_mode(ctx: Mapping[str, Any]) -> _Decision | None:
+    incapacitated = ctx["incapacitated"]
+    if len(incapacitated) == 2:
+        return "mutual_incapacity", None, None
+    if len(incapacitated) == 1:
+        winner = _other_side(ctx["sides"], incapacitated)
+        victor = winner if ctx["aggregate"][winner]["combat_effective_ship_ids"] else None
+        return "combat_incapacity", victor, victor
+    return None
+
+
+def _surrender_mode(ctx: Mapping[str, Any]) -> _Decision | None:
+    if len(ctx["surrendered"]) == 1:
+        victor = _other_side(ctx["sides"], ctx["surrendered"])
+        return "surrender", victor, victor
+    return None
+
+
+def _separation_mode(ctx: Mapping[str, Any]) -> _Decision | None:
+    withdrawn = ctx["withdrawn"]
+    if ctx["disengage_streak"] >= MUTUAL_DISENGAGE_REQUIRED_STREAK:
+        return "mutual_disengagement", None, None
+    if len(withdrawn) == 2:
+        return "mutual_withdrawal", None, None
+    if len(withdrawn) == 1:
+        opponent = _other_side(ctx["sides"], withdrawn)
+        return "successful_withdrawal", None, opponent if ctx["aggregate"][opponent]["surviving_ship_ids"] else None
+    if ctx["contact_broken"]:
+        return "contact_broken", None, None
+    return None
+
+
+def _clock_mode(ctx: Mapping[str, Any]) -> _Decision | None:
+    return ("hard_limit_stalemate", None, None) if ctx["elapsed_ms"] >= HARD_LIMIT_MS else None
+
+
+# Spec §10 termination precedence, highest first.
+_TERMINATION_PRECEDENCE = (
+    _annihilation_mode,
+    _negotiated_mode,
+    _incapacity_mode,
+    _surrender_mode,
+    _separation_mode,
+    _clock_mode,
+)
+
+
+def _side_classes(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], withdrawal: Mapping[str, Mapping[str, Any]], surrender: Mapping[str, Mapping[str, Any]]) -> dict[str, list[str]]:
+    classes: dict[str, list[str]] = {"annihilated": [], "incapacitated": [], "surrendered": [], "withdrawn": []}
+    for side in sides:
+        if not aggregate[side]["surviving_ship_ids"]:
+            classes["annihilated"].append(side)
+        elif not aggregate[side]["combat_effective_ship_ids"]:
+            classes["incapacitated"].append(side)
+        if surrender[side]["predicate"]:
+            classes["surrendered"].append(side)
+        if withdrawal[side]["success"]:
+            classes["withdrawn"].append(side)
+    return classes
+
+
+def _first_decision(ctx: Mapping[str, Any]) -> _Decision:
+    for rule in _TERMINATION_PRECEDENCE:
+        decision = rule(ctx)
+        if decision is not None:
+            return decision
+    return "ongoing", None, None
+
+
+def _outcome(sides: Sequence[str], aggregate: Mapping[str, Mapping[str, Any]], active_offers: Mapping[str, bool], disengage_streak: int, withdrawal: Mapping[str, Mapping[str, Any]], surrender: Mapping[str, Mapping[str, Any]], elapsed_ms: int, contact_broken: bool = False) -> dict[str, Any]:
+    ctx: dict[str, Any] = {
+        "sides": sides,
+        "aggregate": aggregate,
+        "active_offers": active_offers,
+        "disengage_streak": disengage_streak,
+        "elapsed_ms": elapsed_ms,
+        "contact_broken": contact_broken,
+        **_side_classes(sides, aggregate, withdrawal, surrender),
+    }
+    mode, victor, local_control = _first_decision(ctx)
+    return {"terminated": mode != "ongoing", "termination_mode": mode, "victor_side_id": victor, "local_control_side_id": local_control, "withdrawn_side_ids": sorted(ctx["withdrawn"]), "surrendered_side_ids": sorted(ctx["surrendered"]), "incapacitated_side_ids": sorted(ctx["incapacitated"]), "annihilated_side_ids": sorted(ctx["annihilated"]), "stalemate": mode == "hard_limit_stalemate", "reason_code": mode}
 
 
 def _engagement_and_protection(sides: Sequence[str], outcome: Mapping[str, Any], aggregate: Mapping[str, Mapping[str, Any]]) -> tuple[dict[str, str], list[str]]:
@@ -392,7 +561,7 @@ def _engagement_and_protection(sides: Sequence[str], outcome: Mapping[str, Any],
     mode = str(outcome["termination_mode"])
     if mode == "mutual_ceasefire":
         status = {s: "ceasefire" for s in sides}; protected.update(ship for s in sides for ship in aggregate[s]["surviving_ship_ids"])
-    elif mode in {"mutual_disengagement", "mutual_withdrawal"}:
+    elif mode in {"mutual_disengagement", "mutual_withdrawal", "contact_broken"}:
         status = {s: "disengaged" for s in sides}; protected.update(ship for s in sides for ship in aggregate[s]["surviving_ship_ids"])
     elif mode in {"mutual_stand_down", "mutual_incapacity"}:
         value = "surrendered" if mode == "mutual_stand_down" else "incapacitated"
@@ -444,7 +613,8 @@ def step_phase8_state(state: Mapping[str, Any], phase7_receipt: Mapping[str, Any
     for side in sides:
         opponent = next(other for other in sides if other != side)
         surrender[side] = _surrender_receipt(commands_by_side[side], aggregate[side], withdrawal[side], aggregate[opponent])
-    outcome = _outcome(sides, aggregate, active_offers, disengage_streak, withdrawal, surrender, elapsed_ms)
+    contact_lapse = _contact_lapse_receipt(sides, updated_by_side, aggregate, int(phase7_receipt.get("effect_count", 0)), prior, elapsed_ms)
+    outcome = _outcome(sides, aggregate, active_offers, disengage_streak, withdrawal, surrender, elapsed_ms, bool(contact_lapse["contact_broken"]))
     engagement, protected = _engagement_and_protection(sides, outcome, aggregate)
 
     source_identity = _source_identity()
@@ -467,6 +637,7 @@ def step_phase8_state(state: Mapping[str, Any], phase7_receipt: Mapping[str, Any
         "negotiation_signal_q1000_by_side": negotiation_signal,
         "mutual_disengage_streak": disengage_streak,
         "withdrawal_by_side": withdrawal,
+        "contact_lapse": contact_lapse,
         "surrender_by_side": surrender,
         "engagement_status_by_side": engagement,
         "protected_ship_ids": protected,

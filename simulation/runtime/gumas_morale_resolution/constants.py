@@ -1,7 +1,7 @@
 """Scenario-local constants for deterministic GUMAS Phase-8 resolution."""
 
 PHASE8_CONTRACT_ID = "GUMAS_MORALE_RESOLUTION_TERMINATION_v1_0"
-PHASE8_VERSION = "1.3.0"
+PHASE8_VERSION = "1.4.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 WITHDRAWAL_BOUNDARY_UM = 20_000_000_000_000
@@ -28,6 +28,15 @@ ROUT_THRESHOLD_BASE_Q1000 = 250
 ROUT_THRESHOLD_RESOLVE_SPAN_Q1000 = 300
 ROUT_MIN_MARGIN_Q1000 = 120
 ROUT_WINDOW_MS = 120_000
+
+# Command-node loss (amendment 2026-11-29a): when a side's flagship leaves the
+# fight (disabled, destroyed, or later boarded), every surviving ship of that
+# side takes a one-time shock. Canon: the Sentinel demolition of the command hub
+# broke the AI fleet's coordination at Kaelor's Rift, and boarding Crown Dark
+# collapsed the Shadow Fleet's distributed command in the Dark Star Incident.
+COMMAND_NODE_ROLE = "flagship_command"
+COMMAND_NODE_LOSS_COHESION_Q1000 = 250
+COMMAND_NODE_LOSS_MORALE_Q1000 = 120
 
 BATTLE_SHOCK_WEIGHTS_Q1000 = {
     "fleet_hull_loss": 700,

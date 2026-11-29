@@ -199,3 +199,33 @@ def test_rout_clock_resets_when_the_break_eases():
     s=state(elapsed=130000,macrostep=13,vessels=vs)
     eased=run(s,phase7_receipt(s),commands(),rs[-1])[1]["rout_by_side"]["loyalist"]
     assert not eased["breaking"] and eased["breaking_since_elapsed_ms"] is None
+
+
+def _node_loss_step(lost_ship):
+    vs=[vessel(x,"loyalist","F-L") for x in ("L1","L2","L3")]+[vessel("R1","rebel","F-R"),vessel("R2","rebel","F-R")]
+    vs[0]["role"]="flagship_command"
+    vs[[v["ship_id"] for v in vs].index(lost_ship)]["disposition"]="disabled"
+    s=state(vessels=vs)
+    nxt,r,_=run(s,phase7_receipt(s,[damage(lost_ship,hull_loss=0,before="combat_capable",after="disabled")],1),commands())
+    return {v["ship_id"]:v for v in nxt["vessels"]},r
+
+
+def test_command_node_loss_shocks_every_surviving_ship_once():
+    node,r_node=_node_loss_step("L1"); escort,r_escort=_node_loss_step("L2")
+    assert r_node["shock_by_side"]["loyalist"]["command_node_ship_id"]=="L1"
+    assert r_node["shock_by_side"]["loyalist"]["command_node_lost"] is True
+    assert r_escort["shock_by_side"]["loyalist"]["command_node_lost"] is False
+    assert r_node["shock_by_side"]["rebel"]["command_node_ship_id"] is None
+    # Same physical loss; only the loss of the command ship adds the command shock.
+    for ship in ("L2","L3"):
+        assert escort[ship]["cohesion_q1000"]-node[ship]["cohesion_q1000"]==250
+        assert escort[ship]["morale_q1000"]-node[ship]["morale_q1000"]==120
+    assert node["R1"]["cohesion_q1000"]==escort["R1"]["cohesion_q1000"]
+
+
+def test_command_node_must_be_unique_per_side():
+    vs=[vessel("L1","loyalist","F-L"),vessel("L2","loyalist","F-L"),vessel("R1","rebel","F-R"),vessel("R2","rebel","F-R")]
+    vs[0]["role"]=vs[1]["role"]="flagship_command"
+    s=state(vessels=vs)
+    with pytest.raises(Phase8Error):
+        run(s,phase7_receipt(s),commands())

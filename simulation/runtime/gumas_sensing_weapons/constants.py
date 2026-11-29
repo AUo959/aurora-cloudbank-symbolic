@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 PHASE6_CONTRACT_ID = "GUMAS_SENSING_EW_TARGETING_WEAPONS_v1_0"
-PHASE6_VERSION = "1.2.0"
+PHASE6_VERSION = "1.3.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 CONTACT_MIN_Q1000 = 150
@@ -77,3 +77,15 @@ BOARDING_SUCCESS_PARTY_WEIGHT_Q1000 = 600
 BOARDING_SUCCESS_DISRUPTION_WEIGHT_Q1000 = 300
 BOARDING_SUCCESS_DEFENSE_WEIGHT_Q1000 = 400
 BOARDING_SUCCESS_BOUNDS_Q1000 = (50, 950)
+
+# Amendment 2026-11-29c (sustained fire). Weapons are limited by heat, not only
+# by magazines: a salvo adds heat in proportion to its intensity, a fixed amount
+# dissipates every macrostep, and a ship holds fire while one more salvo would
+# exceed capacity. The sustained rate is set by dissipation, so MAX_EFFECT
+# (salvo 800, ~62% duty) and CONTROLLED (salvo 520, ~96% duty) deliver the same
+# long-run effect; MAX_EFFECT buys a short opening burst from a cold start.
+# Scenario-local calibration from the 2026-11-29 tempo study, not canon.
+FIRE_HEAT_FIELD = "fire_heat_q1000_by_ship"
+FIRE_HEAT_CAPACITY_Q1000 = 1000
+FIRE_HEAT_PER_FULL_SALVO_Q1000 = 600
+FIRE_HEAT_DISSIPATION_Q1000 = 300

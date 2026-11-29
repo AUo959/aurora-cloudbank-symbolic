@@ -34,7 +34,8 @@ def run_to_termination(inputs: AsymmetricInputs, *, max_macrosteps: int = MAX_MA
         state, checkpoint, final = result["committed_state"], result["checkpoint"], result
         if not result["can_continue"]:
             break
-    assert final is not None
+    if final is None:
+        raise AsymmetricScenarioError("run produced no macrostep")
     return {
         "final_state": final["committed_state"],
         "terminal_outcome": final["phase8_resolution_state"]["terminal_outcome"],

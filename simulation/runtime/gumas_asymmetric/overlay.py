@@ -24,7 +24,8 @@ from simulation.runtime.canonrec_tactical.resolver import (
     sha256_json,
 )
 
-ROOT = Path(__file__).resolve().parents[3]
+from .paths import repo_dir, repo_relative
+
 DRAFT_CERTAINTY = "DRAFT"
 DRAFT_IDENTITY_PROVENANCE = "DRAFT_OVERLAY"
 DRAFT_CAPABILITY_PROVENANCE = "DERIVED_FROM_DRAFT"
@@ -51,35 +52,33 @@ class DraftOverlayResolver(CanonRecTacticalResolver):
         ]
 
     def _load_overlay(self, directory: Path) -> None:
-        directory = directory if directory.is_absolute() else ROOT / directory
-        if not directory.is_dir():
-            raise CanonRecResolutionError(f"Draft overlay directory missing: {directory}")
-        for path in sorted(directory.glob("*.json")):
-            raw = path.read_bytes()
-            record = json.loads(raw.decode("utf-8"))
-            if not isinstance(record, Mapping):
-                raise CanonRecResolutionError(f"Draft record is not an object: {path.name}")
-            record_id = canonical_record_id(record)
-            if not record_id:
-                raise CanonRecResolutionError(f"Draft record has no id: {path.name}")
-            if str(record.get("entity_kind")) != "ship_class":
-                raise CanonRecResolutionError(f"Draft overlay accepts ship classes only: {record_id}")
-            if str(record.get("certainty", "")).upper() != DRAFT_CERTAINTY:
-                raise CanonRecResolutionError(f"Draft overlay record must be DRAFT: {record_id}")
-            if record_id in self._records or record_id in self._overlay:
-                raise CanonRecResolutionError(f"Draft overlay id collides with a loaded record: {record_id}")
-            try:
-                rel = str(path.resolve().relative_to(ROOT))
-            except ValueError:
-                rel = path.name
-            self._overlay[record_id] = {
-                "record": dict(record),
-                "source": {
-                    "origin": "cloudbank_draft_overlay",
-                    "path": rel,
-                    "sha256": hashlib.sha256(raw).hexdigest(),
-                },
-            }
+        for path in sorted(repo_dir(directory).glob("*.json")):
+            record_id, holder = self._read_overlay_record(path)
+            self._overlay[record_id] = holder
+
+    def _read_overlay_record(self, path: Path) -> tuple[str, Dict[str, Any]]:
+        raw = path.read_bytes()
+        record = json.loads(raw.decode("utf-8"))
+        if not isinstance(record, Mapping):
+            raise CanonRecResolutionError(f"Draft record is not an object: {path.name}")
+        record_id = canonical_record_id(record)
+        problem = None
+        if not record_id:
+            problem = f"Draft record has no id: {path.name}"
+        elif str(record.get("entity_kind")) != "ship_class":
+            problem = f"Draft overlay accepts ship classes only: {record_id}"
+        elif str(record.get("certainty", "")).upper() != DRAFT_CERTAINTY:
+            problem = f"Draft overlay record must be DRAFT: {record_id}"
+        elif record_id in self._records or record_id in self._overlay:
+            problem = f"Draft overlay id collides with a loaded record: {record_id}"
+        if problem:
+            raise CanonRecResolutionError(problem)
+        source = {
+            "origin": "cloudbank_draft_overlay",
+            "path": repo_relative(path),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+        }
+        return record_id, {"record": dict(record), "source": source}
 
     def is_draft(self, class_id: str) -> bool:
         return class_id in self._overlay

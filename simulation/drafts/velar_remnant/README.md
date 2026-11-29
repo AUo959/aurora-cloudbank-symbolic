@@ -35,5 +35,5 @@ python -m simulation.runtime.gumas_asymmetric.cli \
 #   add --doctrine rebel=derived
 ```
 
-The canon survey and design behind these records:
-https://claude.ai/artifact/SAj6KJTcjWJoMgUz46jgmE
+The canon survey and design behind these records are summarised in the PR
+that introduced them (CloudBank #1746).

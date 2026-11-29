@@ -15,6 +15,7 @@ vessels are identical to the control T0's vessels (tested).
 
 from __future__ import annotations
 
+import collections
 import copy
 import hashlib
 import json
@@ -35,8 +36,8 @@ from .doctrine import (
     standing_guidance_values,
 )
 from .overlay import DraftOverlayResolver
+from .paths import repo_file
 
-ROOT = Path(__file__).resolve().parents[3]
 SCENARIO_SCHEMA = "aurora://simulation/gumas/asymmetric_scenario/v0.1"
 ASYMMETRIC_VERSION = "0.1.0"
 MODE_EXPLORATORY = "exploratory"
@@ -66,9 +67,7 @@ class AsymmetricInputs:
 
 
 def load_scenario(path: str | Path) -> dict[str, Any]:
-    path = Path(path)
-    path = path if path.is_absolute() else ROOT / path
-    scenario = json.loads(path.read_text(encoding="utf-8"))
+    scenario = json.loads(repo_file(path).read_text(encoding="utf-8"))
     if scenario.get("schema") != SCENARIO_SCHEMA:
         raise AsymmetricScenarioError("unsupported asymmetric scenario schema")
     return scenario
@@ -93,38 +92,132 @@ def _side_roster(
     return composition, mapping
 
 
-def _splice_t0(side_t0: Mapping[str, Mapping[str, Any]], manifests: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+def _own_vessels(side_id: str, snapshot: Mapping[str, Any]) -> list[dict[str, Any]]:
+    own = [copy.deepcopy(v) for v in snapshot["vessels"] if v["side_id"] == side_id]
+    if not own:
+        raise AsymmetricScenarioError(f"side T0 has no vessels for {side_id}")
+    return own
+
+
+def _label_asymmetric(
+    base: dict[str, Any],
+    side_t0: Mapping[str, Mapping[str, Any]],
+    manifests: Mapping[str, Mapping[str, Any]],
+) -> None:
+    """Record per-side identities and replace the symmetry block of a spliced T0."""
     side_ids = sorted(side_t0)
-    base = copy.deepcopy(side_t0[side_ids[0]])
-    base.pop("t0_sha256", None)
-    vessels: list[dict[str, Any]] = []
-    for side_id in side_ids:
-        own = [copy.deepcopy(v) for v in side_t0[side_id]["vessels"] if v["side_id"] == side_id]
-        if not own:
-            raise AsymmetricScenarioError(f"side T0 has no vessels for {side_id}")
-        vessels.extend(own)
-        base["fleets"][side_id] = copy.deepcopy(side_t0[side_id]["fleets"][side_id])
-    vessels.sort(key=lambda item: item["ship_id"])
-    if len({v["ship_id"] for v in vessels}) != len(vessels):
-        raise AsymmetricScenarioError("duplicate ship ids after splice")
-    base["vessels"] = vessels
     by_side = {side_id: str(manifests[side_id]["manifest_sha256"]) for side_id in side_ids}
-    identity = base["run_identity"]
-    identity["resolved_manifest_sha256"] = sha256_json(by_side)
-    identity["resolved_manifest_sha256_by_side"] = by_side
-    identity["source_t0_sha256_by_side"] = {side_id: str(side_t0[side_id]["t0_sha256"]) for side_id in side_ids}
-    identity["asymmetric_splice_version"] = ASYMMETRIC_VERSION
+    base["run_identity"].update(
+        {
+            "resolved_manifest_sha256": sha256_json(by_side),
+            "resolved_manifest_sha256_by_side": by_side,
+            "source_t0_sha256_by_side": {side_id: str(side_t0[side_id]["t0_sha256"]) for side_id in side_ids},
+            "asymmetric_splice_version": ASYMMETRIC_VERSION,
+        }
+    )
+    per_side = collections.Counter(v["side_id"] for v in base["vessels"])
     base["symmetry"] = {
         "material_symmetry_verified": False,
         "asymmetric_sides": True,
         "per_side_t0_constructed_by_frozen_constructor": True,
-        "vessels_per_side": {
-            side_id: sum(1 for v in vessels if v["side_id"] == side_id) for side_id in side_ids
-        },
-        "total_vessels": len(vessels),
+        "vessels_per_side": {side_id: per_side[side_id] for side_id in side_ids},
+        "total_vessels": len(base["vessels"]),
     }
+
+
+def _splice_t0(side_t0: Mapping[str, Mapping[str, Any]], manifests: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+    side_ids = sorted(side_t0)
+    base = copy.deepcopy(side_t0[side_ids[0]])
+    base.pop("t0_sha256", None)
+    vessels = sorted(
+        (vessel for side_id in side_ids for vessel in _own_vessels(side_id, side_t0[side_id])),
+        key=lambda item: item["ship_id"],
+    )
+    if len({v["ship_id"] for v in vessels}) != len(vessels):
+        raise AsymmetricScenarioError("duplicate ship ids after splice")
+    base["vessels"] = vessels
+    base["fleets"] = {side_id: copy.deepcopy(side_t0[side_id]["fleets"][side_id]) for side_id in side_ids}
+    _label_asymmetric(base, side_t0, manifests)
     base["t0_sha256"] = hashlib.sha256(canonical_json_bytes(base)).hexdigest()
     return base
+
+
+def _pin_side_authorities(source_set: dict[str, Any], sides: Mapping[str, Any]) -> None:
+    """Add each side's authority record to the pinned source set when it is not already there."""
+    pinned_paths = {entry["path"] for entry in source_set["sources"]}
+    for side_id in sorted(sides):
+        extra = sides[side_id].get("authority_source")
+        if extra and extra["path"] not in pinned_paths:
+            source_set["sources"].append(dict(extra))
+            pinned_paths.add(extra["path"])
+
+
+def _resolve_side(
+    resolver: DraftOverlayResolver,
+    spec: Mapping[str, Any],
+    baseline: Mapping[str, Any],
+    calibration: Mapping[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Resolve one side's manifest and build its T0 with the frozen constructor."""
+    composition, mapping = _side_roster(spec, baseline, calibration)
+    roster = [{"class_id": mapping[item["class_id"]], "count": int(item["count"])} for item in composition]
+    manifest = resolver.resolve_roster(str(spec["authority_id"]), roster)
+    side_baseline = copy.deepcopy(dict(baseline))
+    side_baseline["fleet_template"]["composition"] = composition
+    side_calibration = copy.deepcopy(dict(calibration))
+    side_calibration["identity_mapping"]["organization_id"] = str(spec["authority_id"])
+    side_calibration["identity_mapping"]["baseline_class_to_canonrec"] = mapping
+    side_calibration["authority_boundary"]["control_manifest_sha256"] = manifest["manifest_sha256"]
+    return manifest, construct_t0_state(side_baseline, side_calibration, manifest)
+
+
+def _side_doctrine(
+    side_id: str, doctrine_spec: Mapping[str, Any], source: str, manifest: Mapping[str, Any]
+) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
+    """Return (Phase-9 binding, run metadata, non-evidence reasons) for one side."""
+    if source not in DOCTRINE_SOURCES:
+        raise AsymmetricScenarioError(f"unknown doctrine source for {side_id}: {source}")
+    if source == "derived":
+        binding = authority_doctrine_binding(manifest)
+        meta: dict[str, Any] = {"source": "derived", "provenance": "DERIVED_FROM_CANON"}
+        reasons: list[str] = []
+    else:
+        loaded = load_doctrine_record(doctrine_spec["path"])
+        record = loaded["record"]
+        binding = record_doctrine_binding(record, manifest)
+        reasons = [f"{side_id}: {reason}" for reason in non_evidence_reasons(record)]
+        meta = {
+            "source": "record",
+            "record_id": record["record_id"],
+            "record_source": loaded["source"],
+            "certainty": record["certainty"],
+            "axis_provenance": {axis: entry["provenance"] for axis, entry in sorted(record["axes"].items())},
+            "standing_guidance": standing_guidance_values(record),
+            "standing_guidance_provenance": {
+                key: entry["provenance"] for key, entry in sorted(record["standing_guidance"].items())
+            },
+        }
+    meta["doctrine_q1000"] = dict(binding["doctrine_q1000"])
+    return binding, meta, reasons
+
+
+def _run_baseline(baseline: Mapping[str, Any], scenario: Mapping[str, Any]) -> dict[str, Any]:
+    run_baseline = copy.deepcopy(dict(baseline))
+    for side_id, spec in sorted(scenario["sides"].items()):
+        if spec.get("allegiance"):
+            run_baseline["sides"][side_id]["allegiance"] = str(spec["allegiance"])
+    run_baseline["asymmetric_scenario_id"] = str(scenario["scenario_id"])
+    return run_baseline
+
+
+def _check_scenario(scenario: Mapping[str, Any], baseline: Mapping[str, Any], mode: str) -> None:
+    if mode not in (MODE_EXPLORATORY, MODE_EVIDENCE):
+        raise AsymmetricScenarioError(f"unknown mode: {mode}")
+    base_ref = scenario["base_scenario"]
+    if (baseline["baseline_id"], str(baseline["version"])) != (base_ref["baseline_id"], base_ref["baseline_version"]):
+        raise AsymmetricScenarioError("scenario base does not match the frozen baseline")
+    if set(scenario["sides"]) != set(baseline["sides"]):
+        raise AsymmetricScenarioError("scenario sides differ from the frozen baseline sides")
 
 
 def resolve_asymmetric_inputs(
@@ -135,24 +228,11 @@ def resolve_asymmetric_inputs(
     doctrine_overrides: Mapping[str, str] | None = None,
 ) -> AsymmetricInputs:
     """Resolve per-side manifests, the spliced T0 and a per-side-doctrine run context."""
-    if mode not in (MODE_EXPLORATORY, MODE_EVIDENCE):
-        raise AsymmetricScenarioError(f"unknown mode: {mode}")
     scenario = copy.deepcopy(dict(scenario))
     baseline, calibration, source_set = control_documents()
-    base_ref = scenario["base_scenario"]
-    if baseline["baseline_id"] != base_ref["baseline_id"] or str(baseline["version"]) != base_ref["baseline_version"]:
-        raise AsymmetricScenarioError("scenario base does not match the frozen baseline")
+    _check_scenario(scenario, baseline, mode)
     sides = scenario["sides"]
-    if set(sides) != set(baseline["sides"]):
-        raise AsymmetricScenarioError("scenario sides differ from the frozen baseline sides")
-
-    pinned_paths = {entry["path"] for entry in source_set["sources"]}
-    for side_id in sorted(sides):
-        extra = sides[side_id].get("authority_source")
-        if extra and extra["path"] not in pinned_paths:
-            source_set["sources"].append(dict(extra))
-            pinned_paths.add(extra["path"])
-
+    _pin_side_authorities(source_set, sides)
     resolver = DraftOverlayResolver(
         canonrec_root,
         source_set,
@@ -164,64 +244,28 @@ def resolve_asymmetric_inputs(
     manifests: dict[str, dict[str, Any]] = {}
     side_t0: dict[str, dict[str, Any]] = {}
     for side_id in sorted(sides):
-        spec = sides[side_id]
-        composition, mapping = _side_roster(spec, baseline, calibration)
-        roster = [{"class_id": mapping[item["class_id"]], "count": int(item["count"])} for item in composition]
-        manifest = resolver.resolve_roster(str(spec["authority_id"]), roster)
-        manifests[side_id] = manifest
-        if "draft_overlay" in manifest:
-            reasons.append(f"{side_id} fleet uses DRAFT classes {manifest['draft_overlay']['draft_class_ids']}")
-        side_baseline = copy.deepcopy(baseline)
-        side_baseline["fleet_template"]["composition"] = composition
-        side_calibration = copy.deepcopy(calibration)
-        side_calibration["identity_mapping"]["organization_id"] = str(spec["authority_id"])
-        side_calibration["identity_mapping"]["baseline_class_to_canonrec"] = mapping
-        side_calibration["authority_boundary"]["control_manifest_sha256"] = manifest["manifest_sha256"]
-        side_t0[side_id] = construct_t0_state(side_baseline, side_calibration, manifest)
-
-    t0 = _splice_t0(side_t0, manifests)
-    initial_state = initialize_motion_state(t0)
-
-    run_baseline = copy.deepcopy(baseline)
-    for side_id in sorted(sides):
-        if sides[side_id].get("allegiance"):
-            run_baseline["sides"][side_id]["allegiance"] = str(sides[side_id]["allegiance"])
-    run_baseline["asymmetric_scenario_id"] = str(scenario["scenario_id"])
+        manifests[side_id], side_t0[side_id] = _resolve_side(resolver, sides[side_id], baseline, calibration)
+        if "draft_overlay" in manifests[side_id]:
+            drafts = manifests[side_id]["draft_overlay"]["draft_class_ids"]
+            reasons.append(f"{side_id} fleet uses DRAFT classes {drafts}")
 
     overrides = dict(doctrine_overrides or {})
     bindings: dict[str, dict[str, Any]] = {}
     doctrine_meta: dict[str, dict[str, Any]] = {}
     for side_id in sorted(sides):
-        doctrine_spec = dict(sides[side_id]["doctrine"])
+        doctrine_spec = sides[side_id]["doctrine"]
         source = overrides.get(side_id, doctrine_spec["source"])
-        if source not in DOCTRINE_SOURCES:
-            raise AsymmetricScenarioError(f"unknown doctrine source for {side_id}: {source}")
-        if source == "derived":
-            bindings[side_id] = authority_doctrine_binding(manifests[side_id])
-            doctrine_meta[side_id] = {"source": "derived", "provenance": "DERIVED_FROM_CANON"}
-            continue
-        loaded = load_doctrine_record(doctrine_spec["path"])
-        record = loaded["record"]
-        bindings[side_id] = record_doctrine_binding(record, manifests[side_id])
-        side_reasons = non_evidence_reasons(record)
-        reasons.extend(f"{side_id}: {reason}" for reason in side_reasons)
-        doctrine_meta[side_id] = {
-            "source": "record",
-            "record_id": record["record_id"],
-            "record_source": loaded["source"],
-            "certainty": record["certainty"],
-            "axis_provenance": {axis: entry["provenance"] for axis, entry in sorted(record["axes"].items())},
-            "standing_guidance": standing_guidance_values(record),
-            "standing_guidance_provenance": {
-                key: entry["provenance"] for key, entry in sorted(record["standing_guidance"].items())
-            },
-        }
-    for side_id in sorted(sides):
-        doctrine_meta[side_id]["doctrine_q1000"] = dict(bindings[side_id]["doctrine_q1000"])
+        bindings[side_id], doctrine_meta[side_id], side_reasons = _side_doctrine(
+            side_id, doctrine_spec, source, manifests[side_id]
+        )
+        reasons.extend(side_reasons)
 
     if mode == MODE_EVIDENCE and reasons:
         raise AsymmetricScenarioError("evidence mode refuses non-evidence inputs: " + "; ".join(reasons))
 
+    t0 = _splice_t0(side_t0, manifests)
+    initial_state = initialize_motion_state(t0)
+    run_baseline = _run_baseline(baseline, scenario)
     run_context = initialize_run_context(t0, initial_state, run_baseline, authority_doctrine_by_side=bindings)
     return AsymmetricInputs(
         scenario=scenario,

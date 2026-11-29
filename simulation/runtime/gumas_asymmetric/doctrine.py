@@ -22,7 +22,8 @@ from typing import Any, Dict, List, Mapping
 from simulation.runtime.gumas_command_policy.coefficients import DOCTRINE_KEYS, DOCTRINE_NEUTRAL_Q1000
 from simulation.runtime.gumas_command_policy.policy import normalize_doctrine
 
-ROOT = Path(__file__).resolve().parents[3]
+from .paths import repo_file, repo_relative
+
 DOCTRINE_RECORD_SCHEMA = "aurora://simulation/gumas/side_doctrine_record/v0.1"
 
 PROVENANCE_TAGS = ("CANON_CITED", "INFERRED_FROM_CANON", "DRAFT", "GAP")
@@ -65,50 +66,56 @@ def _tag(entry: Mapping[str, Any], where: str) -> str:
     return tag
 
 
-def validate_doctrine_record(record: Mapping[str, Any]) -> None:
-    """Fail closed unless the record matches the v0.1 side-doctrine schema."""
-    if record.get("schema") != DOCTRINE_RECORD_SCHEMA:
-        raise DoctrineRecordError("unsupported side doctrine record schema")
-    for field in ("record_id", "authority_id", "certainty"):
-        if not str(record.get(field) or "").strip():
-            raise DoctrineRecordError(f"doctrine record missing {field}")
-    axes = record.get("axes")
+def _require_q1000(value: Any, where: str) -> None:
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 1000:
+        raise DoctrineRecordError(f"{where}: value must be an integer in [0,1000]")
+
+
+def _validate_axes(axes: Any) -> None:
     if not isinstance(axes, Mapping) or set(axes) != set(DOCTRINE_KEYS):
         raise DoctrineRecordError(f"doctrine axes must be exactly {sorted(DOCTRINE_KEYS)}")
     for axis in DOCTRINE_KEYS:
         entry = axes[axis]
         tag = _tag(entry, f"axis {axis}")
         value = entry.get("value_q1000")
-        if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 1000:
-            raise DoctrineRecordError(f"axis {axis}: value_q1000 must be an integer in [0,1000]")
+        _require_q1000(value, f"axis {axis}")
         if tag == "GAP" and value != DOCTRINE_NEUTRAL_Q1000:
             raise DoctrineRecordError(f"axis {axis}: a GAP axis must hold the neutral {DOCTRINE_NEUTRAL_Q1000}")
-    guidance = record.get("standing_guidance")
+
+
+def _validate_guidance(guidance: Any) -> None:
     if not isinstance(guidance, Mapping) or set(guidance) != set(GUIDANCE_KEYS):
         raise DoctrineRecordError(f"standing_guidance must be exactly {list(GUIDANCE_KEYS)}")
     for key in GUIDANCE_KEYS:
         entry = guidance[key]
         _tag(entry, f"guidance {key}")
         value = entry.get("value")
-        if key in GUIDANCE_ENUMS:
-            if value not in GUIDANCE_ENUMS[key]:
-                raise DoctrineRecordError(f"guidance {key}: value must be one of {GUIDANCE_ENUMS[key]}")
-        elif isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 1000:
-            raise DoctrineRecordError(f"guidance {key}: value must be an integer in [0,1000]")
+        if key not in GUIDANCE_ENUMS:
+            _require_q1000(value, f"guidance {key}")
+        elif value not in GUIDANCE_ENUMS[key]:
+            raise DoctrineRecordError(f"guidance {key}: value must be one of {GUIDANCE_ENUMS[key]}")
+
+
+def validate_doctrine_record(record: Mapping[str, Any]) -> None:
+    """Fail closed unless the record matches the v0.1 side-doctrine schema."""
+    if record.get("schema") != DOCTRINE_RECORD_SCHEMA:
+        raise DoctrineRecordError("unsupported side doctrine record schema")
+    required = ("record_id", "authority_id", "certainty")
+    missing = [name for name in required if not str(record.get(name) or "").strip()]
+    if missing:
+        raise DoctrineRecordError(f"doctrine record missing {missing[0]}")
+    _validate_axes(record.get("axes"))
+    _validate_guidance(record.get("standing_guidance"))
 
 
 def load_doctrine_record(path: str | Path) -> Dict[str, Any]:
     """Load and validate a doctrine record; returns the record plus its source identity."""
-    path = Path(path)
-    path = path if path.is_absolute() else ROOT / path
-    raw = path.read_bytes()
+    resolved = repo_file(path)
+    raw = resolved.read_bytes()
     record = json.loads(raw.decode("utf-8"))
     validate_doctrine_record(record)
-    try:
-        rel = str(path.resolve().relative_to(ROOT))
-    except ValueError:
-        rel = path.name
-    return {"record": record, "source": {"path": rel, "sha256": hashlib.sha256(raw).hexdigest()}}
+    source = {"path": repo_relative(resolved), "sha256": hashlib.sha256(raw).hexdigest()}
+    return {"record": record, "source": source}
 
 
 def doctrine_vector(record: Mapping[str, Any]) -> Dict[str, int]:

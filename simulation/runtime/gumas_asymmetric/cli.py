@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 
+from .paths import output_dir
 from .run import run_meta, run_to_termination
 from .scenario import DOCTRINE_SOURCES, MODE_EVIDENCE, MODE_EXPLORATORY, load_scenario, resolve_asymmetric_inputs
 
@@ -33,11 +33,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", required=True, help="output directory for run_meta.json")
     args = parser.parse_args(argv)
 
-    overrides = dict(item.split("=", 1) for item in args.doctrine)
+    overrides = {side: source for side, source in (item.split("=", 1) for item in args.doctrine)}
     inputs = resolve_asymmetric_inputs(
         args.canonrec_root, load_scenario(args.scenario), mode=args.mode, doctrine_overrides=overrides
     )
-    out = Path(args.out)
+    out = output_dir(args.out)
     out.mkdir(parents=True, exist_ok=True)
     if args.resolve_only:
         meta = {

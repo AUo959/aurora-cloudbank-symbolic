@@ -41,7 +41,8 @@ def test_velar_draft_doctrine_record_is_valid_and_non_evidence():
     record = _doctrine()
     validate_doctrine_record(record)
     vector = doctrine_vector(record)
-    assert vector["centralization"] == 750 and vector["coordination"] == 380
+    assert vector["centralization"] == 750
+    assert vector["coordination"] == 380
     reasons = non_evidence_reasons(record)
     assert any("certainty is DRAFT" in reason for reason in reasons)
     assert any("withdrawal_hull_preservation_q1000" in reason for reason in reasons)
@@ -149,3 +150,16 @@ def test_draft_class_refused_without_exploratory_overlay():
     )
     with pytest.raises(CanonRecResolutionError, match="not bound"):
         permissive.resolve_class("cls_draft_velar_line_cruiser", "org_galactic_union")
+
+
+@pytest.mark.unit
+def test_paths_outside_repository_are_refused(tmp_path):
+    from simulation.runtime.gumas_asymmetric.paths import UnsafePathError, output_dir, repo_file
+
+    with pytest.raises(UnsafePathError):
+        repo_file("/etc/passwd")
+    with pytest.raises(UnsafePathError):
+        load_scenario("../../etc/passwd")
+    assert output_dir(tmp_path) == tmp_path.resolve()
+    with pytest.raises(UnsafePathError):
+        output_dir("/etc/gumas_out")

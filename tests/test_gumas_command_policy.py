@@ -301,3 +301,58 @@ def test_invalid_inputs_fail_closed():
     duplicate = _team("loyalist") + [copy.deepcopy(_team("loyalist")[0])]
     with pytest.raises(ValueError):
         normalize_command_team(duplicate)
+
+
+def _late_standoff_observation(contact_quality: int):
+    # Run-0 step 250: stealthy survivors, every enemy track below fire quality.
+    obs = _observation()
+    obs.update(
+        contact_quality=contact_quality,
+        uncertainty=1000 - contact_quality,
+        ew_opportunity=461,
+        geometry_opportunity=394,
+        own_damage=835,
+        enemy_closing_pressure=0,
+        mission_pressure=500,
+    )
+    return normalize_observation(obs)
+
+
+def _ew_selection(side: str, contact_quality: int) -> str:
+    team = normalize_command_team(_team(side))
+    receipt = score_specialist(
+        "ew_sensors",
+        team["specialists"]["ew_sensors"]["attributes_q1000"],
+        team["commander"]["attributes_q1000"],
+        _late_standoff_observation(contact_quality),
+        "POSITIONAL_MANEUVER",
+    )
+    return receipt["selected"]
+
+
+@pytest.mark.parametrize("side", ["loyalist", "rebel"])
+def test_ew_officer_goes_passive_when_that_restores_a_firing_solution(side):
+    # 449 + passive bonus 75 >= MAX_EFFECT_FIRE 500, so jamming forfeits the shot.
+    assert _ew_selection(side, 449) == "PASSIVE_TRACK"
+
+
+@pytest.mark.parametrize("side", ["loyalist", "rebel"])
+def test_passive_fire_window_is_inert_outside_the_bonus_band(side):
+    # Well above fire quality, or too far below for the bonus to help, the
+    # v1.0 scoring decides (offensive EW for these officers).
+    assert _ew_selection(side, 575) != "PASSIVE_TRACK"
+    assert _ew_selection(side, 424) != "PASSIVE_TRACK"
+
+
+@pytest.mark.parametrize("side", ["loyalist", "rebel"])
+def test_passive_choice_holds_once_the_bonus_lifts_quality(side):
+    # 447 + 75 = 522: staying passive keeps the solution, so no oscillation.
+    assert _ew_selection(side, 522) == "PASSIVE_TRACK"
+
+
+def test_policy_fire_constants_mirror_phase6():
+    from simulation.runtime.gumas_command_policy import coefficients
+    from simulation.runtime.gumas_sensing_weapons import constants as phase6
+
+    assert coefficients.MAX_EFFECT_FIRE_THRESHOLD_Q1000 == phase6.FIRE_CONTACT_THRESHOLD_Q1000["MAX_EFFECT_FIRE"]
+    assert coefficients.PASSIVE_TRACK_BONUS_Q1000 == phase6.PASSIVE_TRACK_BONUS_Q1000

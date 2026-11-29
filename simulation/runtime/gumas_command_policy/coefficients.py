@@ -4,7 +4,12 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 POLICY_ID = "GUMAS_COMMAND_POLICY_v1_0"
-POLICY_VERSION = "1.0.0"
+POLICY_VERSION = "1.1.0"
+
+# Amendment 2026-11-28c (EW adaptation). Mirrors of the Phase-6 fire-control
+# constants that the passive-fire-window term reads; a test pins them equal.
+MAX_EFFECT_FIRE_THRESHOLD_Q1000 = 500
+PASSIVE_TRACK_BONUS_Q1000 = 75
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 OBSERVATION_DEFAULTS: Mapping[str, int] = {
@@ -237,6 +242,7 @@ SPECIALIST_RULES: Mapping[str, Mapping[str, Mapping[str, Any]]] = {
         "PASSIVE_TRACK": {
             "weights": {
                 "derived.contact_deficit": 180,
+                "derived.passive_fire_window": 250,
                 "obs.uncertainty": 170,
                 "sp.domain_skill": 160,
                 "sp.discipline": 100,

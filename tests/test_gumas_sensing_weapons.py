@@ -12,6 +12,7 @@ from simulation.runtime.gumas_movement_geometry.kernel import (
     _source_identity as movement_source,
 )
 from simulation.runtime.gumas_sensing_weapons.kernel import (
+    Phase6Error,
     _child_draw,
     build_observation_state,
     sha256_canonical,
@@ -418,3 +419,86 @@ def test_destroyed_jammer_applies_no_electronic_warfare():
     dead = phase6._jam_effects(observer, [observer, ship("B1", "b", "destroyed")], commands, 0)
     assert live[0]
     assert dead == ([], 0, 0)
+
+
+def _memory_state(vessels, memory=None):
+    state = _state(vessels)
+    if memory is not None:
+        state.pop("state_sha256")
+        state["hostile_track_memory"] = memory
+        state["state_sha256"] = movement_hash_without_field(state, "state_sha256")
+    return state
+
+
+def _pair(stealth=100, b_x=700_000_000_000):
+    a = _vessel("A", "a", "F-A", (-700_000_000_000, 400_000_000_000, 0))
+    b = _vessel("B", "b", "F-B", (b_x, 400_000_000_000, 0), stealth=stealth)
+    return a, b
+
+
+def _contact(observation, observer, target):
+    return next(
+        c for c in observation["contacts"]
+        if c["observer_ship_id"] == observer and c["target_ship_id"] == target
+    )
+
+
+def test_confirmed_hostile_track_is_remembered_while_unbroken():
+    # Weak identity on a stealthy target: suspected only, so no fire.
+    a, b = _pair(stealth=900)
+    fresh = build_observation_state(_memory_state([a, b]), _commands())
+    contact = _contact(fresh, "A", "B")
+    assert contact["classification"] != "hostile_confirmed"
+    assert contact["classification_basis"] == "identity_quality"
+    # The same pair confirmed on the prior step stays confirmed.
+    remembered = build_observation_state(_memory_state([a, b], ["A|B"]), _commands())
+    contact = _contact(remembered, "A", "B")
+    assert contact["classification"] == "hostile_confirmed"
+    assert contact["classification_basis"] == "unbroken_track_memory"
+    # Memory is per observer: B's track on A gains nothing from it.
+    assert _contact(remembered, "B", "A")["classification_basis"] == "identity_quality"
+
+
+def test_phase6_state_carries_memory_and_drops_broken_tracks():
+    a, b = _pair(stealth=100)
+    next_state, _ = step_phase6_state(_memory_state([a, b]), _commands(), 7)
+    assert next_state["hostile_track_memory"] == ["A|B", "B|A"]
+    # Out of sensor range: no contact this step, so the pair is forgotten.
+    a, far = _pair(stealth=900, b_x=900_000_000_000_000)
+    next_state, _ = step_phase6_state(_memory_state([a, far], ["A|B"]), _commands(), 7)
+    assert next_state["hostile_track_memory"] == []
+
+
+def test_hostile_track_memory_must_be_string_keys():
+    a, b = _pair()
+    with pytest.raises(Phase6Error):
+        build_observation_state(_memory_state([a, b], [["A", "B"]]), _commands())
+
+
+def _selection(receipt, shooter):
+    return next(s for s in receipt["selections"] if s["shooter_ship_id"] == shooter)
+
+
+def test_max_effect_fire_engages_suspected_hostiles_but_controlled_fire_does_not():
+    # Identity 592 (< 600): suspected, not confirmed. Track 667 clears both
+    # fire thresholds, so only the classification rule separates the intents.
+    a, b = _pair(stealth=420)
+    state = _memory_state([a, b])
+    contact = _contact(build_observation_state(state, _commands()), "A", "B")
+    assert contact["classification"] == "suspected_hostile"
+    assert contact["contact_quality_q1000"] >= 650
+
+    _, receipt = step_phase6_state(state, _commands(a={"tactical": "MAX_EFFECT_FIRE"}), 7)
+    assert _selection(receipt, "A")["selected_target_ship_id"] == "B"
+
+    _, receipt = step_phase6_state(state, _commands(a={"tactical": "CONTROLLED_FIRE"}), 7)
+    assert _selection(receipt, "A")["reason"] == "no_eligible_target"
+
+
+def test_unknown_contacts_are_never_engaged():
+    a, b = _pair(stealth=1000)
+    state = _memory_state([a, b])
+    contact = _contact(build_observation_state(state, _commands()), "A", "B")
+    assert contact["classification"] == "unknown" or contact["contact_quality_q1000"] < 500
+    _, receipt = step_phase6_state(state, _commands(), 7)
+    assert _selection(receipt, "A")["selected_target_ship_id"] is None

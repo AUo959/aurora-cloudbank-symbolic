@@ -24,7 +24,7 @@ from simulation.runtime.gumas_movement_geometry.kernel import (  # noqa: E402
 )
 
 EXPECTED_COMMAND_POLICY_SHA256 = (
-    "6b4348bf8622540986f98f573c6115f9d2f6e3055b7ba48dfad1652fd94ff67a"
+    "a6f56850cf7c7f2d711c29c8ec992c57a7c56b510ccb779d05cb57a3006721d9"
 )
 
 

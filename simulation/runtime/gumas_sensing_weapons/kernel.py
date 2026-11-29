@@ -30,6 +30,8 @@ from .constants import (
     DECEPTION_TRACK_MULTIPLIER_Q1000,
     EW_MODES,
     FIRE_CONTACT_THRESHOLD_Q1000,
+    FIRE_ELIGIBLE_CLASSIFICATIONS,
+    HOSTILE_TRACK_MEMORY_FIELD,
     LOGISTICS_EXPENDITURE_Q1000,
     PASSIVE_TRACK_BONUS_Q1000,
     PHASE6_CONTRACT_ID,
@@ -308,6 +310,39 @@ def _jam_effects(
     return details, track_loss, identity_loss
 
 
+def _track_key(observer: Mapping[str, Any], target: Mapping[str, Any]) -> str:
+    return f"{observer['ship_id']}|{target['ship_id']}"
+
+
+def _hostile_track_memory(state: Mapping[str, Any]) -> frozenset[str]:
+    """Observer|target pairs confirmed hostile on the previous Phase-6 step.
+
+    Amendment 2026-11-28d: a confirmation survives while the same observer
+    keeps an unbroken contact on the same target. A pair drops out the first
+    step its contact is lost (out of sensor range, occulted, or observer
+    destroyed), and must then be re-confirmed from identity quality.
+    """
+    memory = state.get(HOSTILE_TRACK_MEMORY_FIELD, [])
+    if not isinstance(memory, list) or not all(isinstance(item, str) for item in memory):
+        raise Phase6Error("hostile track memory must be a list of observer|target keys")
+    return frozenset(memory)
+
+
+def _confirmed_track_keys(contacts: Sequence[Mapping[str, Any]]) -> list[str]:
+    return sorted(
+        f"{contact['observer_ship_id']}|{contact['target_ship_id']}"
+        for contact in contacts
+        if contact["classification"] == "hostile_confirmed"
+    )
+
+
+def _classify_with_memory(identity_quality: int, remembered: bool) -> tuple[str, str]:
+    classification = _classification(identity_quality)
+    if classification != "hostile_confirmed" and remembered:
+        return "hostile_confirmed", "unbroken_track_memory"
+    return classification, "identity_quality"
+
+
 def _classification(identity_quality: int) -> str:
     if identity_quality >= CLASSIFY_HOSTILE_Q1000:
         return "hostile_confirmed"
@@ -327,6 +362,7 @@ def build_observation_state(
     if fleets != set(commands):
         raise Phase6Error("command receipts do not cover exactly the active fleets")
     elapsed_ms = int(state["elapsed_ms"])
+    remembered = _hostile_track_memory(state)
     contacts = []
     for observer in vessels:
         if str(observer.get("disposition") or "") == "destroyed":
@@ -348,6 +384,9 @@ def build_observation_state(
             raw = int(candidate["raw_contact_q1000"])
             track = _clamp(raw + passive_bonus - track_loss)
             identity = _clamp(raw - identity_loss)
+            classification, basis = _classify_with_memory(
+                identity, _track_key(observer, target) in remembered
+            )
             contact = {
                 **candidate,
                 "line_of_sight_clear": True,
@@ -355,7 +394,8 @@ def build_observation_state(
                 "passive_track_bonus_q1000": passive_bonus,
                 "contact_quality_q1000": track,
                 "identity_quality_q1000": identity,
-                "classification": _classification(identity),
+                "classification": classification,
+                "classification_basis": basis,
             }
             contact["contact_sha256"] = sha256_canonical(contact)
             contacts.append(contact)
@@ -434,7 +474,7 @@ def _selected_contact(
         target = vessels_by_id[contact["target_ship_id"]]
         if str(target.get("disposition") or "") in PROTECTED_DISPOSITIONS:
             continue
-        if contact["classification"] != "hostile_confirmed":
+        if contact["classification"] not in FIRE_ELIGIBLE_CLASSIFICATIONS[tactical]:
             continue
         if int(contact["contact_quality_q1000"]) < threshold:
             continue
@@ -655,6 +695,7 @@ def step_phase6_state(
     next_state["last_observation_state_sha256"] = observation[
         "observation_state_sha256"
     ]
+    next_state[HOSTILE_TRACK_MEMORY_FIELD] = _confirmed_track_keys(contacts)
     next_state["state_sha256"] = _movement_hash_without_field(
         next_state, "state_sha256"
     )

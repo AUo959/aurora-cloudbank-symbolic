@@ -1,7 +1,7 @@
 """Scenario-local constants for deterministic GUMAS Phase-8 resolution."""
 
 PHASE8_CONTRACT_ID = "GUMAS_MORALE_RESOLUTION_TERMINATION_v1_0"
-PHASE8_VERSION = "1.2.0"
+PHASE8_VERSION = "1.3.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 WITHDRAWAL_BOUNDARY_UM = 20_000_000_000_000
@@ -15,6 +15,19 @@ CONTACT_LAPSE_WINDOW_MS = 1_800_000
 # Standoff: after the first weapon effect, no further effect for this long
 # while both sides keep combat-effective ships, whatever the range.
 STANDOFF_WINDOW_MS = 3_600_000
+# Rout (amendment 2026-11-28f): a side whose morale, cohesion, and combat
+# strength have broken, clearly worse than its opponent's, for this long loses
+# the field whatever its commander ordered. The break threshold scales with
+# commander resolve, so the same losses rout one fleet and not another.
+ROUT_BREAK_WEIGHTS_Q1000 = {
+    "morale_deficit": 400,
+    "cohesion_deficit": 300,
+    "combat_deficit": 300,
+}
+ROUT_THRESHOLD_BASE_Q1000 = 250
+ROUT_THRESHOLD_RESOLVE_SPAN_Q1000 = 300
+ROUT_MIN_MARGIN_Q1000 = 120
+ROUT_WINDOW_MS = 120_000
 
 BATTLE_SHOCK_WEIGHTS_Q1000 = {
     "fleet_hull_loss": 700,

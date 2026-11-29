@@ -112,7 +112,7 @@
             }
           },
           "phase8_morale_resolution": {
-            "composite_source_sha256": "2fc63b0017a5036189d6d44208f4490bcee6bdd3ceeb4374188056a2a4cd6998",
+            "composite_source_sha256": "2008f69e80f77425e0d5eb3cf19dfe52318bbd37815bcea6ca37e6b350f7e753",
             "phase8_boundary_source_identity": {
               "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
               "module_sha256": {
@@ -121,10 +121,10 @@
               }
             },
             "resolution_core_source_identity": {
-              "bundle_sha256": "b10326fa44df785f55a5a33eab0ca232ab841525309c35de389863743be10409",
+              "bundle_sha256": "61cca79f1de2449ef86a10a14bf57f41cbb2f08f0831a948b5d80a56ca91a2ec",
               "module_sha256": {
-                "constants.py": "10ea1226f528a3f903bb8575b6541b8f5e21840f8ec3ae8a2431603968697de2",
-                "kernel.py": "73a25e6c3ec8368c435847a2ab0b533e934c106cd730ee3f64c602cb181f770e"
+                "constants.py": "ff8029014fae046e26b1328a977b586ea110f06658fc123eabbc6610c8877eb0",
+                "kernel.py": "8e217a1a1041348091ea1e4f98e3ee582811dbf03e235ec5f79aab23522d8496"
               }
             }
           },
@@ -140,8 +140,8 @@
           }
         }
       },
-      "final_elapsed_ms": 2630000,
-      "final_state_sha256": "e0a96b887848e5932e4dcf48cf89dc6fffaa34cc637bfe8ea390eb481a7c5fe3",
+      "final_elapsed_ms": 2370000,
+      "final_state_sha256": "910947022471526163a763d36c5609db6e3ecfb0e2c293c5b4954eb163c4a66b",
       "historical_canon_status": "non_canon_simulation_instance",
       "input_identities": {
         "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
@@ -150,45 +150,46 @@
         "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
         "initial_state_sha256": "762a8c034a86e7ae3d61e68530bd9f66477ea0889c4a8bce6913998492e7f7a9",
         "resolved_manifest_sha256": "d718b4b53a57dc9ab0d36c807bda2ac0c64cb32957b605a87abf18ccecd19b78",
-        "run_identity_sha256": "9b8ce8413ed898de29c9f00bab5f075325c981871fe679b8e444f0970253399b",
+        "run_identity_sha256": "4e5e588b9e37684706007fb858ea7b539273ed4f36313f9c843041d85104cbce",
         "source_set_sha256": "a29ac678c3edfd3230f6ed2c9f86c844c8649d936e11d1d3208eb9413db38cff",
         "t0_roster_sha256": "9f049f5875401ebaa9d6b3e7e8bf4c4595f89d6de9e9c374f9c78466ffea7929",
         "t0_sha256": "707b7fad8723ea28bcd48b4d90ed586059d57c6b1b6914a1b2915fcf3ae43441"
       },
-      "ledger_chain_sha256": "d66a7e1276c99d2f67f5da1575233ca89558759f92c614f9237187e5ff63d3e2",
-      "ledger_genesis_sha256": "58fa0ffb225dbffb66c48923779bf6ef95fa39f40261d75bcc48a30efaeb758c",
-      "ledger_head_sha256": "34187b3dded9d88f420bea4facfe948e0eff4fba945b07ccd843a9f72cf5da81",
-      "macrosteps_executed": 263,
+      "ledger_chain_sha256": "d4c026848a63fdd6e834266f74b56178ffd8cdc9d5edf9c7e10d830d29fdce3d",
+      "ledger_genesis_sha256": "1a48619342c71b92a0eee05a947e1666f25064e9d02a8928063361b378f7356f",
+      "ledger_head_sha256": "4ef388a96321755ffbe44df33659972180616277d08dac8ad375c2d3aa468d52",
+      "macrosteps_executed": 237,
       "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
       "phase11_version": "1.0.0",
       "reports": {
         "public_summary_v1": {
-          "evidence_index_sha256": "e8493e175c3feba224d181dd2b1662a0e257670f1133c6dca656ec68bd90f9ae",
-          "export_receipt_sha256": "11de8c4dddd7d8db9f2bb7dd5ec7ae5eeda1f1bcaa1f13641c80d97790a8e596",
-          "normalized_report_sha256": "1623c05706e8cce1ec75880462bbaee19bc64d98fa43b419648b2ff4c06381a0",
-          "rendered_report_sha256": "0e8cf2af1fc3adb81d003f31a7a897acd951d619d60670ce8468b4afed231315"
+          "evidence_index_sha256": "736d8dbcf7dd27acd0d17947b8cb74524e3bd93a1e3a863aaff33d9eaefddb45",
+          "export_receipt_sha256": "89f9a3317d09348610773318fdf71c3a1aa287c77e820c9a8c20da5e0f4d0888",
+          "normalized_report_sha256": "2f5b174f8b928070997ae59618dd91c0637e6bdc75b912b97a205c1e55dcb013",
+          "rendered_report_sha256": "04514799d73c1d571079c0d3fc1ba597f735b1c585a245a03e88af057d6634f7"
         },
         "simulation_truth_v1": {
-          "evidence_index_sha256": "a41ef60e5053a4b88639fb7742de68a022548299d2a8a6946479bb4b7a3a65a2",
-          "export_receipt_sha256": "b28639ba8f3d508a2b551bf46954f4fbd77cc4290202c36a007413b4fd1955f4",
-          "normalized_report_sha256": "d7420e116553850080edb93ed27402a1159340593887a88fb302ac0991200daf",
-          "rendered_report_sha256": "b5c61482ea15dee61b27ff28b24ea18bb83484302eed1d94e0da1ac5a271e2b5"
+          "evidence_index_sha256": "5c56c0bd016eea2f1fbbb58e0cbbe02932db69395c41dabf1038d9265f1bd4ab",
+          "export_receipt_sha256": "17a9439b872c804cc73bf488fbe1524d3d0acab1c5bb876c9852d10f2398c88a",
+          "normalized_report_sha256": "03e2925d1b07511a2eed5a592930bf54ae3cac0eea16c78061cabe32178e9dd3",
+          "rendered_report_sha256": "9a62c273301f2df786dc1a885db60cfaa4467a77c23f5f62b1fc5762c6d60af6"
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "4c9f41b4b2972c8ad9d16299cebd2eba82128dc58c5b73a41d0c645aea3f459f",
+      "run_receipt_sha256": "f7a9f4e233782870f1b76122ca83ffe2b2253a34ce661c7b6dd336d3be4344c0",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
-        "incapacitated_side_ids": [
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
           "loyalist"
         ],
-        "local_control_side_id": "rebel",
-        "reason_code": "combat_incapacity",
         "stalemate": false,
         "surrendered_side_ids": [],
         "terminated": true,
-        "termination_mode": "combat_incapacity",
+        "termination_mode": "rout",
         "victor_side_id": "rebel",
         "withdrawn_side_ids": []
       },
@@ -302,7 +303,7 @@
             }
           },
           "phase8_morale_resolution": {
-            "composite_source_sha256": "2fc63b0017a5036189d6d44208f4490bcee6bdd3ceeb4374188056a2a4cd6998",
+            "composite_source_sha256": "2008f69e80f77425e0d5eb3cf19dfe52318bbd37815bcea6ca37e6b350f7e753",
             "phase8_boundary_source_identity": {
               "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
               "module_sha256": {
@@ -311,10 +312,10 @@
               }
             },
             "resolution_core_source_identity": {
-              "bundle_sha256": "b10326fa44df785f55a5a33eab0ca232ab841525309c35de389863743be10409",
+              "bundle_sha256": "61cca79f1de2449ef86a10a14bf57f41cbb2f08f0831a948b5d80a56ca91a2ec",
               "module_sha256": {
-                "constants.py": "10ea1226f528a3f903bb8575b6541b8f5e21840f8ec3ae8a2431603968697de2",
-                "kernel.py": "73a25e6c3ec8368c435847a2ab0b533e934c106cd730ee3f64c602cb181f770e"
+                "constants.py": "ff8029014fae046e26b1328a977b586ea110f06658fc123eabbc6610c8877eb0",
+                "kernel.py": "8e217a1a1041348091ea1e4f98e3ee582811dbf03e235ec5f79aab23522d8496"
               }
             }
           },
@@ -330,8 +331,8 @@
           }
         }
       },
-      "final_elapsed_ms": 2630000,
-      "final_state_sha256": "b8d97f71e7c63d6a58d460f038a25787b0cc1143a9688622312fbccc91cf4365",
+      "final_elapsed_ms": 2380000,
+      "final_state_sha256": "9aebd3aac2f59471542b204c645229dd5f5ed94660960f8065cb8f882135e70b",
       "historical_canon_status": "non_canon_simulation_instance",
       "input_identities": {
         "authority_resolution_sha256": "fab5328c1a69a5f73b2b2fbb09bd6e5dae3d79699aa5c8992c074b53e3985718",
@@ -340,45 +341,46 @@
         "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
         "initial_state_sha256": "9f66cb68ed319e4a3ce218d69e9be45192996005931ec57a6968789413fc4c6f",
         "resolved_manifest_sha256": "cc327984cfdcaa7013a2c27f3a440c70b19dccb7f38d7f36f30c738ad7619b73",
-        "run_identity_sha256": "63042d6aca4434adfc24ba972e3c96c87274675133e430aad1d04a5d8ac5cae4",
+        "run_identity_sha256": "d5d69951638ded27536d423b3c232bedad179cb690c58e44ac0573c304d0320c",
         "source_set_sha256": "4bd9e4bf00ff42fce375a12181cee7d58af2d00e2be39dfd71a846de231f2cff",
         "t0_roster_sha256": "392cdfe52ca4122b21af5ee6877d46680c033125e241d33a03da87dcf1b65ed2",
         "t0_sha256": "7ce6450ffa0fb17608c76e3f7e69597ecee2905eb4f6a55ff2f668feca4b22cd"
       },
-      "ledger_chain_sha256": "040c6738f026df0f4da7b0f55e5c0c920e6c1bed8bbc62c79397d66a9e4d603e",
-      "ledger_genesis_sha256": "a6d44dcebe573fc144d94c31d15e22d6f219998b60be25908f03c148a919a94c",
-      "ledger_head_sha256": "4b2a0cd7174799fd32aecb1bc5d52c46fc191598a9d1712b0cf2cd99f8cac517",
-      "macrosteps_executed": 263,
+      "ledger_chain_sha256": "6fbdeb5df91846e302221c43a6211bec365f2b12a62d56fe03a568f66901be26",
+      "ledger_genesis_sha256": "533a43a254daf0d4d1edfe112280edf90887613d64c2e3e0d9fe3cbc16115595",
+      "ledger_head_sha256": "e863a38e3535a9ae4988d58349805472386aed0bd507d9e0fa4c7750ab7fdcb6",
+      "macrosteps_executed": 238,
       "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
       "phase11_version": "1.0.0",
       "reports": {
         "public_summary_v1": {
-          "evidence_index_sha256": "27be4ef74f5359376ac2aa2f28a9af23b41a5958994e2254f4f1f7cb558a8e5d",
-          "export_receipt_sha256": "7637710b741613e9f932debea37c4b40881588b93e939bd3447184855869d7bd",
-          "normalized_report_sha256": "f41e4046cc6d9c993104600d9e24a1082f63188b51f5d732f72f8f8cca8e9f0a",
-          "rendered_report_sha256": "3874ac091437ad231fe09c165294eba32e9965d711c40687b757216c8fe66d18"
+          "evidence_index_sha256": "26bc4b08c1fa264c039d6ee00cc911a1af87c1ae2a3ab31a41f8be9efc68ca2b",
+          "export_receipt_sha256": "a3e7a7ef13d3b77fbdfce1b8512aff507f1321c70ffbd7ad0cc6a3c3e0cf2b36",
+          "normalized_report_sha256": "c082e7e24dea50912a9cd189e901fa146425dbab6309cac44866b76cfe32ef72",
+          "rendered_report_sha256": "8c7f6fb932d3a0325b74989e9d21c48413a479520069a8bc9d26138523bc6ba2"
         },
         "simulation_truth_v1": {
-          "evidence_index_sha256": "4d64b3c45c1fafafcfd9a4ac190bc3018d8eb7d773a26d033e13d4e7b9053386",
-          "export_receipt_sha256": "edc263e100b66bf1e2370a0a9b87fa73bd8ce7c4063fadb83121fe85a2ceb7e0",
-          "normalized_report_sha256": "4c36f174871d6fd3abaf688d979266102435c81ef78ccec704caf42a20c7abbf",
-          "rendered_report_sha256": "798ce5862ebde135659b3a05ca1658326dad282b0d1ff7b59f36531ef9b8015a"
+          "evidence_index_sha256": "5d205f4cbb5d14d9f8f5f59d3c3b4794e1d748e28ceeea3ad2fb62ded7644c62",
+          "export_receipt_sha256": "5e41634b62aadd9bd6f454b961d847c6713245c317dc213790c00d5172cb1b4d",
+          "normalized_report_sha256": "76b2f87eadc1a517c8e3bdab2f9019b4a18861481507d2b8839d5299f5594610",
+          "rendered_report_sha256": "7c2ca39503679a46d8977ac84c80e8d03ac0e1646f682bc8fe80cb570e9180f0"
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "ffbef8bc75f2bf93833db89d217897414f9260b9b1d92aa559a1da677c3bd541",
+      "run_receipt_sha256": "7b516696c67c868483a0dbc3f7b6bb00a07280a4e5ca1896fc828d03952ff66e",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
-        "incapacitated_side_ids": [
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
           "loyalist"
         ],
-        "local_control_side_id": "rebel",
-        "reason_code": "combat_incapacity",
         "stalemate": false,
         "surrendered_side_ids": [],
         "terminated": true,
-        "termination_mode": "combat_incapacity",
+        "termination_mode": "rout",
         "victor_side_id": "rebel",
         "withdrawn_side_ids": []
       },
@@ -492,7 +494,7 @@
             }
           },
           "phase8_morale_resolution": {
-            "composite_source_sha256": "2fc63b0017a5036189d6d44208f4490bcee6bdd3ceeb4374188056a2a4cd6998",
+            "composite_source_sha256": "2008f69e80f77425e0d5eb3cf19dfe52318bbd37815bcea6ca37e6b350f7e753",
             "phase8_boundary_source_identity": {
               "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
               "module_sha256": {
@@ -501,10 +503,10 @@
               }
             },
             "resolution_core_source_identity": {
-              "bundle_sha256": "b10326fa44df785f55a5a33eab0ca232ab841525309c35de389863743be10409",
+              "bundle_sha256": "61cca79f1de2449ef86a10a14bf57f41cbb2f08f0831a948b5d80a56ca91a2ec",
               "module_sha256": {
-                "constants.py": "10ea1226f528a3f903bb8575b6541b8f5e21840f8ec3ae8a2431603968697de2",
-                "kernel.py": "73a25e6c3ec8368c435847a2ab0b533e934c106cd730ee3f64c602cb181f770e"
+                "constants.py": "ff8029014fae046e26b1328a977b586ea110f06658fc123eabbc6610c8877eb0",
+                "kernel.py": "8e217a1a1041348091ea1e4f98e3ee582811dbf03e235ec5f79aab23522d8496"
               }
             }
           },
@@ -520,8 +522,8 @@
           }
         }
       },
-      "final_elapsed_ms": 2630000,
-      "final_state_sha256": "6598d62e562ae966ee04d130ebd4aa72d3e7491ebc1ca57e5601d6d499ccc19f",
+      "final_elapsed_ms": 2380000,
+      "final_state_sha256": "c3202893e840dcde7f7149683081157ce6ac69ddc2fbfabad00327664194b344",
       "historical_canon_status": "non_canon_simulation_instance",
       "input_identities": {
         "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
@@ -530,45 +532,46 @@
         "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
         "initial_state_sha256": "68b44b31f42369608215d8542d4351b9fd1770e2315df915e9403a59d5af2d7e",
         "resolved_manifest_sha256": "9e4a184431887e79f76e9d023709886d4eadcd7f708b026966c011c2d41928e1",
-        "run_identity_sha256": "cd549b88c3ff3ba5a3006cdc43c5b8cc56c58639daa67e214d7d5c02d5b9a0b1",
+        "run_identity_sha256": "3fde0ef2561fca54ce1290d71c235852f5238cdef8083b3ad62acd452442f454",
         "source_set_sha256": "a29ac678c3edfd3230f6ed2c9f86c844c8649d936e11d1d3208eb9413db38cff",
         "t0_roster_sha256": "11d22e6de49e18768a94b4a0f43170b70ae6b0fd901dafa6d610f7f1e180ff85",
         "t0_sha256": "05634f702bd888ce17e7d6586a06cc071d2e41e6e47191dc5b857b429942a444"
       },
-      "ledger_chain_sha256": "0fbeaa77a2d9db147b8e0e5f7de118c65edaa141a378c6b0700eac17b1c3648d",
-      "ledger_genesis_sha256": "10c81132d874776d64862730471d91319c9581aa98a9f5fcf95f5b4fd3d38915",
-      "ledger_head_sha256": "ef2823a5d84a66b0d2a58b1a6ee829215cfe0288fe0caafa42dfffde2d39b76c",
-      "macrosteps_executed": 263,
+      "ledger_chain_sha256": "86ba0d439cf6f070371165a6612cdafd0b7581e92f47f912b402076695799bde",
+      "ledger_genesis_sha256": "9cb410e6468a3699a8ed6b77cc5edd5520a6d1299ca6e311de44b6b3a7e32585",
+      "ledger_head_sha256": "ec8f3b4165822265e3530e2f575871b49a8cb724268140a3f7c7c4120725a6ad",
+      "macrosteps_executed": 238,
       "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
       "phase11_version": "1.0.0",
       "reports": {
         "public_summary_v1": {
-          "evidence_index_sha256": "1ec7fa5cd6b3f8a9232f901ccc5037c2f8dd9c321037905d9a5753f8af52e0aa",
-          "export_receipt_sha256": "dcfb141d39374329dd909b43e10b4e82a5568163f134b6a4da1c928b89d0b950",
-          "normalized_report_sha256": "f2f7837d4e4a815af08db4cb2f34697b86740b02349e7f9611d06016beea774c",
-          "rendered_report_sha256": "82123df841ec9d889b5d076440b5a22197d93183b88a6982b230db4312eaa21f"
+          "evidence_index_sha256": "596a59cc6fa2d0d2948d11252bffbad577761152acca2ead67b8d95a7bf31c1f",
+          "export_receipt_sha256": "de992ce33bb8b43c9dc79550b64d0aeaac216d609584aaa8683d51870f0e559e",
+          "normalized_report_sha256": "b47bdcb81cd22778ef39c3dcc5ee756e8e227cf0087a9ee0baded25394771a2b",
+          "rendered_report_sha256": "85f76d3bfb4906d6dd6a32c1a007234eed7693e4169a36bbe443464c87ec40fa"
         },
         "simulation_truth_v1": {
-          "evidence_index_sha256": "4bb855a36e136d3fd7cb4735ada6d9ceaa90434305dad50c6af624fbd346ecdc",
-          "export_receipt_sha256": "f7b011041b9077f088b06dff208767c9b3c8827c8af709186adf977931a19acf",
-          "normalized_report_sha256": "a5c7cf20cf1ddf55f9a8f6b456441d7bf847ab22b2694fd54f49ae9899901b1f",
-          "rendered_report_sha256": "387069b68076df245b7981f872a73e6c13cfa395447c2dac179d768038e457d8"
+          "evidence_index_sha256": "2e6e5a6ccb177000604e760d81900c94943eedb8f2039ac263b638108de4cf2a",
+          "export_receipt_sha256": "d662436ad7282c7960a8857d09415b4c83a76a5decc9970cb1a10349f965ae71",
+          "normalized_report_sha256": "4e2c98d5972921a6aba6ccc9b6d866379e17867411d7ded1c088e0e9f90a2079",
+          "rendered_report_sha256": "612f22ceab0a272b451431d606c7bd0d9aa318b621f1e3c8bf3fc8c16f20ac50"
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "a7800c7fe078cbad83ad6684a0a8e72c8469ef0c622679c508cf1abc5e4bab28",
+      "run_receipt_sha256": "75d55c3d1eb99306dfeaef77d65eb00424ba477cfac44e063cafef05bea2028d",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
-        "incapacitated_side_ids": [
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
           "loyalist"
         ],
-        "local_control_side_id": "rebel",
-        "reason_code": "combat_incapacity",
         "stalemate": false,
         "surrendered_side_ids": [],
         "terminated": true,
-        "termination_mode": "combat_incapacity",
+        "termination_mode": "rout",
         "victor_side_id": "rebel",
         "withdrawn_side_ids": []
       },
@@ -579,7 +582,7 @@
     "A": {
       "artifact_diff_paths": [],
       "control": "A_same_input_exact_replay",
-      "macrosteps_compared": 263,
+      "macrosteps_compared": 238,
       "passed": true,
       "receipt_diff_paths": []
     },
@@ -595,35 +598,37 @@
         "t0_changed": true
       },
       "control": "B_class_substitution",
-      "macrosteps_control": 263,
-      "macrosteps_variant": 263,
+      "macrosteps_control": 238,
+      "macrosteps_variant": 237,
       "passed": true,
       "terminal_outcome_control": {
         "annihilated_side_ids": [],
-        "incapacitated_side_ids": [
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
           "loyalist"
         ],
-        "local_control_side_id": "rebel",
-        "reason_code": "combat_incapacity",
         "stalemate": false,
         "surrendered_side_ids": [],
         "terminated": true,
-        "termination_mode": "combat_incapacity",
+        "termination_mode": "rout",
         "victor_side_id": "rebel",
         "withdrawn_side_ids": []
       },
       "terminal_outcome_identical": true,
       "terminal_outcome_variant": {
         "annihilated_side_ids": [],
-        "incapacitated_side_ids": [
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
           "loyalist"
         ],
-        "local_control_side_id": "rebel",
-        "reason_code": "combat_incapacity",
         "stalemate": false,
         "surrendered_side_ids": [],
         "terminated": true,
-        "termination_mode": "combat_incapacity",
+        "termination_mode": "rout",
         "victor_side_id": "rebel",
         "withdrawn_side_ids": []
       }
@@ -642,42 +647,44 @@
         "t0_changed": true
       },
       "control": "C_polity_substitution",
-      "macrosteps_control": 263,
-      "macrosteps_variant": 263,
+      "macrosteps_control": 238,
+      "macrosteps_variant": 238,
       "passed": true,
       "terminal_outcome_control": {
         "annihilated_side_ids": [],
-        "incapacitated_side_ids": [
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
           "loyalist"
         ],
-        "local_control_side_id": "rebel",
-        "reason_code": "combat_incapacity",
         "stalemate": false,
         "surrendered_side_ids": [],
         "terminated": true,
-        "termination_mode": "combat_incapacity",
+        "termination_mode": "rout",
         "victor_side_id": "rebel",
         "withdrawn_side_ids": []
       },
       "terminal_outcome_identical": true,
       "terminal_outcome_variant": {
         "annihilated_side_ids": [],
-        "incapacitated_side_ids": [
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
           "loyalist"
         ],
-        "local_control_side_id": "rebel",
-        "reason_code": "combat_incapacity",
         "stalemate": false,
         "surrendered_side_ids": [],
         "terminated": true,
-        "termination_mode": "combat_incapacity",
+        "termination_mode": "rout",
         "victor_side_id": "rebel",
         "withdrawn_side_ids": []
       }
     },
     "schema": "aurora://simulation/gumas/phase11_control_receipt/v1.0"
   },
-  "evidence_sha256": "053698b4e96e5ff2506628540d40582a705d4970ba745dcddd6b79e9f33404be",
+  "evidence_sha256": "ecea7855216de7763208acd62053d8edfe8b46443be700e949f55a368b35ecd9",
   "historical_canon_status": "non_canon_simulation_instance",
   "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
   "phase11_version": "1.0.0",
@@ -790,7 +797,7 @@
           }
         },
         "phase8_morale_resolution": {
-          "composite_source_sha256": "2fc63b0017a5036189d6d44208f4490bcee6bdd3ceeb4374188056a2a4cd6998",
+          "composite_source_sha256": "2008f69e80f77425e0d5eb3cf19dfe52318bbd37815bcea6ca37e6b350f7e753",
           "phase8_boundary_source_identity": {
             "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
             "module_sha256": {
@@ -799,10 +806,10 @@
             }
           },
           "resolution_core_source_identity": {
-            "bundle_sha256": "b10326fa44df785f55a5a33eab0ca232ab841525309c35de389863743be10409",
+            "bundle_sha256": "61cca79f1de2449ef86a10a14bf57f41cbb2f08f0831a948b5d80a56ca91a2ec",
             "module_sha256": {
-              "constants.py": "10ea1226f528a3f903bb8575b6541b8f5e21840f8ec3ae8a2431603968697de2",
-              "kernel.py": "73a25e6c3ec8368c435847a2ab0b533e934c106cd730ee3f64c602cb181f770e"
+              "constants.py": "ff8029014fae046e26b1328a977b586ea110f06658fc123eabbc6610c8877eb0",
+              "kernel.py": "8e217a1a1041348091ea1e4f98e3ee582811dbf03e235ec5f79aab23522d8496"
             }
           }
         },
@@ -818,8 +825,8 @@
         }
       }
     },
-    "final_elapsed_ms": 2630000,
-    "final_state_sha256": "6598d62e562ae966ee04d130ebd4aa72d3e7491ebc1ca57e5601d6d499ccc19f",
+    "final_elapsed_ms": 2380000,
+    "final_state_sha256": "c3202893e840dcde7f7149683081157ce6ac69ddc2fbfabad00327664194b344",
     "historical_canon_status": "non_canon_simulation_instance",
     "input_identities": {
       "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
@@ -828,45 +835,46 @@
       "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
       "initial_state_sha256": "68b44b31f42369608215d8542d4351b9fd1770e2315df915e9403a59d5af2d7e",
       "resolved_manifest_sha256": "9e4a184431887e79f76e9d023709886d4eadcd7f708b026966c011c2d41928e1",
-      "run_identity_sha256": "cd549b88c3ff3ba5a3006cdc43c5b8cc56c58639daa67e214d7d5c02d5b9a0b1",
+      "run_identity_sha256": "3fde0ef2561fca54ce1290d71c235852f5238cdef8083b3ad62acd452442f454",
       "source_set_sha256": "a29ac678c3edfd3230f6ed2c9f86c844c8649d936e11d1d3208eb9413db38cff",
       "t0_roster_sha256": "11d22e6de49e18768a94b4a0f43170b70ae6b0fd901dafa6d610f7f1e180ff85",
       "t0_sha256": "05634f702bd888ce17e7d6586a06cc071d2e41e6e47191dc5b857b429942a444"
     },
-    "ledger_chain_sha256": "0fbeaa77a2d9db147b8e0e5f7de118c65edaa141a378c6b0700eac17b1c3648d",
-    "ledger_genesis_sha256": "10c81132d874776d64862730471d91319c9581aa98a9f5fcf95f5b4fd3d38915",
-    "ledger_head_sha256": "ef2823a5d84a66b0d2a58b1a6ee829215cfe0288fe0caafa42dfffde2d39b76c",
-    "macrosteps_executed": 263,
+    "ledger_chain_sha256": "86ba0d439cf6f070371165a6612cdafd0b7581e92f47f912b402076695799bde",
+    "ledger_genesis_sha256": "9cb410e6468a3699a8ed6b77cc5edd5520a6d1299ca6e311de44b6b3a7e32585",
+    "ledger_head_sha256": "ec8f3b4165822265e3530e2f575871b49a8cb724268140a3f7c7c4120725a6ad",
+    "macrosteps_executed": 238,
     "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
     "phase11_version": "1.0.0",
     "reports": {
       "public_summary_v1": {
-        "evidence_index_sha256": "1ec7fa5cd6b3f8a9232f901ccc5037c2f8dd9c321037905d9a5753f8af52e0aa",
-        "export_receipt_sha256": "dcfb141d39374329dd909b43e10b4e82a5568163f134b6a4da1c928b89d0b950",
-        "normalized_report_sha256": "f2f7837d4e4a815af08db4cb2f34697b86740b02349e7f9611d06016beea774c",
-        "rendered_report_sha256": "82123df841ec9d889b5d076440b5a22197d93183b88a6982b230db4312eaa21f"
+        "evidence_index_sha256": "596a59cc6fa2d0d2948d11252bffbad577761152acca2ead67b8d95a7bf31c1f",
+        "export_receipt_sha256": "de992ce33bb8b43c9dc79550b64d0aeaac216d609584aaa8683d51870f0e559e",
+        "normalized_report_sha256": "b47bdcb81cd22778ef39c3dcc5ee756e8e227cf0087a9ee0baded25394771a2b",
+        "rendered_report_sha256": "85f76d3bfb4906d6dd6a32c1a007234eed7693e4169a36bbe443464c87ec40fa"
       },
       "simulation_truth_v1": {
-        "evidence_index_sha256": "4bb855a36e136d3fd7cb4735ada6d9ceaa90434305dad50c6af624fbd346ecdc",
-        "export_receipt_sha256": "f7b011041b9077f088b06dff208767c9b3c8827c8af709186adf977931a19acf",
-        "normalized_report_sha256": "a5c7cf20cf1ddf55f9a8f6b456441d7bf847ab22b2694fd54f49ae9899901b1f",
-        "rendered_report_sha256": "387069b68076df245b7981f872a73e6c13cfa395447c2dac179d768038e457d8"
+        "evidence_index_sha256": "2e6e5a6ccb177000604e760d81900c94943eedb8f2039ac263b638108de4cf2a",
+        "export_receipt_sha256": "d662436ad7282c7960a8857d09415b4c83a76a5decc9970cb1a10349f965ae71",
+        "normalized_report_sha256": "4e2c98d5972921a6aba6ccc9b6d866379e17867411d7ded1c088e0e9f90a2079",
+        "rendered_report_sha256": "612f22ceab0a272b451431d606c7bd0d9aa318b621f1e3c8bf3fc8c16f20ac50"
       }
     },
     "run0_executed": true,
-    "run_receipt_sha256": "c6f5efb617d4adc11e71a5cd1427c937bad03be88c868c1c05e575d6a269aba4",
+    "run_receipt_sha256": "316b7dd72e8880c030d9392fa28c8a4f5bda30d168791ad99a86b23bb6e9f5af",
     "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
     "terminal_outcome": {
       "annihilated_side_ids": [],
-      "incapacitated_side_ids": [
+      "incapacitated_side_ids": [],
+      "local_control_side_id": "rebel",
+      "reason_code": "rout",
+      "routed_side_ids": [
         "loyalist"
       ],
-      "local_control_side_id": "rebel",
-      "reason_code": "combat_incapacity",
       "stalemate": false,
       "surrendered_side_ids": [],
       "terminated": true,
-      "termination_mode": "combat_incapacity",
+      "termination_mode": "rout",
       "victor_side_id": "rebel",
       "withdrawn_side_ids": []
     },

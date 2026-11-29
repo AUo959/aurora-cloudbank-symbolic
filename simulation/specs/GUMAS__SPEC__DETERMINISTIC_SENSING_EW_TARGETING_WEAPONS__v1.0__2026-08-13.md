@@ -375,6 +375,18 @@ Not modelled yet:
 
 **Finding (2026-11-29, three exploratory battles, not evidence).** In every battle, each side's Sentinel-class ships launched at about step 190, as soon as the enemy flagship's shields fell below half. They launched about 5,300 km out, for a transit of about 11 minutes. Every team arrived as `target_out_of_action`: both flagships were disabled or destroyed within about a minute of losing their shields. The mechanism behaves as specified. The gap is tempo. Canon's Kaelor's Rift ran about 100 minutes, while these battles are decided about 8 minutes after the first shot. The owner chose to ship boarding as specified and to study engagement tempo next, rather than tune boarding to fire.
 
+## Sustained fire (amendment 2026-11-29c, Phase-6 v1.3.0)
+
+Weapons are limited by heat as well as by magazines. The 2026-11-29 tempo study found every ship firing a full salvo every 10 s macrostep until its ammunition ran out, so capital ships were out of action a median 70 s after their first hit, against canon fleet actions of about 100 minutes.
+
+- State field `fire_heat_q1000_by_ship` maps `ship_id` to carried heat. A missing field or a missing ship means cold (0). Ships at 0 after dissipation are omitted.
+- A salvo adds `max(1, round_half_even(600 * salvo_intensity_q1000 / 1000))` heat. A ship whose carried heat plus that amount exceeds capacity 1000 does not fire. Its attempt is rejected with `rejection_reason = "thermal_limit"` and spends no ammunition or energy.
+- Resources are checked first. A ship short of ammunition or energy is rejected as `insufficient_resources` whatever its heat.
+- After all shots, each ship's heat becomes `carried + added - 300`, floored at 0.
+- The sustained rate is set by dissipation. MAX_EFFECT with BALANCED logistics (salvo 800, heat 480) fires about 62% of steps. CONTROLLED (salvo 520, heat 312) fires about 96%. Long-run delivered intensity is about 500 for both, and MAX_EFFECT gains only an opening burst from a cold start.
+
+All values are scenario-local calibration from the tempo study, not canon.
+
 ## Contact and weapon schemas
 
 Each committed contact contains at minimum:
@@ -455,7 +467,8 @@ Phase 6 is not accepted until all of the following pass:
 14. the labeled child draw is stable and independent of unrelated attempt insertion;
 15. alternate CanonRec class substitution changes Phase-6 behavior only through resolved/calibrated numeric inputs;
 16. no damage state changes occur in Phase 6;
-17. real 38-vessel pinned-source smoke replays exactly.
+17. real 38-vessel pinned-source smoke replays exactly;
+18. a ship whose heat plus salvo heat exceeds capacity is rejected as `thermal_limit` and spends nothing, and a ship short of resources is rejected as `insufficient_resources` first.
 
 ## Phase boundary
 

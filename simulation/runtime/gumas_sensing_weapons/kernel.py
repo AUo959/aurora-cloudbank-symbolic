@@ -21,6 +21,7 @@ from simulation.runtime.gumas_command_policy.policy import (
 )
 
 from .boarding import step_boarding
+from .thermal import fire_block_reason, heat_by_ship, next_heat_by_ship, salvo_heat_q1000
 from .constants import (
     ACTIVE_JAM_TRACK_MULTIPLIER_Q1000,
     BOARDING_COMMITTED_FIELD,
@@ -32,6 +33,7 @@ from .constants import (
     DECEPTION_IDENTITY_MULTIPLIER_Q1000,
     DECEPTION_TRACK_MULTIPLIER_Q1000,
     EW_MODES,
+    FIRE_HEAT_FIELD,
     FIRE_CONTACT_THRESHOLD_Q1000,
     FIRE_ELIGIBLE_CLASSIFICATIONS,
     HOSTILE_TRACK_MEMORY_FIELD,
@@ -69,7 +71,7 @@ def _hash_without_field(value: Mapping[str, Any], field: str) -> str:
 
 def _source_identity() -> dict[str, Any]:
     directory = Path(__file__).resolve().parent
-    names = ("boarding.py", "constants.py", "kernel.py")
+    names = ("boarding.py", "constants.py", "kernel.py", "thermal.py")
     modules: dict[str, str] = {}
     bundle = hashlib.sha256()
     for name in names:
@@ -514,6 +516,8 @@ def step_phase6_state(
     attempts = []
     effects = []
     selections = []
+    heat = heat_by_ship(state)
+    heat_added: dict[str, int] = {}
 
     for shooter_id in sorted(vessels_by_id):
         shooter = vessels_by_id[shooter_id]
@@ -560,9 +564,10 @@ def step_phase6_state(
         energy_cost = (
             max(1, round_half_even_fraction(8 * salvo, 1000)) if salvo else 0
         )
-        if int(resources.get("ammunition", 0)) < ammo_cost or int(
-            resources.get("energy", 0)
-        ) < energy_cost:
+        block_reason = fire_block_reason(
+            resources, ammo_cost, energy_cost, heat.get(shooter_id, 0), salvo
+        )
+        if block_reason is not None:
             attempts.append(
                 {
                     "attempt_id": sha256_canonical(
@@ -571,13 +576,13 @@ def step_phase6_state(
                             "shooter": shooter_id,
                             "target": target_id,
                             "ordinal": 0,
-                            "rejected": "insufficient_resources",
+                            "rejected": block_reason,
                         }
                     ),
                     "shooter_ship_id": shooter_id,
                     "target_ship_id": target_id,
                     "fired": False,
-                    "rejection_reason": "insufficient_resources",
+                    "rejection_reason": block_reason,
                 }
             )
             selections.append(
@@ -585,7 +590,7 @@ def step_phase6_state(
                     "shooter_ship_id": shooter_id,
                     "selected_target_ship_id": target_id,
                     "target_score": score,
-                    "reason": "insufficient_resources",
+                    "reason": block_reason,
                 }
             )
             continue
@@ -632,6 +637,7 @@ def step_phase6_state(
             )
         resources["ammunition"] = int(resources["ammunition"]) - ammo_cost
         resources["energy"] = int(resources["energy"]) - energy_cost
+        heat_added[shooter_id] = salvo_heat_q1000(salvo)
         attempt = {
             "attempt_id": sha256_canonical(
                 {
@@ -704,6 +710,7 @@ def step_phase6_state(
     ]
     next_state[BOARDING_OPERATIONS_FIELD] = boarding["in_flight"]
     next_state[BOARDING_COMMITTED_FIELD] = boarding["committed_ship_ids"]
+    next_state[FIRE_HEAT_FIELD] = next_heat_by_ship(heat, heat_added, list(next_vessels))
     next_state["phase6_source_identity"] = source_identity
     next_state["last_observation_state_sha256"] = observation[
         "observation_state_sha256"

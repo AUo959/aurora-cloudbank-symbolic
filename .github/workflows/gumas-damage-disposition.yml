@@ -16,6 +16,7 @@ on:
       - 'tests/test_gumas_damage_disposition.py'
       - 'tests/test_gumas_damage_disposition_integration.py'
       - 'tests/test_gumas_boarding.py'
+      - 'tests/test_gumas_sustained_fire.py'
       - '.github/workflows/gumas-damage-disposition.yml'
   workflow_dispatch:
 
@@ -52,6 +53,7 @@ jobs:
             tests/test_gumas_damage_disposition.py \
             tests/test_gumas_damage_disposition_integration.py \
             tests/test_gumas_boarding.py \
+            tests/test_gumas_sustained_fire.py \
             -q --no-header 2>&1 | tee gumas-damage-disposition.log
 
       - name: Run real-source damage/disposition smoke

@@ -79,7 +79,8 @@ def test_only_dedicated_boarding_ships_launch_at_a_failing_command_node():
     vessels, contacts = _world()
     receipt, effects = step_boarding(_state(), vessels, contacts, TACTICAL, 7, "x" * 64)
     assert [(item["source_ship_id"], item["target_ship_id"]) for item in receipt["launches"]] == [("A-SO", "B-FL")]
-    assert receipt["committed_ship_ids"] == ["A-SO"] and not effects
+    assert receipt["committed_ship_ids"] == ["A-SO"]
+    assert not effects
     line_ship, _ = _world(boarder_capability=620)
     assert not step_boarding(_state(), line_ship, contacts, TACTICAL, 7, "x" * 64)[0]["launches"]
     shielded, _ = _world(target_shield=900)
@@ -101,7 +102,8 @@ def test_one_team_per_ship_and_transit_takes_distance_over_closing_speed():
         receipt, _ = step_boarding(_state(ops, ["A-SO"], 11 + steps), vessels, contacts, TACTICAL, 7, "x" * 64)
         ops = [item for item in receipt["in_flight"] if not item.get("outcome")]
     # 400 km at 8 km/s is 50 s, five 10 s macrosteps.
-    assert steps == 5 and receipt["resolutions"][0]["outcome"] in {"command_seized", "assault_failed"}
+    assert steps == 5
+    assert receipt["resolutions"][0]["outcome"] in {"command_seized", "assault_failed"}
 
 
 def test_arrival_is_repelled_by_restored_shields_and_replays_exactly():
@@ -133,4 +135,5 @@ def test_seizure_disables_the_command_ship_without_physical_damage():
     assert after["disposition"] == "disabled"
     assert after["physical"]["hull_current_milliunits"] == 1000
     assert receipt["physical_disposition"] == {"before": "combat_capable", "after": "disabled"}
-    assert receipt["readiness"]["delta"]["overall"] == -1000 and receipt["boarding_effect_ids"] == ["op1"]
+    assert receipt["readiness"]["delta"]["overall"] == -1000
+    assert receipt["boarding_effect_ids"] == ["op1"]

@@ -25,7 +25,7 @@ And, on the same day: the model must extend to battles where each side has a sep
 ### 2.1 What exists
 
 | Element | Where | State |
-|---|---|---|
+| --- | --- | --- |
 | Shared doctrine | `run_context.authority_doctrine_by_side` → `apply_doctrine()` in `gumas_command_policy/policy.py` | 8 doctrine axes shift 7 commander attributes by fixed weights |
 | Per-side doctrine records | `gumas_asymmetric/doctrine.py`, `simulation/drafts/velar_remnant/` | Axes plus a `standing_guidance` block (6 fields). Standing guidance is validated but **no phase reads it** |
 | Named commanders | baseline `sides[].command_team` | One fleet commander and six specialists per side, numeric attributes only |
@@ -49,7 +49,7 @@ And, on the same day: the model must extend to battles where each side has a sep
 Battery runs on 2026-11-28 (`gumas-battery/battery_rout_2026-11-28.csv`, 9 runs over 3 variants × 3 seeds, Phase-4 v1.1.0 + rout) ended:
 
 | Termination | Runs | Victor |
-|---|---:|---|
+| --- | ---: | --- |
 | `rout` | 3 | rebel ×3 |
 | `combat_incapacity` | 5 | rebel ×5 |
 | `standoff_stalemate` | 1 | none |
@@ -113,7 +113,7 @@ The strategic posture vocabulary (`HOLD`, `PRESS`, `POSITIONAL_MANEUVER`, `DISEN
 What the officer can do well. These keep their v1 names so v1 baselines convert directly.
 
 | Field | Meaning |
-|---|---|
+| --- | --- |
 | `command_skill` | Quality of synthesis under load; scales how well reasons are weighed against each other |
 | `adaptability` | Speed of revising an appraisal when trends change; shortens the trend window |
 | `deception` | Skill with misdirection, EW and concealment; strengthens positional and EW reasons |
@@ -125,7 +125,7 @@ What the officer can do well. These keep their v1 names so v1 baselines convert 
 How the officer leans when reasons compete. These scale reasons; they never add score on their own (section 7).
 
 | Field | Meaning |
-|---|---|
+| --- | --- |
 | `aggression` | Gain on reasons that favour closing and fire |
 | `casualty_aversion` | Gain on reasons that favour preserving ships and crews |
 | `negotiation_openness` | Gain on reasons that favour de-escalation |
@@ -135,7 +135,7 @@ How the officer leans when reasons compete. These scale reasons; they never add 
 What the officer has seen. Experience controls appraisal accuracy, not preference.
 
 | Field | Meaning |
-|---|---|
+| --- | --- |
 | `fleet_actions_q1000` | Breadth of fleet-scale combat experience |
 | `exposure_q1000.line_engagement` | Ship-to-ship gunnery actions |
 | `exposure_q1000.escort_defense` | Protecting a formation or asset |
@@ -151,7 +151,7 @@ What the officer has seen. Experience controls appraisal accuracy, not preferenc
 What the officer is fighting for, and therefore what loss they will accept for it.
 
 | Field | Meaning |
-|---|---|
+| --- | --- |
 | `cause_commitment_q1000` | Commitment to the side's cause; raises loss tolerance when the cause is at stake |
 | `crew_loyalty_q1000` | Weight on the lives of the officer's own crews |
 | `objective_commitment_q1000` | Weight on completing the assigned objective once it is within reach |
@@ -161,7 +161,7 @@ What the officer is fighting for, and therefore what loss they will accept for i
 ### 5.5 Relationship to doctrine (new)
 
 | Field | Meaning |
-|---|---|
+| --- | --- |
 | `doctrine_adherence_q1000` | Resistance to departing from standing guidance |
 | `guidance_tolerance_q1000` | How far and how long the officer will bend a guidance trigger before complying or breaking |
 | `commander_alignment` | (v1 specialist field, now also on captains) Readiness to execute a superior's posture without dissent |
@@ -171,7 +171,7 @@ What the officer is fighting for, and therefore what loss they will accept for i
 Stakes are side-level, not per officer. They are frozen in the baseline beside the doctrine binding.
 
 | Field | Type | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `defeat_consequence` | enum `career`, `imprisonment`, `cause_extinction`, `house_extinction` | What losing means to the side |
 | `reinforcement_expectation_q1000` | Q1000 | Belief that holding buys reinforcement; raises the value of `HOLD` |
 | `field_value_q1000` | Q1000 | Value of holding this battlespace versus preserving the force |
@@ -202,7 +202,7 @@ The error is deterministic and directional. It is not noise. Two novices of the 
 The commander keeps a bounded decision memory in the Phase-8 resolution state, hash-bound like every other state field:
 
 | Field | Meaning |
-|---|---|
+| --- | --- |
 | `posture_history` | Last `N_MAX = 12` chosen postures with epochs |
 | `committed_posture` | Current commitment and the epoch it started |
 | `trend_q1000.own_loss_rate` | Change in own surviving hull fraction over the trend window |
@@ -231,7 +231,7 @@ Familiarity enters calibration (6.1) and also discounts the effect of opponent d
 A reason is a named, non-negative Q1000 strength computed from perceived observations, trends, guidance and motivation. Each reason supports one or more postures. The v2.0 catalogue:
 
 | Reason code | Strength from | Supports |
-|---|---|---|
+| --- | --- | --- |
 | `R_ADVANTAGE` | perceived `relative_advantage` above 500, scaled | `PRESS` |
 | `R_ENEMY_FAILING` | `trend.enemy_loss_rate` with `enemy_damage_estimate` | `PRESS` |
 | `R_OBJECTIVE_IN_REACH` | `objective_proximity` × `objective_commitment` | `PRESS`, `HOLD` |
@@ -261,7 +261,7 @@ score[p] = Σ_r  supports(r, p) * strength[r] * (1000 + gain(p, r)) / 1000
 where `gain(p, r)` is the officer's temperament gain for that reason-posture pair:
 
 | Posture | Gain |
-|---|---|
+| --- | --- |
 | `PRESS` | `+ (aggression - 500)` |
 | `DISENGAGE` | `+ (casualty_aversion - 500)` |
 | `CEASEFIRE_PROBE` | `+ (negotiation_openness - 500)` |
@@ -294,7 +294,7 @@ Doctrine has two parts, both already in the side-doctrine record schema:
 ### 8.1 Guidance triggers (v2.0)
 
 | Field | Trigger | Prescribes |
-|---|---|---|
+| --- | --- | --- |
 | `withdrawal_hull_preservation_q1000` | side surviving hull fraction falls below `1000 - value` | `DISENGAGE` |
 | `rout_resistance_attrition_q1000` | (Phase 8) raises the rout threshold by `(value - 500) * 300 / 1000` | — |
 | `rout_trigger_flagship_loss` | (Phase 8) scales the command-node loss shock: `reduced` ×0.5, `baseline` ×1.0, `elevated` ×1.5 | — |
@@ -340,7 +340,7 @@ An archetype record holds: central values for every profile field, bounds on ind
 Canon: "Calculated in War, Loyal to the Crew, Seeks Strategic Superiority"; traits "Tactical Genius, Charismatic Leader, War Philosopher"; capsule values "crew survival, strategic superiority, galactic law"; voice avoids "impulsive escalation" and "crew endangerment". Held at Kaelor's Rift when retreat was expected.
 
 | command_skill | aggression | casualty_aversion | adaptability | deception | discipline | negotiation | initiative |
-|---:|---:|---:|---:|---:|---:|---:|---:|
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 900 | 550 | 600 | 700 | 650 | 800 | 400 | 650 |
 
 Motivation: `crew_loyalty` 850, `objective_commitment` 900, `cause_commitment` 700, `asset_preservation` 500. Doctrine: `adherence` 600, `tolerance` 700. Experience: high `fleet_actions`, `line_engagement`, `boarding_ops` (directed Sentinel operations). Bias: near zero; `relative_advantage` −30 (the closing log questions whether the cost made it a victory).
@@ -351,7 +351,7 @@ The tension between high `crew_loyalty` and high `objective_commitment` is the c
 Canon: devised the Kaelor's Rift plan, "dividing the enemy fleet using misdirection and electronic warfare to isolate key elements"; mobilised the fleet in coordination with Marshal Intelligence; at the crisis "awaited an order to retreat".
 
 | command_skill | aggression | casualty_aversion | adaptability | deception | discipline | negotiation | initiative |
-|---:|---:|---:|---:|---:|---:|---:|---:|
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 850 | 450 | 600 | 750 | 900 | 800 | 450 | 500 |
 
 Motivation: `objective_commitment` 750, `crew_loyalty` 650. Doctrine: `adherence` 800, `tolerance` 400 (awaits the order rather than breaking). Experience: very high `deception_ew`. Bias: `geometry_opportunity` +60 (sees openings the plan can use).
@@ -362,7 +362,7 @@ The baseline's sim commander Aria Quenin ("deceptive positionalist ... slow to i
 Canon: "launched fighter wings in tight attack formations"; "missile-swarm and cyberwarfare countermeasure tactics"; at Kaelor's Rift "leads her remaining fighter squadrons in a high-speed bombing run" the moment the command hub went down.
 
 | command_skill | aggression | casualty_aversion | adaptability | deception | discipline | negotiation | initiative |
-|---:|---:|---:|---:|---:|---:|---:|---:|
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 750 | 800 | 400 | 700 | 550 | 700 | 300 | 850 |
 
 Motivation: `objective_commitment` 700, `reputation_stake` 600. Doctrine: `adherence` 550, `tolerance` 600. Experience: very high `strike_craft`. Bias: `carrier_opportunity` +80, `relative_advantage` +40. Primarily a carrier-ops specialist or strike-group captain, rarely a fleet commander.
@@ -371,7 +371,7 @@ Motivation: `objective_commitment` 700, `reputation_stake` 600. Doctrine: `adher
 Canon: "Deliberate, geometry-driven, and conservative with irreversible commitments; once committed, she acts rapidly and expects exact execution"; "maintains formation integrity until Captain Tann or immediate survival requires separation"; "prefers layered interception, controlled geometry, and preserved options over dramatic pursuit".
 
 | command_skill | aggression | casualty_aversion | adaptability | deception | discipline | negotiation | initiative |
-|---:|---:|---:|---:|---:|---:|---:|---:|
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 800 | 400 | 650 | 550 | 500 | 900 | 450 | 450 |
 
 Motivation: `crew_loyalty` 750, `objective_commitment` 600 (the protected asset is the objective). Doctrine: `adherence` 800, `tolerance` 300. Commitment: high switching cost (section 9.4). Bias: `enemy_closing_pressure` +60. `commander_alignment` as a captain: 850.
@@ -380,7 +380,7 @@ Motivation: `crew_loyalty` 750, `objective_commitment` 600 (the protected asset 
 Canon: "Fast, opportunistic, and pressure-oriented; he prefers to disrupt a threat's plan early and then exploit the resulting disorder"; "seeks initiative through aggressive interception, deception, and independent maneuver"; "does not abandon a protected vessel ... without explicit authority or immediate necessity".
 
 | command_skill | aggression | casualty_aversion | adaptability | deception | discipline | negotiation | initiative |
-|---:|---:|---:|---:|---:|---:|---:|---:|
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 800 | 750 | 550 | 750 | 700 | 600 | 350 | 850 |
 
 Motivation: `crew_loyalty` 800 (risk to self over risk to crews), `reputation_stake` 300. Doctrine: `adherence` 500, `tolerance` 700. Commitment: low switching cost. Bias: `relative_advantage` +50, `uncertainty` −40. `commander_alignment` as a captain: 600 (independent manoeuvre, accounted for afterwards).
@@ -391,7 +391,7 @@ The baseline's sim commander Tarinin Deya ("high-tempo disciplinarian; very aggr
 Canon: "Long-horizon, capacity-driven, and blunt about constraints"; "will refuse or delay an unsafe replenishment evolution even under operational pressure"; "plans for the campaign after the current emergency and preserves reserves".
 
 | command_skill | aggression | casualty_aversion | adaptability | deception | discipline | negotiation | initiative |
-|---:|---:|---:|---:|---:|---:|---:|---:|
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 800 | 300 | 700 | 650 | 350 | 850 | 550 | 500 |
 
 Motivation: `asset_preservation` 800, `crew_loyalty` 800. Doctrine: `adherence` 750, `tolerance` 400. Experience: very high `logistics`. Bias: `logistics_strain` +70. Primarily logistics specialist or support-ship captain.
@@ -406,7 +406,7 @@ Velar canon has commanders but no naval doctrine, hull classes or order of battl
 Canon: "Carefully calculated; balances restorationist goals with realpolitik survivalism"; traits "Strategic Visionary, Conflicted Idealist, Trained Diplomat, Battle-Tested Commander"; directive "Avoid full confrontation with the Galactic Union — for now"; "reactivated ancient Velar fleets in the Nyros Expanse".
 
 | command_skill | aggression | casualty_aversion | adaptability | deception | discipline | negotiation | initiative |
-|---:|---:|---:|---:|---:|---:|---:|---:|
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 800 | 450 | 650 | 650 | 650 | 750 | 650 | 600 |
 
 Motivation: `cause_commitment` 900 (the throne), `asset_preservation` 850 (reactivated ancient hulls cannot be replaced), `crew_loyalty` 600. Doctrine: `adherence` 600, `tolerance` 650. Bias: `withdrawal_viability` −40 (assumes the worst about getting the old hulls out). Against the Union she breaks off before a decision that would cost the fleet; against Tyren she has less reason to.
@@ -415,7 +415,7 @@ Motivation: `cause_commitment` 900 (the throne), `asset_preservation` 850 (react
 Canon: "Zero-Sum Power Calculus, Uses Factional Rivalry to Maintain Dominance"; traits "Ruthless Strategist, Divide-and-Rule Architect, Deeply Suspicious"; "deception is not a tool but a worldview"; capsule `dominant_bias: zero_sum_thinking`.
 
 | command_skill | aggression | casualty_aversion | adaptability | deception | discipline | negotiation | initiative |
-|---:|---:|---:|---:|---:|---:|---:|---:|
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 850 | 700 | 300 | 550 | 900 | 800 | 150 | 650 |
 
 Motivation: `reputation_stake` 850, `cause_commitment` 750, `crew_loyalty` 300. Doctrine: `adherence` 400 (he sets doctrine), `tolerance` 800. Bias: `negotiation_signal` −200 (reads an offer as a trick), `relative_advantage` +40. Subordinate effect: his captains' `commander_alignment` is drawn high but their mutual coordination is low, matching the doctrine record's `coordination` 380.
@@ -424,7 +424,7 @@ Motivation: `reputation_stake` 850, `cause_commitment` 750, `crew_loyalty` 300. 
 Canon: "Chaotic and brutal"; "beloved by Outer Colony militarists who reject imperial rule"; support "ideological, not just territorial". Unpromoted archive line for the Outer Colony faction: "tactical improvisation over formal doctrine" (promotion candidate; used here as `DRAFT` provenance until reconciled).
 
 | command_skill | aggression | casualty_aversion | adaptability | deception | discipline | negotiation | initiative |
-|---:|---:|---:|---:|---:|---:|---:|---:|
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 650 | 900 | 250 | 750 | 600 | 300 | 200 | 900 |
 
 Motivation: `cause_commitment` 850, `reputation_stake` 800, `asset_preservation` 250. Doctrine: `adherence` 200, `tolerance` 900. Bias: `relative_advantage` +100, `enemy_closing_pressure` −60. Captains under him: wide variation bounds, low `commander_alignment` centre (500), `command_structure` `decentralized_warbands`.
@@ -468,7 +468,7 @@ Each ship gets a captain with an `OfficerProfileV2` restricted to: `discipline`,
 Each macrostep, after the fleet orders are set, each surviving captain chooses one response:
 
 | Response | Condition (first match wins) | Effect |
-|---|---|---|
+| --- | --- | --- |
 | `STRIKE` | ship morale below `strike_threshold` and ship cannot withdraw (Phase-5 withdrawal viability for that ship below 300) | Ship surrenders; Phase 8 counts it out of the fight |
 | `BREAK_OFF` | ship morale below `break_threshold` | Ship takes `WITHDRAW_VECTOR` on its own; leaves the fleet order |
 | `LOCAL_VARIANT` | a ship-local reason (own hull loss, own track loss, protected asset at risk) exceeds the fleet order's reason by more than `commander_alignment` | Navigation or tactical intent replaced for this ship only, from the same vocabulary |
@@ -489,7 +489,7 @@ v1.3.0 rout compares fleet-mean break pressure against a threshold scaled by com
 `cohesion_basis` selects which shocks hit cohesion hardest:
 
 | `cohesion_basis` | Hardest-hitting shock |
-|---|---|
+| --- | --- |
 | `institutional` | Command-node loss (×1.0) and broken-ship fraction |
 | `honour_lineage` | Command-node loss ×1.5 (house flagship) |
 | `ideological` | Command-node loss ×0.75; cause-commitment raises break thresholds |
@@ -506,7 +506,7 @@ When the command node is lost (Phase 8 v1.4.0 event), command passes to the most
 Succession delay by `command_structure`:
 
 | `command_structure` | Delay (macrosteps) | Captain latitude meanwhile |
-|---|---:|---|
+| --- | ---: | --- |
 | `centralized_fleet_command` | 2 | captains hold last order |
 | `hierarchical_house_fleets` | 4 | each house flagship's captain commands their own house's ships |
 | `decentralized_warbands` | 0 | no shock beyond the Phase-8 value ×0.5; captains already independent |
@@ -561,7 +561,7 @@ Each `OfficerProfileV2` carries `archetype_id`, `canon_entity_id` (or `null`), p
 ## 12. Interfaces with other phases
 
 | Phase | Change needed | Owner |
-|---|---|---|
+| --- | --- | --- |
 | 4 | New policy module (v2.0.0); v1 kept for frozen controls | battle-runtime thread |
 | 5 | Accept per-ship navigation and engineering overrides from captain responses; `BREAK_OFF` uses existing `WITHDRAW_VECTOR` geometry per ship | battle-runtime thread |
 | 6 | Accept per-ship tactical overrides; ROE constraint from `roe_posture`; boarding launch gated by the approval in 10.6 | battle-runtime thread |
@@ -596,7 +596,7 @@ None of these depend on the heat-duty-cycle or shield-regen work now landing. Ca
 Run on the P17 equal-fleets baseline with shared doctrine, then on P17 Union vs Velar Loyalist with per-side doctrine. Seeds × variants × commander assignments.
 
 | Target | Measure | Pass |
-|---|---|---|
+| --- | --- | --- |
 | No single-trait determinism | Swap the two commanders between sides | Victor follows the commanders in fewer than 80% of decisive runs: the situation, captains and seed also matter |
 | Archetype matters | Each archetype commanding the same side against the same opponent | At least three distinct outcome profiles (victor, termination mode, duration quartile) across the nine families |
 | Doctrine leverage | Velar Loyalist record doctrine vs keyword doctrine | Outcome distribution differs (fixes the #1746 nil-leverage finding) |
@@ -624,7 +624,7 @@ Each step is one PR with its own evidence, owned by the battle-runtime thread.
 Per ORIONCORE `AGENTS.md` and `CanonRec/canon/L2/RESOLUTION_ROUTING__2026-07-21.md`, nothing here is held for owner adjudication. Items are routed:
 
 | Item | Route |
-|---|---|
+| --- | --- |
 | Kryss Varnai record and V4 values | Canon reconciler (Velar reconciliation thread, running now) |
 | Outer Colony "tactical improvisation over formal doctrine" | Canon reconciler, same thread; V3 adherence provenance moves from `DRAFT` to the reconciled tag |
 | Archetype values derived from canon prose | Recorded here with `INFERRED_FROM_CANON`; they are simulation inputs and are not promoted to canon |

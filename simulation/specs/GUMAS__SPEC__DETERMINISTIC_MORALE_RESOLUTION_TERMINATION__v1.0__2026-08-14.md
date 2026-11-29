@@ -143,6 +143,23 @@ All vessel morale/cohesion losses are calculated from the same pre-Phase-8 snaps
 
 Destroyed vessels retain stored morale/cohesion values for provenance but are excluded from later active fleet aggregates.
 
+## 1.6 Command-node loss (amendment 2026-11-29a, Phase-8 v1.4.0)
+
+Before this amendment, losing the flagship counted the same as losing any escort. In canon, losing the command node decides fleet battles. At Kaelor's Rift, the Sentinel demolition of the station command hub made the AI fleet "momentarily lose coordination", and the enemy withdrew after the Union broadside that followed (`events/event_battle_of_kaelors_rift.json`). In the Dark Star Incident, boarding Crown Dark collapsed the Shadow Fleet's distributed command, and the fleet withdrew (`events/event_dark_star_incident_4718_224.json`).
+
+The command node of a side is its one vessel whose `role` is `flagship_command`, the role the T0 constructor gives the flagship. A side with more than one such vessel fails closed. A side with none (test fixtures, future scenarios without a flagship) has no command node, and this section does nothing for it.
+
+`command_node_lost` is true for a side when its command node is newly incapacitated in the current Phase-7 step, by the same test as section 1.1. When it is true, every non-destroyed vessel on that side takes, in addition to sections 1.4 and 1.5:
+
+- `COMMAND_NODE_LOSS_MORALE_Q1000 = 120` more morale loss;
+- `COMMAND_NODE_LOSS_COHESION_Q1000 = 250` more cohesion loss.
+
+Both are applied once, in the step the node is lost, and clamp at zero with the rest of the loss. `shock_by_side[side]` records `command_node_ship_id` and `command_node_lost`.
+
+Calibration note: a 250 cohesion drop adds 75 to the rout break pressure (section 6A weights cohesion deficit at 300). It moves a wavering fleet past its rout threshold and leaves a fresh, resolute fleet standing, so losing the flagship hastens a rout but does not decide one alone. Scenario doctrine can later scale this through the `rout_trigger_flagship_loss` standing-guidance key (baseline, elevated, reduced). Command succession (which officer takes over, and how well) belongs to the commander model, not to Phase 8.
+
+The quiet-step invariant still holds: a lost command node is a new incapacity, so a step with no new incapacity has no command-node shock.
+
 ## Quiet-step invariant
 
 If:

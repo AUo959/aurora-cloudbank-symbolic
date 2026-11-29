@@ -20,6 +20,9 @@ from .constants import (
     CANONICAL_JSON_PROFILE,
     CEASEFIRE_OFFER_TTL_MACROSTEPS,
     COHESION_LOSS_WEIGHTS_Q1000,
+    COMMAND_NODE_LOSS_COHESION_Q1000,
+    COMMAND_NODE_LOSS_MORALE_Q1000,
+    COMMAND_NODE_ROLE,
     CONTACT_LAPSE_WINDOW_MS,
     HARD_LIMIT_MS,
     KNOWN_STRATEGIC_POSTURES,
@@ -223,6 +226,18 @@ def _damage_receipts_by_ship(phase7_receipt: Mapping[str, Any]) -> dict[str, Map
     return result
 
 
+def _command_node_id(side_vessels: Sequence[Mapping[str, Any]]) -> str | None:
+    nodes = [str(v["ship_id"]) for v in side_vessels if str(v.get("role") or "") == COMMAND_NODE_ROLE]
+    if len(nodes) > 1:
+        raise Phase8Error(f"side has more than one command node: {nodes}")
+    return nodes[0] if nodes else None
+
+
+def _newly_incapacitated(target: Mapping[str, Any] | None) -> bool:
+    disp = (target or {}).get("physical_disposition") or {}
+    return str(disp.get("before")) in ACTIVE_PHYSICAL_DISPOSITIONS and str(disp.get("after")) in {"disabled", "destroyed"}
+
+
 def _side_shock(side_vessels: Sequence[Mapping[str, Any]], damage_by_ship: Mapping[str, Mapping[str, Any]]) -> dict[str, int]:
     total_max_hull = 0
     total_new_hull_loss = 0
@@ -235,15 +250,23 @@ def _side_shock(side_vessels: Sequence[Mapping[str, Any]], damage_by_ship: Mappi
         if target:
             hull = target.get("hull") or {}
             total_new_hull_loss += _nonnegative_int(hull.get("lost"), f"{ship_id}.new hull loss")
-            disp = target.get("physical_disposition") or {}
-            if str(disp.get("before")) in ACTIVE_PHYSICAL_DISPOSITIONS and str(disp.get("after")) in {"disabled", "destroyed"}:
+            if _newly_incapacitated(target):
                 newly_incapacitated += 1
     if total_max_hull <= 0:
         raise Phase8Error("side maximum hull must be positive")
     fleet_hull_loss = max(0, min(1000, round_half_even_fraction(total_new_hull_loss * 1000, total_max_hull)))
     incapacity = round_half_even_fraction(newly_incapacitated * 1000, len(side_vessels))
     battle_shock = _weighted_q1000({"fleet_hull_loss": fleet_hull_loss, "new_incapacity": incapacity}, BATTLE_SHOCK_WEIGHTS_Q1000)
-    return {"fleet_hull_loss_q1000": fleet_hull_loss, "new_incapacity_q1000": incapacity, "newly_incapacitated_count": newly_incapacitated, "battle_shock_q1000": battle_shock}
+    node = _command_node_id(side_vessels)
+    node_lost = node is not None and _newly_incapacitated(damage_by_ship.get(node))
+    return {
+        "fleet_hull_loss_q1000": fleet_hull_loss,
+        "new_incapacity_q1000": incapacity,
+        "newly_incapacitated_count": newly_incapacitated,
+        "battle_shock_q1000": battle_shock,
+        "command_node_ship_id": node,
+        "command_node_lost": node_lost,
+    }
 
 
 def _mean_dissent(command_receipt: Mapping[str, Any]) -> int:
@@ -267,6 +290,9 @@ def _update_morale_cohesion(side_vessels: Sequence[Mapping[str, Any]], damage_by
         if str(vessel.get("disposition")) != "destroyed":
             morale_loss = _weighted_q1000({"local_hull_loss": local_hull_loss, "fleet_hull_loss": shock["fleet_hull_loss_q1000"], "new_incapacity": shock["new_incapacity_q1000"]}, MORALE_LOSS_WEIGHTS_Q1000)
             cohesion_loss = _weighted_q1000({"fleet_hull_loss": shock["fleet_hull_loss_q1000"], "new_incapacity": shock["new_incapacity_q1000"], "shock_coupled_dissent": coupled_dissent}, COHESION_LOSS_WEIGHTS_Q1000)
+            if shock["command_node_lost"]:
+                morale_loss += COMMAND_NODE_LOSS_MORALE_Q1000
+                cohesion_loss += COMMAND_NODE_LOSS_COHESION_Q1000
             vessel["morale_q1000"] = max(0, int(vessel["morale_q1000"]) - morale_loss)
             vessel["cohesion_q1000"] = max(0, int(vessel["cohesion_q1000"]) - cohesion_loss)
         updated.append(vessel)

@@ -20,8 +20,11 @@ from simulation.runtime.gumas_command_policy.policy import (
     _source_identity as _command_policy_source_identity,
 )
 
+from .boarding import step_boarding
 from .constants import (
     ACTIVE_JAM_TRACK_MULTIPLIER_Q1000,
+    BOARDING_COMMITTED_FIELD,
+    BOARDING_OPERATIONS_FIELD,
     CANONICAL_JSON_PROFILE,
     CLASSIFY_HOSTILE_Q1000,
     CLASSIFY_SUSPECT_Q1000,
@@ -66,7 +69,7 @@ def _hash_without_field(value: Mapping[str, Any], field: str) -> str:
 
 def _source_identity() -> dict[str, Any]:
     directory = Path(__file__).resolve().parent
-    names = ("constants.py", "kernel.py")
+    names = ("boarding.py", "constants.py", "kernel.py")
     modules: dict[str, str] = {}
     bundle = hashlib.sha256()
     for name in names:
@@ -688,9 +691,19 @@ def step_phase6_state(
             }
             effects.append(effect)
 
+    boarding, boarding_effects = step_boarding(
+        state,
+        vessels_by_id,
+        contacts,
+        {fleet: commands[fleet]["tactical"] for fleet in commands},
+        seed_u64,
+        source_sha,
+    )
     next_state["vessels"] = [
         next_vessels[ship_id] for ship_id in sorted(next_vessels)
     ]
+    next_state[BOARDING_OPERATIONS_FIELD] = boarding["in_flight"]
+    next_state[BOARDING_COMMITTED_FIELD] = boarding["committed_ship_ids"]
     next_state["phase6_source_identity"] = source_identity
     next_state["last_observation_state_sha256"] = observation[
         "observation_state_sha256"
@@ -740,9 +753,11 @@ def step_phase6_state(
         "selections": fire_control["selections"],
         "weapon_attempts": fire_control["weapon_attempts"],
         "effect_descriptors": fire_control["effect_descriptors"],
+        "boarding": boarding,
+        "boarding_effect_descriptors": boarding_effects,
         "deterministic_child_draw_used": any(
             item.get("fired") for item in attempts
-        ),
+        ) or any("draw_q1000" in item for item in boarding["resolutions"]),
         "ambient_rng_used": False,
         "floating_authority_used": False,
         "damage_applied": False,

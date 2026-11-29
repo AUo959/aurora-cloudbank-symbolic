@@ -325,6 +325,56 @@ Resource decrements are part of the authoritative Phase-6 state and are included
 
 These costs are `SCENARIO_LOCAL` control calibration, not canon.
 
+## Boarding (amendment 2026-11-29b, Phase-6 v1.2.0)
+
+Both canon fleet battles were decided by boarding the enemy command node. At Kaelor's Rift, Sentinels boarded about 45 minutes in and destroyed the station command hub about 70 minutes later; the AI fleet lost coordination and withdrew (`events/event_battle_of_kaelors_rift.json`). In the Dark Star Incident, four 12-person Sentinel detachments boarded Crown Dark by vacuum insertion, its distributed command collapsed, and the Shadow Fleet withdrew (`events/event_dark_star_incident_4718_224.json`). Marshal doctrine is to "disable ships through infiltration rather than outright destruction" (`Ship-to-Ship_Combat_Dynamics.csv`).
+
+The T0 constructor already computes `boarding_q1000` for every vessel. Until this amendment no phase read it.
+
+A 2026-11-29 probe of the Run-0 geometry found that the fleets never close inside about 3,500 km, at about 4 km/s relative speed. Boarding therefore cannot wait for ships to come alongside. It is modelled as an insertion team launched from standoff.
+
+**Who launches.** Only a vessel whose `boarding_q1000` is at least `BOARDING_MIN_CAPABILITY_Q1000 = 800`. In Run 0, that is the two Sentinel-class special-operations ships per side (990). Line ships' boarding values (120 to 620) represent their own security troops, which defend their decks. Each such vessel launches at most one team per battle, because canon treats losing operatives as costly and suit repairs take weeks. Vessels that have launched are listed in the top-level state field `boarding_committed_ship_ids`.
+
+**Target.** The enemy side's command node, its one `flagship_command` vessel. A side with no command node is never boarded.
+
+**Launch conditions**, all of them, evaluated on the Phase-6 input state:
+
+1. the launcher is not in a protected disposition, and its fleet's tactical intent is not `HOLD_FIRE`;
+2. the target is not in a protected disposition;
+3. the target's shield fraction is at most `BOARDING_LAUNCH_MAX_SHIELD_Q1000 = 500`, so its defences are visibly failing;
+4. the launcher holds a contact on the target whose classification and quality are fire-eligible for its tactical intent, as for weapons;
+5. the target is within the launcher's own effective weapon range.
+
+**Transit.** A team closes at `BOARDING_CLOSING_SPEED_UM_S = 8 km/s` relative to its target, steering with it. Its remaining distance falls by 80 km each 10-second macrostep, so a launch at 3,500 km arrives after 44 macrosteps (about 7 minutes). Teams in flight are carried in the top-level state field `boarding_operations`. Canon gives no insertion-craft speed, so this value is scenario-local. It is about twice the fleets' bounded guidance speed.
+
+**Arrival.** In the macrostep its remaining distance reaches zero, a team resolves against the target as it stands at the start of that Phase-6 step:
+
+- target in a protected disposition: `target_out_of_action`;
+- target shield current above zero: `repelled_by_shields`, since insertion needs a collapsed shield;
+- otherwise the team assaults. Its success chance is:
+
+`chance = clamp(100 + 600 * party_strength / 1000 + 300 * (1000 - target_overall_readiness) / 1000 - 400 * target_boarding_q1000 / 1000, 50, 950)`
+
+`party_strength` is the launcher's `boarding_q1000` at launch. The deterministic draw is the first 8 bytes of SHA-256 over `AURORA::GUMAS::PHASE6::BOARDING_ASSAULT::<seed hex>::<operation_id>::<phase6 source sha>`, scaled to `[0,1000)`. The outcome is `command_seized` when `draw < chance`, else `assault_failed`.
+
+A Sentinel team (990) against an undamaged Judicator (security 440, full readiness) succeeds about 52% of the time, and about 67% against one at half readiness.
+
+**Outputs.** The Phase-6 receipt gains:
+
+- `boarding`, with `launches`, `resolutions`, `in_flight` and `committed_ship_ids`;
+- `boarding_effect_descriptors`, one per `command_seized`, with `boarding_effect_id`, `kind = command_seized`, `source_ship_id`, `target_ship_id` and `source_state_sha256`.
+
+Phase 6 still applies no damage. Phase 7 applies seizures (Phase-7 amendment 2026-11-29b), and Phase 8 turns the loss of the command node into a side-wide shock (Phase-8 amendment 2026-11-29a).
+
+Not modelled yet:
+
+- interception of teams in transit by point defence or fighters;
+- team casualties when an assault fails;
+- launches against ships other than the command node;
+- carrier-launched teams from Judicator boarding cutters.
+
+**Finding (2026-11-29, three exploratory battles, not evidence).** In every battle, each side's Sentinel-class ships launched at about step 190, as soon as the enemy flagship's shields fell below half. They launched about 5,300 km out, for a transit of about 11 minutes. Every team arrived as `target_out_of_action`: both flagships were disabled or destroyed within about a minute of losing their shields. The mechanism behaves as specified. The gap is tempo. Canon's Kaelor's Rift ran about 100 minutes, while these battles are decided about 8 minutes after the first shot. The owner chose to ship boarding as specified and to study engagement tempo next, rather than tune boarding to fire.
+
 ## Contact and weapon schemas
 
 Each committed contact contains at minimum:

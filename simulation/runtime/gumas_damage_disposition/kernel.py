@@ -19,6 +19,7 @@ from simulation.runtime.gumas_sensing_weapons.kernel import (
 
 from .constants import (
     ARMOR_ABSORPTION_EFFICIENCY_Q1000,
+    BOARDING_SEIZED_OVERALL_READINESS_Q1000,
     CANONICAL_JSON_PROFILE,
     DAMAGE_CONTROL_MAX_MITIGATION_Q1000,
     PHASE7_CONTRACT_ID,
@@ -239,6 +240,57 @@ def _validate_effects(
     return sorted(normalized, key=lambda item: str(item["effect_id"]))
 
 
+def _boarding_target(raw: Mapping[str, Any], vessels: Mapping[str, Mapping[str, Any]], prior_state_sha: str) -> str:
+    effect_id = str(raw.get("boarding_effect_id") or "")
+    target_id = str(raw.get("target_ship_id") or "")
+    if not effect_id or raw.get("kind") != "command_seized" or target_id not in vessels:
+        raise Phase7Error(f"invalid boarding effect: {effect_id}")
+    if str(raw.get("source_state_sha256") or "") != prior_state_sha:
+        raise Phase7Error(f"boarding effect source-state mismatch: {effect_id}")
+    return target_id
+
+
+def _validate_boarding_effects(
+    phase6_receipt: Mapping[str, Any],
+    vessels: Mapping[str, Mapping[str, Any]],
+) -> dict[str, list[str]]:
+    """Map target ship id to the boarding effect ids that seized it this step."""
+    effects = phase6_receipt.get("boarding_effect_descriptors") or []
+    if not isinstance(effects, Sequence) or isinstance(effects, (str, bytes)):
+        raise Phase7Error("Phase-6 boarding_effect_descriptors must be a sequence")
+    prior_state_sha = str(phase6_receipt.get("prior_state_sha256") or "")
+    seized: dict[str, list[str]] = {}
+    for raw in effects:
+        target_id = _boarding_target(raw, vessels, prior_state_sha)
+        seized.setdefault(target_id, []).append(str(raw["boarding_effect_id"]))
+    return {target: sorted(ids) for target, ids in sorted(seized.items())}
+
+
+def _apply_seizure(
+    readiness_before: Mapping[str, Any],
+    readiness_after: dict[str, int],
+    readiness_delta: dict[str, int],
+    boarding_effect_ids: Sequence[str],
+) -> None:
+    """A seized ship loses command and control; physical damage is unchanged."""
+    if not boarding_effect_ids:
+        return
+    readiness_after["overall"] = min(int(readiness_after["overall"]), BOARDING_SEIZED_OVERALL_READINESS_Q1000)
+    readiness_delta["overall"] = int(readiness_after["overall"]) - int(readiness_before["overall"])
+
+
+def _group_effects(
+    effects: Sequence[dict[str, Any]], seized: Mapping[str, Sequence[str]]
+) -> dict[str, list[dict[str, Any]]]:
+    grouped: dict[str, list[dict[str, Any]]] = {target_id: [] for target_id in seized}
+    for effect in effects:
+        grouped.setdefault(str(effect["target_ship_id"]), []).append(effect)
+    return {
+        target_id: sorted(items, key=lambda item: str(item["effect_id"]))
+        for target_id, items in grouped.items()
+    }
+
+
 def _classify_damage(
     *,
     shield_current: int,
@@ -323,6 +375,7 @@ def _readiness_after_hull_loss(
 def _apply_target_damage(
     vessel: Mapping[str, Any],
     effects: Sequence[Mapping[str, Any]],
+    boarding_effect_ids: Sequence[str] = (),
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     before = copy.deepcopy(dict(vessel))
     material = _validate_material(before)
@@ -364,6 +417,7 @@ def _apply_target_damage(
         readiness_delta = {field: 0 for field in READINESS_FIELDS}
         effective_shock = 0
 
+    _apply_seizure(readiness_before, readiness_after, readiness_delta, boarding_effect_ids)
     after = copy.deepcopy(before)
     after["physical"]["shield_current_milliunits"] = shield_after
     after["physical"]["armor_current_milliunits"] = armor_after
@@ -389,6 +443,7 @@ def _apply_target_damage(
     receipt: dict[str, Any] = {
         "target_ship_id": str(before["ship_id"]),
         "effect_ids": [str(item["effect_id"]) for item in effects],
+        "boarding_effect_ids": list(boarding_effect_ids),
         "total_incoming_effect_milliunits": incoming,
         "shield": {
             "before": material["shield_current"],
@@ -468,12 +523,9 @@ def step_phase7_state(
     for vessel in vessels_by_id.values():
         _validate_material(vessel)
     effects = _validate_effects(phase6_receipt, vessels_by_id)
+    seized = _validate_boarding_effects(phase6_receipt, vessels_by_id)
 
-    grouped: dict[str, list[dict[str, Any]]] = {}
-    for effect in effects:
-        grouped.setdefault(str(effect["target_ship_id"]), []).append(effect)
-    for target_id in grouped:
-        grouped[target_id].sort(key=lambda item: str(item["effect_id"]))
+    grouped = _group_effects(effects, seized)
 
     next_state = copy.deepcopy(dict(state))
     next_state.pop("state_sha256", None)
@@ -485,7 +537,7 @@ def step_phase7_state(
     target_receipts: list[dict[str, Any]] = []
     for target_id in sorted(grouped):
         updated, target_receipt = _apply_target_damage(
-            next_vessels[target_id], grouped[target_id]
+            next_vessels[target_id], grouped[target_id], seized.get(target_id, ())
         )
         next_vessels[target_id] = updated
         target_receipts.append(target_receipt)
@@ -528,6 +580,7 @@ def step_phase7_state(
         "macrostep_index": int(state["macrostep_index"]),
         "elapsed_ms": int(state["elapsed_ms"]),
         "effect_count": len(effects),
+        "boarding_effect_count": sum(len(ids) for ids in seized.values()),
         "affected_target_count": len(target_receipts),
         "damage_ledger_sha256": damage_ledger["damage_ledger_sha256"],
         "target_damage_receipts": target_receipts,

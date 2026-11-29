@@ -45,7 +45,7 @@ Canon does not support a rule that cloaked or stealth ships cannot be engaged. T
   - hostile-ID track memory (Phase 6);
   - EW adaptation, where officers go passive when that restores a fire-quality track (Phase 4 v1.1.0).
 
-Result: Run 0 resolves at macrostep 266 as `combat_incapacity`, with the loyalists as victor. Before the change it was a standoff at 605.
+Result: Run 0 resolves at macrostep 263 as `combat_incapacity`: the loyalists are incapacitated and the rebels are victor (committed evidence `053698b4…`). Before the change it was a standoff at 605. An earlier trial of this change, before it was rebased onto the side-local threat filter from #1743, ended at 266 with a loyalist victory. The winner of these equal-fleet battles is sensitive to small code changes, because the hit draws are seeded from source hashes.
 
 ## Open follow-ups (not changed here)
 

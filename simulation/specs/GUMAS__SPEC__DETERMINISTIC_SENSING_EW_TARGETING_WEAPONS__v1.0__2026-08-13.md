@@ -214,7 +214,7 @@ ROE remains: military targets only; disabled or surrendered vessels are not vali
 - `CONTROLLED_FIRE`: `hostile_confirmed` only;
 - `MAX_EFFECT_FIRE`: `hostile_confirmed` or `suspected_hostile`.
 
-`unknown` contacts are never engaged. The reason comes from the canon check recorded in `GUMAS__FINDING__STEALTH_VS_FIRE_CONTROL_CANON_CHECK__v1.0__2026-11-28.md`. Stealth-saturated classes (Sentinel, Obsidian; stealth 1000) top out at an identity quality of about 492 against each other, so under the v1.0 rule they could never be engaged. The concluded canon Dark Star Incident records Union forces fighting an unidentified cloaked fleet. In Run 0, the battle then resolves at macrostep 266 instead of ending in a standoff. The owner selected this option on 2026-11-28.
+`unknown` contacts are never engaged. The reason comes from the canon check recorded in `GUMAS__FINDING__STEALTH_VS_FIRE_CONTROL_CANON_CHECK__v1.0__2026-11-28.md`. Stealth-saturated classes (Sentinel, Obsidian; stealth 1000) top out at an identity quality of about 492 against each other, so under the v1.0 rule they could never be engaged. The concluded canon Dark Star Incident records Union forces fighting an unidentified cloaked fleet. In Run 0, the battle then resolves at macrostep 263 as `combat_incapacity` (rebels victor) instead of ending in a standoff. The owner selected this option on 2026-11-28.
 
 ## Target selection
 

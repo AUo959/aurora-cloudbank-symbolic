@@ -220,6 +220,42 @@ def _check_scenario(scenario: Mapping[str, Any], baseline: Mapping[str, Any], mo
         raise AsymmetricScenarioError("scenario sides differ from the frozen baseline sides")
 
 
+def _resolve_fleets(
+    resolver: DraftOverlayResolver,
+    sides: Mapping[str, Any],
+    baseline: Mapping[str, Any],
+    calibration: Mapping[str, Any],
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], list[str]]:
+    reasons: list[str] = []
+    manifests: dict[str, dict[str, Any]] = {}
+    side_t0: dict[str, dict[str, Any]] = {}
+    for side_id in sorted(sides):
+        manifests[side_id], side_t0[side_id] = _resolve_side(resolver, sides[side_id], baseline, calibration)
+        if "draft_overlay" in manifests[side_id]:
+            drafts = manifests[side_id]["draft_overlay"]["draft_class_ids"]
+            reasons.append(f"{side_id} fleet uses DRAFT classes {drafts}")
+    return manifests, side_t0, reasons
+
+
+def _resolve_doctrines(
+    sides: Mapping[str, Any],
+    manifests: Mapping[str, Mapping[str, Any]],
+    doctrine_overrides: Mapping[str, str] | None,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], list[str]]:
+    overrides = dict(doctrine_overrides or {})
+    reasons: list[str] = []
+    bindings: dict[str, dict[str, Any]] = {}
+    doctrine_meta: dict[str, dict[str, Any]] = {}
+    for side_id in sorted(sides):
+        doctrine_spec = sides[side_id]["doctrine"]
+        source = overrides.get(side_id, doctrine_spec["source"])
+        bindings[side_id], doctrine_meta[side_id], side_reasons = _side_doctrine(
+            side_id, doctrine_spec, source, manifests[side_id]
+        )
+        reasons.extend(side_reasons)
+    return bindings, doctrine_meta, reasons
+
+
 def resolve_asymmetric_inputs(
     canonrec_root: str | Path,
     scenario: Mapping[str, Any],
@@ -240,25 +276,9 @@ def resolve_asymmetric_inputs(
         allow_draft=(mode == MODE_EXPLORATORY),
     )
 
-    reasons: list[str] = []
-    manifests: dict[str, dict[str, Any]] = {}
-    side_t0: dict[str, dict[str, Any]] = {}
-    for side_id in sorted(sides):
-        manifests[side_id], side_t0[side_id] = _resolve_side(resolver, sides[side_id], baseline, calibration)
-        if "draft_overlay" in manifests[side_id]:
-            drafts = manifests[side_id]["draft_overlay"]["draft_class_ids"]
-            reasons.append(f"{side_id} fleet uses DRAFT classes {drafts}")
-
-    overrides = dict(doctrine_overrides or {})
-    bindings: dict[str, dict[str, Any]] = {}
-    doctrine_meta: dict[str, dict[str, Any]] = {}
-    for side_id in sorted(sides):
-        doctrine_spec = sides[side_id]["doctrine"]
-        source = overrides.get(side_id, doctrine_spec["source"])
-        bindings[side_id], doctrine_meta[side_id], side_reasons = _side_doctrine(
-            side_id, doctrine_spec, source, manifests[side_id]
-        )
-        reasons.extend(side_reasons)
+    manifests, side_t0, reasons = _resolve_fleets(resolver, sides, baseline, calibration)
+    bindings, doctrine_meta, doctrine_reasons = _resolve_doctrines(sides, manifests, doctrine_overrides)
+    reasons.extend(doctrine_reasons)
 
     if mode == MODE_EVIDENCE and reasons:
         raise AsymmetricScenarioError("evidence mode refuses non-evidence inputs: " + "; ".join(reasons))

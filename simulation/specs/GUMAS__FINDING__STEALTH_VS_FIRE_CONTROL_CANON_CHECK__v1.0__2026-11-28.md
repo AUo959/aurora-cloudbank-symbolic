@@ -12,7 +12,7 @@ Run 0 (and every control) ended in a standoff. The surviving Sentinel- and Obsid
 ## Simulation facts
 
 | Item | Value | Source |
-|---|---|---|
+| --- | --- | --- |
 | Sentinel resolved stealth | 1000 (special_operations base 880 + "stealth" feature 120) | `canonrec_tactical/resolver.py` derivation v1.2 |
 | Obsidian resolved stealth | 1000 (stealth_combatant base 930 + "cloaking" feature 120, clamped) | same |
 | Raw contact, survivor vs survivor at ~3,500 km | about 445–453 | Run-0 trace |
@@ -25,7 +25,7 @@ So under v1.0 rules, a stealth-saturated ship can never be confirmed hostile by 
 ## Canon evidence
 
 | Source | Certainty | What it says |
-|---|---|---|
+| --- | --- | --- |
 | `canon/L2/entities/ship_classes/cls_obsidian.json` | CANON | Quantum cloaking, advanced ECM, low-profile heat signature masking. Nothing about being unengageable. |
 | `canon/L2/fleet/L2_GUMAS_SHIP_REGISTRY__v1.0.md` (Sentinel) | STAGING | Stealth capabilities, electronic warfare suites. |
 | `canon/L2/events/event_dark_star_incident_4718_224.json` | CANON, concluded | The Judicator Prime Task Group "fought an unidentified cloaked fleet". The cloaked ships were exposed only later, by a sensor flare. |

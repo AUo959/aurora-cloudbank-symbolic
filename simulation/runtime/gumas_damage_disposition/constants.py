@@ -1,7 +1,7 @@
 """Scenario-local constants for deterministic Phase-7 damage resolution."""
 
 PHASE7_CONTRACT_ID = "GUMAS_DAMAGE_DISPOSITION_v1_0"
-PHASE7_VERSION = "1.0.0"
+PHASE7_VERSION = "1.1.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 ARMOR_ABSORPTION_EFFICIENCY_Q1000 = 850
@@ -26,3 +26,8 @@ READINESS_FIELDS = (
 )
 
 PROTECTED_PRIOR_DISPOSITIONS = {"destroyed"}
+
+# Amendment 2026-11-29b (boarding): a seized command ship loses command and
+# control. Its overall readiness drops to this value, which classifies it as
+# disabled; its hull, shields and armour are unchanged.
+BOARDING_SEIZED_OVERALL_READINESS_Q1000 = 0

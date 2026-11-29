@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 PHASE6_CONTRACT_ID = "GUMAS_SENSING_EW_TARGETING_WEAPONS_v1_0"
-PHASE6_VERSION = "1.1.0"
+PHASE6_VERSION = "1.2.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 CONTACT_MIN_Q1000 = 150
@@ -54,3 +54,26 @@ PROTECTED_DISPOSITIONS = {
     "noncombatant",
     "protected",
 }
+
+# Amendment 2026-11-29b (boarding). Dedicated boarding ships launch insertion
+# teams at the enemy command node; the teams cross the gap at a fixed closing
+# speed relative to the target and fight aboard on arrival. Canon: Sentinel
+# insertion decided Kaelor's Rift (board ~+45 min, hub blown ~+115 min) and the
+# Dark Star Incident (four 12-person detachments by vacuum insertion).
+BOARDING_OPERATIONS_FIELD = "boarding_operations"
+BOARDING_COMMITTED_FIELD = "boarding_committed_ship_ids"
+BOARDING_TARGET_ROLE = "flagship_command"
+# Only ships built around boarding launch teams (Sentinel-class special
+# operations, 990). Line ships' marines (240-620) defend their own decks.
+BOARDING_MIN_CAPABILITY_Q1000 = 800
+# Teams launch only while the target's shields are failing, and arrive only
+# through a collapsed shield.
+BOARDING_LAUNCH_MAX_SHIELD_Q1000 = 500
+# Scenario-local: canon gives no insertion-craft speed. 8 km/s closing relative
+# to the target, about twice the fleets' bounded guidance speed.
+BOARDING_CLOSING_SPEED_UM_S = 8_000_000_000
+BOARDING_SUCCESS_BASE_Q1000 = 100
+BOARDING_SUCCESS_PARTY_WEIGHT_Q1000 = 600
+BOARDING_SUCCESS_DISRUPTION_WEIGHT_Q1000 = 300
+BOARDING_SUCCESS_DEFENSE_WEIGHT_Q1000 = 400
+BOARDING_SUCCESS_BOUNDS_Q1000 = (50, 950)

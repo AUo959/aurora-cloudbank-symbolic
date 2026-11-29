@@ -193,6 +193,20 @@ A disabled vessel is not destroyed. Later phases may permit rescue, recovery, su
 
 Morale and cohesion are unchanged by Phase 7; Phase 8 may react to committed physical damage afterward.
 
+## Boarding seizure (amendment 2026-11-29b, Phase-7 v1.1.0)
+
+Phase 6 may emit `boarding_effect_descriptors` (Phase-6 amendment 2026-11-29b). Phase 7 validates each one:
+
+- `kind` must be `command_seized`;
+- the target must be in the current state;
+- `source_state_sha256` must equal the Phase-6 prior state.
+
+Any failure is fail-closed.
+
+A seized target loses command and control. After weapon effects for the step are applied, its overall readiness is set to `min(current, BOARDING_SEIZED_OVERALL_READINESS_Q1000 = 0)`, and its disposition is reclassified. Overall readiness below 150 classifies it as `disabled`. Its shields, armour and hull are not changed by the seizure.
+
+A seized ship with no weapon effects in the step still gets a target damage receipt. Each receipt lists `boarding_effect_ids`, which is empty when the ship was not boarded. The readiness delta for `overall` reflects the seizure. The Phase-7 receipt adds `boarding_effect_count`. Because a seized command node changes from active to `disabled`, Phase 8 counts it as newly incapacitated and applies the command-node loss shock.
+
 ## Effect validation
 
 Each Phase-6 effect descriptor must contain:

@@ -35,7 +35,7 @@ from .doctrine import (
     record_doctrine_binding,
     standing_guidance_values,
 )
-from .overlay import DraftOverlayResolver
+from .overlay import DRAFT_CERTAINTY, DraftOverlayResolver
 from .paths import repo_file
 
 SCENARIO_SCHEMA = "aurora://simulation/gumas/asymmetric_scenario/v0.1"
@@ -92,10 +92,29 @@ def _side_roster(
     return composition, mapping
 
 
-def _own_vessels(side_id: str, snapshot: Mapping[str, Any]) -> list[dict[str, Any]]:
+def _draft_resolutions(manifest: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
+    return {
+        str(entry["class_id"]): entry["resolved"]
+        for entry in manifest.get("roster", [])
+        if entry["resolved"].get("canonical_status") == DRAFT_CERTAINTY
+    }
+
+
+def _own_vessels(side_id: str, snapshot: Mapping[str, Any], manifest: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Copy one side's vessels, relabelling DRAFT hulls with their overlay provenance.
+
+    The frozen constructor stamps every vessel CANON_DIRECT / DERIVED_FROM_CANON;
+    a DRAFT class must not leave the splice carrying that claim.
+    """
+    drafts = _draft_resolutions(manifest)
     own = [copy.deepcopy(v) for v in snapshot["vessels"] if v["side_id"] == side_id]
     if not own:
         raise AsymmetricScenarioError(f"side T0 has no vessels for {side_id}")
+    for vessel in own:
+        resolved = drafts.get(str(vessel["canonrec_class_id"]))
+        if resolved is not None:
+            vessel["provenance"]["identity"] = str(resolved["identity_provenance"])
+            vessel["provenance"]["capability_vector"] = str(resolved["capability_vector"]["provenance"])
     return own
 
 
@@ -130,7 +149,7 @@ def _splice_t0(side_t0: Mapping[str, Mapping[str, Any]], manifests: Mapping[str,
     base = copy.deepcopy(side_t0[side_ids[0]])
     base.pop("t0_sha256", None)
     vessels = sorted(
-        (vessel for side_id in side_ids for vessel in _own_vessels(side_id, side_t0[side_id])),
+        (vessel for side_id in side_ids for vessel in _own_vessels(side_id, side_t0[side_id], manifests[side_id])),
         key=lambda item: item["ship_id"],
     )
     if len({v["ship_id"] for v in vessels}) != len(vessels):

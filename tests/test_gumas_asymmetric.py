@@ -92,6 +92,15 @@ def test_velar_scenario_resolves_per_side():
     assert doctrine["rebel"]["doctrine_q1000"]["centralization"] == 750
     assert doctrine["loyalist"]["doctrine_q1000"] != doctrine["rebel"]["doctrine_q1000"]
     assert not inputs.evidence_grade
+    provenance = {
+        side: {(v["provenance"]["identity"], v["provenance"]["capability_vector"])
+               for v in inputs.t0["vessels"] if v["side_id"] == side}
+        for side in ("loyalist", "rebel")
+    }
+    assert provenance == {
+        "loyalist": {("CANON_DIRECT", "DERIVED_FROM_CANON")},
+        "rebel": {("DRAFT_OVERLAY", "DERIVED_FROM_DRAFT")},
+    }
 
 
 @needs_canonrec

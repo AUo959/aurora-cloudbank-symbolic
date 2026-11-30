@@ -46,7 +46,7 @@
       "canon_promotion": false,
       "engine_source_identity": {
         "frozen_input_sources": {
-          "simulation/runtime/canonrec_tactical/resolver.py": "853fc11cd6cc3f5b9a10b08082721aa043d77cce2bb22691b5c19151a84b46bb",
+          "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
           "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
           "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
         },
@@ -180,7 +180,7 @@
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "e67d5e8b0b080720acbfee21c6c3d052f3253aff79bfc162f1e4475c6460de55",
+      "run_receipt_sha256": "bae1443a0d3bcdad7c76bc31f733532149612864b11d8ecdc500e17486010541",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
@@ -241,7 +241,7 @@
       "canon_promotion": false,
       "engine_source_identity": {
         "frozen_input_sources": {
-          "simulation/runtime/canonrec_tactical/resolver.py": "853fc11cd6cc3f5b9a10b08082721aa043d77cce2bb22691b5c19151a84b46bb",
+          "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
           "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
           "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
         },
@@ -375,7 +375,7 @@
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "ba6038b17b7994aa309d7a7f37d242ee69c4353533bca0447e05f1a88fd81461",
+      "run_receipt_sha256": "f3698a5bcbf86768824223471dcc231046b32af0c9869535a3108789d5548d69",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
@@ -436,7 +436,7 @@
       "canon_promotion": false,
       "engine_source_identity": {
         "frozen_input_sources": {
-          "simulation/runtime/canonrec_tactical/resolver.py": "853fc11cd6cc3f5b9a10b08082721aa043d77cce2bb22691b5c19151a84b46bb",
+          "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
           "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
           "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
         },
@@ -570,7 +570,7 @@
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "4c93ba8dcb1d5ec0842d1d2655c11bbb844fa852d0bfaa63a81316db9368f53c",
+      "run_receipt_sha256": "a2a6c04aa47ef6252b1f8ef7655b961bfbf8d4d7b8eeb9eb249271914801f828",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
@@ -696,7 +696,7 @@
     },
     "schema": "aurora://simulation/gumas/phase11_control_receipt/v1.0"
   },
-  "evidence_sha256": "a5f4b6dabb948c7e091759293b81568943f58cbcedd6defe60bfa176625c7fc7",
+  "evidence_sha256": "ff8faf41f836ec06a7072d580def18838500bf072e17a867d9090e28c55fd3c5",
   "historical_canon_status": "non_canon_simulation_instance",
   "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
   "phase11_version": "1.0.0",
@@ -743,7 +743,7 @@
     "canon_promotion": false,
     "engine_source_identity": {
       "frozen_input_sources": {
-        "simulation/runtime/canonrec_tactical/resolver.py": "853fc11cd6cc3f5b9a10b08082721aa043d77cce2bb22691b5c19151a84b46bb",
+        "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
         "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
         "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
       },
@@ -877,7 +877,7 @@
       }
     },
     "run0_executed": true,
-    "run_receipt_sha256": "f54b39902f48a534ac974be2682588e469e4e6c1d01981c9208f44fc934b4651",
+    "run_receipt_sha256": "e587d900b088723b72acb0bd4408899557a6f08a1669f3b2b92c17409f580a1d",
     "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
     "terminal_outcome": {
       "annihilated_side_ids": [],

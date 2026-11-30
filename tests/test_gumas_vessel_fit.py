@@ -223,6 +223,19 @@ def test_vessel_must_be_pinned_and_faction_bound():
 
 
 @needs_canonrec
+@pytest.mark.parametrize("allegiance", [None, "", "  "])
+def test_vessel_without_allegiance_fails_closed(allegiance):
+    resolver = _resolver(["vessel_gu_001"])
+    record = resolver._records["vessel_gu_001"]["record"]
+    if allegiance is None:
+        record.pop("allegiance")
+    else:
+        record["allegiance"] = allegiance
+    with pytest.raises(CanonRecResolutionError, match="states no allegiance"):
+        resolver.resolve_vessel("vessel_gu_001", "cls_judicator", "org_galactic_union")
+
+
+@needs_canonrec
 def test_fit_resolution_is_deterministic():
     first = resolve_asymmetric_inputs(CANONREC_ROOT, _scenario([JUDICATOR]))
     second = resolve_asymmetric_inputs(CANONREC_ROOT, _scenario([JUDICATOR]))

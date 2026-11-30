@@ -536,7 +536,10 @@ class CanonRecTacticalResolver:
         except fit.VesselFitError as exc:
             raise CanonRecResolutionError(str(exc)) from exc
         authority = self._record(authority_id)["record"]
-        if not self._binding_matches({"faction_bindings": [record.get("allegiance", "")]}, authority):
+        allegiance = str(record.get("allegiance") or "").strip()
+        if not allegiance:
+            raise CanonRecResolutionError(f"Vessel {vessel_id} states no allegiance")
+        if not self._binding_matches({"faction_bindings": [allegiance]}, authority):
             raise CanonRecResolutionError(f"Vessel {vessel_id} is not bound to authority {authority_id}")
         class_resolution = self.resolve_class(class_id, authority_id)
         class_record = self._record(class_id)["record"]

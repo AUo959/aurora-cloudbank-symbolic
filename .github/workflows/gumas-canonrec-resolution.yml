@@ -6,6 +6,8 @@ on:
       - 'simulation/runtime/canonrec_tactical/**'
       - 'simulation/canon_snapshots/canonrec/CANONREC__SOURCE_SET__GUMAS_RUN0_PHASE2__v1.0__2026-08-12.json'
       - 'tests/test_canonrec_tactical_resolution.py'
+      - 'tests/test_gumas_vessel_fit.py'
+      - 'simulation/runtime/gumas_asymmetric/**'
       - '.github/workflows/gumas-canonrec-resolution.yml'
   workflow_dispatch:
 
@@ -37,6 +39,12 @@ jobs:
 
       - name: Run deterministic resolver unit tests
         run: pytest --noconftest tests/test_canonrec_tactical_resolution.py -q --no-header
+
+      - name: Run named-vessel fit tests against pinned CanonRec
+        env:
+          GUMAS_CANONREC_ROOT: canonrec
+          PYTHONHASHSEED: '0'
+        run: pytest --noconftest tests/test_gumas_vessel_fit.py -q --no-header
 
       - name: Run real CanonRec control and substitution smoke
         run: |

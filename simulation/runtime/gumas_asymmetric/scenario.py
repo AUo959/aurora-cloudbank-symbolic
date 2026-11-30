@@ -37,16 +37,14 @@ from .doctrine import (
 )
 from .overlay import DRAFT_CERTAINTY, DraftOverlayResolver
 from .paths import repo_file
+from .scenario_errors import AsymmetricScenarioError
+from .vessel_fits import apply_vessel_fits, check_unique_placement, pin_vessel_sources, resolver_bindings
 
 SCENARIO_SCHEMA = "aurora://simulation/gumas/asymmetric_scenario/v0.1"
 ASYMMETRIC_VERSION = "0.1.0"
 MODE_EXPLORATORY = "exploratory"
 MODE_EVIDENCE = "evidence"
 DOCTRINE_SOURCES = ("derived", "record")
-
-
-class AsymmetricScenarioError(RuntimeError):
-    """Raised when an asymmetric scenario fails closed."""
 
 
 @dataclass(frozen=True)
@@ -144,19 +142,42 @@ def _label_asymmetric(
     }
 
 
-def _splice_t0(side_t0: Mapping[str, Mapping[str, Any]], manifests: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+def _fitted_vessels(
+    side_id: str,
+    side_t0: Mapping[str, Mapping[str, Any]],
+    manifests: Mapping[str, Mapping[str, Any]],
+    fit_context: tuple[Mapping[str, Any], Mapping[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    """One side's spliced vessels, with any named-vessel fits applied."""
+    sides, calibration = fit_context
+    own = _own_vessels(side_id, side_t0[side_id], manifests[side_id])
+    applied = apply_vessel_fits(own, sides[side_id], manifests[side_id], calibration)
+    return own, applied
+
+
+def _splice_t0(
+    side_t0: Mapping[str, Mapping[str, Any]],
+    manifests: Mapping[str, Mapping[str, Any]],
+    fit_context: tuple[Mapping[str, Any], Mapping[str, Any]],
+) -> dict[str, Any]:
     side_ids = sorted(side_t0)
     base = copy.deepcopy(side_t0[side_ids[0]])
     base.pop("t0_sha256", None)
-    vessels = sorted(
-        (vessel for side_id in side_ids for vessel in _own_vessels(side_id, side_t0[side_id], manifests[side_id])),
-        key=lambda item: item["ship_id"],
-    )
+    spliced: list[dict[str, Any]] = []
+    fits_by_side: dict[str, list[dict[str, str]]] = {}
+    for side_id in side_ids:
+        own, applied = _fitted_vessels(side_id, side_t0, manifests, fit_context)
+        spliced.extend(own)
+        if applied:
+            fits_by_side[side_id] = applied
+    vessels = sorted(spliced, key=lambda item: item["ship_id"])
     if len({v["ship_id"] for v in vessels}) != len(vessels):
         raise AsymmetricScenarioError("duplicate ship ids after splice")
     base["vessels"] = vessels
     base["fleets"] = {side_id: copy.deepcopy(side_t0[side_id]["fleets"][side_id]) for side_id in side_ids}
     _label_asymmetric(base, side_t0, manifests)
+    if fits_by_side:
+        base["run_identity"]["vessel_fits_by_side"] = fits_by_side
     base["t0_sha256"] = hashlib.sha256(canonical_json_bytes(base)).hexdigest()
     return base
 
@@ -180,7 +201,7 @@ def _resolve_side(
     """Resolve one side's manifest and build its T0 with the frozen constructor."""
     composition, mapping = _side_roster(spec, baseline, calibration)
     roster = [{"class_id": mapping[item["class_id"]], "count": int(item["count"])} for item in composition]
-    manifest = resolver.resolve_roster(str(spec["authority_id"]), roster)
+    manifest = resolver.resolve_roster(str(spec["authority_id"]), roster, resolver_bindings(spec, mapping))
     side_baseline = copy.deepcopy(dict(baseline))
     side_baseline["fleet_template"]["composition"] = composition
     side_calibration = copy.deepcopy(dict(calibration))
@@ -288,6 +309,8 @@ def resolve_asymmetric_inputs(
     _check_scenario(scenario, baseline, mode)
     sides = scenario["sides"]
     _pin_side_authorities(source_set, sides)
+    check_unique_placement(sides)
+    pin_vessel_sources(source_set, sides)
     resolver = DraftOverlayResolver(
         canonrec_root,
         source_set,
@@ -302,7 +325,7 @@ def resolve_asymmetric_inputs(
     if mode == MODE_EVIDENCE and reasons:
         raise AsymmetricScenarioError("evidence mode refuses non-evidence inputs: " + "; ".join(reasons))
 
-    t0 = _splice_t0(side_t0, manifests)
+    t0 = _splice_t0(side_t0, manifests, (sides, calibration))
     initial_state = initialize_motion_state(t0)
     run_baseline = _run_baseline(baseline, scenario)
     run_context = initialize_run_context(t0, initial_state, run_baseline, authority_doctrine_by_side=bindings)

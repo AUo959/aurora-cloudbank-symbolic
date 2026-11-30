@@ -28,6 +28,7 @@ from .constants import (
     READINESS_FIELDS,
     READINESS_SHOCK_WEIGHTS_Q1000,
 )
+from .regen import regenerate_shields
 
 
 class Phase7Error(RuntimeError):
@@ -52,7 +53,7 @@ def _hash_without_field(value: Mapping[str, Any], field: str) -> str:
 
 def _source_identity() -> dict[str, Any]:
     directory = Path(__file__).resolve().parent
-    names = ("constants.py", "kernel.py")
+    names = ("constants.py", "kernel.py", "regen.py")
     modules: dict[str, str] = {}
     bundle = hashlib.sha256()
     for name in names:
@@ -542,6 +543,7 @@ def step_phase7_state(
         next_vessels[target_id] = updated
         target_receipts.append(target_receipt)
 
+    shield_regeneration = regenerate_shields(next_vessels, grouped)
     next_state["vessels"] = [next_vessels[key] for key in sorted(next_vessels)]
     source_identity = _source_identity()
     damage_ledger = {
@@ -553,6 +555,7 @@ def step_phase7_state(
         "phase6_receipt_sha256": str(phase6_receipt["phase6_receipt_sha256"]),
         "fire_control_state_sha256": str(phase6_receipt["fire_control_state_sha256"]),
         "target_damage_receipts": target_receipts,
+        "shield_regeneration": shield_regeneration,
     }
     damage_ledger["damage_ledger_sha256"] = _hash_without_field(
         damage_ledger, "damage_ledger_sha256"
@@ -584,6 +587,7 @@ def step_phase7_state(
         "affected_target_count": len(target_receipts),
         "damage_ledger_sha256": damage_ledger["damage_ledger_sha256"],
         "target_damage_receipts": target_receipts,
+        "shield_regeneration": shield_regeneration,
         "morale_mutated": False,
         "cohesion_mutated": False,
         "termination_decision_made": False,

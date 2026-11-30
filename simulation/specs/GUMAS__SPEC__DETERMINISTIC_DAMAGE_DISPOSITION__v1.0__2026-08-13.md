@@ -207,6 +207,21 @@ A seized target loses command and control. After weapon effects for the step are
 
 A seized ship with no weapon effects in the step still gets a target damage receipt. Each receipt lists `boarding_effect_ids`, which is empty when the ship was not boarded. The readiness delta for `overall` reflects the seizure. The Phase-7 receipt adds `boarding_effect_count`. Because a seized command node changes from active to `disabled`, Phase 8 counts it as newly incapacitated and applies the command-node loss shock.
 
+## Shield regeneration (amendment 2026-11-29d, Phase-7 v1.2.0)
+
+Before this amendment, shields never recovered, so a shields-down window stayed open until the ship died. That was one cause of the 70 s median time from first hit to out of action in the 2026-11-29 tempo study.
+
+After all damage is applied, each ship in `ship_id` order regenerates when all of these hold:
+
+- it received no weapon or boarding effect this step;
+- its disposition is not `destroyed`, `disabled`, `surrendered`, `noncombatant` or `protected`;
+- its shield is below capacity;
+- it has at least 1 energy.
+
+It gains `min(capacity - current, max(1, round_half_even(capacity * 15 / 1000)))` and pays 1 energy. A ship whose `damage_state` was `shield_damaged` and is now back to full returns to `undamaged`. An empty shield recharges in about 67 macrosteps, about 11 minutes.
+
+Each regeneration is recorded in `shield_regeneration` on the damage ledger and the step receipt, as `ship_id`, shield before, amount, shield after and energy cost. These values are scenario-local calibration, not canon.
+
 ## Effect validation
 
 Each Phase-6 effect descriptor must contain:
@@ -282,7 +297,7 @@ Phase 7 is not accepted until all of the following pass:
 
 1. same state + same effect set -> identical next-state and damage-receipt hashes;
 2. shuffled effect insertion order -> identical normalized output;
-3. zero effects -> material/damage/readiness/morale/cohesion state unchanged;
+3. zero effects -> material/damage/readiness/morale/cohesion state unchanged, except shield regeneration on ships below shield capacity (amendment 2026-11-29d);
 4. shield absorbs before armor;
 5. armor absorbs before hull;
 6. exact shield-depletion boundary is deterministic;

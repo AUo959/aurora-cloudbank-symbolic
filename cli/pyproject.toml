@@ -31,9 +31,9 @@ dependencies = [
     "aurora-sdk>=0.1.0",
     # Ceiling per the selective-bounding policy: typer is one of the three
     # dependencies #1417 identifies as having a breaking-major history.
-    "typer[all]>=0.29.1,<1.0.0",
+    "typer[all]>=0.29.3,<1.0.0",
     "rich>=15.0.0",
-    "pyyaml>=6.0.3",
+    "pyyaml>=6.0.4",
     "python-dotenv>=1.2.4",
 ]
 
@@ -42,7 +42,7 @@ dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "mypy>=2.4.1",
-    "ruff>=0.17.5",
+    "ruff>=0.17.6",
     "black>=26.10.1",
 ]
 

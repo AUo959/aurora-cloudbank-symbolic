@@ -22,7 +22,7 @@ python-multipart>=0.0.34,<1.0.0     # File upload handling
 # ===================================================================
 # HTTP & NETWORKING
 # ===================================================================
-httpx>=0.28.0,<1.0.0                # Async HTTP client (requires httpcore 1.x)
+httpx>=0.29.0,<1.0.0                # Async HTTP client (requires httpcore 1.x)
 httpx2>=2.16.2,<3.0.0                # Starlette TestClient transport (replaces deprecated httpx fallback)
 httpcore>=1.0.0,<2.0.0              # HTTP core (requires h11 0.16.0+)
 h11>=0.16.0,<1.0.0                  # HTTP/1.1 implementation (security updates)
@@ -63,7 +63,7 @@ qiskit-aer>=0.18.4,<1.0.0           # Quantum simulators
 # ===================================================================
 # VISUALIZATION & MONITORING
 # ===================================================================
-plotly>=7.1.0,<8.0.0               # Interactive visualizations
+plotly>=7.2.0,<8.0.0               # Interactive visualizations
 prometheus-client>=0.26.0,<1.0.0    # Metrics collection
 
 # ===================================================================
@@ -81,7 +81,7 @@ slowapi>=0.1.10,<1.0.0               # Rate limiting for FastAPI
 # AI MODEL INTEGRATIONS
 # ===================================================================
 anthropic>=1.2.0,<2.0.0            # Claude 3.5/4.5 integration
-openai>=3.58.0,<4.0.0               # GPT-4/5 integration
+openai>=3.60.0,<4.0.0               # GPT-4/5 integration
 
 # ===================================================================
 # VALIDATION

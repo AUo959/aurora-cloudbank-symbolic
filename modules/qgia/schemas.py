@@ -5,6 +5,7 @@ and forecast outputs. Uses Pydantic v2 native syntax.
 """
 
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -16,6 +17,7 @@ __all__ = [
     "ScenarioInput",
     "TierAssessment",
     "ForecastOutput",
+    "ForecastBeliefTrace",
 ]
 
 
@@ -99,3 +101,19 @@ class ForecastOutput(BaseModel):
     echo_chamber_warnings: list[str]
     analyst_participation: dict
     meta: dict
+
+
+class ForecastBeliefTrace(BaseModel):
+    """Local simulation trace. Entry zero records beliefs before propagation."""
+
+    scenario_id: str
+    authority: Literal["simulation"] = "simulation"
+    classification: Literal["restricted_simulation"] = "restricted_simulation"
+    promotion_eligible: Literal[False] = False
+    network_seed: int
+    epistemic_seed: int
+    population_count: int
+    network_hash: str
+    initial_rng_fingerprint: str
+    agent_divisions: dict[str, str]
+    belief_history: list[dict[str, float]]

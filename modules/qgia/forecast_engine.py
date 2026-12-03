@@ -12,6 +12,8 @@ Algorithm phases:
   5. Dissent and Echo Chamber Analysis
 """
 
+import hashlib
+import json
 import uuid
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -20,7 +22,7 @@ import numpy as np
 
 from .config import GRADE_TIERS, SRD_THEMES, TIER_PROBABILITY_BOUNDS
 from .population_generator import generate_population
-from .schemas import Agent, ForecastOutput, ScenarioInput, TierAssessment, TrustEdge
+from .schemas import Agent, ForecastBeliefTrace, ForecastOutput, ScenarioInput, TierAssessment, TrustEdge
 from .trust_network import build_adjacency, build_outgoing_adjacency, generate_trust_network
 
 __all__ = ["QGIAForecastEngine"]
@@ -84,13 +86,53 @@ class QGIAForecastEngine:
 
     def run_forecast(self, scenario: ScenarioInput) -> ForecastOutput:
         """Run the full five-phase forecast pipeline on a scenario."""
+        forecast, _ = self._run_forecast(scenario, self._rng)
+        return forecast
+
+    def run_forecast_with_trace(
+        self, scenario: ScenarioInput, *, epistemic_seed: int
+    ) -> tuple[ForecastOutput, ForecastBeliefTrace]:
+        """Return the forecast and its simulated beliefs using an isolated RNG.
+
+        The network seed belongs to the engine. Callers can reuse the same
+        epistemic seed across evidence masks to hold initial noise constant.
+        Forecast IDs and timing still follow the normal forecast contract.
+        """
+        if type(epistemic_seed) is not int or epistemic_seed < 0:
+            raise ValueError("epistemic_seed must be a nonnegative integer")
+        rng = np.random.default_rng(epistemic_seed)
+        initial_rng_fingerprint = self._fingerprint(rng.bit_generator.state)
+        forecast, history = self._run_forecast(scenario, rng)
+        network_hash = self._fingerprint({
+            "agents": [agent.model_dump(mode="json") for agent in self.agents],
+            "edges": [edge.model_dump(mode="json") for edge in self.edges],
+        })
+        return forecast, ForecastBeliefTrace(
+            scenario_id=scenario.scenario_id,
+            network_seed=self.seed,
+            epistemic_seed=epistemic_seed,
+            population_count=len(self.agents),
+            network_hash=network_hash,
+            initial_rng_fingerprint=initial_rng_fingerprint,
+            agent_divisions={aid: self._agent_map[aid].division.value for aid in history[0]},
+            belief_history=history,
+        )
+
+    @staticmethod
+    def _fingerprint(payload: dict) -> str:
+        serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        return "sha256:" + hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+    def _run_forecast(
+        self, scenario: ScenarioInput, rng: np.random.Generator
+    ) -> tuple[ForecastOutput, list[dict[str, float]]]:
         t_start = datetime.now(timezone.utc)
 
         # Phase 1
         cell = self._select_crisis_cell(scenario)
 
         # Phase 2
-        beliefs = self._form_initial_beliefs(cell, scenario)
+        beliefs = self._form_initial_beliefs(cell, scenario, rng)
 
         # Phase 3
         beliefs, rounds_run, belief_history = self._propagate_beliefs(beliefs, cell)
@@ -121,7 +163,7 @@ class QGIAForecastEngine:
 
         t_end = datetime.now(timezone.utc)
 
-        return ForecastOutput(
+        forecast = ForecastOutput(
             forecast_id=f"QSFE-{uuid.uuid4().hex[:12].upper()}",
             scenario_id=scenario.scenario_id,
             timestamp=t_end.isoformat(),
@@ -137,6 +179,7 @@ class QGIAForecastEngine:
                 "seed": self.seed,
             },
         )
+        return forecast, belief_history
 
     # ------------------------------------------------------------------
     # Phase 1 — Crisis Response Cell selection
@@ -172,7 +215,9 @@ class QGIAForecastEngine:
     # Phase 2 — Initial Belief Formation
     # ------------------------------------------------------------------
 
-    def _form_initial_beliefs(self, cell: list[Agent], scenario: ScenarioInput) -> dict[str, float]:
+    def _form_initial_beliefs(
+        self, cell: list[Agent], scenario: ScenarioInput, rng: np.random.Generator
+    ) -> dict[str, float]:
         """Compute initial beliefs from evidence fragments, modulated by archetype."""
         beliefs: dict[str, float] = {}
 
@@ -197,12 +242,12 @@ class QGIAForecastEngine:
             base_belief = weighted_sum / total_weight if total_weight > 0 else 0.5
 
             # Archetype adjustment
-            belief = self._apply_archetype_adjustment(base_belief, agent)
+            belief = self._apply_archetype_adjustment(base_belief, agent, rng)
             beliefs[agent.agent_id] = max(0.0, min(1.0, belief))
 
         return beliefs
 
-    def _apply_archetype_adjustment(self, base: float, agent: Agent) -> float:
+    def _apply_archetype_adjustment(self, base: float, agent: Agent, rng: np.random.Generator) -> float:
         """Apply archetype-specific belief modifier."""
         ep = agent.epistemic_profile
         archetype = agent.archetype
@@ -227,7 +272,7 @@ class QGIAForecastEngine:
 
         if archetype == "Intuitive Pattern Matcher":
             # Add noise representing pattern intuition
-            noise = self._rng.uniform(-0.1, 0.1)
+            noise = rng.uniform(-0.1, 0.1)
             return base + noise
 
         if archetype == "Dialectical Synthesizer":

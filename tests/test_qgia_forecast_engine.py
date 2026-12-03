@@ -23,7 +23,7 @@ from modules.qgia.scenario import (
     south_china_sea_confrontation,
     subsaharan_instability,
 )
-from modules.qgia.schemas import Agent, EpistemicProfile, ForecastOutput, TierAssessment, TrustEdge
+from modules.qgia.schemas import Agent, EpistemicProfile, ForecastOutput, ScenarioInput, TierAssessment, TrustEdge
 from modules.qgia.trust_network import build_adjacency, generate_trust_network
 
 
@@ -171,6 +171,64 @@ class TestTrustNetwork:
 # ── Forecast Engine Tests ─────────────────────────────────────────────
 
 class TestForecastEngine:
+
+    def test_local_trace_captures_the_history_used_by_the_forecast(self, engine, monkeypatch):
+        scenario = ScenarioInput(
+            scenario_id="observatory-catalog", title="Catalog consistency",
+            description="Check whether two catalog entries refer to the same observation.",
+            region="Observatory", domain="research",
+            evidence_fragments=[{"source": "instrument-log", "reliability": 0.8}],
+        )
+        captured = []
+        aggregate = engine._aggregate_to_tiers
+
+        def capture(beliefs, cell, scenario, history):
+            captured.extend(history)
+            return aggregate(beliefs, cell, scenario, history)
+
+        monkeypatch.setattr(engine, "_aggregate_to_tiers", capture)
+        forecast, trace = engine.run_forecast_with_trace(scenario, epistemic_seed=17)
+        assert trace.belief_history == captured
+        assert len(captured) == 1 + forecast.meta["propagation_rounds"]
+        assert len(trace.agent_divisions) == forecast.meta["cell_size"]
+        assert all(snapshot.keys() == trace.agent_divisions.keys() for snapshot in captured)
+        assert trace.scenario_id == forecast.scenario_id == scenario.scenario_id
+        assert trace.population_count == len(engine.agents)
+        assert (trace.network_seed, trace.epistemic_seed) == (engine.seed, 17)
+        assert "belief_history" not in forecast.model_dump()
+
+    def test_local_trace_seed_is_isolated_until_next_forecast(self):
+        engine = QGIAForecastEngine(seed=33)
+        scenario = ScenarioInput(
+            scenario_id="archive-copy", title="Manuscript copies",
+            description="Check archive copy consistency.",
+            region="Observatory", domain="research",
+            evidence_fragments=[{"source": "copy-register", "reliability": 0.7}],
+        )
+        initial_state = engine._rng.bit_generator.state
+        forecast, first = engine.run_forecast_with_trace(scenario, epistemic_seed=33)
+        _, varied = engine.run_forecast_with_trace(scenario, epistemic_seed=34)
+        assert engine._rng.bit_generator.state == initial_state
+        assert first.network_hash == varied.network_hash
+        assert first.initial_rng_fingerprint != varied.initial_rng_fingerprint
+        assert first.belief_history[0] != varied.belief_history[0]
+        ordinary = engine.run_forecast(scenario)
+        assert forecast.tier_assessments == ordinary.tier_assessments
+        assert forecast.provenance == ordinary.provenance
+        assert forecast.echo_chamber_warnings == ordinary.echo_chamber_warnings
+        assert engine._rng.bit_generator.state != initial_state
+        _, replay = engine.run_forecast_with_trace(scenario, epistemic_seed=33)
+        assert replay == first
+
+    def test_local_trace_cannot_choose_an_unrecorded_seed(self, engine):
+        scenario = ScenarioInput(
+            scenario_id="empty-catalog", title="", description="", region="Observatory",
+            domain="research", evidence_fragments=[],
+        )
+        with pytest.raises(ValueError, match="epistemic_seed"):
+            engine.run_forecast_with_trace(scenario, epistemic_seed=None)
+        _, trace = engine.run_forecast_with_trace(scenario, epistemic_seed=0)
+        assert set(trace.belief_history[0].values()) == {0.5}
 
     def test_engine_initializes(self, engine):
         """Engine creates population and network on init."""

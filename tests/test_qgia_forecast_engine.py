@@ -4,6 +4,9 @@ Covers population generation, trust network SBM, belief propagation,
 tier aggregation, dissent analysis, output formatting, and reproducibility.
 """
 
+import json
+
+import numpy as np
 import pytest
 
 from modules.qgia.config import (
@@ -188,10 +191,29 @@ class TestForecastEngine:
 
         monkeypatch.setattr(engine, "_aggregate_to_tiers", capture)
         forecast, trace = engine.run_forecast_with_trace(scenario, epistemic_seed=17)
-        assert trace.belief_history == captured
         assert len(captured) == 1 + forecast.meta["propagation_rounds"]
-        assert len(trace.agent_divisions) == forecast.meta["cell_size"]
-        assert all(snapshot.keys() == trace.agent_divisions.keys() for snapshot in captured)
+        assert [snapshot.round for snapshot in trace.snapshots] == list(range(len(captured)))
+        assert trace.granularity == "aggregate_only"
+        assert trace.cell_size == forecast.meta["cell_size"]
+        tier1_confidence = next(ta.confidence for ta in forecast.tier_assessments if ta.tier == 1)
+        agent_map = {agent.agent_id: agent for agent in engine.agents}
+        for snapshot, beliefs in zip(trace.snapshots, captured):
+            expected = {}
+            for agent_id, belief in beliefs.items():
+                agent = agent_map[agent_id]
+                expected.setdefault(f"{agent.division.value}:{agent.archetype}", []).append(belief)
+            groups = snapshot.aggregate_beliefs
+            assert [group.group_id for group in groups] == sorted(expected)
+            assert sum(group.member_count for group in groups) == trace.cell_size
+            for group in groups:
+                values = expected[group.group_id]
+                assert group.member_count == len(values)
+                assert group.belief_mean == pytest.approx(float(np.mean(values)))
+                assert group.belief_variance == pytest.approx(float(np.var(values)))
+                assert group.confidence_mean == tier1_confidence
+        dumped = trace.model_dump(mode="json")
+        assert "belief_history" not in dumped and "agent_divisions" not in dumped
+        assert not any(agent_id in json.dumps(dumped) for agent_id in captured[0])
         assert trace.scenario_id == forecast.scenario_id == scenario.scenario_id
         assert trace.population_count == len(engine.agents)
         assert (trace.network_seed, trace.epistemic_seed) == (engine.seed, 17)
@@ -211,7 +233,7 @@ class TestForecastEngine:
         assert engine._rng.bit_generator.state == initial_state
         assert first.network_hash == varied.network_hash
         assert first.initial_rng_fingerprint != varied.initial_rng_fingerprint
-        assert first.belief_history[0] != varied.belief_history[0]
+        assert first.snapshots[0] != varied.snapshots[0]
         ordinary = engine.run_forecast(scenario)
         assert forecast.tier_assessments == ordinary.tier_assessments
         assert forecast.provenance == ordinary.provenance
@@ -228,7 +250,21 @@ class TestForecastEngine:
         with pytest.raises(ValueError, match="epistemic_seed"):
             engine.run_forecast_with_trace(scenario, epistemic_seed=None)
         _, trace = engine.run_forecast_with_trace(scenario, epistemic_seed=0)
-        assert set(trace.belief_history[0].values()) == {0.5}
+        assert {group.belief_mean for group in trace.snapshots[0].aggregate_beliefs} == {0.5}
+        assert all(group.belief_variance == 0.0 for group in trace.snapshots[0].aggregate_beliefs)
+
+    def test_network_hash_is_canonical_over_order_and_extra_fields(self):
+        engine = QGIAForecastEngine(seed=21)
+        baseline = engine.network_hash()
+        assert baseline == QGIAForecastEngine(seed=21).network_hash()
+        assert baseline != QGIAForecastEngine(seed=22).network_hash()
+        engine.agents = list(reversed(engine.agents))
+        engine.edges = list(reversed(engine.edges))
+        assert engine.network_hash() == baseline
+        engine.agents[0] = engine.agents[0].model_copy(update={"initial_belief": 0.9, "regional_specialization": "x"})
+        assert engine.network_hash() == baseline
+        engine.edges[0] = engine.edges[0].model_copy(update={"weight": 0.0 if engine.edges[0].weight else 1.0})
+        assert engine.network_hash() != baseline
 
     def test_engine_initializes(self, engine):
         """Engine creates population and network on init."""

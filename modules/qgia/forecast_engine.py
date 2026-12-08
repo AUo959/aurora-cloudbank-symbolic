@@ -22,7 +22,16 @@ import numpy as np
 
 from .config import GRADE_TIERS, SRD_THEMES, TIER_PROBABILITY_BOUNDS
 from .population_generator import generate_population
-from .schemas import Agent, ForecastBeliefTrace, ForecastOutput, ScenarioInput, TierAssessment, TrustEdge
+from .schemas import (
+    Agent,
+    BeliefGroupAggregate,
+    BeliefSnapshot,
+    ForecastBeliefTrace,
+    ForecastOutput,
+    ScenarioInput,
+    TierAssessment,
+    TrustEdge,
+)
 from .trust_network import build_adjacency, build_outgoing_adjacency, generate_trust_network
 
 __all__ = ["QGIAForecastEngine"]
@@ -103,20 +112,76 @@ class QGIAForecastEngine:
         rng = np.random.default_rng(epistemic_seed)
         initial_rng_fingerprint = self._fingerprint(rng.bit_generator.state)
         forecast, history = self._run_forecast(scenario, rng)
-        network_hash = self._fingerprint({
-            "agents": [agent.model_dump(mode="json") for agent in self.agents],
-            "edges": [edge.model_dump(mode="json") for edge in self.edges],
-        })
+        tier1 = next(ta for ta in forecast.tier_assessments if ta.tier == 1)
         return forecast, ForecastBeliefTrace(
             scenario_id=scenario.scenario_id,
             network_seed=self.seed,
             epistemic_seed=epistemic_seed,
             population_count=len(self.agents),
-            network_hash=network_hash,
+            cell_size=len(history[0]),
+            network_hash=self.network_hash(),
             initial_rng_fingerprint=initial_rng_fingerprint,
-            agent_divisions={aid: self._agent_map[aid].division.value for aid in history[0]},
-            belief_history=history,
+            snapshots=[
+                self._aggregate_snapshot(round_index, beliefs, float(tier1.confidence))
+                for round_index, beliefs in enumerate(history)
+            ],
         )
+
+    def network_hash(self) -> str:
+        """Canonical SHA-256 of the realized population and trust network.
+
+        Agents are hashed by (id, division, grade, archetype, profile) and
+        edges by (source, target, type, weight), each sorted, so list order
+        and unrelated Agent fields do not change the hash.
+        """
+        agents = sorted(
+            (
+                {
+                    "agent_id": agent.agent_id,
+                    "division": agent.division.value,
+                    "grade": agent.grade,
+                    "archetype": agent.archetype,
+                    "epistemic_profile": agent.epistemic_profile.model_dump(mode="json"),
+                }
+                for agent in self.agents
+            ),
+            key=lambda item: item["agent_id"],
+        )
+        edges = sorted(
+            (
+                {
+                    "source": edge.source,
+                    "target": edge.target,
+                    "edge_type": edge.edge_type,
+                    "weight": float(edge.weight),
+                }
+                for edge in self.edges
+            ),
+            key=lambda item: (item["source"], item["target"], item["edge_type"], item["weight"]),
+        )
+        return self._fingerprint({"agents": agents, "edges": edges})
+
+    def _aggregate_snapshot(
+        self, round_index: int, beliefs: dict[str, float], confidence: float
+    ) -> BeliefSnapshot:
+        """Collapse one round of per-analyst beliefs into ``division:archetype`` groups."""
+        groups: dict[str, list[float]] = defaultdict(list)
+        for agent_id, belief in beliefs.items():
+            agent = self._agent_map[agent_id]
+            groups[f"{agent.division.value}:{agent.archetype}"].append(float(belief))
+        aggregates = []
+        for group_id in sorted(groups):
+            values = np.asarray(groups[group_id], dtype=float)
+            aggregates.append(
+                BeliefGroupAggregate(
+                    group_id=group_id,
+                    member_count=int(values.size),
+                    belief_mean=float(values.mean()),
+                    belief_variance=float(values.var()),
+                    confidence_mean=confidence,
+                )
+            )
+        return BeliefSnapshot(round=round_index, aggregate_beliefs=aggregates)
 
     @staticmethod
     def _fingerprint(payload: dict) -> str:

@@ -17,6 +17,8 @@ __all__ = [
     "ScenarioInput",
     "TierAssessment",
     "ForecastOutput",
+    "BeliefGroupAggregate",
+    "BeliefSnapshot",
     "ForecastBeliefTrace",
 ]
 
@@ -103,17 +105,39 @@ class ForecastOutput(BaseModel):
     meta: dict
 
 
+class BeliefGroupAggregate(BaseModel):
+    """Member-weighted belief summary for one ``<division>:<archetype>`` group."""
+
+    group_id: str
+    member_count: int = Field(ge=1)
+    belief_mean: float
+    belief_variance: float = Field(ge=0.0)
+    confidence_mean: float
+
+
+class BeliefSnapshot(BaseModel):
+    """Group aggregates at one propagation round; round zero is before propagation."""
+
+    round: int = Field(ge=0)
+    aggregate_beliefs: list[BeliefGroupAggregate]
+
+
 class ForecastBeliefTrace(BaseModel):
-    """Local simulation trace. Entry zero records beliefs before propagation."""
+    """Local simulation trace, aggregate-only (ASM-001 decision D3).
+
+    Per-analyst beliefs are not exported until the ASM contract adds trace
+    classification; only group aggregates per propagation round are kept.
+    """
 
     scenario_id: str
     authority: Literal["simulation"] = "simulation"
     classification: Literal["restricted_simulation"] = "restricted_simulation"
     promotion_eligible: Literal[False] = False
+    granularity: Literal["aggregate_only"] = "aggregate_only"
     network_seed: int
     epistemic_seed: int
     population_count: int
+    cell_size: int
     network_hash: str
     initial_rng_fingerprint: str
-    agent_divisions: dict[str, str]
-    belief_history: list[dict[str, float]]
+    snapshots: list[BeliefSnapshot]

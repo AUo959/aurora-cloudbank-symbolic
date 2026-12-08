@@ -36,6 +36,8 @@ from .scenario import (
 )
 from .schemas import (
     Agent,
+    BeliefGroupAggregate,
+    BeliefSnapshot,
     Division,
     EpistemicProfile,
     ForecastBeliefTrace,
@@ -60,6 +62,8 @@ __all__ = [
     "subsaharan_instability",
     "EXAMPLE_SCENARIOS",
     "Agent",
+    "BeliefGroupAggregate",
+    "BeliefSnapshot",
     "Division",
     "EpistemicProfile",
     "ForecastBeliefTrace",

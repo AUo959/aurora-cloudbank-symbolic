@@ -304,3 +304,64 @@ This receipt is part of the evidence needed to reproduce the run.
 CanonRec remains the authority for canonical identity and properties. The simulation may derive executable numbers from canon, but derived numbers remain simulation-layer artifacts unless separately reviewed and promoted.
 
 **Canonical substitution invariant:** changing a valid CanonRec roster changes inputs, not the engine.
+## Amendment 2026-11-30: named-vessel fits (`canonrec-vessel-fit-v1.0`)
+
+Packet P1 of the class/kit fidelity audit (ORIONCORE
+`catalog/handoffs/CLAUDE__GUMAS_CLASS_KIT_FIDELITY_AUDIT__2026-11-30.md`),
+bounded by Codex's P1 review matrix
+(`reports/analysis/simulation_rebaseline_20261129/P1_REVIEW_MATRIX.md`).
+
+**Opt-in, per roster instance.** An asymmetric scenario side may list
+`vessel_bindings`, each naming a baseline class token, a 1-based instance and a
+CanonRec vessel record (`canon/L2/entities/mobile_assets/*.json`). The record is
+pinned into the source set as kind `vessel`. Without bindings nothing changes:
+the manifest stays schema 1.1, byte for byte, and Run 0 resolves exactly as
+before. With bindings the manifest is schema 1.2 and carries `vessel_fits`.
+
+**Fail closed.** The resolver refuses:
+
+- a vessel that is not CANON;
+- a vessel whose `class_entity_id` differs from the bound class, or is missing;
+- a vessel whose `allegiance` does not bind to the side's authority;
+- a vessel outside the pinned source set;
+- more fits than hulls of a class.
+
+The scenario layer refuses:
+
+- an unknown class token, or an instance out of range;
+- an instance bound twice;
+- one named vessel placed more than once, including on both mirrored sides.
+
+**Field-level certainty.** The parent record's certainty covers only the
+identity scalars (`name`, `class_entity_id`, `allegiance`, `class_hull_type`).
+
+- `crew_approx` governs only under its own `crew_approx_certainty` (CANON or APPROX). Otherwise it is UNKNOWN.
+- `specifications` are read only under `specifications_certainty` CANON.
+- Nested blocks are read only when they state their own CANON certainty. In v1.0 that is `selected_architecture_promotions`.
+- `derived_capabilities` (superseded class extrapolation) and `recovered_profile` (disputed crew and attribution) are never read.
+- Every unread structured block is listed in `excluded_fields` with its certainty.
+
+**What a fit carries.**
+
+- Identity.
+- Governing crew complement. It is recorded only, and is not converted to size, durability or embarked personnel.
+- Kit anchors with any leading stated count, for example six lance installations and twelve deployment cells. These are recorded for P4 and P5, not consumed.
+- `embarked_forces.sentinel_strength` = UNKNOWN unless a CANON vessel field states it.
+
+**Capability.** The class resolution stays the baseline. CANON kit text can
+change a value only through a FEATURE_RULES entry that the class text did not
+already fire, so no rule counts twice. Each delta is listed in
+`vessel_overrides`, and unchanged keys are listed in `inherited_from_class`.
+
+The existing consumers are preserved. Carrier projection still feeds
+carrier-operations policy scoring, and endurance still feeds starting armor and
+hull through the unchanged physical equations.
+
+**T0.** Each side's T0 is still built by the frozen constructor from class
+resolutions. Each bound hull is then re-calibrated from its fit with the same
+equations. It carries `vessel_id`, `vessel_name`, identity provenance
+`CANON_DIRECT_VESSEL`, and `canonrec_vessel_fit_sha256`. The spliced T0 records
+`run_identity.vessel_fits_by_side`. Hulls without a binding are untouched.
+
+**Not in P1:** size tiers (P2), point defence and interception (P3), mounts
+(P4), embarked forces and boarding missions (P5), support and screens (P6).

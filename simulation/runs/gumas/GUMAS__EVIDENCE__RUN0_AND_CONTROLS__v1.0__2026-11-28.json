@@ -46,7 +46,8 @@
       "canon_promotion": false,
       "engine_source_identity": {
         "frozen_input_sources": {
-          "simulation/runtime/canonrec_tactical/resolver.py": "b494dae352e0a7e8db6a8e285dd5399287a5396868af29548a22ff8a706bf20c",
+          "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
+          "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
           "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
         },
         "phase10_reporter": {
@@ -62,7 +63,7 @@
           }
         },
         "phase11_controls": {
-          "bundle_sha256": "224e5b25bbc1c99a3d627e7966ab55e9d5bccb5bcf4389b24376d96947e6a418",
+          "bundle_sha256": "ee658d41e8f2d1940487313fc2f12e2a620b5e1a85a976e8c2ad981eff883dbf",
           "module_sha256": {
             "__init__.py": "56260705d3e58caadb0f5a48d7f67c53a3fa2e7a3b0e78093577efd05267628c",
             "authority.py": "b326c00fff35e00bc43cf4b4e88cada333f4e023fd4285c3e251df4c86a7668d",
@@ -70,7 +71,7 @@
             "controls.py": "c5157eb119179850e411248c2af56ef6455156055772188ea1fbec0b152399d6",
             "identity.py": "8b13ad14c4f067acddeaffdb72469bc69ca38e08ba7892938095f74c692a2b33",
             "inputs.py": "193354410d241fb2f8481f19f5f9f34495d30e75e03447567fb362c39aa93329",
-            "runner.py": "b72e47337ce50a7bd849f2c1e586087396036713d1c8dd735c95cd5c15530ea8"
+            "runner.py": "e3766b1779011595d87bf870c0ba80fd83f5a6856bcfe0a53ca2e1c92d56f456"
           }
         },
         "phase4_to_phase9": {
@@ -179,7 +180,7 @@
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "812cd6513f274253ec71497ef391fbe326ce380fc177063004a1af71b352ac6e",
+      "run_receipt_sha256": "bae1443a0d3bcdad7c76bc31f733532149612864b11d8ecdc500e17486010541",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
@@ -240,7 +241,8 @@
       "canon_promotion": false,
       "engine_source_identity": {
         "frozen_input_sources": {
-          "simulation/runtime/canonrec_tactical/resolver.py": "b494dae352e0a7e8db6a8e285dd5399287a5396868af29548a22ff8a706bf20c",
+          "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
+          "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
           "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
         },
         "phase10_reporter": {
@@ -256,7 +258,7 @@
           }
         },
         "phase11_controls": {
-          "bundle_sha256": "224e5b25bbc1c99a3d627e7966ab55e9d5bccb5bcf4389b24376d96947e6a418",
+          "bundle_sha256": "ee658d41e8f2d1940487313fc2f12e2a620b5e1a85a976e8c2ad981eff883dbf",
           "module_sha256": {
             "__init__.py": "56260705d3e58caadb0f5a48d7f67c53a3fa2e7a3b0e78093577efd05267628c",
             "authority.py": "b326c00fff35e00bc43cf4b4e88cada333f4e023fd4285c3e251df4c86a7668d",
@@ -264,7 +266,7 @@
             "controls.py": "c5157eb119179850e411248c2af56ef6455156055772188ea1fbec0b152399d6",
             "identity.py": "8b13ad14c4f067acddeaffdb72469bc69ca38e08ba7892938095f74c692a2b33",
             "inputs.py": "193354410d241fb2f8481f19f5f9f34495d30e75e03447567fb362c39aa93329",
-            "runner.py": "b72e47337ce50a7bd849f2c1e586087396036713d1c8dd735c95cd5c15530ea8"
+            "runner.py": "e3766b1779011595d87bf870c0ba80fd83f5a6856bcfe0a53ca2e1c92d56f456"
           }
         },
         "phase4_to_phase9": {
@@ -373,7 +375,7 @@
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "4f8b8e8f2bd266c03f33a9d99b0f0309eca001214365d037aca6763c7a891414",
+      "run_receipt_sha256": "f3698a5bcbf86768824223471dcc231046b32af0c9869535a3108789d5548d69",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
@@ -434,7 +436,8 @@
       "canon_promotion": false,
       "engine_source_identity": {
         "frozen_input_sources": {
-          "simulation/runtime/canonrec_tactical/resolver.py": "b494dae352e0a7e8db6a8e285dd5399287a5396868af29548a22ff8a706bf20c",
+          "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
+          "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
           "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
         },
         "phase10_reporter": {
@@ -450,7 +453,7 @@
           }
         },
         "phase11_controls": {
-          "bundle_sha256": "224e5b25bbc1c99a3d627e7966ab55e9d5bccb5bcf4389b24376d96947e6a418",
+          "bundle_sha256": "ee658d41e8f2d1940487313fc2f12e2a620b5e1a85a976e8c2ad981eff883dbf",
           "module_sha256": {
             "__init__.py": "56260705d3e58caadb0f5a48d7f67c53a3fa2e7a3b0e78093577efd05267628c",
             "authority.py": "b326c00fff35e00bc43cf4b4e88cada333f4e023fd4285c3e251df4c86a7668d",
@@ -458,7 +461,7 @@
             "controls.py": "c5157eb119179850e411248c2af56ef6455156055772188ea1fbec0b152399d6",
             "identity.py": "8b13ad14c4f067acddeaffdb72469bc69ca38e08ba7892938095f74c692a2b33",
             "inputs.py": "193354410d241fb2f8481f19f5f9f34495d30e75e03447567fb362c39aa93329",
-            "runner.py": "b72e47337ce50a7bd849f2c1e586087396036713d1c8dd735c95cd5c15530ea8"
+            "runner.py": "e3766b1779011595d87bf870c0ba80fd83f5a6856bcfe0a53ca2e1c92d56f456"
           }
         },
         "phase4_to_phase9": {
@@ -567,7 +570,7 @@
         }
       },
       "run0_executed": false,
-      "run_receipt_sha256": "7e60703a6bbe014beae347b7d868e86bcabd59a01f669475c00908902f8442f8",
+      "run_receipt_sha256": "a2a6c04aa47ef6252b1f8ef7655b961bfbf8d4d7b8eeb9eb249271914801f828",
       "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
       "terminal_outcome": {
         "annihilated_side_ids": [],
@@ -693,7 +696,7 @@
     },
     "schema": "aurora://simulation/gumas/phase11_control_receipt/v1.0"
   },
-  "evidence_sha256": "58830a57c6108cbd5292d3250f8848a8872e940ab40387e675467c6fc9d4dab3",
+  "evidence_sha256": "ff8faf41f836ec06a7072d580def18838500bf072e17a867d9090e28c55fd3c5",
   "historical_canon_status": "non_canon_simulation_instance",
   "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
   "phase11_version": "1.0.0",
@@ -740,7 +743,8 @@
     "canon_promotion": false,
     "engine_source_identity": {
       "frozen_input_sources": {
-        "simulation/runtime/canonrec_tactical/resolver.py": "b494dae352e0a7e8db6a8e285dd5399287a5396868af29548a22ff8a706bf20c",
+        "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
+        "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
         "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
       },
       "phase10_reporter": {
@@ -756,7 +760,7 @@
         }
       },
       "phase11_controls": {
-        "bundle_sha256": "224e5b25bbc1c99a3d627e7966ab55e9d5bccb5bcf4389b24376d96947e6a418",
+        "bundle_sha256": "ee658d41e8f2d1940487313fc2f12e2a620b5e1a85a976e8c2ad981eff883dbf",
         "module_sha256": {
           "__init__.py": "56260705d3e58caadb0f5a48d7f67c53a3fa2e7a3b0e78093577efd05267628c",
           "authority.py": "b326c00fff35e00bc43cf4b4e88cada333f4e023fd4285c3e251df4c86a7668d",
@@ -764,7 +768,7 @@
           "controls.py": "c5157eb119179850e411248c2af56ef6455156055772188ea1fbec0b152399d6",
           "identity.py": "8b13ad14c4f067acddeaffdb72469bc69ca38e08ba7892938095f74c692a2b33",
           "inputs.py": "193354410d241fb2f8481f19f5f9f34495d30e75e03447567fb362c39aa93329",
-          "runner.py": "b72e47337ce50a7bd849f2c1e586087396036713d1c8dd735c95cd5c15530ea8"
+          "runner.py": "e3766b1779011595d87bf870c0ba80fd83f5a6856bcfe0a53ca2e1c92d56f456"
         }
       },
       "phase4_to_phase9": {
@@ -873,7 +877,7 @@
       }
     },
     "run0_executed": true,
-    "run_receipt_sha256": "8785093a9eafe7703cb44a060dd0c18e85eb99a654d21656bbc9425dad5310ae",
+    "run_receipt_sha256": "e587d900b088723b72acb0bd4408899557a6f08a1669f3b2b92c17409f580a1d",
     "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
     "terminal_outcome": {
       "annihilated_side_ids": [],

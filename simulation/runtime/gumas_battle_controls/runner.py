@@ -40,6 +40,7 @@ from .inputs import ControlInputs
 ROOT = Path(__file__).resolve().parents[3]
 FROZEN_INPUT_SOURCES = (
     "simulation/runtime/canonrec_tactical/resolver.py",
+    "simulation/runtime/canonrec_tactical/vessel_fit.py",
     "simulation/runtime/gumas_physical_t0/constructor.py",
 )
 

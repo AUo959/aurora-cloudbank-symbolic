@@ -14,7 +14,7 @@ import copy
 import hashlib
 import json
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping
+from typing import Any, Dict, Iterable, List, Mapping, Sequence
 
 from simulation.runtime.canonrec_tactical.resolver import (
     CanonRecResolutionError,
@@ -118,9 +118,14 @@ class DraftOverlayResolver(CanonRecTacticalResolver):
         payload["resolution_sha256"] = sha256_json(payload)
         return payload
 
-    def resolve_roster(self, authority_id: str, roster: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
+    def resolve_roster(
+        self,
+        authority_id: str,
+        roster: Iterable[Mapping[str, Any]],
+        vessel_bindings: Sequence[Mapping[str, Any]] | None = None,
+    ) -> Dict[str, Any]:
         entries = [dict(item) for item in roster]
-        manifest = super().resolve_roster(authority_id, entries)
+        manifest = super().resolve_roster(authority_id, entries, vessel_bindings)
         drafts = sorted({str(item["class_id"]) for item in entries if self.is_draft(str(item["class_id"]))})
         if not drafts:
             return manifest

@@ -18,6 +18,10 @@ from typing import Any, Dict, Iterable, List, Mapping, Sequence, Tuple
 RESOLVER_VERSION = "1.1.0"
 DERIVATION_VERSION = "canonrec-tactical-derivation-v1.2"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
+# Manifests that carry named-vessel fits use schema 1.2; class-only manifests
+# keep schema 1.1 byte for byte, because the class path is unchanged.
+VESSEL_FIT_SCHEMA_VERSION = "1.2"
+RECORD_KINDS = frozenset({"organization", "polity", "ship_class", "vessel"})
 
 CAPABILITY_KEYS: Tuple[str, ...] = (
     "firepower", "defense", "mobility", "sensors", "stealth",
@@ -350,7 +354,7 @@ class CanonRecTacticalResolver:
                 raise CanonRecResolutionError(
                     f"Unsupported CanonRec source type: {rel}"
                 )
-            if kind in {"organization", "polity", "ship_class"}:
+            if kind in RECORD_KINDS:
                 if not isinstance(data, Mapping):
                     raise CanonRecResolutionError(
                         f"Canonical record is not an object: {rel}"
@@ -519,8 +523,91 @@ class CanonRecTacticalResolver:
         payload["resolution_sha256"] = sha256_json(payload)
         return payload
 
+    def resolve_vessel(self, vessel_id: str, class_id: str, authority_id: str) -> Dict[str, Any]:
+        """Resolve one named-vessel fit over its class baseline (see ``vessel_fit``)."""
+        from . import vessel_fit as fit
+
+        holder = self._record(vessel_id)
+        if holder["kind"] != "vessel":
+            raise CanonRecResolutionError(f"Record {vessel_id} is not a pinned vessel source")
+        record = holder["record"]
+        try:
+            fit.check_vessel_record(record, vessel_id, class_id)
+        except fit.VesselFitError as exc:
+            raise CanonRecResolutionError(str(exc)) from exc
+        authority = self._record(authority_id)["record"]
+        allegiance = str(record.get("allegiance") or "").strip()
+        if not allegiance:
+            raise CanonRecResolutionError(f"Vessel {vessel_id} states no allegiance")
+        if not self._binding_matches({"faction_bindings": [allegiance]}, authority):
+            raise CanonRecResolutionError(f"Vessel {vessel_id} is not bound to authority {authority_id}")
+        class_resolution = self.resolve_class(class_id, authority_id)
+        class_record = self._record(class_id)["record"]
+        _, doctrine_text = self._scoped_doctrine(class_record, authority)
+        class_text = f"{record_text(class_record)} {doctrine_text}".strip()
+        anchors = fit.kit_anchors(record)
+        values, overrides = fit.vessel_capability(
+            class_resolution["capability_vector"]["values"], class_text, anchors, FEATURE_RULES
+        )
+        payload = {
+            "vessel_id": vessel_id,
+            "class_id": class_id,
+            "fit_version": fit.VESSEL_FIT_VERSION,
+            "canonical_status": fit.record_certainty(record),
+            "source": dict(holder["source"]),
+            "identity_provenance": fit.VESSEL_IDENTITY_PROVENANCE,
+            "identity": fit.identity_fields(record),
+            "crew_complement": fit.crew_complement(record),
+            "kit_anchors": anchors,
+            "embarked_forces": fit.embarked_forces(anchors),
+            "excluded_fields": fit.excluded_fields(record),
+            "class_resolution_sha256": class_resolution["resolution_sha256"],
+            "capability_vector": {
+                "values": values,
+                "provenance": fit.VESSEL_CAPABILITY_PROVENANCE if overrides else "DERIVED_FROM_CANON",
+                "inherited_from_class": fit.inherited_keys(values, class_resolution["capability_vector"]["values"]),
+                "vessel_overrides": overrides,
+            },
+        }
+        payload["resolution_sha256"] = sha256_json(payload)
+        return payload
+
+    def _vessel_fits(
+        self,
+        authority_id: str,
+        class_counts: Mapping[str, int],
+        bindings: Sequence[Mapping[str, Any]],
+    ) -> List[Dict[str, Any]]:
+        fits: Dict[str, Dict[str, Any]] = {}
+        per_class: Dict[str, int] = {}
+        for binding in bindings:
+            vessel_id, class_id = str(binding["vessel_id"]), str(binding["class_id"])
+            if vessel_id in fits:
+                raise CanonRecResolutionError(f"Named vessel bound more than once: {vessel_id}")
+            per_class[class_id] = per_class.get(class_id, 0) + 1
+            if per_class[class_id] > int(class_counts.get(class_id, 0)):
+                raise CanonRecResolutionError(f"More vessel fits than roster hulls for {class_id}")
+            fits[vessel_id] = self.resolve_vessel(vessel_id, class_id, authority_id)
+        return [fits[key] for key in sorted(fits)]
+
+    def _attach_vessel_fits(
+        self,
+        payload: Dict[str, Any],
+        authority_id: str,
+        vessel_bindings: Sequence[Mapping[str, Any]] | None,
+    ) -> None:
+        """Add named-vessel fits; a manifest without bindings keeps schema 1.1 unchanged."""
+        if not vessel_bindings:
+            return
+        counts = {entry["class_id"]: int(entry["count"]) for entry in payload["roster"]}
+        payload["schema_version"] = VESSEL_FIT_SCHEMA_VERSION
+        payload["vessel_fits"] = self._vessel_fits(authority_id, counts, vessel_bindings)
+
     def resolve_roster(
-        self, authority_id: str, roster: Iterable[Mapping[str, Any]]
+        self,
+        authority_id: str,
+        roster: Iterable[Mapping[str, Any]],
+        vessel_bindings: Sequence[Mapping[str, Any]] | None = None,
     ) -> Dict[str, Any]:
         authority = self.resolve_authority(authority_id)
         normalized: List[Dict[str, Any]] = []
@@ -561,5 +648,6 @@ class CanonRecTacticalResolver:
                 "provenance": "DERIVED_FROM_CANON",
             },
         }
+        self._attach_vessel_fits(payload, authority_id, vessel_bindings)
         payload["manifest_sha256"] = sha256_json(payload)
         return payload

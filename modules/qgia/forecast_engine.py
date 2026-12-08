@@ -36,6 +36,26 @@ from .trust_network import build_adjacency, build_outgoing_adjacency, generate_t
 
 __all__ = ["QGIAForecastEngine"]
 
+
+# Archetype belief modifiers: (base, epistemic_profile, rng) -> belief.
+# Aggressive Updater amplifies and Prior-Anchored Conservative dampens the
+# evidence signal; Contrarian moves toward 1-base by contrarian_index;
+# Empirical Minimalist uses base as a data-completeness proxy; Intuitive
+# Pattern Matcher adds noise (the only RNG use); Dialectical Synthesizer and
+# Institutionalist pull toward 0.5. Recursive Self-Corrector and unknown
+# archetypes keep base and wait for the network signal.
+_ARCHETYPE_ADJUSTMENTS = {
+    "Aggressive Updater": lambda base, ep, rng: 0.5 + (base - 0.5) * 1.3,
+    "Prior-Anchored Conservative": lambda base, ep, rng: 0.5 + (base - 0.5) * 0.7,
+    "Contrarian by Default": lambda base, ep, rng: base + ((1.0 - base) - base) * ep.contrarian_index,
+    "Empirical Minimalist": lambda base, ep, rng: base * base + 0.5 * (1.0 - base),
+    "Intuitive Pattern Matcher": lambda base, ep, rng: base + rng.uniform(-0.1, 0.1),
+    "Dialectical Synthesizer": lambda base, ep, rng: base * 0.7 + 0.5 * 0.3,
+    "Institutionalist": lambda base, ep, rng: (
+        base * (1.0 - ep.institutional_loyalty * 0.3) + 0.5 * ep.institutional_loyalty * 0.3
+    ),
+}
+
 # Edge-type influence modifiers for belief propagation
 _EDGE_MODIFIERS: dict[str, float] = {
     "collaborate": 1.0,
@@ -128,12 +148,10 @@ class QGIAForecastEngine:
         )
 
     def network_hash(self) -> str:
-        """Canonical SHA-256 of the realized population and trust network.
-
-        Agents are hashed by (id, division, grade, archetype, profile) and
-        edges by (source, target, type, weight), each sorted, so list order
-        and unrelated Agent fields do not change the hash.
-        """
+        """Return the canonical SHA-256 of the realized population and trust network."""
+        # Agents are hashed by (id, division, grade, archetype, profile) and edges by
+        # (source, target, type, weight), each sorted, so list order and unrelated
+        # Agent fields do not change the hash (ASM adapter discovery receipt, G-Q3).
         agents = sorted(
             (
                 {
@@ -218,14 +236,7 @@ class QGIAForecastEngine:
         for agent in cell:
             div_counts[agent.division.value] += 1
 
-        # Provenance
-        n_sources = len({ef.get("source", "") for ef in scenario.evidence_fragments})
-        provenance = {
-            "sources_consulted": n_sources,
-            "evidence_fragments": len(scenario.evidence_fragments),
-            "independent_source_ratio": f"{n_sources}/{len(scenario.evidence_fragments)}",
-        }
-
+        provenance = self._provenance(scenario)
         t_end = datetime.now(timezone.utc)
 
         forecast = ForecastOutput(
@@ -245,6 +256,16 @@ class QGIAForecastEngine:
             },
         )
         return forecast, belief_history
+
+    @staticmethod
+    def _provenance(scenario: ScenarioInput) -> dict:
+        """Summarize the evidence sources behind a forecast."""
+        n_sources = len({ef.get("source", "") for ef in scenario.evidence_fragments})
+        return {
+            "sources_consulted": n_sources,
+            "evidence_fragments": len(scenario.evidence_fragments),
+            "independent_source_ratio": f"{n_sources}/{len(scenario.evidence_fragments)}",
+        }
 
     # ------------------------------------------------------------------
     # Phase 1 — Crisis Response Cell selection
@@ -314,45 +335,10 @@ class QGIAForecastEngine:
 
     def _apply_archetype_adjustment(self, base: float, agent: Agent, rng: np.random.Generator) -> float:
         """Apply archetype-specific belief modifier."""
-        ep = agent.epistemic_profile
-        archetype = agent.archetype
-
-        if archetype == "Aggressive Updater":
-            # Amplify evidence signal
-            return 0.5 + (base - 0.5) * 1.3
-
-        if archetype == "Prior-Anchored Conservative":
-            # Dampen evidence signal
-            return 0.5 + (base - 0.5) * 0.7
-
-        if archetype == "Contrarian by Default":
-            # Invert toward 1-base, scaled by contrarian index
-            target = 1.0 - base
-            return base + (target - base) * ep.contrarian_index
-
-        if archetype == "Empirical Minimalist":
-            # Reduce confidence proportional to data incompleteness
-            data_completeness = base  # proxy
-            return base * data_completeness + 0.5 * (1.0 - data_completeness)
-
-        if archetype == "Intuitive Pattern Matcher":
-            # Add noise representing pattern intuition
-            noise = rng.uniform(-0.1, 0.1)
-            return base + noise
-
-        if archetype == "Dialectical Synthesizer":
-            # Pull toward center
-            return base * 0.7 + 0.5 * 0.3
-
-        if archetype == "Recursive Self-Corrector":
-            # No initial adjustment — waits for network signal
+        adjust = _ARCHETYPE_ADJUSTMENTS.get(agent.archetype)
+        if adjust is None:
             return base
-
-        if archetype == "Institutionalist":
-            # Pull toward institutional prior (status quo = 0.5)
-            return base * (1.0 - ep.institutional_loyalty * 0.3) + 0.5 * ep.institutional_loyalty * 0.3
-
-        return base
+        return adjust(base, agent.epistemic_profile, rng)
 
     # ------------------------------------------------------------------
     # Phase 3 — Belief Propagation

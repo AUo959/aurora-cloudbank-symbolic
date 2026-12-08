@@ -53,10 +53,13 @@ In the Aurora constellation it is the platform hub, `CONSTELLATION-PRIME` (`.aur
 
 - **GUMAS simulation runtimes**: deterministic battle runtime and controls under `simulation/runtime/`
   (e.g. `simulation/runtime/gumas_battle_controls/`); GUMAS naming and phonology in `modules/gumas/`.
-- **QGIA / QSFE forecasting**: `modules/qgia/` and the 551-agent analytical population in `agents/`.
+- **QGIA / QSFE forecasting**: `modules/qgia/`. The 551-agent analytical population is generated at runtime by
+  `modules/qgia/population_generator.py`; `agents/qgia_agent_registry_full.json` is a partial snapshot (10 agent
+  records despite its `total_agents: 551` metadata), not the full dataset.
 - **Memory** (AuMemManager): `modules/aumemmanager/`.
 - **Quantum simulator**: `modules/quantum_simulator/` with optional cloud-provider adapters
-  (`cloud_providers.py`: AWS Braket, Azure, IBM, Cirq) that degrade gracefully when SDKs are absent.
+  (`cloud_providers.py`: AWS Braket, Azure Quantum, IBM Quantum; the Azure adapter builds circuits with Cirq) that
+  degrade gracefully when SDKs are absent.
 - **Multi-model AI**: `modules/ai_core/` (Claude, GPT routing).
 - **Observability, monitoring, ethics and drift**: `src/observability/`, `src/monitoring/`.
 - **Synergy analysis**: `src/synergy/`.

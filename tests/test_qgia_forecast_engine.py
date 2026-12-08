@@ -261,7 +261,12 @@ class TestForecastEngine:
         engine.agents = list(reversed(engine.agents))
         engine.edges = list(reversed(engine.edges))
         assert engine.network_hash() == baseline
-        engine.agents[0] = engine.agents[0].model_copy(update={"initial_belief": 0.9, "regional_specialization": "x"})
+        original = engine.agents[0]
+        engine.agents[0] = original.model_copy(update={"initial_belief": 0.9})
+        assert engine.network_hash() == baseline
+        engine.agents[0] = original.model_copy(update={"regional_specialization": "elsewhere"})
+        assert engine.network_hash() != baseline
+        engine.agents[0] = original
         assert engine.network_hash() == baseline
         engine.edges[0] = engine.edges[0].model_copy(update={"weight": 0.0 if engine.edges[0].weight else 1.0})
         assert engine.network_hash() != baseline

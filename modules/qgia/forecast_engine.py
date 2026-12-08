@@ -149,9 +149,11 @@ class QGIAForecastEngine:
 
     def network_hash(self) -> str:
         """Return the canonical SHA-256 of the realized population and trust network."""
-        # Agents are hashed by (id, division, grade, archetype, profile) and edges by
-        # (source, target, type, weight), each sorted, so list order and unrelated
-        # Agent fields do not change the hash (ASM adapter discovery receipt, G-Q3).
+        # Agents are hashed by (id, division, grade, archetype, profile, regional
+        # specialization) and edges by (source, target, type, weight), each sorted, so
+        # list order and fields the forecast never reads do not change the hash (ASM
+        # adapter discovery receipt, G-Q3; specialization added because crisis-cell
+        # selection reads it).
         agents = sorted(
             (
                 {
@@ -160,6 +162,7 @@ class QGIAForecastEngine:
                     "grade": agent.grade,
                     "archetype": agent.archetype,
                     "epistemic_profile": agent.epistemic_profile.model_dump(mode="json"),
+                    "regional_specialization": agent.regional_specialization,
                 }
                 for agent in self.agents
             ),

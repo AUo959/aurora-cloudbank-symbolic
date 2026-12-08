@@ -123,7 +123,7 @@ Each module follows a consistent pattern: `module_name/api.py`, `module_name/cor
 
 - **`quantum_simulator/`**: Quantum computing integration
   - `orchestrator.py` - Scenario manager
-  - `cloud_providers.py` - AWS/Azure/IBM/Google backends
+  - `cloud_providers.py` - AWS Braket, Azure Quantum (Cirq circuits) and IBM Quantum adapters
   - 7 scenarios: supply chain, energy grid, risk analysis, molecular sim, portfolio, crypto, general optimization
 
 - **`quantum_forge/`**: Quantum-symbolic computing platform (v3.0)
@@ -1130,7 +1130,7 @@ results = memory.retrieve_memories(
 **API Routes**: 13
 
 **Scenarios**: 7 (supply chain, energy grid, risk analysis, molecular sim, portfolio, crypto, general)
-**Cloud Backends**: 4 (AWS Braket, Azure Quantum, IBM Quantum, Google Cirq)
+**Cloud Backends**: 3 (AWS Braket, Azure Quantum, IBM Quantum); Cirq is the Azure adapter's circuit SDK
 
 **Example Usage**:
 ```python

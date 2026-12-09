@@ -1,8 +1,9 @@
-<!-- Status: SPEC ONLY. No implementation exists in this repo (compare symbolic/constellink.py, symbolic/oraculith.py).
-     Recovered 2026-12-09 from the root workspace intake folder; content below is unchanged except table formatting for markdownlint.
-     Narrative claims (e.g. "Drift Lore, Entry 808-C") are not canon until reconciled through ACE in CanonRec. -->
-
 # 🐚 CICADA Module — Symbolic Drift Agent v1.0.0
+
+> **Status: SPEC ONLY.** No implementation exists in this repository (compare `symbolic/constellink.py` and
+> `symbolic/oraculith.py`). Recovered 2026-12-09 from the root workspace intake folder; the content below is
+> unchanged except table formatting for markdownlint. Its narrative claims (for example "Drift Lore, Entry 808-C")
+> and "Last Invocation" record are not canon until reconciled through ACE in CanonRec.
 
 ## Overview
 CICADA is a symbolic echo system designed to stabilize, reflect, and guide drift-based continuity in narrative and logic frameworks. It listens passively, responds metaphorically, and ensures every drift has the potential for a reflective return.

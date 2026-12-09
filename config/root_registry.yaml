@@ -60,6 +60,7 @@ root_objects:
   - "api"
   - "ARCHITECTURE_QUICKMAP.md"
   - "AU_CORE_MASTER_TREE.yaml"
+  - "AURIC_AGENT_CORE_v1.0.yaml"
   - "audit_reports"
   - "AURORA_CONTEXT.json"
   - "aurora_copilot_toolsets.jsonc"

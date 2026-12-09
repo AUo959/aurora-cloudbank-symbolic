@@ -147,10 +147,11 @@ class TestMaskedForecast:
                 "source": "factions",
                 "reliability": 0.9,
                 "paths": [hidden[0]],
-                "evidence_refs": fragments[0]["evidence_refs"],
+                "evidence_refs": [f"asm.evidence.leak:{hidden[0]}"],
             }
         )
-        mask = ObservationMask(mask_id="leak", evidence_refs=fragments[0]["evidence_refs"], hidden_state_paths=hidden)
+        allowed = [ref for fragment in fragments for ref in fragment["evidence_refs"]]
+        mask = ObservationMask(mask_id="leak", evidence_refs=allowed, hidden_state_paths=hidden)
         scenario = ScenarioInput(
             scenario_id="leak",
             title="",
@@ -159,7 +160,7 @@ class TestMaskedForecast:
             domain="military",
             evidence_fragments=fragments,
         )
-        with pytest.raises(ValueError, match="outside mask leak"):
+        with pytest.raises(ValueError, match="outside mask leak: hidden="):
             engine.run_forecast_with_trace(scenario, epistemic_seed=1, observation_mask=mask)
 
     def test_fragment_ref_outside_the_mask_is_rejected(self, engine):
@@ -185,6 +186,7 @@ class TestMaskedForecast:
             ({"paths": "/factions/F2/reputation", "refs": True}, "must name paths and evidence_refs"),
             ({"paths": ["/treaties/T1/phase", 7], "refs": True}, "must name paths and evidence_refs"),
             ({"paths": ["/factions"], "refs": True}, "hidden="),
+            ({"paths": ["/elsewhere/X"], "evidence_refs": ["asm.evidence.m:/treaties/T1/phase"]}, "must be exactly"),
             ({"paths": ["/factions/F2/trust_scores/F9"], "refs": True}, "hidden="),
         ],
     )
@@ -192,9 +194,11 @@ class TestMaskedForecast:
         visible, hidden = _visible({("treaties", None)})
         fragments = evidence_fragments_from_visible_state("m", visible)
         fragment = dict(extra)
+        allowed = list(fragments[0]["evidence_refs"])
         if fragment.pop("refs", False):
-            fragment["evidence_refs"] = fragments[0]["evidence_refs"]
-        mask = ObservationMask(mask_id="m", evidence_refs=fragments[0]["evidence_refs"], hidden_state_paths=hidden)
+            fragment["evidence_refs"] = [f"asm.evidence.m:{path}" for path in fragment["paths"]]
+            allowed += fragment["evidence_refs"] if isinstance(fragment["paths"], list) else []
+        mask = ObservationMask(mask_id="m", evidence_refs=allowed, hidden_state_paths=hidden)
         scenario = ScenarioInput(
             scenario_id="m",
             title="",

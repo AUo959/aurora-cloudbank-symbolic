@@ -72,14 +72,24 @@ def _paths_overlap(path: str, hidden: str) -> bool:
     return path == hidden or hidden.startswith(path + "/") or path.startswith(hidden + "/")
 
 
-def _mask_problem(paths: list[str], refs: list[str], allowed: set[str], hidden: tuple[str, ...]) -> str:
+def _hidden_overlaps(paths: list[str], hidden: tuple[str, ...]) -> list[str]:
+    """Return the sorted paths that equal, contain, or sit under a hidden path."""
+    return sorted({path for path in paths for item in hidden if _paths_overlap(path, item)})
+
+
+def _mask_problem(paths: list[str], refs: list[str], mask: ObservationMask) -> str:
     """Return why a fragment breaks the mask, or an empty string when it is inside it."""
     if not paths or not refs:
         return "masked fragments must name paths and evidence_refs"
+    expected = {f"asm.evidence.{mask.mask_id}:{path}" for path in paths}
+    if set(refs) != expected:
+        return "evidence_refs must be exactly asm.evidence.<mask_id>:<path> for each of the fragment's paths"
+    hidden = mask.hidden_state_paths
+    allowed = set(mask.evidence_refs)
     unknown = sorted(set(refs) - allowed)
     if unknown:
         return f"unknown_refs={unknown[:3]}"
-    leaked = sorted({path for path in paths for item in hidden if _paths_overlap(path, item)})
+    leaked = _hidden_overlaps(paths, hidden)
     if leaked:
         return f"hidden={leaked[:3]}"
     return ""
@@ -214,15 +224,14 @@ class QGIAForecastEngine:
     def _check_mask(scenario: ScenarioInput, mask: ObservationMask) -> None:
         """Require every fragment to stay inside the mask (D2).
 
-        Each fragment must name its state ``paths`` and ``evidence_refs``; every
-        ref must be one the mask allows, and no path may equal, contain, or sit
-        under a hidden path.
+        Each fragment must name its state ``paths`` and exactly the matching
+        ``asm.evidence.<mask_id>:<path>`` refs; every ref must be one the mask
+        allows, and no path may equal, contain, or sit under a hidden path.
         """
-        allowed = set(mask.evidence_refs)
         for fragment in scenario.evidence_fragments:
             paths = _string_list(fragment.get("paths"))
             refs = _string_list(fragment.get("evidence_refs"))
-            problem = _mask_problem(paths, refs, allowed, mask.hidden_state_paths)
+            problem = _mask_problem(paths, refs, mask)
             if problem:
                 raise ValueError(
                     f"evidence fragment {fragment.get('fragment_id', '?')} is outside mask {mask.mask_id}: {problem}"

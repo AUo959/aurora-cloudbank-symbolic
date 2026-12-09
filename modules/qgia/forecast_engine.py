@@ -56,6 +56,17 @@ class _EchoChamber(NamedTuple):
     mean: float
 
 
+def _string_list(value: object) -> list[str]:
+    """Return value as a list of strings, or an empty list unless it is a list or tuple of strings.
+
+    A bare string is rejected rather than split into characters, so it cannot
+    slip a hidden path past the mask check.
+    """
+    if isinstance(value, (list, tuple)) and all(isinstance(item, str) for item in value):
+        return list(value)
+    return []
+
+
 def _paths_overlap(path: str, hidden: str) -> bool:
     """Return True when two JSON Pointer paths are equal or one contains the other."""
     return path == hidden or hidden.startswith(path + "/") or path.startswith(hidden + "/")
@@ -209,8 +220,8 @@ class QGIAForecastEngine:
         """
         allowed = set(mask.evidence_refs)
         for fragment in scenario.evidence_fragments:
-            paths = list(fragment.get("paths") or [])
-            refs = list(fragment.get("evidence_refs") or [])
+            paths = _string_list(fragment.get("paths"))
+            refs = _string_list(fragment.get("evidence_refs"))
             problem = _mask_problem(paths, refs, allowed, mask.hidden_state_paths)
             if problem:
                 raise ValueError(

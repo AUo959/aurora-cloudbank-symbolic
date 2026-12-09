@@ -182,6 +182,8 @@ class TestMaskedForecast:
         [
             ({"source": "x", "reliability": 0.9}, "must name paths and evidence_refs"),
             ({"paths": ["/treaties/T1/phase"]}, "must name paths and evidence_refs"),
+            ({"paths": "/factions/F2/reputation", "refs": True}, "must name paths and evidence_refs"),
+            ({"paths": ["/treaties/T1/phase", 7], "refs": True}, "must name paths and evidence_refs"),
             ({"paths": ["/factions"], "refs": True}, "hidden="),
             ({"paths": ["/factions/F2/trust_scores/F9"], "refs": True}, "hidden="),
         ],

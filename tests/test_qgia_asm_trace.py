@@ -130,7 +130,7 @@ class TestMaskedForecast:
     def test_masks_change_beliefs_and_are_recorded(self, engine):
         _, full = _masked_run(engine, "full", {("factions", None), ("conflicts", None), ("treaties", None)})
         _, partial = _masked_run(engine, "treaties_only", {("treaties", None)})
-        assert full.observation_mask.hidden_state_paths == []
+        assert full.observation_mask.hidden_state_paths == ()
         assert partial.observation_mask.mask_id == "treaties_only"
         assert "/factions/F~11/military_strength" in partial.observation_mask.hidden_state_paths
         assert full.snapshots[0] != partial.snapshots[0]
@@ -139,7 +139,14 @@ class TestMaskedForecast:
     def test_fragment_naming_a_hidden_path_is_rejected(self, engine):
         visible, hidden = _visible({("treaties", None)})
         fragments = evidence_fragments_from_visible_state("leak", visible)
-        fragments.append({"source": "factions", "reliability": 0.9, "paths": [hidden[0]]})
+        fragments.append(
+            {
+                "source": "factions",
+                "reliability": 0.9,
+                "paths": [hidden[0]],
+                "evidence_refs": fragments[0]["evidence_refs"],
+            }
+        )
         mask = ObservationMask(mask_id="leak", evidence_refs=fragments[0]["evidence_refs"], hidden_state_paths=hidden)
         scenario = ScenarioInput(
             scenario_id="leak",
@@ -166,6 +173,54 @@ class TestMaskedForecast:
         )
         with pytest.raises(ValueError, match="unknown_refs"):
             engine.run_forecast_with_trace(scenario, epistemic_seed=1, observation_mask=mask)
+
+    @pytest.mark.parametrize(
+        ("extra", "message"),
+        [
+            ({"source": "x", "reliability": 0.9}, "must name paths and evidence_refs"),
+            ({"paths": ["/treaties/T1/phase"]}, "must name paths and evidence_refs"),
+            ({"paths": ["/factions"], "refs": True}, "hidden="),
+            ({"paths": ["/factions/F2/trust_scores/F9"], "refs": True}, "hidden="),
+        ],
+    )
+    def test_fragments_without_provenance_or_overlapping_hidden_paths_are_rejected(self, engine, extra, message):
+        visible, hidden = _visible({("treaties", None)})
+        fragments = evidence_fragments_from_visible_state("m", visible)
+        fragment = dict(extra)
+        if fragment.pop("refs", False):
+            fragment["evidence_refs"] = fragments[0]["evidence_refs"]
+        mask = ObservationMask(mask_id="m", evidence_refs=fragments[0]["evidence_refs"], hidden_state_paths=hidden)
+        scenario = ScenarioInput(
+            scenario_id="m",
+            title="",
+            description="",
+            region="Middle East",
+            domain="military",
+            evidence_fragments=[*fragments, fragment],
+        )
+        with pytest.raises(ValueError, match=message):
+            engine.run_forecast_with_trace(scenario, epistemic_seed=1, observation_mask=mask)
+
+    def test_trace_keeps_the_mask_it_ran_under(self, engine):
+        visible, hidden = _visible({("treaties", None)})
+        fragments = evidence_fragments_from_visible_state("m", visible)
+        refs = [ref for fragment in fragments for ref in fragment["evidence_refs"]]
+        mask = ObservationMask(mask_id="m", evidence_refs=refs, hidden_state_paths=hidden)
+        scenario = ScenarioInput(
+            scenario_id="m",
+            title="",
+            description="",
+            region="Middle East",
+            domain="military",
+            evidence_fragments=fragments,
+        )
+        _, trace = engine.run_forecast_with_trace(scenario, epistemic_seed=1, observation_mask=mask)
+        refs.append("asm.evidence.m:/later")
+        hidden.clear()
+        assert "asm.evidence.m:/later" not in trace.observation_mask.evidence_refs
+        assert trace.observation_mask.hidden_state_paths
+        with pytest.raises(AttributeError):
+            trace.observation_mask.evidence_refs.append("x")
 
     def test_hidden_paths_must_be_pointers(self):
         with pytest.raises(ValueError, match="JSON Pointers"):

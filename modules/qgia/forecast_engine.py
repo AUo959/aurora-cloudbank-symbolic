@@ -56,6 +56,24 @@ class _EchoChamber(NamedTuple):
     mean: float
 
 
+def _paths_overlap(path: str, hidden: str) -> bool:
+    """Return True when two JSON Pointer paths are equal or one contains the other."""
+    return path == hidden or hidden.startswith(path + "/") or path.startswith(hidden + "/")
+
+
+def _mask_problem(paths: list[str], refs: list[str], allowed: set[str], hidden: tuple[str, ...]) -> str:
+    """Return why a fragment breaks the mask, or an empty string when it is inside it."""
+    if not paths or not refs:
+        return "masked fragments must name paths and evidence_refs"
+    unknown = sorted(set(refs) - allowed)
+    if unknown:
+        return f"unknown_refs={unknown[:3]}"
+    leaked = sorted({path for path in paths for item in hidden if _paths_overlap(path, item)})
+    if leaked:
+        return f"hidden={leaked[:3]}"
+    return ""
+
+
 class _ForecastRun(NamedTuple):
     """Internal result of one pipeline run."""
 
@@ -183,16 +201,20 @@ class QGIAForecastEngine:
 
     @staticmethod
     def _check_mask(scenario: ScenarioInput, mask: ObservationMask) -> None:
-        """Reject evidence that names a hidden path or a ref outside the mask (D2)."""
-        hidden = set(mask.hidden_state_paths)
+        """Require every fragment to stay inside the mask (D2).
+
+        Each fragment must name its state ``paths`` and ``evidence_refs``; every
+        ref must be one the mask allows, and no path may equal, contain, or sit
+        under a hidden path.
+        """
         allowed = set(mask.evidence_refs)
         for fragment in scenario.evidence_fragments:
-            leaked = hidden.intersection(fragment.get("paths", []))
-            unknown = set(fragment.get("evidence_refs", [])) - allowed
-            if leaked or unknown:
+            paths = list(fragment.get("paths") or [])
+            refs = list(fragment.get("evidence_refs") or [])
+            problem = _mask_problem(paths, refs, allowed, mask.hidden_state_paths)
+            if problem:
                 raise ValueError(
-                    f"evidence fragment {fragment.get('fragment_id', '?')} is outside mask "
-                    f"{mask.mask_id}: hidden={sorted(leaked)[:3]} unknown_refs={sorted(unknown)[:3]}"
+                    f"evidence fragment {fragment.get('fragment_id', '?')} is outside mask {mask.mask_id}: {problem}"
                 )
 
     def _dynamics(self, run: _ForecastRun, final: BeliefSnapshot) -> EpistemicDynamics:

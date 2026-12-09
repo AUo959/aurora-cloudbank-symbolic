@@ -155,18 +155,20 @@ class ObservationMask(BaseModel):
     """Evidence mask the forecast was run under (ASM decision D2, gap G-Q4).
 
     ``evidence_refs`` names the evidence the teacher could see and
-    ``hidden_state_paths`` the JSON Pointer paths it could not.
+    ``hidden_state_paths`` the JSON Pointer paths it could not. Both are
+    tuples, so a trace keeps the mask it was computed under even if the
+    caller reuses its lists for a later turn.
     """
 
     model_config = ConfigDict(frozen=True)
 
     mask_id: str = Field(min_length=1)
-    evidence_refs: list[str]
-    hidden_state_paths: list[str]
+    evidence_refs: tuple[str, ...]
+    hidden_state_paths: tuple[str, ...]
 
     @field_validator("hidden_state_paths")
     @classmethod
-    def _paths_are_pointers(cls, paths: list[str]) -> list[str]:
+    def _paths_are_pointers(cls, paths: tuple[str, ...]) -> tuple[str, ...]:
         """Require JSON Pointer paths, as the trace schema does."""
         bad = [path for path in paths if not path.startswith("/")]
         if bad:

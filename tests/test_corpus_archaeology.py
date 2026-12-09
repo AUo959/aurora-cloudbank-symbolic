@@ -436,8 +436,9 @@ def test_invalid_successor_grade_rejected_by_both_schemas(
         archaeology_module.analyze_corpus(successor_corpus, generated_at=FIXED_TIME)
 
     report["relationships"][0]["successor_grade"] = grade
+    validator = jsonschema.Draft202012Validator(report_schema)
     with pytest.raises(jsonschema.ValidationError) as excinfo:
-        jsonschema.Draft202012Validator(report_schema).validate(report)
+        validator.validate(report)
     assert list(excinfo.value.absolute_path) == ["relationships", 0, bad_field]
 
 
@@ -448,8 +449,9 @@ def test_graded_successor_requires_evidence_in_report(
     successor_corpus["relationship_hints"][0]["successor_grade"] = "partial"
     report = archaeology_module.analyze_corpus(successor_corpus, generated_at=FIXED_TIME)
     report["relationships"][0]["evidence_source_refs"] = []
+    validator = jsonschema.Draft202012Validator(report_schema)
     with pytest.raises(jsonschema.ValidationError) as excinfo:
-        jsonschema.Draft202012Validator(report_schema).validate(report)
+        validator.validate(report)
     assert list(excinfo.value.absolute_path) == ["relationships", 0, "evidence_source_refs"]
 
 

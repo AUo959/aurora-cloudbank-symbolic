@@ -2,6 +2,9 @@
 
 import hashlib
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -245,6 +248,24 @@ class TestDynamics:
         between = sum(g.member_count * (g.belief_mean - overall) ** 2 for g in groups) / total
         assert dynamics.polarization_score == pytest.approx(min(1.0, between / 0.25))
         assert not any(agent.agent_id in trace.model_dump_json() for agent in engine.agents)
+
+    def test_trace_is_identical_across_hash_seeds(self):
+        script = (
+            "from modules.qgia.forecast_engine import QGIAForecastEngine\n"
+            "from modules.qgia.scenario import iran_nuclear_escalation\n"
+            "engine = QGIAForecastEngine(seed=42)\n"
+            "_, trace = engine.run_forecast_with_trace(iran_nuclear_escalation(), epistemic_seed=3)\n"
+            "print(trace.model_dump_json())\n"
+        )
+        root = Path(__file__).resolve().parents[1]
+        outputs = set()
+        for hash_seed in ("1", "2", "3"):
+            env = {**os.environ, "PYTHONHASHSEED": hash_seed}
+            result = subprocess.run(
+                [sys.executable, "-c", script], cwd=root, env=env, capture_output=True, text=True, check=True
+            )
+            outputs.add(result.stdout)
+        assert len(outputs) == 1
 
     def test_snapshots_carry_no_whole_run_confidence(self, engine):
         _, trace = engine.run_forecast_with_trace(iran_nuclear_escalation(), epistemic_seed=3)

@@ -768,13 +768,16 @@ class QGIAForecastEngine:
 
     def _as_echo_chamber(self, component: list[str], beliefs: dict[str, float]) -> Optional[_EchoChamber]:
         """Return the component as an echo chamber when it has 3+ members and variance below 0.05."""
-        component_beliefs = [beliefs[aid] for aid in component if aid in beliefs]
+        # Sort members: the walk visits set neighbors in hash order, which varies
+        # across processes, and float reductions depend on order.
+        ordered = sorted(component)
+        component_beliefs = [beliefs[aid] for aid in ordered if aid in beliefs]
         if len(component) < 3 or not component_beliefs:
             return None
         variance = float(np.var(component_beliefs))
         if variance >= 0.05:
             return None
-        members = [aid for aid in component if aid in self._agent_map]
+        members = [aid for aid in ordered if aid in self._agent_map]
         return _EchoChamber(members, variance, float(np.mean(component_beliefs)))
 
     def _reinforce_adjacency(self, cell_ids: set[str]) -> dict[str, set[str]]:

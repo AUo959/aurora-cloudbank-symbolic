@@ -360,6 +360,99 @@ def test_relationship_hints_preserve_parallel_history_without_adjudication(
     assert relationship["evidence_source_refs"] == ["doc:a", "doc:b"]
 
 
+@pytest.fixture
+def successor_corpus() -> dict:
+    return {
+        "schema_version": "0.1.0",
+        "corpus_id": "fixture:successor",
+        "sources": [
+            _source(
+                source_ref="doc:old",
+                title="Original requirement",
+                content="REQUIREMENT[history.old]: Preserve the original intent.\n",
+            ),
+            _source(
+                source_ref="doc:new",
+                title="Successor evidence",
+                content="REQUIREMENT[history.new]: Record the successor evidence.\n",
+            ),
+        ],
+        "relationship_hints": [
+            {
+                "left_intent_key": "history.old",
+                "right_intent_key": "history.new",
+                "relationship": "successor",
+                "rationale": "A supplied assessment with explicit sources.",
+                "evidence_source_refs": ["doc:old", "doc:new"],
+            }
+        ],
+    }
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("grade", ["full", "partial", "uncertain"])
+def test_successor_grade_round_trips(
+    archaeology_module, report_schema, successor_corpus, grade
+) -> None:
+    ungraded = archaeology_module.analyze_corpus(successor_corpus, generated_at=FIXED_TIME)
+    hint = successor_corpus["relationship_hints"][0]
+    hint["successor_grade"] = grade
+
+    report = archaeology_module.analyze_corpus(successor_corpus, generated_at=FIXED_TIME)
+    hint["evidence_source_refs"].reverse()
+    assert report == archaeology_module.analyze_corpus(successor_corpus, generated_at=FIXED_TIME)
+
+    original_edge = ungraded["relationships"][0]
+    edge = report["relationships"][0]
+    assert "successor_grade" not in original_edge
+    assert edge["successor_grade"] == grade
+    assert edge["relationship"] == "successor"
+    assert edge["evidence_source_refs"] == ["doc:new", "doc:old"]
+    assert edge["relationship_id"] != original_edge["relationship_id"]
+    assert report["report_id"] != ungraded["report_id"]
+    assert report["candidates"] == ungraded["candidates"]
+    for result in (ungraded, report):
+        jsonschema.Draft202012Validator(report_schema).validate(result)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("relationship", "grade", "bad_field"),
+    [("successor", "complete", "successor_grade"),
+     ("successor", None, "successor_grade"),
+     ("parallel", "full", "relationship"),
+     ("uncertain", "uncertain", "relationship")],
+)
+def test_invalid_successor_grade_rejected_by_both_schemas(
+    archaeology_module, report_schema, successor_corpus, relationship, grade, bad_field
+) -> None:
+    hint = successor_corpus["relationship_hints"][0]
+    hint["relationship"] = relationship
+    report = archaeology_module.analyze_corpus(successor_corpus, generated_at=FIXED_TIME)
+    assert "successor_grade" not in report["relationships"][0]
+
+    hint["successor_grade"] = grade
+    with pytest.raises(archaeology_module.CorpusArchaeologyError, match=bad_field):
+        archaeology_module.analyze_corpus(successor_corpus, generated_at=FIXED_TIME)
+
+    report["relationships"][0]["successor_grade"] = grade
+    with pytest.raises(jsonschema.ValidationError) as excinfo:
+        jsonschema.Draft202012Validator(report_schema).validate(report)
+    assert list(excinfo.value.absolute_path) == ["relationships", 0, bad_field]
+
+
+@pytest.mark.unit
+def test_graded_successor_requires_evidence_in_report(
+    archaeology_module, report_schema, successor_corpus
+) -> None:
+    successor_corpus["relationship_hints"][0]["successor_grade"] = "partial"
+    report = archaeology_module.analyze_corpus(successor_corpus, generated_at=FIXED_TIME)
+    report["relationships"][0]["evidence_source_refs"] = []
+    with pytest.raises(jsonschema.ValidationError) as excinfo:
+        jsonschema.Draft202012Validator(report_schema).validate(report)
+    assert list(excinfo.value.absolute_path) == ["relationships", 0, "evidence_source_refs"]
+
+
 @pytest.mark.unit
 def test_markdown_renderer_is_deterministic_and_reports_candidate_state(
     archaeology_module,

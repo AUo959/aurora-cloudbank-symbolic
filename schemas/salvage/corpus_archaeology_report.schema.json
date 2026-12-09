@@ -160,6 +160,13 @@
         "rationale",
         "evidence_source_refs"
       ],
+      "if": {"required": ["successor_grade"]},
+      "then": {
+        "properties": {
+          "relationship": {"const": "successor"},
+          "evidence_source_refs": {"minItems": 1}
+        }
+      },
       "properties": {
         "relationship_id": {"type": "string", "pattern": "^relationship:[a-f0-9]{24}$"},
         "left_intent_key": {"type": "string", "minLength": 1},
@@ -177,6 +184,10 @@
             "orphaned",
             "uncertain"
           ]
+        },
+        "successor_grade": {
+          "description": "Optional source-backed grade for a supplied successor relationship.",
+          "enum": ["full", "partial", "uncertain"]
         },
         "rationale": {"type": "string", "minLength": 1},
         "evidence_source_refs": {

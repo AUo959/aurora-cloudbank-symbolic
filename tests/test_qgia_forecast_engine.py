@@ -195,7 +195,6 @@ class TestForecastEngine:
         assert [snapshot.round for snapshot in trace.snapshots] == list(range(len(captured)))
         assert trace.granularity == "aggregate_only"
         assert trace.cell_size == forecast.meta["cell_size"]
-        tier1_confidence = next(ta.confidence for ta in forecast.tier_assessments if ta.tier == 1)
         agent_map = {agent.agent_id: agent for agent in engine.agents}
         for snapshot, beliefs in zip(trace.snapshots, captured):
             expected = {}
@@ -210,7 +209,7 @@ class TestForecastEngine:
                 assert group.member_count == len(values)
                 assert group.belief_mean == pytest.approx(float(np.mean(values)))
                 assert group.belief_variance == pytest.approx(float(np.var(values)))
-                assert group.confidence_mean == tier1_confidence
+                assert group.confidence_mean is None
         dumped = trace.model_dump(mode="json")
         assert "belief_history" not in dumped and "agent_divisions" not in dumped
         assert not any(agent_id in json.dumps(dumped) for agent_id in captured[0])

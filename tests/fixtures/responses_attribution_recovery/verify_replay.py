@@ -24,7 +24,7 @@ def ns(obj):
         return types.SimpleNamespace(**{k: ns(v) for k, v in obj.items()})
     return obj
 
-async def test(harness, fixture, case):
+async def replay_case(harness, fixture, case):
     expected = case["expect"]
     endpoint = types.SimpleNamespace(create=AsyncMock(side_effect=[
         types.SimpleNamespace(id=f"mock-{i}", output=ns(items), status="completed", usage=None)
@@ -72,9 +72,44 @@ def main():
 
     async def replay():
         for case in fixture["cases"]:
-            await test(harness, fixture, case)
+            await replay_case(harness, fixture, case)
 
     asyncio.run(replay())
+
+
+def test_fixture_has_the_expected_replay_vectors():
+    """Check the recovered contract without needing the archival Git object."""
+    fixture_path = pathlib.Path(__file__).with_name("responses_attribution.json")
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    assert fixture["schema_version"] == 1
+    assert fixture["source"]["revision"] == "53cc3a88b9f104f5eb6aab938cb6de88420e89aa"
+    cases = fixture["cases"]
+    expected = {
+        "child_read_preserves_attribution": ("completed_candidate", "/root/worker"),
+        "legacy_root_attribution_and_coordination": ("completed_candidate", "/root"),
+        "undeclared_tool_fails_closed": ("failed", None),
+        "unknown_snapshot_section_fails_closed": ("failed", None),
+        "duplicate_call_fails_closed": ("failed", None),
+    }
+    assert len(cases) == len(expected)
+    assert {
+        case["id"]: (case["expect"]["status"], case["expect"].get("tool_agent"))
+        for case in cases
+    } == expected
+    assert all(case["frames"] and all(case["frames"]) for case in cases)
+
+
+def test_cli_rejects_nonmatching_archive_before_execution(tmp_path, monkeypatch, capsys):
+    """Exercise the digest boundary without obtaining or executing the archive."""
+    import pytest
+
+    archive = tmp_path / "untrusted.py"
+    archive.write_text('raise RuntimeError("unexpected archive execution")\n', encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", [__file__, str(archive)])
+    with pytest.raises(SystemExit) as exc:
+        main()
+    assert exc.value.code == 2
+    assert "archive does not match the pinned source digest" in capsys.readouterr().err
 
 
 if __name__ == "__main__":

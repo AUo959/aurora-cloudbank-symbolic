@@ -42,7 +42,7 @@ IMPORTED_PACKAGE_HASHES = {
         "f8ddcbfaa8c1e7e0520b9098db3e10eeb674108096c92afad319169ab57debfa"
     ),
     "QGIA_Operational_Axiom_v3_Neutrality_Fluff.md": (
-        "3addffe47cd4f676d2114a43fddf1ad87fb494389859f2037e8ceebaf4d3b42d"
+        "312c3ada83da081c36c7ad8c358fb94d43075ae32ccc635586005fdb2a7cb551"
     ),
     "QGIA_Runtime_OnePager.md": (
         "75372d4bea68103279afe81a00088fa989c84358fab9da27ba249e66521f6b84"

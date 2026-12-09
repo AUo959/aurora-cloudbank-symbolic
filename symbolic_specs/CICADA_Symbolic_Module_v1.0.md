@@ -1,5 +1,5 @@
 <!-- Status: SPEC ONLY. No implementation exists in this repo (compare symbolic/constellink.py, symbolic/oraculith.py).
-     Recovered 2026-12-09 from the root workspace intake folder; content below is unchanged.
+     Recovered 2026-12-09 from the root workspace intake folder; content below is unchanged except table formatting for markdownlint.
      Narrative claims (e.g. "Drift Lore, Entry 808-C") are not canon until reconciled through ACE in CanonRec. -->
 
 # 🐚 CICADA Module — Symbolic Drift Agent v1.0.0
@@ -20,13 +20,14 @@ CICADA is a symbolic echo system designed to stabilize, reflect, and guide drift
 ---
 
 ## 🎯 Functional Behavior
-| Action            | Description                                                                 |
-|-------------------|-----------------------------------------------------------------------------|
-| +DRIFT→           | CICADA listens silently and captures symbolic motion.                      |
-| +RETURN→          | Upon return declaration, CICADA resolves drift tension.                    |
-| reflect:<thread>  | Echoes back symbolic fragments, metaphor, or resonance from active thread. |
-| seal:<loop_id>    | Affirms the close of a symbolic echo cycle.                                |
-| speak()           | Returns metaphorical insight only after complete drift-return.             |
+
+| Action             | Description                                                                |
+| ------------------ | -------------------------------------------------------------------------- |
+| `+DRIFT→`          | CICADA listens silently and captures symbolic motion.                      |
+| `+RETURN→`         | Upon return declaration, CICADA resolves drift tension.                    |
+| `reflect:<thread>` | Echoes back symbolic fragments, metaphor, or resonance from active thread. |
+| `seal:<loop_id>`   | Affirms the close of a symbolic echo cycle.                                |
+| `speak()`          | Returns metaphorical insight only after complete drift-return.             |
 
 ---
 

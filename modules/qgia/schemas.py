@@ -5,9 +5,9 @@ and forecast outputs. Uses Pydantic v2 native syntax.
 """
 
 from enum import Enum
-from typing import Literal
+from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 __all__ = [
     "Division",
@@ -19,6 +19,9 @@ __all__ = [
     "ForecastOutput",
     "BeliefGroupAggregate",
     "BeliefSnapshot",
+    "EchoChamberSummary",
+    "EpistemicDynamics",
+    "ObservationMask",
     "ForecastBeliefTrace",
 ]
 
@@ -106,13 +109,18 @@ class ForecastOutput(BaseModel):
 
 
 class BeliefGroupAggregate(BaseModel):
-    """Member-weighted belief summary for one ``<division>:<archetype>`` group."""
+    """Member-weighted belief summary for one ``<division>:<archetype>`` group.
+
+    ``confidence_mean`` is optional and must only hold a value computable from
+    rounds ``0..round`` (ASM-INV-014). The engine leaves it unset; the
+    forecast-level confidence lives in the tier assessments.
+    """
 
     group_id: str
     member_count: int = Field(ge=1)
-    belief_mean: float
+    belief_mean: float = Field(ge=0.0, le=1.0)
     belief_variance: float = Field(ge=0.0)
-    confidence_mean: float
+    confidence_mean: Optional[float] = Field(default=None, ge=0.0, le=1.0)
 
 
 class BeliefSnapshot(BaseModel):
@@ -120,6 +128,52 @@ class BeliefSnapshot(BaseModel):
 
     round: int = Field(ge=0)
     aggregate_beliefs: list[BeliefGroupAggregate]
+
+
+class EchoChamberSummary(BaseModel):
+    """Aggregate description of one detected echo chamber, without analyst ids (D3)."""
+
+    member_count: int = Field(ge=3)
+    belief_mean: float = Field(ge=0.0, le=1.0)
+    belief_variance: float = Field(ge=0.0)
+    divisions: list[str]
+    archetypes: list[str]
+
+
+class EpistemicDynamics(BaseModel):
+    """Cell-level dissent, echo, and polarization scores on the final beliefs (G-Q6)."""
+
+    dissent_count: int = Field(ge=0)
+    dissent_score: float = Field(ge=0.0, le=1.0)
+    echo_member_count: int = Field(ge=0)
+    echo_risk: float = Field(ge=0.0, le=1.0)
+    polarization_score: float = Field(ge=0.0, le=1.0)
+    echo_chambers: list[EchoChamberSummary]
+
+
+class ObservationMask(BaseModel):
+    """Evidence mask the forecast was run under (ASM decision D2, gap G-Q4).
+
+    ``evidence_refs`` names the evidence the teacher could see and
+    ``hidden_state_paths`` the JSON Pointer paths it could not. Both are
+    tuples, so a trace keeps the mask it was computed under even if the
+    caller reuses its lists for a later turn.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    mask_id: str = Field(min_length=1)
+    evidence_refs: tuple[str, ...]
+    hidden_state_paths: tuple[str, ...]
+
+    @field_validator("hidden_state_paths")
+    @classmethod
+    def _paths_are_pointers(cls, paths: tuple[str, ...]) -> tuple[str, ...]:
+        """Require JSON Pointer paths, as the trace schema does."""
+        bad = [path for path in paths if not path.startswith("/")]
+        if bad:
+            raise ValueError(f"hidden_state_paths must be JSON Pointers: {bad[:3]}")
+        return paths
 
 
 class ForecastBeliefTrace(BaseModel):
@@ -130,6 +184,7 @@ class ForecastBeliefTrace(BaseModel):
     """
 
     scenario_id: str
+    qsfe_version: str
     authority: Literal["simulation"] = "simulation"
     classification: Literal["restricted_simulation"] = "restricted_simulation"
     promotion_eligible: Literal[False] = False
@@ -140,4 +195,6 @@ class ForecastBeliefTrace(BaseModel):
     cell_size: int
     network_hash: str
     initial_rng_fingerprint: str
+    observation_mask: Optional[ObservationMask] = None
+    dynamics: EpistemicDynamics
     snapshots: list[BeliefSnapshot]

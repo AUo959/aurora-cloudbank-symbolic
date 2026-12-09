@@ -23,7 +23,8 @@ MODULE_MANIFEST = {
     "dependencies": ["numpy", "pydantic>=2.0"],
 }
 
-from .forecast_engine import QGIAForecastEngine
+from .asm_trace import build_epistemic_trace, evidence_fragments_from_visible_state
+from .forecast_engine import QSFE_VERSION, QGIAForecastEngine
 from .output_formatter import format_forecast
 from .population_generator import generate_population
 from .scenario import (
@@ -39,9 +40,12 @@ from .schemas import (
     BeliefGroupAggregate,
     BeliefSnapshot,
     Division,
+    EchoChamberSummary,
+    EpistemicDynamics,
     EpistemicProfile,
     ForecastBeliefTrace,
     ForecastOutput,
+    ObservationMask,
     ScenarioInput,
     TierAssessment,
     TrustEdge,
@@ -51,6 +55,9 @@ from .trust_network import build_adjacency, generate_trust_network
 __all__ = [
     "MODULE_MANIFEST",
     "QGIAForecastEngine",
+    "QSFE_VERSION",
+    "build_epistemic_trace",
+    "evidence_fragments_from_visible_state",
     "format_forecast",
     "generate_population",
     "generate_trust_network",
@@ -65,9 +72,12 @@ __all__ = [
     "BeliefGroupAggregate",
     "BeliefSnapshot",
     "Division",
+    "EchoChamberSummary",
+    "EpistemicDynamics",
     "EpistemicProfile",
     "ForecastBeliefTrace",
     "ForecastOutput",
+    "ObservationMask",
     "ScenarioInput",
     "TierAssessment",
     "TrustEdge",

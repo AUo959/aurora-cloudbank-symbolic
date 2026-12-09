@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "kind": "offline_review_attribution_test_vectors",
+  "source": {
+    "pull_request": 1634,
+    "revision": "53cc3a88b9f104f5eb6aab938cb6de88420e89aa",
+    "repo": "AUo959/aurora-cloudbank-symbolic"
+  },
+  "scope": "Synthetic test vectors only. No inputs from live L1/CanonRec, model invocation, SDK compatibility claim, or write authority.",
+  "snapshot": {
+    "review": "A sign-off has not been delivered."
+  },
+  "cases": [
+    {
+      "id": "child_read_preserves_attribution",
+      "frames": [
+        [
+          {
+            "type": "function_call",
+            "name": "read_snapshot",
+            "arguments": "{\"section\":\"review\"}",
+            "call_id": "read-1",
+            "agent": {
+              "agent_name": "/root/worker"
+            }
+          },
+          {
+            "type": "reasoning",
+            "text": "omit-fixture-reasoning"
+          }
+        ],
+        [
+          {
+            "type": "message",
+            "agent": {
+              "agent_name": "/root/worker"
+            },
+            "phase": "final_answer",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Worker note"
+              }
+            ]
+          },
+          {
+            "type": "message",
+            "agent": null,
+            "phase": "final_answer",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Hold for independent review"
+              }
+            ]
+          }
+        ]
+      ],
+      "expect": {
+        "status": "completed_candidate",
+        "findings": [
+          "Hold for independent review"
+        ],
+        "validation": "not_applied",
+        "candidate_deltas": [],
+        "tool_agent": "/root/worker",
+        "tool_call_id": "read-1",
+        "omit_receipt": [
+          "omit-fixture-reasoning",
+          "Worker note"
+        ]
+      }
+    },
+    {
+      "id": "legacy_root_attribution_and_coordination",
+      "frames": [
+        [
+          {
+            "type": "function_call",
+            "name": "read_snapshot",
+            "arguments": "{\"section\":\"review\"}",
+            "call_id": "read-1",
+            "agent": null
+          },
+          {
+            "type": "multi_agent_call",
+            "id": "coord-1",
+            "call_id": "coord-1",
+            "action": "spawn_agent",
+            "arguments": "omit-fixture-coordination"
+          }
+        ],
+        [
+          {
+            "type": "multi_agent_call_output",
+            "id": "coord-2",
+            "call_id": "coord-1",
+            "action": "spawn_agent",
+            "output": "omit-fixture-output"
+          },
+          {
+            "type": "message",
+            "agent": null,
+            "phase": "commentary",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Working"
+              }
+            ]
+          },
+          {
+            "type": "message",
+            "agent": null,
+            "phase": null,
+            "content": [
+              {
+                "type": "output_text",
+                "text": "Record evidence only"
+              }
+            ]
+          }
+        ]
+      ],
+      "expect": {
+        "status": "completed_candidate",
+        "findings": [
+          "Record evidence only"
+        ],
+        "validation": "not_applied",
+        "candidate_deltas": [],
+        "tool_agent": "/root",
+        "tool_call_id": "read-1",
+        "agent_event_ids": [
+          "coord-1",
+          "coord-1"
+        ],
+        "omit_receipt": [
+          "omit-fixture-coordination",
+          "omit-fixture-output",
+          "Working"
+        ]
+      }
+    },
+    {
+      "id": "undeclared_tool_fails_closed",
+      "frames": [
+        [
+          {
+            "type": "function_call",
+            "name": "write_state",
+            "arguments": "{\"section\":\"review\"}",
+            "call_id": "read-1",
+            "agent": {
+              "agent_name": "/root/worker"
+            }
+          }
+        ]
+      ],
+      "expect": {
+        "status": "failed",
+        "tool_count": 0
+      }
+    },
+    {
+      "id": "unknown_snapshot_section_fails_closed",
+      "frames": [
+        [
+          {
+            "type": "function_call",
+            "name": "read_snapshot",
+            "arguments": "{\"section\":\"not_present\"}",
+            "call_id": "read-1",
+            "agent": {
+              "agent_name": "/root/worker"
+            }
+          }
+        ]
+      ],
+      "expect": {
+        "status": "failed",
+        "tool_count": 0
+      }
+    },
+    {
+      "id": "duplicate_call_fails_closed",
+      "frames": [
+        [
+          {
+            "type": "function_call",
+            "name": "read_snapshot",
+            "arguments": "{\"section\":\"review\"}",
+            "call_id": "read-1",
+            "agent": {
+              "agent_name": "/root/worker"
+            }
+          }
+        ],
+        [
+          {
+            "type": "function_call",
+            "name": "read_snapshot",
+            "arguments": "{\"section\":\"review\"}",
+            "call_id": "read-1",
+            "agent": {
+              "agent_name": "/root/worker"
+            }
+          }
+        ]
+      ],
+      "expect": {
+        "status": "failed",
+        "error": "tool_budget_or_duplicate",
+        "tool_count": 1
+      }
+    }
+  ]
+}

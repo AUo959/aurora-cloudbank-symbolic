@@ -1,0 +1,49 @@
+# gitleaks configuration for aurora-cloudbank-symbolic
+# Suppresses false positives confirmed in the 2026-12-11 full-history secret scan
+# (gitleaks + trufflehog across all branches; every hit triaged as placeholder, fixture or doc example).
+# Add entries only after a finding is verified as non-live. Never allowlist an unreviewed finding.
+
+title = "aurora-cloudbank-symbolic gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Confirmed false positives (2026-12-11 triage)"
+
+regexes = [
+  # Sequential-hex AES test key used by package.json test scripts and jest setup
+  "0123456789abcdef0123456789abcdef",
+  # k8s Secret placeholders (base64 of "placeholder-*" strings)
+  "cGxhY2Vob2xkZXItYW50aHJvcGljLWtleQ==",
+  "cGxhY2Vob2xkZXItb3BlbmFpLWtleQ==",
+  "Y3NyZi1zZWNyZXQta2V5LXBsYWNlaG9sZGVy",
+  "and0LXNlY3JldC1rZXktcGxhY2Vob2xkZXI=",
+  # Stripe test-mode fixture in the bad-pattern examples of the pattern detective
+  "sk_test_1234567890abcdef",
+  # Short hex test keys in secure-storage fixtures
+  "abcdef1234567890",
+  "1234567890abcdef",
+  "fedcba0987654321",
+]
+
+paths = [
+  # Unit-test fixtures (synthetic keys, cache keys, ledger keys)
+  '''tests/(core/)?test_secure_storage\.py''',
+  '''tests/test_opal2_system\.py''',
+  '''tests/test_insight_ledger\.py''',
+  '''security_fixes_backup/test_opal2_system\.py_[0-9_]+\.bak''',
+  # Docs whose curl / token examples use YOUR_TOKEN-style placeholders against localhost
+  '''(docs/)?OAUTH2_SETUP_GUIDE\.md''',
+  '''(docs/(archive/)?(operational/reports/)?)?THREAD_TRANSFER_BRIDGE_v2_COMPLETE\.md''',
+  '''(docs/(archive/)?)?CROSS_REPO_COLLABORATION\.md''',
+  '''(docs/(archive/)?simulation/)?QUANTUM_SIMULATOR_GUIDE\.md''',
+  '''(docs/reference/)?v2_API_REFERENCE\.md''',
+  '''GPG_SETUP_GUIDE\.md''',
+  # Security write-ups that quote the placeholder k8s Secret (truncated, non-live)
+  '''k8s/SECRETS_SECURITY_HARDENING\.md''',
+  # Workflow passes ${SONAR_TOKEN} from Actions secrets to curl -u (reference, not a value)
+  '''\.github/workflows/sonarcloud-issue-reporter\.yml''',
+  # Role-name string flagged by the generic rule
+  '''src/agents/crew/markov\.py''',
+]

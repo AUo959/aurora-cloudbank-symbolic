@@ -1,0 +1,31 @@
+# gitleaks configuration for aurora-cloudbank-symbolic
+#
+# Policy (2026-12-11 full-history triage, gitleaks + trufflehog across all branches):
+# - Historical false positives are suppressed by exact fingerprint in .gitleaksignore
+#   (commit:file:rule:line), so no file or path is exempt from any rule.
+# - The few placeholder values that recur in new code are allowlisted below by exact,
+#   anchored match, scoped to the rule that flags them.
+# - CI reads this file and .gitleaksignore from the trusted base revision, never from the PR.
+# Add entries only after a finding is verified as non-live.
+
+title = "aurora-cloudbank-symbolic gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Sequential-hex AES test key used by package.json test scripts and jest setup"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^(?:0123456789abcdef){4}$''']
+
+[[allowlists]]
+description = "k8s Secret placeholders: base64 of placeholder-* strings"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = [
+  '''^cGxhY2Vob2xkZXItYW50aHJvcGljLWtleQ==$''',
+  '''^cGxhY2Vob2xkZXItb3BlbmFpLWtleQ==$''',
+  '''^Y3NyZi1zZWNyZXQta2V5LXBsYWNlaG9sZGVy$''',
+  '''^and0LXNlY3JldC1rZXktcGxhY2Vob2xkZXI=$''',
+]

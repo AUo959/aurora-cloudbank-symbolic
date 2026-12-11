@@ -1,5 +1,5 @@
 # Exact fingerprints (commit:file:rule:line) of findings triaged as non-live on 2026-12-11.
-# Placeholders, test fixtures, YOUR_TOKEN doc examples, ${SONAR_TOKEN} references. No values here.
+# Placeholders, test fixtures, YOUR_TOKEN doc examples and Actions-secret references. No values here.
 171303466db7531a898ce794ac02ec7a6df9cf45:tests/core/test_secure_storage.py:generic-api-key:194
 19a3de51672e2e6bfc1a8470e8dfd46448cfb43f:.github/workflows/sonarcloud-issue-reporter.yml:curl-auth-user:35
 19a3de51672e2e6bfc1a8470e8dfd46448cfb43f:.github/workflows/sonarcloud-issue-reporter.yml:curl-auth-user:74

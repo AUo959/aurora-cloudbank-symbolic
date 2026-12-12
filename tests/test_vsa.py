@@ -24,11 +24,41 @@ def test_symbolic_vector_similarity():
 def test_symbolic_vector_bind_superpose():
     sv1 = SymbolicVector.from_symbol("alpha")
     sv2 = SymbolicVector.from_symbol("beta")
-    # For bind and superpose, just check vector shape and type
-    bound = np.multiply(sv1.vector, sv2.vector)
-    superposed = np.sign(np.add(sv1.vector, sv2.vector))
-    assert np.array(bound).shape == np.array(sv1.vector).shape
-    assert np.array(superposed).shape == np.array(sv1.vector).shape
+    bound = sv1.bind(sv2)
+    superposed = sv1.superpose(sv2)
+    assert bound.vector == list(np.multiply(sv1.vector, sv2.vector))
+    assert len(superposed.vector) == sv1.dim and set(superposed.vector) <= {-1, 1}
+    assert similarity(superposed.vector, sv1.vector) > similarity(sv1.vector, sv2.vector)
+
+
+def test_bind_is_self_inverse_for_bipolar():
+    """Regression for #623: bind() raised TypeError on list vectors."""
+    sv1 = SymbolicVector.from_symbol("alpha", dim=64)
+    sv2 = SymbolicVector.from_symbol("beta", dim=64)
+    assert sv1.bind(sv2).bind(sv2).vector == sv1.vector
+
+
+def test_binary_bind_is_xor_and_superpose_is_or():
+    a = SymbolicVector(symbol="a", dim=4, vector=[0, 1, 1, 0], vector_type="binary")
+    b = SymbolicVector(symbol="b", dim=4, vector=[1, 1, 0, 0], vector_type="binary")
+    assert a.bind(b).vector == [1, 0, 1, 0]
+    assert a.superpose(b).vector == [1, 1, 1, 0]
+
+
+def test_real_superpose_is_sum_and_results_are_validated():
+    a = SymbolicVector(symbol="a", dim=3, vector=[0.5, -1.0, 2.0], vector_type="real")
+    b = SymbolicVector(symbol="b", dim=3, vector=[0.5, 1.0, -1.0], vector_type="real")
+    assert a.superpose(b).vector == [1.0, 0.0, 1.0]
+    with pytest.raises(ValueError):
+        a.from_vector(np.array([1.0, 2.0]))
+
+
+def test_bind_rejects_mismatched_vectors():
+    a = SymbolicVector.from_symbol("a", dim=8)
+    with pytest.raises(ValueError):
+        a.bind(SymbolicVector.from_symbol("b", dim=16))
+    with pytest.raises(ValueError):
+        a.superpose(SymbolicVector.from_symbol("b", dim=8, vector_type="binary"))
 
 
 def test_encode_symbol_utility():

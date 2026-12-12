@@ -16,7 +16,7 @@ ENV PYTHONUNBUFFERED=1 \
 RUN useradd --create-home aurora
 WORKDIR /app
 COPY requirements.txt /tmp/requirements.txt
-RUN pip install -r /tmp/requirements.txt "vercel==0.13.6"
+RUN pip install -r /tmp/requirements.txt "vercel-blob==0.6.4"
 COPY --chown=aurora:aurora . .
 USER aurora
 CMD ["sh", "deploy/aurora-home/start.sh"]

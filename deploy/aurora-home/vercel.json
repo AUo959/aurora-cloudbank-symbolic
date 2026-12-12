@@ -3,10 +3,10 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "",
-  "outputDirectory": "deploy/aurora-home/public",
+  "outputDirectory": "public",
   "daemons": {
     "aurora": {
-      "root": ".",
+      "root": "app",
       "entrypoint": "deploy/aurora-home/Dockerfile",
       "instances": { "iad1": 0 },
       "resources": { "requests": { "memory": "1Gi" } }

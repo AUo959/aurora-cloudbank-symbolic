@@ -25,7 +25,7 @@ jobs:
           echo "Last commit touching $FILE: $LAST_COMMIT_DATE ($DAYS_OLD days ago)"
 
           if [ "$DAYS_OLD" -gt 14 ]; then
-            echo "::error::$FILE is $DAYS_OLD days old — exceeds the 14-day freshness policy (GAP-010, issue #1083)."
+            echo "::error::$FILE is $DAYS_OLD days old — exceeds the 14-day freshness policy (GAP-010, issue #1083). Review the open Station State Refresh pull request, or run that workflow."
             exit 1
           else
             echo "::notice::$FILE is $DAYS_OLD days old — within the 14-day freshness policy."

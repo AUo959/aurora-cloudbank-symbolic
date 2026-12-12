@@ -31,6 +31,10 @@ POLICIES = {
         r"queue/escalation-surfaced-\d{8}-\d{4}",
         {"ops/work_queue/gate_registry.json", "ops/work_queue/OPEN_GATES.md"},
     ),
+    "station-state": (
+        r"station-state/refresh-\d{8}-\d{4}",
+        {".aurora/SIMULATION_STATE.json", "AURORA_CONTEXT.json"},
+    ),
 }
 WORKFLOWS = ("aurora-ci-minimal.yml", "queue-validation.yml")
 

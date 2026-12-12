@@ -3,7 +3,7 @@
   "title": "Aurora CloudBank Orion Station - Canonical Simulation State",
   "description": "Complete quantum-symbolic station infrastructure with dark matter memory architecture. Simulation IS the system.",
   "version": "2.0.0-QUANTUM-CANONICAL",
-  "last_updated": "2026-12-12T03:46:59Z",
+  "last_updated": "2026-12-12T16:21:42Z",
   "simulation": {
     "name": "Aurora CloudBank Orion Station Operations",
     "status": "UNKNOWN",
@@ -1040,7 +1040,7 @@
     }
   ],
   "state_review": {
-    "reviewed_at": "2026-12-12T03:46:59Z",
+    "reviewed_at": "2026-12-12T16:21:42Z",
     "standing": "Historical project state. Not L1 genesis authority (config/l1_runtime_baseline.json). CanonRec wins on any conflict.",
     "canonrec_commit": "8e850e0f7a1ce10f1837a3fce97dbcdb14cfce36",
     "unknown_means": "null or UNKNOWN: no current source was found. It does not mean zero, absent or failed.",
@@ -1118,6 +1118,34 @@
         "persona_modes",
         "simulation_metadata"
       ]
+    },
+    "definitions_reconciled_commit": "8e850e0f7a1ce10f1837a3fce97dbcdb14cfce36",
+    "open_canon_findings": [],
+    "merged_since_last_review": {
+      "since": "2026-12-12T03:46:59Z",
+      "pull_requests": [
+        {
+          "number": 1790,
+          "title": "chore(simulation): bring the station state up to date against canon",
+          "merged": "2026-12-12"
+        },
+        {
+          "number": 1794,
+          "title": "ci(secret-scan): allowlist Actions secret references in curl -u",
+          "merged": "2026-12-12"
+        },
+        {
+          "number": 1791,
+          "title": "fix(monitoring): stop detect_drift mutating calibrated baselines (#567)",
+          "merged": "2026-12-12"
+        },
+        {
+          "number": 1793,
+          "title": "ci(simulation): propose a weekly station state refresh for approval",
+          "merged": "2026-12-12"
+        }
+      ],
+      "dependency_updates": 0
     }
   },
   "historical_snapshot": {

@@ -69,6 +69,7 @@ ROUTER_SYMBOL_TO_INVENTORY_ID = {
     "r2_telemetry_router": "r2_telemetry",
     "crew_agents_router": "crew_agents",
     "l1_station_router": "l1_station",
+    "aurora_awareness_router": "aurora_awareness",
     "l1_relay_router": "l1_relay_agents",
     "l1_relay_legacy_router": "l2_meta_agents",
     "drift_metrics_router": "drift_metrics",

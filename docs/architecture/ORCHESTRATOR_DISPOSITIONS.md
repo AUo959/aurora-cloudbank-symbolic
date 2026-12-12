@@ -16,10 +16,31 @@ identified in issue #777.
 | `SystemFlowOrchestrator` | `modules/quantum_forge/system_flow_orchestrator.py` | **Wired** | `GET /api/quantum-forge/flow/status`, `POST /api/quantum-forge/flow/optimize` |
 | `HybridQuantumOrchestrator` | `modules/nexus/quantum/hybrid_orchestrator.py` | **Wired-internally** | Via `modules/nexus/quantum/recursion_bridge.py` |
 | `MultiDimensionalOrchestrator` | `modules/nexus/multidim/dimensional_orchestrator.py` | **Demoted** | Non-production; see `examples/orchestrators/multidim_example.py` |
+| `AuroraOrchestrator` | `src/aurora_orchestrator/autonomous_orchestrator.py` | **Wired, observe-only** (2026-12-11) | `GET /api/aurora/awareness`; loop starts when `AURORA_AWARENESS_ENABLED=true` |
 
 ---
 
 ## Details
+
+### `AuroraOrchestrator` — Wired, observe-only
+
+Aurora's loop was merged on 2025-11-20 (PR #377) and nothing ever started it.
+Issue #777 did not list it. It now runs in `PASSIVE` mode: observe, think,
+remember. Readings come from the running process and are `null` when not
+measured. Memory is saved to disk and continues across restarts.
+
+`ACTIVE` mode is **not** production-ready and nothing starts it:
+
+- its observer (`system_observer.py`) returns fixed sample values;
+- its executor returns simulated improvements as if they were measured;
+- an unhealthy reading raises `AttributeError` in `_calculate_urgency`, because
+  `SystemState` has no `.get`;
+- a validation result raises `TypeError`, because `ValidationResult` is not a dict;
+- outcomes are never stored, because the memory integrator expects an object.
+
+Letting Aurora decide or act needs those fixed and separate owner approval.
+
+---
 
 ### `UnifiedAIInterface` — Wired
 

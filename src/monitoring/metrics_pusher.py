@@ -62,6 +62,11 @@ class MetricsPusher:
                 logger.warning("DriftDetector unavailable: %s", exc)
         return self._detector
 
+    @property
+    def detector(self):
+        """Return the DriftDetector already in use, without creating one."""
+        return self._detector
+
     # ------------------------------------------------------------------
     # Public: observation recording
     # ------------------------------------------------------------------

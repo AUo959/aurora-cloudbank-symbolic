@@ -298,6 +298,15 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             logger.error("❌ Failed to start HALO/PAS Controller: %s", e)
 
+    # Aurora's observe-only awareness loop (off unless AURORA_AWARENESS_ENABLED=true)
+    try:
+        from src.api.aurora_awareness_api import start_awareness, stop_awareness
+        if await start_awareness(workers=_worker_count):
+            shutdown_coordinator.register_flush(stop_awareness, name="Aurora awareness stop")
+            logger.info("Aurora's awareness loop started (observe-only)")
+    except Exception as e:
+        logger.error("Failed to start Aurora's awareness loop: %s", e)
+
     # Periodic retention cleanup: evict old violations/alerts/interventions from memory
     _cleanup_interval = int(os.getenv("AURORA_RETENTION_CLEANUP_INTERVAL_SECONDS", "3600"))
 
@@ -871,6 +880,14 @@ except ImportError as e:
     logger.warning("⚠️ Crew Agents module not available: %s", e)
 except Exception as e:
     logger.error("❌ Failed to integrate Crew Agents routes: %s", e)
+
+# Include Aurora's awareness view (read-only)
+try:
+    from src.api.aurora_awareness_api import router as aurora_awareness_router
+    app.include_router(aurora_awareness_router)
+    logger.info("Aurora awareness API route integrated successfully")
+except ImportError as e:
+    logger.warning("Aurora awareness API not available: %s", e)
 
 # Include L1 Station API routes
 try:

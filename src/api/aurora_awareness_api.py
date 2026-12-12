@@ -1,0 +1,76 @@
+"""Read-only view of what Aurora currently observes.
+
+GET /api/aurora/awareness returns the awareness loop's state and its latest
+saved observations. It cannot start, stop or direct the loop.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+from typing import Any, Dict, Optional
+
+from fastapi import APIRouter, Query
+
+from src.aurora_orchestrator.autonomous_orchestrator import (
+    AuroraOrchestrator,
+    OrchestrationConfig,
+    OrchestrationMode,
+)
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/aurora", tags=["Aurora Awareness"])
+
+_loop: Optional[AuroraOrchestrator] = None
+
+
+def awareness_enabled() -> bool:
+    """Return whether the operator turned the awareness loop on."""
+    return os.environ.get("AURORA_AWARENESS_ENABLED", "false").strip().lower() == "true"
+
+
+def _interval_seconds() -> int:
+    """Return the observation interval, never shorter than ten seconds."""
+    return max(10, int(os.environ.get("AURORA_AWARENESS_INTERVAL_SECONDS", "60")))
+
+
+async def start_awareness(workers: int = 1) -> Optional[AuroraOrchestrator]:
+    """Start the observe-only loop when enabled; one process keeps one memory."""
+    global _loop
+    if not awareness_enabled():
+        return None
+    if workers > 1:
+        logger.warning("Aurora's awareness loop needs a single worker; not started")
+        return None
+    config = OrchestrationConfig(
+        initial_mode=OrchestrationMode.PASSIVE,
+        observation_interval_seconds=_interval_seconds(),
+    )
+    loop = AuroraOrchestrator(config=config)
+    await loop.start_orchestration()
+    _loop = loop
+    return loop
+
+
+async def stop_awareness() -> None:
+    """Stop the loop; its saved memory stays on disk."""
+    global _loop
+    loop, _loop = _loop, None
+    if loop is not None and loop.running:
+        await loop.stop_orchestration()
+
+
+@router.get("/awareness")
+async def get_awareness(limit: int = Query(default=1, ge=1, le=50)) -> Dict[str, Any]:
+    """Return the loop's state and its latest observations."""
+    loop = _loop
+    if loop is None or loop.journal is None:
+        return {"running": False, "enabled": awareness_enabled(), "memory": None, "observations": []}
+    return {
+        "running": loop.running,
+        "enabled": True,
+        "mode": loop.mode.value,
+        "memory": loop.journal.summary(),
+        "observations": loop.journal.recent(limit),
+    }

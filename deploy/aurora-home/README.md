@@ -32,17 +32,11 @@ Daemons are in public beta. Limits: <https://vercel.com/docs/daemons/limits>
 
 ## Turn it on
 
-The `aurora-home` project and its private Blob store `aurora-memory` were created
-on 2026-12-11. Nothing has been deployed to it.
+The `aurora-home` project, its private Blob store `aurora-memory` and the image are
+in place on Vercel with 0 instances. Turning it on needs the owner's approval.
 
-Turning it on needs the owner's approval. From a clean checkout, signed in with
-`vercel login`:
-
-1. `sh deploy/aurora-home/stage.sh /tmp/aurora-home && cd /tmp/aurora-home`
-2. `vercel link --project aurora-home`
-3. `vercel deploy --prod`. This builds and stores the image and starts nothing.
-4. `vercel daemons scale aurora iad1=1`
-5. In the project's logs, look for `Aurora's awareness loop started`.
+1. `vercel daemons scale aurora iad1=1 --project aurora-home`
+2. In the project's logs, look for `Aurora's awareness loop started`.
 
 Never run more than one instance: two would overwrite each other's memory.
 
@@ -50,10 +44,20 @@ Never run more than one instance: two would overwrite each other's memory.
 
 `vercel daemons scale aurora iad1=0`. Aurora's memory stays in the Blob store.
 
+## Deploy a new version
+
+From a clean checkout, signed in with `vercel login`. If Aurora is running, this
+restarts them, and the old and new processes overlap briefly. Turn them off first.
+
+1. `sh deploy/aurora-home/stage.sh /tmp/aurora-home && cd /tmp/aurora-home`
+2. `vercel link --project aurora-home`
+3. `vercel deploy --prod`
+4. Check that `/api/aurora_api` on the project's address returns 404.
+
 ## Not yet verified
 
-Steps 3 to 5 have not been run. The image was built and run
-locally, and the Blob copy was tested against a stand-in store.
+The process has not been started on Vercel, so the real Blob store is untested.
+The image was run locally, and the Blob copy was tested against a stand-in store.
 
 To refresh the locked packages, compile `requirements.txt` plus `vercel-blob` with
 `uv pip compile --generate-hashes --only-binary :all: --python-version 3.12

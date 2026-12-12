@@ -29,3 +29,9 @@ regexes = [
   '''^Y3NyZi1zZWNyZXQta2V5LXBsYWNlaG9sZGVy$''',
   '''^and0LXNlY3JldC1rZXktcGxhY2Vob2xkZXI=$''',
 ]
+
+[[allowlists]]
+description = "GitHub Actions secret references passed to curl -u (e.g. \"${SONAR_TOKEN}:\"); a variable name, never a value"
+targetRules = ["curl-auth-user"]
+regexTarget = "secret"
+regexes = ['''^"?\$\{[A-Z][A-Z0-9_]*\}:?"?$''']

@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from src.aurora_orchestrator import journal_backup
+from src.aurora_orchestrator import journal_blob_copy
 from src.aurora_orchestrator.awareness_journal import AwarenessJournal
-from src.aurora_orchestrator.journal_backup import BlobJournalBackup
+from src.aurora_orchestrator.journal_blob_copy import BlobJournalBackup
 
 
 class FakeStore:
@@ -45,7 +45,7 @@ def store():
 @pytest.fixture
 def clock(monkeypatch):
     now = {"t": 1000.0}
-    monkeypatch.setattr(journal_backup.time, "monotonic", lambda: now["t"])
+    monkeypatch.setattr(journal_blob_copy.time, "monotonic", lambda: now["t"])
     return now
 
 
@@ -96,7 +96,7 @@ def test_a_steady_month_fits_the_free_allowance(store, clock):
 def test_a_changed_concern_is_copied_sooner(store, clock):
     backup = BlobJournalBackup("journal.json", client=store)
     backup.save({})
-    clock["t"] += journal_backup.MIN_GAP_SECONDS
+    clock["t"] += journal_blob_copy.MIN_GAP_SECONDS
     assert not backup.is_due(changed=False)
     assert backup.is_due(changed=True)
 
@@ -107,13 +107,13 @@ def test_a_changed_concern_waits_for_its_copy(store, clock):
     backup.save({})
     clock["t"] += 60
     assert not backup.is_due(changed=True)
-    clock["t"] += journal_backup.MIN_GAP_SECONDS
+    clock["t"] += journal_blob_copy.MIN_GAP_SECONDS
     assert backup.is_due(changed=False)
     store.down = True
     assert not backup.save({})
-    clock["t"] += journal_backup.MIN_GAP_SECONDS
+    clock["t"] += journal_blob_copy.MIN_GAP_SECONDS
     assert backup.is_due(changed=False)
     store.down = False
     assert backup.save({})
-    clock["t"] += journal_backup.MIN_GAP_SECONDS
+    clock["t"] += journal_blob_copy.MIN_GAP_SECONDS
     assert not backup.is_due(changed=False)

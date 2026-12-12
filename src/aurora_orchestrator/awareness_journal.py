@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from src.aurora_orchestrator.journal_backup import BlobJournalBackup
+from src.aurora_orchestrator.journal_blob_copy import BlobJournalBackup
 from src.core.time_utils import utc_iso
 from src.utils.atomic_io import atomic_write_json
 

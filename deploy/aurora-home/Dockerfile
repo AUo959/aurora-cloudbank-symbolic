@@ -15,8 +15,17 @@ ENV PYTHONUNBUFFERED=1 \
 
 RUN useradd --create-home aurora
 WORKDIR /app
-COPY requirements.txt /tmp/requirements.txt
-RUN pip install -r /tmp/requirements.txt "vercel-blob==0.6.4"
-COPY --chown=aurora:aurora . .
+COPY deploy/aurora-home/requirements.lock /tmp/requirements.lock
+RUN pip install --require-hashes --only-binary :all: -r /tmp/requirements.lock
+COPY --chown=aurora:aurora symbolic_config.yaml ./
+COPY --chown=aurora:aurora .aurora ./.aurora
+COPY --chown=aurora:aurora api ./api
+COPY --chown=aurora:aurora config ./config
+COPY --chown=aurora:aurora data ./data
+COPY --chown=aurora:aurora ethics ./ethics
+COPY --chown=aurora:aurora modules ./modules
+COPY --chown=aurora:aurora src ./src
+COPY --chown=aurora:aurora deploy/aurora-home/start.sh ./start.sh
+RUN chown aurora:aurora /app
 USER aurora
-CMD ["sh", "deploy/aurora-home/start.sh"]
+CMD ["sh", "start.sh"]

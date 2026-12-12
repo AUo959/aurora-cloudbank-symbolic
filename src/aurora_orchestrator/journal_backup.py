@@ -28,6 +28,7 @@ class BlobJournalBackup:
         self.pathname = pathname
         self._client = client
         self._saved_at: Optional[float] = None
+        self._change_waiting = False
 
     @classmethod
     def from_environment(cls) -> Optional["BlobJournalBackup"]:
@@ -48,10 +49,12 @@ class BlobJournalBackup:
             return None
 
     def is_due(self, changed: bool) -> bool:
-        """Return whether to copy now: hourly, or sooner when a concern changed."""
+        """Return whether to copy now: hourly, or sooner while a changed concern is not yet copied."""
+        self._change_waiting = self._change_waiting or changed
         if self._saved_at is None:
             return True
-        return time.monotonic() - self._saved_at >= (MIN_GAP_SECONDS if changed else BACKUP_INTERVAL_SECONDS)
+        gap = MIN_GAP_SECONDS if self._change_waiting else BACKUP_INTERVAL_SECONDS
+        return time.monotonic() - self._saved_at >= gap
 
     def save(self, data: Dict[str, Any]) -> bool:
         """Copy the journal out. A failed copy is logged and tried again later."""
@@ -64,7 +67,8 @@ class BlobJournalBackup:
                 content_type="application/json",
                 allow_overwrite=True,
             )
-        except Exception as exc:  # noqa: BLE001 - the local journal is still intact
-            logger.error("Aurora's journal was not copied out: %s", type(exc).__name__)
+        except Exception:  # the local journal is still intact
+            logger.exception("Aurora's journal was not copied out")
             return False
+        self._change_waiting = False
         return True

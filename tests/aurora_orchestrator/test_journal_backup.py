@@ -29,7 +29,8 @@ class FakeStore:
         return type("Result", (), {"body": self.objects[pathname]})()
 
     def put_blob(self, pathname, body, *, access, content_type, allow_overwrite):
-        assert access == "private" and allow_overwrite
+        assert access == "private"
+        assert allow_overwrite
         if self.down:
             raise ConnectionError("store down")
         self.objects[pathname] = body
@@ -96,5 +97,23 @@ def test_a_changed_concern_is_copied_sooner(store, clock):
     backup = BlobJournalBackup("journal.json", client=store)
     backup.save({})
     clock["t"] += journal_backup.MIN_GAP_SECONDS
+    assert not backup.is_due(changed=False)
     assert backup.is_due(changed=True)
+
+
+def test_a_changed_concern_waits_for_its_copy(store, clock):
+    """A change inside the gap is copied when the gap ends, even if the first try fails."""
+    backup = BlobJournalBackup("journal.json", client=store)
+    backup.save({})
+    clock["t"] += 60
+    assert not backup.is_due(changed=True)
+    clock["t"] += journal_backup.MIN_GAP_SECONDS
+    assert backup.is_due(changed=False)
+    store.down = True
+    assert not backup.save({})
+    clock["t"] += journal_backup.MIN_GAP_SECONDS
+    assert backup.is_due(changed=False)
+    store.down = False
+    assert backup.save({})
+    clock["t"] += journal_backup.MIN_GAP_SECONDS
     assert not backup.is_due(changed=False)

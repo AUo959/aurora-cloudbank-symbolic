@@ -20,12 +20,14 @@ jobs:
         uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93  # v11.0.0
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-          stale-issue-message: 'This issue has been automatically marked as stale because it has not had activity for 30 days. It will be archived if no further activity occurs.'
-          stale-pr-message: 'This pull request has been automatically marked as stale because it has not had activity for 30 days. It will be archived if no further activity occurs.'
-          close-issue-message: 'This issue has been automatically archived due to inactivity.'
-          close-pr-message: 'This pull request has been automatically archived due to inactivity.'
+          # Label only, never close. Auto-closing dropped specs, epics and an owner
+          # decision as not_planned with no archive (ORIONCORE
+          # reports/analysis/lost_intent_inventory__2026-12-12.md). Closing an item
+          # requires the backlog-archive step in catalog/backlog_archive first.
+          stale-issue-message: 'This issue has had no activity for 30 days and is labeled stale. It stays open until it is delivered, or archived to the ORIONCORE backlog and closed with a pointer.'
+          stale-pr-message: 'This pull request has had no activity for 30 days and is labeled stale. It stays open until it is merged, or archived to the ORIONCORE backlog and closed with a pointer.'
           days-before-stale: 30
-          days-before-close: 7
+          days-before-close: -1
           stale-issue-label: 'stale'
           stale-pr-label: 'stale'
           exempt-issue-labels: 'blocked,pinned,security'

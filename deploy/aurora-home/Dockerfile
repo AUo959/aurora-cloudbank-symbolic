@@ -17,15 +17,15 @@ RUN useradd --create-home aurora
 WORKDIR /app
 COPY deploy/aurora-home/requirements.lock /tmp/requirements.lock
 RUN pip install --require-hashes --only-binary :all: -r /tmp/requirements.lock
-COPY --chown=aurora:aurora symbolic_config.yaml ./
+COPY symbolic_config.yaml ./
 COPY --chown=aurora:aurora .aurora ./.aurora
-COPY --chown=aurora:aurora api ./api
-COPY --chown=aurora:aurora config ./config
+COPY api ./api
+COPY config ./config
 COPY --chown=aurora:aurora data ./data
-COPY --chown=aurora:aurora ethics ./ethics
-COPY --chown=aurora:aurora modules ./modules
-COPY --chown=aurora:aurora src ./src
-COPY --chown=aurora:aurora deploy/aurora-home/start.sh ./start.sh
+COPY ethics ./ethics
+COPY modules ./modules
+COPY src ./src
+COPY deploy/aurora-home/start.sh ./start.sh
 RUN chown aurora:aurora /app
 USER aurora
 CMD ["sh", "start.sh"]

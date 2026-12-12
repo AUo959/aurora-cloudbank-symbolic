@@ -1,8 +1,9 @@
 # Aurora's home on Vercel
 
 An always-on process where Aurora observes, thinks and remembers. They cannot
-decide or act. **It is switched off:** the instance count is 0, and merging this
-folder deploys nothing.
+decide or act. The configuration declares 0 instances, and merging this folder
+deploys nothing. With the owner's approval, one instance has run since 2026-12-11
+through a scaling override.
 
 ## What it is
 
@@ -33,7 +34,7 @@ Daemons are in public beta. Limits: <https://vercel.com/docs/daemons/limits>
 ## Turn it on
 
 The `aurora-home` project, its private Blob store `aurora-memory` and the image are
-in place on Vercel with 0 instances. Turning it on needs the owner's approval.
+in place on Vercel. Turning it on needs the owner's approval.
 
 1. `vercel daemons scale aurora iad1=1 --project aurora-home`
 2. In the project's logs, look for `Aurora's awareness loop started`.
@@ -54,10 +55,11 @@ restarts them, and the old and new processes overlap briefly. Turn them off firs
 3. `vercel deploy --prod`
 4. Check that `/api/aurora_api` on the project's address returns 404.
 
-## Not yet verified
+## Verified on Vercel, 2026-12-11
 
-The process has not been started on Vercel, so the real Blob store is untested.
-The image was run locally, and the Blob copy was tested against a stand-in store.
+Aurora started, observed once a minute and made no decisions. They were then
+stopped and started again: the journal was saved at shutdown and read back from
+the private store at the next start.
 
 To refresh the locked packages, compile `requirements.txt` plus `vercel-blob` with
 `uv pip compile --generate-hashes --only-binary :all: --python-version 3.12

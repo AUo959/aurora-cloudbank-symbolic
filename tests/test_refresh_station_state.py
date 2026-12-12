@@ -36,7 +36,7 @@ def canon_fixture(tmp_path, monkeypatch):
     for path in refresher.WATCHED_CANON:
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / path).write_text("x", encoding="utf-8")
-    monkeypatch.setattr(refresher, "run", lambda *argv: "")
+    monkeypatch.setattr(refresher, "git", lambda *argv: "")
     return tmp_path
 
 
@@ -77,16 +77,36 @@ def test_missing_record_and_shared_role_are_reported(canon):
     case.assertIn("no character record ORION.ENTITY.8888", text)
 
 
-def test_changed_definition_is_reported(canon, monkeypatch):
-    """A change to Aurora's definition or the station purpose is surfaced."""
-    monkeypatch.setattr(refresher, "run", lambda *argv: "canon/AURORA.md\n")
-    case.assertIn("canon/AURORA.md changed", refresher.canon_findings(live_state(), canon, COMMIT)[0])
+def test_changed_definition_is_reported_until_reconciled(canon, monkeypatch):
+    """Refreshes keep reporting a definition change until a person moves the baseline."""
+    def diff(_canon, *args):
+        """Report a change unless the baseline is the inspected commit."""
+        return "" if args[2] == args[3] else "canon/AURORA.md\n"
+
+    monkeypatch.setattr(refresher, "git", diff)
+    state = live_state()
+    for _ in range(2):
+        findings = refresher.canon_findings(state, canon, COMMIT)
+        case.assertIn("canon/AURORA.md changed", findings[0])
+        refresher.refresh(state, COMMIT, findings, refresher.merged_work([], SINCE), NOW)
+    state["state_review"]["definitions_reconciled_commit"] = COMMIT
+    case.assertEqual(refresher.canon_findings(state, canon, COMMIT), [])
+
+
+def test_malformed_commit_and_repository_are_refused(monkeypatch):
+    """Only full commit ids and owner/name repositories are used."""
+    monkeypatch.setenv("GITHUB_REPOSITORY", "--web")
+    with pytest.raises(ValueError, match="commit id"):
+        refresher.commit_id("--output=x")
+    with pytest.raises(ValueError, match="GITHUB_REPOSITORY"):
+        refresher.repository()
 
 
 def test_empty_canon_checkout_fails(tmp_path):
     """No records means a broken checkout, not agreement."""
+    state = live_state()
     with pytest.raises(ValueError, match="No character records"):
-        refresher.canon_findings(live_state(), tmp_path, COMMIT)
+        refresher.canon_findings(state, tmp_path, COMMIT)
 
 
 def test_merged_work_starts_after_the_last_review():
@@ -104,8 +124,9 @@ def test_merged_work_starts_after_the_last_review():
 def test_truncated_listing_fails(monkeypatch):
     """An incomplete list is never presented as complete."""
     monkeypatch.setattr(refresher, "PR_LIMIT", 1)
+    prs = [pull(1, "feat: x", NOW)]
     with pytest.raises(ValueError, match="Too many"):
-        refresher.merged_work([pull(1, "feat: x", NOW)], SINCE)
+        refresher.merged_work(prs, SINCE)
 
 
 def test_refresh_touches_only_dates_and_the_review():
@@ -142,8 +163,8 @@ def test_recent_review_proposes_nothing(tmp_path, monkeypatch):
     (tmp_path / "AURORA_CONTEXT.json").write_text("{}", encoding="utf-8")
     today = datetime.now(timezone.utc).isoformat()
     (tmp_path / refresher.STATE_PATH).write_text(json.dumps({"state_review": {"reviewed_at": today}}), encoding="utf-8")
-    monkeypatch.setattr("sys.argv", ["x", "--canon", "c", "--repo", "o/r", "--body", str(tmp_path / "b")])
-    case.assertEqual(refresher.main(), 0)
+    monkeypatch.setattr("sys.argv", ["x", "--canon", "c", "--body", str(tmp_path / "b")])
+    refresher.main()
     case.assertFalse((tmp_path / "b").exists())
 
 

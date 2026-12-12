@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess  # nosec B404 - fixed gh and git argv; no shell or eval.
 from datetime import datetime, timezone
@@ -30,9 +31,33 @@ PR_LIMIT = 1000
 TITLE_LIMIT = 160
 
 
-def run(*argv: str) -> str:
-    """Return the output of a fixed command, raising if it fails."""
-    return subprocess.run(argv, check=True, capture_output=True, text=True).stdout  # nosec B603
+def gh(*args: str) -> str:
+    """Return the output of a GitHub CLI command, raising if it fails."""
+    return subprocess.run(  # nosec B603 B607
+        ["gh", *args], check=True, capture_output=True, text=True, cwd=ROOT
+    ).stdout
+
+
+def git(repo_dir: Path, *args: str) -> str:
+    """Return the output of a git command run inside a checkout, raising if it fails."""
+    return subprocess.run(  # nosec B603 B607
+        ["git", *args], check=True, capture_output=True, text=True, cwd=repo_dir
+    ).stdout
+
+
+def commit_id(value: str) -> str:
+    """Accept only a full commit id."""
+    if not re.fullmatch(r"[0-9a-f]{40}", value):
+        raise ValueError("Expected a full commit id")
+    return value
+
+
+def repository() -> str:
+    """Name the repository the workflow runs in."""
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        raise ValueError("GITHUB_REPOSITORY must identify the workflow repository")
+    return repo
 
 
 def parse_time(value: str) -> datetime:
@@ -80,6 +105,12 @@ def check_seat(label: str, seat: dict[str, str], characters: dict[str, dict[str,
     return problems
 
 
+def definition_baseline(state: dict[str, Any]) -> str:
+    """Return the CanonRec commit a person last reconciled the definitions with."""
+    review = state["state_review"]
+    return commit_id(review.get("definitions_reconciled_commit", review["canonrec_commit"]))
+
+
 def canon_findings(state: dict[str, Any], canon: Path, commit: str) -> list[str]:
     """Compare the seats with canon and note changes to the watched definitions."""
     characters = load_characters(canon)
@@ -87,10 +118,13 @@ def canon_findings(state: dict[str, Any], canon: Path, commit: str) -> list[str]
         raise ValueError("No character records found in the CanonRec checkout")
     findings = [p for label, seat in seats(state).items() for p in check_seat(label, seat, characters)]
     findings += [f"{path} is missing from CanonRec" for path in WATCHED_CANON if not (canon / path).is_file()]
-    previous = state["state_review"]["canonrec_commit"]
-    changed = run("git", "-C", str(canon), "diff", "--name-only", previous, commit, "--", *WATCHED_CANON)
-    findings += [f"{path} changed since the last review; check location, purpose and authority" for path in changed.split()]
-    return findings
+    baseline = definition_baseline(state)
+    changed = git(canon, "diff", "--name-only", baseline, commit, "--", *WATCHED_CANON).split()
+    return findings + [
+        f"{path} changed since {baseline[:7]}. Check location, purpose and authority here, "
+        "then set state_review.definitions_reconciled_commit to the commit you checked"
+        for path in changed
+    ]
 
 
 def merged_work(prs: list[dict[str, Any]], since: datetime) -> dict[str, Any]:
@@ -109,11 +143,11 @@ def merged_work(prs: list[dict[str, Any]], since: datetime) -> dict[str, Any]:
     }
 
 
-def fetch_prs(repo: str, since: datetime) -> list[dict[str, Any]]:
+def fetch_prs(since: datetime) -> list[dict[str, Any]]:
     """Ask GitHub for pull requests merged on or after the last review day."""
     query = f"merged:>={since:%Y-%m-%d}"
-    return json.loads(run(
-        "gh", "pr", "list", "--repo", repo, "--state", "merged", "--search", query,
+    return json.loads(gh(
+        "pr", "list", "--state", "merged", "--search", query,
         "--limit", str(PR_LIMIT), "--json", "number,title,mergedAt,author",
     ))
 
@@ -122,6 +156,7 @@ def refresh(state: dict[str, Any], commit: str, findings: list[str], work: dict[
     """Record the review; never change a seat, status or other claim."""
     state["last_updated"] = now
     review = state["state_review"]
+    review["definitions_reconciled_commit"] = definition_baseline(state)  # Only a person advances this.
     review.update({"reviewed_at": now, "canonrec_commit": commit, "open_canon_findings": findings})
     review["merged_since_last_review"] = work
     if not findings:
@@ -178,11 +213,10 @@ def update_context(text: str, now: str) -> str:
     return updated
 
 
-def main() -> int:
+def main() -> None:
     """Refresh the files and write the pull request description."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--canon", type=Path, required=True, help="CanonRec checkout with full history")
-    parser.add_argument("--repo", required=True, help="owner/name to list merged pull requests from")
     parser.add_argument("--body", type=Path, required=True, help="where to write the description")
     parser.add_argument("--min-age-days", type=int, default=5, help="do nothing if reviewed more recently")
     args = parser.parse_args()
@@ -191,18 +225,18 @@ def main() -> int:
     since, now = parse_time(state["state_review"]["reviewed_at"]), datetime.now(timezone.utc)
     if (now - since).days < args.min_age_days:
         print(f"Reviewed {(now - since).days} days ago; nothing to propose yet.")
-        return 0
-    commit = run("git", "-C", str(args.canon), "rev-parse", "HEAD").strip()
+        return
+    repo = repository()
+    commit = commit_id(git(args.canon, "rev-parse", "HEAD").strip())
     findings = canon_findings(state, args.canon, commit)
     stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    refresh(state, commit, findings, merged_work(fetch_prs(args.repo, since), since), stamp)
+    refresh(state, commit, findings, merged_work(fetch_prs(since), since), stamp)
     context = update_context(context_file.read_text(encoding="utf-8"), stamp)
     state_file.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     context_file.write_text(context, encoding="utf-8")
-    args.body.write_text(pr_body(state, args.repo), encoding="utf-8")
+    args.body.write_text(pr_body(state, repo), encoding="utf-8")
     print(f"Refreshed against CanonRec {commit[:7]} with {len(findings)} finding(s).")
-    return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

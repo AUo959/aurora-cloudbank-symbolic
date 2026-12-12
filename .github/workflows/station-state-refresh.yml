@@ -59,8 +59,7 @@ jobs:
           MIN_AGE_DAYS: ${{ inputs.min_age_days || '5' }}
         run: |
           python scripts/refresh_station_state.py --canon .canonrec \
-            --repo "$GITHUB_REPOSITORY" --body "$RUNNER_TEMP/body.md" \
-            --min-age-days "$MIN_AGE_DAYS"
+            --body "$RUNNER_TEMP/body.md" --min-age-days "$MIN_AGE_DAYS"
 
       - name: Open the pull request
         if: steps.pending.outputs.pending != 'true'

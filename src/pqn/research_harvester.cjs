@@ -22,8 +22,15 @@ function decodeXml(text) {
     .trim();
 }
 
+const XML_FIELDS = {
+  id: /<id[^>]*>([\s\S]*?)<\/id>/,
+  title: /<title[^>]*>([\s\S]*?)<\/title>/,
+  summary: /<summary[^>]*>([\s\S]*?)<\/summary>/,
+  published: /<published[^>]*>([\s\S]*?)<\/published>/
+};
+
 function xmlField(block, tag) {
-  const match = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`));
+  const match = block.match(XML_FIELDS[tag]);
   return match ? decodeXml(match[1]) : '';
 }
 

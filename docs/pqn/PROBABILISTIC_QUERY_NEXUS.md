@@ -26,7 +26,7 @@ summary.
 | Harvest | `src/pqn/research_harvester.cjs` | arXiv (Atom), PubMed (esearch + esummary), NewsAPI, Perplexity. Every adapter returns `{source, status, items, reason}` and never throws. |
 | Symbolic mapping | `src/pqn/symbolic_index_mapper.cjs` | Keyword tags from title + summary (original module). |
 | Prioritization | `src/pqn/signal_prioritizer.cjs` | Tag count, optionally weighted by per-item Shannon entropy (`quantum_heuristic_flag`). Original module, entropy fix from issue #144. |
-| Cache | `src/pqn/query_cache.cjs` | TTL cache (default 15 min) with optional JSON persistence in the original `pqn_query_cache.json` shape. |
+| Cache | `src/pqn/query_cache.cjs` | TTL cache (default 15 min) with pluggable persistence (`storage.read`/`write`) in the original `pqn_query_cache.json` shape. |
 | Summary | router | `{query, keywords, timestamp, anchor: "EOS_SEED_ORION", ethics, sources[], results[], cache}` |
 
 Source status values: `ok`, `offline` (`PQN_OFFLINE` set; returns stubs), `skipped` (its key is not set, so no

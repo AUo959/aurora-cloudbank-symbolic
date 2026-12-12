@@ -1,14 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { createRouter, defaultEthicsGate, parseKeywords, PqnEthicsError, ANCHOR } = require('../../src/pqn/pqn_router.cjs');
 const { createHarvester, parseArxivAtom, parsePubmedSummary } = require('../../src/pqn/research_harvester.cjs');
-const { createQueryCache, cacheKey } = require('../../src/pqn/query_cache.cjs');
+const { createQueryCache, cacheKey, memoryStorage } = require('../../src/pqn/query_cache.cjs');
 
 const ATOM = `<?xml version="1.0"?><feed>
 <entry><id>http://arxiv.org/abs/1</id><published>2025-01-01T00:00:00Z</published>
@@ -93,19 +90,19 @@ test('unknown sources are rejected', async () => {
   await assert.rejects(router.handleQuery('qubits', { sources: ['twitter'] }), /unknown PQN sources/);
 });
 
-test('cache returns hits within TTL, expires after, and persists to disk', async () => {
+test('cache returns hits within TTL, expires after, and persists through storage', async () => {
   let now = 1000;
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pqn-')), 'cache.json');
-  const cache = createQueryCache({ ttlMs: 100, filePath: file, now: () => now });
+  const storage = memoryStorage();
+  const cache = createQueryCache({ ttlMs: 100, storage, now: () => now });
   const router = createRouter({ harvester: createHarvester({ env: { PQN_OFFLINE: '1' } }), cache });
   assert.equal((await router.handleQuery('qubits')).cache, 'miss');
   assert.equal((await router.handleQuery('qubits')).cache, 'hit');
-  const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const stored = JSON.parse(storage.read());
   assert.equal(stored.queries.length, 1);
   assert.ok(stored.lastSynced);
   now += 500;
   assert.equal((await router.handleQuery('qubits')).cache, 'miss');
-  assert.equal(createQueryCache({ filePath: file, now: () => now }).size(), 1);
+  assert.equal(createQueryCache({ storage, now: () => now }).size(), 1);
 });
 
 test('offline mode returns stubs for every source', async () => {

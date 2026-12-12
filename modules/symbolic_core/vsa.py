@@ -53,22 +53,46 @@ class SymbolicVector(BaseModel):
     def __repr__(self):
         return f"SymbolicVector(symbol={self.symbol!r}, dim={self.dim})"
 
+    def _check_compatible(self, other: "SymbolicVector", operation: str) -> None:
+        if self.dim != other.dim:
+            raise ValueError(f"Dimension mismatch in {operation}: {self.dim} != {other.dim}")
+        if self.vector_type != other.vector_type:
+            raise ValueError(f"Vector type mismatch in {operation}: {self.vector_type} != {other.vector_type}")
+
+    def _derive(self, symbol: str, values: np.ndarray) -> "SymbolicVector":
+        if self.vector_type == "real":
+            vector = [float(x) for x in values.tolist()]
+        else:
+            vector = [int(x) for x in values.tolist()]
+        return SymbolicVector(symbol=symbol, dim=self.dim, vector=vector, vector_type=self.vector_type)
+
     def bind(self, other: "SymbolicVector") -> "SymbolicVector":
-        """Bind two symbolic vectors (elementwise multiplication)."""
-        assert self.dim == other.dim, "Dimension mismatch in binding."
-        bound_vec = self.vector * other.vector
-        return SymbolicVector(f"({self.symbol})*({other.symbol})", self.dim).from_vector(bound_vec)
+        """Bind two vectors: elementwise product (bipolar, real) or XOR (binary)."""
+        self._check_compatible(other, "binding")
+        left, right = np.asarray(self.vector), np.asarray(other.vector)
+        bound = np.bitwise_xor(left, right) if self.vector_type == "binary" else left * right
+        return self._derive(f"({self.symbol})*({other.symbol})", bound)
 
     def superpose(self, other: "SymbolicVector") -> "SymbolicVector":
-        """Superpose two symbolic vectors (elementwise addition, then sign normalization)."""
-        assert self.dim == other.dim, "Dimension mismatch in superposition."
-        superposed = self.vector + other.vector
-        normed = np.sign(superposed)
-        return SymbolicVector(f"({self.symbol})+({other.symbol})", self.dim).from_vector(normed)
+        """Superpose two vectors.
+
+        Bipolar: elementwise sum, then sign; a tie (opposite signs) keeps this vector's element so the
+        result stays in {-1, 1}. Binary: elementwise OR. Real: elementwise sum.
+        """
+        self._check_compatible(other, "superposition")
+        left, right = np.asarray(self.vector), np.asarray(other.vector)
+        if self.vector_type == "bipolar":
+            summed = np.sign(left + right)
+            combined = np.where(summed == 0, left, summed)
+        elif self.vector_type == "binary":
+            combined = np.bitwise_or(left, right)
+        else:
+            combined = left + right
+        return self._derive(f"({self.symbol})+({other.symbol})", combined)
 
     def from_vector(self, vec: np.ndarray) -> "SymbolicVector":
-        self.vector = vec
-        return self
+        """Return a validated copy of this vector carrying ``vec`` (the instance itself is not mutated)."""
+        return self._derive(self.symbol, np.asarray(vec))
 
     @staticmethod
     def cleanup(query: np.ndarray, memory: list) -> np.ndarray:

@@ -82,6 +82,12 @@ def test_measured_problems_raise_attention():
     ]
 
 
+def test_lost_reading_keeps_the_concern_open():
+    concern = ["L2.memory_nearly_full"]
+    assert live_readings.find_attention(_readings(), concern) == concern
+    assert live_readings.find_attention(_readings(L2_memory={"active_fill": 0.1}), concern) == []
+
+
 def test_memory_survives_a_restart(journal_path):
     first = AwarenessJournal()
     first.awaken()
@@ -116,7 +122,8 @@ def test_cycle_notices_change_and_never_decides(journal_path, monkeypatch):
     loop = AuroraOrchestrator(config=OrchestrationConfig())
     monkeypatch.setattr(loop.aurora, "decide", lambda *_: pytest.fail("observe-only mode made a decision"))
     slow = _readings(L2_requests={"error_rate": 0.0, "p95_latency_ms": 5000.0})
-    answers = iter([slow, _readings()])
+    healthy = _readings(L2_requests={"error_rate": 0.0, "p95_latency_ms": 5.0})
+    answers = iter([slow, healthy])
     monkeypatch.setattr(orchestrator_module, "collect_readings", lambda: next(answers))
 
     assert loop._awareness_cycle()["new_attention"] == ["L2.slow_requests"]

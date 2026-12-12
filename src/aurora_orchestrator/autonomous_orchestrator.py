@@ -370,8 +370,8 @@ class AuroraOrchestrator:
         if self.journal is None:  # safe mode can enter PASSIVE from an active mode
             self.journal = AwarenessJournal()
         readings = collect_readings()
-        attention = find_attention(readings)
         previous = set((self.journal.last or {}).get('attention', []))
+        attention = find_attention(readings, previous)
         observation = {
             **readings,
             'attention': attention,

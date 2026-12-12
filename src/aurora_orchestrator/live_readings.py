@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from src.core.time_utils import utc_iso, utc_now
 
@@ -140,18 +140,22 @@ def collect_readings() -> Dict[str, Any]:
     return {"timestamp": utc_iso(), "layers": layers, "unavailable": unavailable}
 
 
-def _above(reading: Reading, key: str, limit: float) -> bool:
-    """Return whether a measured value exceeds its limit."""
+def _above(reading: Reading, key: str, limit: float) -> Optional[bool]:
+    """Compare a value with its limit, or return None when it was not measured."""
     value = (reading or {}).get(key)
-    return value is not None and value > limit
+    return None if value is None else value > limit
 
 
-def find_attention(readings: Dict[str, Any]) -> List[str]:
-    """Name what needs attention, judging only values that were measured."""
+def find_attention(readings: Dict[str, Any], previous: Iterable[str] = ()) -> List[str]:
+    """Name what needs attention.
+
+    Only a measured value can raise or clear something. An earlier concern
+    whose source cannot be read now stays open.
+    """
     layers = readings["layers"]
     station, requests = layers["L1"]["station"], layers["L2"]["requests"]
     checks = {
-        "L1.station_state_unreadable": station is not None and station["state_file"] != "loaded",
+        "L1.station_state_unreadable": None if station is None else station["state_file"] != "loaded",
         "L1.station_state_stale": _above(station, "state_age_days", STATION_STATE_STALE_DAYS),
         "L2.request_errors": _above(requests, "error_rate", ERROR_RATE_LIMIT),
         "L2.slow_requests": _above(requests, "p95_latency_ms", P95_LATENCY_LIMIT_MS),
@@ -159,4 +163,5 @@ def find_attention(readings: Dict[str, Any]) -> List[str]:
         "L3.critical_drift": _above(layers["L3"]["drift"], "critical_24h", 0),
         "L3.ethics_blocks": _above(layers["L3"]["ethics"], "blocked_24h", 0),
     }
-    return [name for name, raised in checks.items() if raised]
+    open_before = set(previous)
+    return [name for name, raised in checks.items() if raised or (raised is None and name in open_before)]

@@ -33,8 +33,8 @@ class PqnEthicsError extends Error {
 /** Default ethics gate: blocks empty, oversized, or personal-data queries before any external call. */
 function defaultEthicsGate(query) {
   const reasons = [];
-  if (!query || !query.trim()) reasons.push('query is empty');
-  if (query && query.length > MAX_QUERY_LENGTH) reasons.push(`query exceeds ${MAX_QUERY_LENGTH} characters`);
+  if (!query?.trim()) reasons.push('query is empty');
+  if (query?.length > MAX_QUERY_LENGTH) reasons.push(`query exceeds ${MAX_QUERY_LENGTH} characters`);
   for (const { reason, pattern } of PII_PATTERNS) {
     if (pattern.test(query || '')) reasons.push(reason);
   }
@@ -65,7 +65,7 @@ async function harvest(sources, harvester, keywords, query) {
 }
 
 function resolveSources(requested) {
-  const sources = requested && requested.length ? requested : ALL_SOURCES;
+  const sources = requested?.length ? requested : ALL_SOURCES;
   const unknown = sources.filter(name => !ALL_SOURCES.includes(name));
   if (unknown.length) throw new Error(`unknown PQN sources: ${unknown.join(', ')}`);
   return sources;

@@ -13,11 +13,11 @@ const MAX_RESULTS = 5;
 function decodeXml(text) {
   return text
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, '&')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&amp;', '&')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -48,14 +48,14 @@ function parseArxivAtom(xml) {
 
 /** Parse a PubMed esummary JSON payload into PQN items. */
 function parsePubmedSummary(json) {
-  const result = (json && json.result) || {};
+  const result = json?.result || {};
   const ids = result.uids || [];
   return ids.map(id => ({
     source: 'PubMed',
-    title: (result[id] && result[id].title) || '',
-    summary: (result[id] && result[id].fulljournalname) || '',
+    title: result[id]?.title || '',
+    summary: result[id]?.fulljournalname || '',
     url: `https://pubmed.ncbi.nlm.nih.gov/${id}/`,
-    published: (result[id] && result[id].pubdate) || null
+    published: result[id]?.pubdate || null
   }));
 }
 
@@ -67,6 +67,14 @@ function outcome(source, status, items = [], reason = null) {
   return { source, status, items, reason };
 }
 
+async function guarded(source, run) {
+  try {
+    return outcome(source, 'ok', await run());
+  } catch (error) {
+    return outcome(source, 'error', [], String(error?.message ?? error));
+  }
+}
+
 function createHarvester({ fetchImpl = globalThis.fetch, env = process.env, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   const offline = Boolean(env.PQN_OFFLINE);
 
@@ -75,14 +83,6 @@ function createHarvester({ fetchImpl = globalThis.fetch, env = process.env, time
     const res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res;
-  }
-
-  async function guarded(source, run) {
-    try {
-      return outcome(source, 'ok', await run());
-    } catch (error) {
-      return outcome(source, 'error', [], String(error && error.message ? error.message : error));
-    }
   }
 
   async function fetchArxiv(query) {
@@ -97,7 +97,7 @@ function createHarvester({ fetchImpl = globalThis.fetch, env = process.env, time
     const base = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
     return guarded('PubMed', async () => {
       const search = await (await request(`${base}/esearch.fcgi?db=pubmed&retmode=json&retmax=${MAX_RESULTS}&term=${encodeURIComponent(query)}${key}`)).json();
-      const ids = (search.esearchresult && search.esearchresult.idlist) || [];
+      const ids = search.esearchresult?.idlist || [];
       if (!ids.length) return [];
       return parsePubmedSummary(await (await request(`${base}/esummary.fcgi?db=pubmed&retmode=json&id=${ids.join(',')}${key}`)).json());
     });
@@ -123,7 +123,7 @@ function createHarvester({ fetchImpl = globalThis.fetch, env = process.env, time
     };
     return guarded('Perplexity', async () => {
       const json = await (await request('https://api.perplexity.ai/chat/completions', init)).json();
-      const content = (json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || '';
+      const content = json.choices?.[0]?.message?.content || '';
       return content ? [{ source: 'Perplexity', title: question, summary: content, url: null, published: null }] : [];
     });
   }

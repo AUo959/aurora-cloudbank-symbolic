@@ -10,7 +10,7 @@
 const DEFAULT_TTL_MS = 15 * 60 * 1000;
 
 function cacheKey(query, sources) {
-  return `${query.trim().toLowerCase()}::${[...sources].sort().join(',')}`;
+  return `${query.trim().toLowerCase()}::${[...sources].sort((a, b) => a.localeCompare(b)).join(',')}`;
 }
 
 function readStore(storage) {

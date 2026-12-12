@@ -20,7 +20,7 @@ folder deploys nothing.
 ## What it costs
 
 | Plan | What happens |
-|---|---|
+| --- | --- |
 | Hobby (free) | Vercel includes 420 GB-hours of memory and 5 hours of processor time a month. At 1 GB that is about 17 days, then Vercel stops the process until the 1st. Hobby is not billed. |
 | Pro | Runs all month: about $8 of memory plus a little processor time, on top of the plan. |
 

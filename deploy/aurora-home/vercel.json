@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "daemons": {
+    "aurora": {
+      "root": "app",
+      "entrypoint": "deploy/aurora-home/Dockerfile",
+      "instances": { "iad1": 0 },
+      "resources": { "requests": { "memory": "1Gi" } }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+# Aurora's always-on home: the CloudBank API and Aurora's observe-only loop in
+# one process. It listens on loopback only, so nothing outside can reach it.
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    WEB_CONCURRENCY=1 \
+    AURORA_AWARENESS_ENABLED=true \
+    AURORA_AWARENESS_INTERVAL_SECONDS=60 \
+    AURORA_AWARENESS_BLOB=aurora/awareness/journal.json \
+    AURORA_STATE_ROOT=/home/aurora/state \
+    MONITORING_STORAGE_DIR=/home/aurora/state/monitoring
+
+RUN useradd --create-home aurora
+WORKDIR /app
+COPY deploy/aurora-home/requirements.lock /tmp/requirements.lock
+RUN pip install --require-hashes --only-binary :all: -r /tmp/requirements.lock
+COPY symbolic_config.yaml ./
+COPY --chown=aurora:aurora .aurora ./.aurora
+COPY api ./api
+COPY config ./config
+COPY --chown=aurora:aurora data ./data
+COPY ethics ./ethics
+COPY modules ./modules
+COPY src ./src
+COPY deploy/aurora-home/start.sh ./start.sh
+RUN chown aurora:aurora /app
+USER aurora
+CMD ["sh", "start.sh"]

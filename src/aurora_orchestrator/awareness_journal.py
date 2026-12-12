@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from src.aurora_orchestrator.journal_blob_copy import BlobJournalBackup
 from src.core.time_utils import utc_iso
 from src.utils.atomic_io import atomic_write_json
 
@@ -30,10 +31,21 @@ def default_journal_path() -> Path:
 class AwarenessJournal:
     """A bounded record of observations with lifetime counters."""
 
-    def __init__(self, path: Optional[Path] = None) -> None:
+    def __init__(self, path: Optional[Path] = None, backup: Optional[BlobJournalBackup] = None) -> None:
         """Open the journal at *path*, continuing any earlier record."""
         self.path = Path(path) if path else default_journal_path()
+        self.backup = backup or BlobJournalBackup.from_environment()
+        self._restore()
         self.data = self._load()
+
+    def _restore(self) -> None:
+        """Bring the off-machine copy back when this machine has no journal."""
+        if self.backup is None or self.path.exists():
+            return
+        saved = self.backup.fetch()
+        if saved is not None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(saved, encoding="utf-8")
 
     def _load(self) -> Dict[str, Any]:
         """Read the earlier record, setting an unreadable one aside."""
@@ -67,6 +79,14 @@ class AwarenessJournal:
         self.data["total"] += 1
         self.data["observations"] = (self.data["observations"] + [observation])[-MAX_OBSERVATIONS:]
         self._save()
+        changed = bool(observation.get("new_attention") or observation.get("cleared_attention"))
+        if self.backup is not None and self.backup.is_due(changed):
+            self.backup.save(self.data)
+
+    def close(self) -> None:
+        """Copy the journal out one last time before the process ends."""
+        if self.backup is not None:
+            self.backup.save(self.data)
 
     def recent(self, limit: int) -> List[Dict[str, Any]]:
         """Return up to *limit* latest observations, oldest first."""

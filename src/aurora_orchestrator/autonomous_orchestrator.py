@@ -261,6 +261,9 @@ class AuroraOrchestrator:
                 # Graceful shutdown: swallow cooperative cancellation for public API ergonomics
                 self.logger.info("🛑 Orchestration task cancelled (graceful shutdown)")
 
+        if self.journal is not None:
+            self.journal.close()
+
         # Lower consciousness to dormant
         self.aurora.elevate_consciousness(ConsciousnessLevel.DORMANT)
 

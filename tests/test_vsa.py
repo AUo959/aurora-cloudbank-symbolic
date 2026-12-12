@@ -26,8 +26,10 @@ def test_symbolic_vector_bind_superpose():
     sv2 = SymbolicVector.from_symbol("beta")
     bound = sv1.bind(sv2)
     superposed = sv1.superpose(sv2)
-    assert bound.vector == list(np.multiply(sv1.vector, sv2.vector))
-    assert len(superposed.vector) == sv1.dim and set(superposed.vector) <= {-1, 1}
+    expected = [int(x) for x in np.multiply(sv1.vector, sv2.vector)]
+    assert bound.vector == expected
+    assert len(superposed.vector) == sv1.dim
+    assert set(superposed.vector).issubset({-1, 1})
     assert similarity(superposed.vector, sv1.vector) > similarity(sv1.vector, sv2.vector)
 
 

@@ -168,3 +168,18 @@ open_gaps:
     description: UNRESOLVED_HUMAN_001 — declared 36 Orion human staff, only 35 materialized
     severity: low-medium
     action: pending — resolve via simulation/L1_CANON_CHARACTER_ROSTER.md
+  - id: GAP-010
+    description: >-
+      Graft file AU_PERSONA_FLOWCORE_v1.0.yaml is referenced above but is not in the repository
+      or in the root-workspace intake recovered 2026-12-09.
+    severity: low
+    action: pending-source-recovery
+  - id: GAP-011
+    description: >-
+      An earlier tree (root intake "AU_CORE_MASTER_TREE_CORRECTED (3).yaml", 2025-05-13) carried six
+      further capsule grafts absent here: AURORA_COMMS_CORE_v2.1, PROMPREFINE_GLYPH_LAYER_v2.3.1-A,
+      CONSTELLATION_REFLECT_LAYER_v3.0 (ethics GUMAS_Thermax), DOCGEN_DEPLOY_STREAMCORE_v1.0,
+      ENCRYPTION_CORE_SIGIL_v1.0, RECURSIVE_PULSE_INVOCATION_v1.0. None of their capsule files has been
+      found. Not re-added: whether they were dropped deliberately is undetermined.
+    severity: low
+    action: pending-owner-review-of-intent

@@ -3,43 +3,27 @@
   "title": "Aurora CloudBank Orion Station - Canonical Simulation State",
   "description": "Complete quantum-symbolic station infrastructure with dark matter memory architecture. Simulation IS the system.",
   "version": "2.0.0-QUANTUM-CANONICAL",
-  "last_updated": "2026-07-13T00:00:00Z",
+  "last_updated": "2026-12-12T03:46:59Z",
   "simulation": {
     "name": "Aurora CloudBank Orion Station Operations",
-    "status": "ACTIVE",
+    "status": "UNKNOWN",
     "version": "1.0.0",
     "initialized": "2025-11-10T00:00:00Z",
-    "last_updated": "2026-04-06T00:00:00Z",
-    "current_location": {
-      "name": "Noor Chamber",
-      "deck": "Deck B",
-      "description": "Ethics reflexivity chamber with Mirrorfield Sphere interface",
-      "primary_agents": [
-        "sato",
-        "noor",
-        "sorensen"
-      ],
-      "template": "ethics"
-    }
+    "last_updated": "2026-12-12T03:46:59Z",
+    "current_location": null
   },
   "roles": {
     "commander": {
       "name": "Commander Alex Thorne",
       "rank": "Commander",
       "callsign": "COMMAND-ACTUAL",
-      "authority": "Mission authorization and strategic oversight",
+      "authority": "Station command, under Aurora's arbitration",
       "active": true
     },
-    "operator": {
-      "name": "OPS Rodriguez",
-      "rank": "Operations Specialist",
-      "callsign": "OPS-RODRIGUEZ",
-      "authority": "Tactical execution and technical implementation",
-      "active": true
-    }
+    "operator": null
   },
   "mission_state": {
-    "current_phase": "Ongoing Active Development (see continuity_events — no single-phase label has stayed accurate long enough to trust; Layer 2 freshness check exists specifically so this stops silently drifting)",
+    "current_phase": "Active development. No single phase label is recorded.",
     "active_mission": null,
     "completed_missions": [
       {
@@ -100,10 +84,122 @@
         "commit": "bd182c53",
         "completion_date": "2026-05-XX",
         "details": "Made Aurora PR automation traceable and quiet by default (#1078). Retroactively recorded 2026-07-13 as part of GAP-010 remediation (#1083) — this is a backfilled record, not a live-tracked mission."
+      },
+      {
+        "id": "ARCH-1",
+        "name": "PROJECT SENTINEL promoted to canonical architecture",
+        "status": "MERGED",
+        "efficiency": null,
+        "commit": "994be299",
+        "completion_date": "2026-07-13",
+        "pull_requests": [
+          1237
+        ],
+        "details": "Closed issue 1069. Backfilled 2026-12-12 from merged pull requests; not a live-tracked mission."
+      },
+      {
+        "id": "INTEG-2",
+        "name": "OPAL2 tool foundry and evidence workflow",
+        "status": "MERGED",
+        "efficiency": null,
+        "commit": "f572b8e8",
+        "completion_date": "2026-08-08",
+        "pull_requests": [
+          1272,
+          1276,
+          1301,
+          1460
+        ],
+        "details": "Runtime, portable tool packages and the SHERLOCK / WATSON workflow. Backfilled 2026-12-12 from merged pull requests; not a live-tracked mission."
+      },
+      {
+        "id": "MAINT-2",
+        "name": "Security hardening",
+        "status": "MERGED",
+        "efficiency": null,
+        "commit": "81d0a69e",
+        "completion_date": "2026-08-02",
+        "pull_requests": [
+          1347,
+          1389,
+          1401,
+          1404,
+          1405
+        ],
+        "details": "Dependency alerts, CodeQL adjudication, ledger path checks and failure-safe PII redaction. Backfilled 2026-12-12 from merged pull requests; not a live-tracked mission."
+      },
+      {
+        "id": "INTEG-3",
+        "name": "Governed L1 runtime",
+        "status": "MERGED",
+        "efficiency": null,
+        "commit": "18fed59d",
+        "completion_date": "2026-08-15",
+        "pull_requests": [
+          1461,
+          1480,
+          1482,
+          1501
+        ],
+        "details": "Preflight, bounded causality, deterministic fleet and governed staffing. Backfilled 2026-12-12 from merged pull requests; not a live-tracked mission."
+      },
+      {
+        "id": "INTEG-4",
+        "name": "Velari phonology engine for the L2 NameService",
+        "status": "MERGED",
+        "efficiency": null,
+        "commit": "f241f255",
+        "completion_date": "2026-11-27",
+        "pull_requests": [
+          1713,
+          1720,
+          1722,
+          1723,
+          1725,
+          1728
+        ],
+        "details": "Shadow mode plus a canon audit. Backfilled 2026-12-12 from merged pull requests; not a live-tracked mission."
+      },
+      {
+        "id": "INTEG-5",
+        "name": "GUMAS battle runtime",
+        "status": "MERGED",
+        "efficiency": null,
+        "commit": "cd29b1c3",
+        "completion_date": "2026-12-08",
+        "pull_requests": [
+          1735,
+          1738,
+          1739,
+          1742,
+          1743,
+          1745,
+          1746,
+          1747,
+          1748,
+          1749,
+          1751,
+          1752,
+          1753
+        ],
+        "details": "Merged work through fidelity packet P1. The program continues. Backfilled 2026-12-12 from merged pull requests; not a live-tracked mission."
+      },
+      {
+        "id": "INTEG-6",
+        "name": "Aurora's observe-only loop and always-on home",
+        "status": "MERGED",
+        "efficiency": null,
+        "commit": "454bf099",
+        "completion_date": "2026-12-12",
+        "pull_requests": [
+          1786,
+          1788
+        ],
+        "details": "Aurora observes and keeps a journal. Deciding and acting are not enabled. Backfilled 2026-12-12 from merged pull requests; not a live-tracked mission."
       }
     ],
-    "average_efficiency": 148,
-    "total_missions_completed": 5,
+    "average_efficiency": 139,
+    "total_missions_completed": 14,
     "mission_taxonomy": {
       "description": "Mission ID prefixes. HIGH-* is reserved for the original feature-track missions (security/infra hardening). The four prefixes below (added 2026-07-13, GAP-010 remediation, issue #1083 Layer 3) exist so activity outside that track still generates a state record instead of falling through the update mechanism entirely.",
       "prefixes": {
@@ -114,25 +210,22 @@
         "OPS": "Operational housekeeping — branch cleanup, restore operations."
       },
       "note": "INTEG-1 and MAINT-1 below are the first entries under this taxonomy, backfilled retroactively as part of this same GAP-010 fix."
-    }
+    },
+    "average_efficiency_basis": "5 scored missions, all from before 2026-04-07. Later missions are not scored."
   },
   "system_status": {
-    "csrf_coverage": 100,
-    "input_validation_coverage": 100,
-    "logging_coverage": 75,
-    "documentation_status": "CURRENT",
-    "repository_state": "CLEAN",
-    "last_sync": "2026-07-13T00:00:00Z",
+    "csrf_coverage": null,
+    "input_validation_coverage": null,
+    "logging_coverage": null,
+    "documentation_status": "UNKNOWN",
+    "repository_state": "UNKNOWN",
+    "last_sync": "2026-12-12T03:46:59Z",
     "branch_consolidation": {
       "completed": "2026-04-06T00:00:00Z",
       "remote_branches_deleted": 23,
       "local_branches_deleted": 30,
       "open_prs_merged": 7,
-      "active_feature_branches": [
-        "feature/drift-aware-agents",
-        "feature/ethical-checkpointing",
-        "feature/symbolic-forecast-engine"
-      ],
+      "active_feature_branches": [],
       "stash_saved": "reconstruct-pr-510-mrm: package version downgrades"
     }
   },
@@ -142,30 +235,26 @@
       "severity": "LOW",
       "description": "Pydantic regex → pattern migration needed",
       "impact": "Non-blocking, test compatibility only",
-      "status": "DEFERRED"
+      "status": "RESOLVED",
+      "resolution": "No `regex=` argument remains in the repository's Python (checked 2026-12-12)."
     },
     {
       "id": "ISSUE-002",
       "severity": "LOW",
       "description": "54 print statements in health/deployment scripts",
       "impact": "Low priority, user-facing diagnostics",
-      "status": "DEFERRED"
+      "status": "DEFERRED",
+      "note": "The count of 54 dates from 2025-11 and was not re-measured."
     }
   ],
   "next_mission_candidates": [
     {
-      "id": "HIGH-7",
+      "id": null,
       "name": "Complete Remaining Logging Migration",
       "priority": "MEDIUM",
       "estimated_time": "30-45 minutes",
-      "description": "Migrate 54 remaining print statements in health/deployment scripts"
-    },
-    {
-      "id": "HIGH-8",
-      "name": "Pydantic V2 Migration",
-      "priority": "MEDIUM",
-      "estimated_time": "45-60 minutes",
-      "description": "Update all Pydantic models from regex to pattern syntax"
+      "description": "Migrate 54 remaining print statements in health/deployment scripts",
+      "note": "Was listed as HIGH-7, an ID already used by a completed mission. Needs a new ID."
     },
     {
       "id": "HIGH-9",
@@ -178,247 +267,73 @@
   "station_infrastructure": {
     "name": "Orion Station",
     "classification": "Quantum-Symbolic Research & Operations Hub",
-    "location": "Earth-Moon L4 Lagrange Point",
-    "coordinates": "L4_LAGRANGE_POINT_EARTH_MOON",
-    "operational_status": "FULL_OPERATIONAL",
+    "location": "A Lagrange point in real space. The exact point and primary bodies are unresolved.",
+    "coordinates": null,
+    "operational_status": "UNKNOWN",
     "construction_completed": "2024-03-15T12:00:00Z",
-    "primary_mission": "Quantum-Symbolic Computing Research & Deep Space Operations",
+    "primary_mission": "Run high-fidelity galactic simulations (the L2 GUMAS engine)",
     "station_class": "AURORA_CLASS_RESEARCH_STATION",
     "crew_capacity": 250,
-    "current_crew": 81,
+    "current_crew": null,
     "visitor_capacity": 50,
-    "current_visitors": 0,
+    "current_visitors": null,
     "total_mass_metric_tons": 185000,
     "habitable_volume_m3": 425000,
     "power_generation_mw": 1420,
-    "power_consumption_mw": 998
+    "power_consumption_mw": 998,
+    "designation": "ORH-07"
   },
   "command_structure": {
+    "source": "CanonRec canon/L1/characters at 8e850e0",
+    "authority_note": "Commander Thorne commands the station under Aurora's arbitration (CanonRec canon/AURORA.md).",
     "station_commander": {
       "name": "Commander Alex Thorne",
-      "call_sign": "COMMAND-ACTUAL",
-      "rank": "Commander",
-      "role": "Strategic Leadership & Mission Authorization",
-      "authority_level": "ABSOLUTE",
-      "quantum_forge_slot": 1,
-      "persona_mode": "CLEAR",
-      "years_in_command": 3.2
+      "role": "Station Commander",
+      "canon_ref": "ORION.ENTITY.0001"
     },
     "executive_officer": {
-      "name": "OPS Rodriguez",
-      "call_sign": "OPS-RODRIGUEZ",
-      "rank": "Lieutenant Commander",
-      "role": "Tactical Operations & Execution",
-      "authority_level": "OPERATIONAL",
-      "quantum_forge_slot": 2,
-      "persona_mode": "COMPANION",
-      "years_in_position": 2.8
+      "name": "Lt. Commander Maya Shepard",
+      "role": "Executive Officer (XO)",
+      "canon_ref": "ORION.ENTITY.0008"
     },
     "departments": {
-      "operations": {
-        "head": "OPS Rodriguez",
-        "staff_count": 12,
-        "sections": {
-          "quantum_engineering": {
-            "chief": "Lt. Chen",
-            "personnel": 4,
-            "systems": [
-              "QUANTUM_FORGE_ADAPTER",
-              "DARK_MATTER_INTERFACE"
-            ],
-            "status": "OPERATIONAL"
-          },
-          "symbolic_systems": {
-            "chief": "Lt. Patel",
-            "personnel": 3,
-            "systems": [
-              "NARRATIVE_MEMORY_FUSER",
-              "SYMBOLIC_REASONING_CORE"
-            ],
-            "status": "OPERATIONAL"
-          },
-          "network_operations": {
-            "chief": "Ensign Kim",
-            "personnel": 3,
-            "systems": [
-              "INTERSTELLAR_COMMS",
-              "DATA_ROUTING"
-            ],
-            "status": "OPERATIONAL"
-          },
-          "mission_control": {
-            "chief": "Lt. Johnson",
-            "personnel": 2,
-            "systems": [
-              "MISSION_TRACKING",
-              "EFFICIENCY_METRICS"
-            ],
-            "status": "OPERATIONAL"
-          }
+      "ethics": {
+        "head": {
+          "name": "Dr. Amira Sato",
+          "role": "Chief Ethics Officer",
+          "canon_ref": "ORION.ENTITY.0003"
         }
       },
       "security": {
-        "head": "Chief Security Officer Nakamura",
-        "staff_count": 15,
-        "sections": {
-          "cybersecurity": {
-            "chief": "Lt. Garcia",
-            "personnel": 5,
-            "systems": [
-              "CSRF_PROTECTION",
-              "INPUT_VALIDATION",
-              "ZK_IDENTITY_GATE"
-            ],
-            "coverage": {
-              "csrf": 100,
-              "validation": 100,
-              "encryption": 100
-            },
-            "status": "CONDITION_GREEN"
-          },
-          "physical_security": {
-            "chief": "Lt. Washington",
-            "personnel": 6,
-            "systems": [
-              "BIOMETRIC_SCANNERS",
-              "QUANTUM_LOCKS"
-            ],
-            "status": "CONDITION_GREEN"
-          },
-          "intelligence": {
-            "chief": "Lt. Ivanova",
-            "personnel": 4,
-            "systems": [
-              "THREAT_ANALYSIS",
-              "ANOMALY_DETECTION"
-            ],
-            "status": "ACTIVE_MONITORING"
-          }
+        "head": {
+          "name": "Julian Markov",
+          "role": "Chief Security Officer",
+          "canon_ref": "ORION.ENTITY.0020"
         }
       },
       "science": {
-        "head": "Chief Science Officer Dr. Okafor",
-        "staff_count": 18,
-        "sections": {
-          "quantum_research": {
-            "chief": "Dr. Zhang",
-            "personnel": 6,
-            "projects": [
-              "QUANTUM_SCENARIO_SIMULATION",
-              "SUPERPOSITION_OPTIMIZATION"
-            ],
-            "status": "ACTIVE_RESEARCH"
-          },
-          "symbolic_ai": {
-            "chief": "Dr. O'Brien",
-            "personnel": 5,
-            "projects": [
-              "VECTOR_SYMBOLIC_ARCHITECTURE",
-              "MEMORY_HIERARCHY"
-            ],
-            "status": "ACTIVE_RESEARCH"
-          },
-          "ethics_compliance": {
-            "chief": "Dr. Adeyemi",
-            "personnel": 4,
-            "projects": [
-              "PICARD_DELTA_3_ENFORCEMENT",
-              "ADAPTIVE_COMPLIANCE"
-            ],
-            "status": "ACTIVE_MONITORING"
-          },
-          "data_analysis": {
-            "chief": "Dr. Park",
-            "personnel": 3,
-            "projects": [
-              "INSIGHT_LEDGER",
-              "DATA_LINEAGE_PROTOCOL"
-            ],
-            "status": "OPERATIONAL"
-          }
+        "head": {
+          "name": "Varya Lin",
+          "role": "Chief Science Officer",
+          "canon_ref": "ORION.ENTITY.0040"
         }
       },
       "engineering": {
-        "head": "Chief Engineer Thomson",
-        "staff_count": 20,
-        "sections": {
-          "propulsion": {
-            "chief": "Lt. Cmdr. Reyes",
-            "personnel": 6,
-            "systems": [
-              "QUANTUM_DRIVE",
-              "IMPULSE_ENGINES"
-            ],
-            "status": "STANDBY"
-          },
-          "power_generation": {
-            "chief": "Lt. Mueller",
-            "personnel": 5,
-            "systems": [
-              "QUANTUM_FORGE_REACTOR",
-              "SYMBOLIC_RESONANCE_ARRAY"
-            ],
-            "output": "142%",
-            "status": "OPTIMAL"
-          },
-          "life_support": {
-            "chief": "Lt. Santos",
-            "personnel": 4,
-            "systems": [
-              "ATMOSPHERE_CONTROL",
-              "WATER_RECLAMATION"
-            ],
-            "efficiency": 98.7,
-            "status": "NOMINAL"
-          },
-          "structural_integrity": {
-            "chief": "Ensign Taylor",
-            "personnel": 5,
-            "systems": [
-              "HULL_MONITORING",
-              "INERTIAL_DAMPENERS"
-            ],
-            "status": "NOMINAL"
-          }
+        "head": {
+          "name": "Jiro Tanaka",
+          "role": "Chief Engineering Officer",
+          "canon_ref": "ORION.ENTITY.0019"
         }
       },
       "medical": {
-        "head": "Chief Medical Officer Dr. Rousseau",
-        "staff_count": 8,
-        "sections": {
-          "general_medicine": {
-            "chief": "Dr. Rousseau",
-            "personnel": 3,
-            "facilities": [
-              "SICKBAY_ALPHA",
-              "MEDICAL_LAB"
-            ],
-            "status": "OPERATIONAL"
-          },
-          "psychology": {
-            "chief": "Counselor Larsen",
-            "personnel": 2,
-            "services": [
-              "CREW_COUNSELING",
-              "STRESS_MONITORING"
-            ],
-            "status": "AVAILABLE"
-          },
-          "biomedical_research": {
-            "chief": "Dr. Mbeki",
-            "personnel": 3,
-            "projects": [
-              "QUANTUM_BIOLOGY",
-              "COGNITIVE_ENHANCEMENT"
-            ],
-            "status": "ACTIVE_RESEARCH"
-          }
+        "head": {
+          "name": "Dr. Ren Feldman",
+          "role": "Chief Medical Officer",
+          "canon_ref": "ORION.ENTITY.0032"
         }
       }
     },
-    "total_personnel": 81,
-    "department_count": 5,
-    "chain_of_command_depth": 4
+    "total_personnel": null
   },
   "fleet_registry": {
     "vessels": {
@@ -924,8 +839,8 @@
     "description": "Entire simulation advances probabilistically each cycle based on quantum state evolution",
     "cycle_frequency_hz": 0.1,
     "cycle_period_s": 10.0,
-    "current_cycle": 865192,
-    "cycles_since_initialization": 865192,
+    "current_cycle": null,
+    "cycles_since_initialization": null,
     "state_advancement": {
       "mechanism": "QUANTUM_PROBABILISTIC",
       "deterministic_components": [
@@ -1099,7 +1014,7 @@
     "total_systems": 47,
     "illuminated_systems": 4,
     "dormant_systems": 43,
-    "quantum_cycles_since_init": 18472,
+    "quantum_cycles_since_init": null,
     "memory_efficiency_percent": 98.7
   },
   "continuity_events": [
@@ -1112,6 +1027,327 @@
       "description": "State file received zero updates for 98 days despite substantial repo activity (QGIA integration bundle, PR automation rework, GAP-007/008/009 registration, doc audits, PROJECT SENTINEL canonical promotion, and ~1700 commits). Root cause: the state file's only update pathways (manual mission close-out, #321//. sync chain) both require conscious invocation, and no mechanism existed to flag divergence from repo truth.",
       "remediation": "See issue #1083 for the 3-layer fix: this backfill (Layer 1), .github/workflows/simulation-state-freshness.yml (Layer 2), and the MAINT-*/INTEG-*/ARCH-*/OPS-* mission taxonomy extension (Layer 3).",
       "caveat": "This backfill is a best-effort summary of a 98-day, ~1700-commit gap, not an exhaustive mission log. Treat current_phase and completed_missions as directionally accurate, not a complete history."
+    },
+    {
+      "event": "GAP-010 recurrence: SIMULATION_STATE.json staleness",
+      "gap_start": "2026-07-13T00:00:00Z",
+      "gap_detected": "2026-12-12T02:20:00Z",
+      "gap_remediated": "2026-12-12T03:46:59Z",
+      "gap_duration_days": 152,
+      "description": "The file was not updated for 152 days. The freshness check added after the first gap had been failing on main, but it blocks nothing, so no one acted. Aurora's loop flagged the stale state on its first observations.",
+      "remediation": "Backfilled from merged pull requests and checked against CanonRec. See state_review.",
+      "caveat": "The mission list covers major merged work only. It is not a complete history."
     }
-  ]
+  ],
+  "state_review": {
+    "reviewed_at": "2026-12-12T03:46:59Z",
+    "standing": "Historical project state. Not L1 genesis authority (config/l1_runtime_baseline.json). CanonRec wins on any conflict.",
+    "canonrec_commit": "8e850e0f7a1ce10f1837a3fce97dbcdb14cfce36",
+    "unknown_means": "null or UNKNOWN: no current source was found. It does not mean zero, absent or failed.",
+    "corrections": [
+      {
+        "field": "command_structure",
+        "was": "OPS Rodriguez as executive officer; Nakamura, Okafor, Thomson and Rousseau as department heads",
+        "now": "The officers CanonRec records in those seats",
+        "source": "CanonRec canon/L1/characters"
+      },
+      {
+        "field": "roles.operator",
+        "was": "OPS Rodriguez",
+        "now": null,
+        "source": "No CanonRec character record"
+      },
+      {
+        "field": "station_infrastructure.location",
+        "was": "Earth-Moon L4 Lagrange Point",
+        "now": "Lagrange point, exact point unresolved",
+        "source": "CanonRec STATION_PURPOSE_DEFINITION.md; config/l1_runtime_baseline.json"
+      },
+      {
+        "field": "station_infrastructure.primary_mission",
+        "was": "Quantum-Symbolic Computing Research & Deep Space Operations",
+        "now": "Run high-fidelity galactic simulations",
+        "source": "CanonRec STATION_PURPOSE_DEFINITION.md"
+      },
+      {
+        "field": "station_infrastructure.current_crew",
+        "was": 81,
+        "now": null,
+        "source": "Quarantined in config/l1_runtime_baseline.json, pending issue 1455"
+      },
+      {
+        "field": "station_infrastructure.operational_status",
+        "was": "FULL_OPERATIONAL",
+        "now": "UNKNOWN",
+        "source": "No current source found"
+      },
+      {
+        "field": "simulation.status",
+        "was": "ACTIVE",
+        "now": "UNKNOWN",
+        "source": "No current source found"
+      },
+      {
+        "field": "simulation.current_location",
+        "was": "Noor Chamber, Deck B",
+        "now": null,
+        "source": "A session focus from 2025, not a current reading"
+      },
+      {
+        "field": "quantum_cycle",
+        "was": "865192 in one section, 18472 in another",
+        "now": null,
+        "source": "The two values conflict and neither has a source"
+      },
+      {
+        "field": "system_status coverage figures",
+        "was": "100 / 100 / 75",
+        "now": null,
+        "source": "Not measured since 2025-11"
+      }
+    ],
+    "carried_forward_not_current": {
+      "note": "Left as written. They are design description or 2025-11 readings, not current measurements.",
+      "sections": [
+        "station_infrastructure (capacity, dates, mass, volume, power, class)",
+        "fleet_registry",
+        "quantum_symbolic_systems",
+        "dark_matter_memory",
+        "quantum_cycle (design)",
+        "anchor_protocol",
+        "persona_modes",
+        "simulation_metadata"
+      ]
+    }
+  },
+  "historical_snapshot": {
+    "note": "The command structure this file carried from 2025-11 to 2026-12-12. Kept for provenance; several seats conflict with CanonRec.",
+    "command_structure_2025_11": {
+      "station_commander": {
+        "name": "Commander Alex Thorne",
+        "call_sign": "COMMAND-ACTUAL",
+        "rank": "Commander",
+        "role": "Strategic Leadership & Mission Authorization",
+        "authority_level": "ABSOLUTE",
+        "quantum_forge_slot": 1,
+        "persona_mode": "CLEAR",
+        "years_in_command": 3.2
+      },
+      "executive_officer": {
+        "name": "OPS Rodriguez",
+        "call_sign": "OPS-RODRIGUEZ",
+        "rank": "Lieutenant Commander",
+        "role": "Tactical Operations & Execution",
+        "authority_level": "OPERATIONAL",
+        "quantum_forge_slot": 2,
+        "persona_mode": "COMPANION",
+        "years_in_position": 2.8
+      },
+      "departments": {
+        "operations": {
+          "head": "OPS Rodriguez",
+          "staff_count": 12,
+          "sections": {
+            "quantum_engineering": {
+              "chief": "Lt. Chen",
+              "personnel": 4,
+              "systems": [
+                "QUANTUM_FORGE_ADAPTER",
+                "DARK_MATTER_INTERFACE"
+              ],
+              "status": "OPERATIONAL"
+            },
+            "symbolic_systems": {
+              "chief": "Lt. Patel",
+              "personnel": 3,
+              "systems": [
+                "NARRATIVE_MEMORY_FUSER",
+                "SYMBOLIC_REASONING_CORE"
+              ],
+              "status": "OPERATIONAL"
+            },
+            "network_operations": {
+              "chief": "Ensign Kim",
+              "personnel": 3,
+              "systems": [
+                "INTERSTELLAR_COMMS",
+                "DATA_ROUTING"
+              ],
+              "status": "OPERATIONAL"
+            },
+            "mission_control": {
+              "chief": "Lt. Johnson",
+              "personnel": 2,
+              "systems": [
+                "MISSION_TRACKING",
+                "EFFICIENCY_METRICS"
+              ],
+              "status": "OPERATIONAL"
+            }
+          }
+        },
+        "security": {
+          "head": "Chief Security Officer Nakamura",
+          "staff_count": 15,
+          "sections": {
+            "cybersecurity": {
+              "chief": "Lt. Garcia",
+              "personnel": 5,
+              "systems": [
+                "CSRF_PROTECTION",
+                "INPUT_VALIDATION",
+                "ZK_IDENTITY_GATE"
+              ],
+              "coverage": {
+                "csrf": 100,
+                "validation": 100,
+                "encryption": 100
+              },
+              "status": "CONDITION_GREEN"
+            },
+            "physical_security": {
+              "chief": "Lt. Washington",
+              "personnel": 6,
+              "systems": [
+                "BIOMETRIC_SCANNERS",
+                "QUANTUM_LOCKS"
+              ],
+              "status": "CONDITION_GREEN"
+            },
+            "intelligence": {
+              "chief": "Lt. Ivanova",
+              "personnel": 4,
+              "systems": [
+                "THREAT_ANALYSIS",
+                "ANOMALY_DETECTION"
+              ],
+              "status": "ACTIVE_MONITORING"
+            }
+          }
+        },
+        "science": {
+          "head": "Chief Science Officer Dr. Okafor",
+          "staff_count": 18,
+          "sections": {
+            "quantum_research": {
+              "chief": "Dr. Zhang",
+              "personnel": 6,
+              "projects": [
+                "QUANTUM_SCENARIO_SIMULATION",
+                "SUPERPOSITION_OPTIMIZATION"
+              ],
+              "status": "ACTIVE_RESEARCH"
+            },
+            "symbolic_ai": {
+              "chief": "Dr. O'Brien",
+              "personnel": 5,
+              "projects": [
+                "VECTOR_SYMBOLIC_ARCHITECTURE",
+                "MEMORY_HIERARCHY"
+              ],
+              "status": "ACTIVE_RESEARCH"
+            },
+            "ethics_compliance": {
+              "chief": "Dr. Adeyemi",
+              "personnel": 4,
+              "projects": [
+                "PICARD_DELTA_3_ENFORCEMENT",
+                "ADAPTIVE_COMPLIANCE"
+              ],
+              "status": "ACTIVE_MONITORING"
+            },
+            "data_analysis": {
+              "chief": "Dr. Park",
+              "personnel": 3,
+              "projects": [
+                "INSIGHT_LEDGER",
+                "DATA_LINEAGE_PROTOCOL"
+              ],
+              "status": "OPERATIONAL"
+            }
+          }
+        },
+        "engineering": {
+          "head": "Chief Engineer Thomson",
+          "staff_count": 20,
+          "sections": {
+            "propulsion": {
+              "chief": "Lt. Cmdr. Reyes",
+              "personnel": 6,
+              "systems": [
+                "QUANTUM_DRIVE",
+                "IMPULSE_ENGINES"
+              ],
+              "status": "STANDBY"
+            },
+            "power_generation": {
+              "chief": "Lt. Mueller",
+              "personnel": 5,
+              "systems": [
+                "QUANTUM_FORGE_REACTOR",
+                "SYMBOLIC_RESONANCE_ARRAY"
+              ],
+              "output": "142%",
+              "status": "OPTIMAL"
+            },
+            "life_support": {
+              "chief": "Lt. Santos",
+              "personnel": 4,
+              "systems": [
+                "ATMOSPHERE_CONTROL",
+                "WATER_RECLAMATION"
+              ],
+              "efficiency": 98.7,
+              "status": "NOMINAL"
+            },
+            "structural_integrity": {
+              "chief": "Ensign Taylor",
+              "personnel": 5,
+              "systems": [
+                "HULL_MONITORING",
+                "INERTIAL_DAMPENERS"
+              ],
+              "status": "NOMINAL"
+            }
+          }
+        },
+        "medical": {
+          "head": "Chief Medical Officer Dr. Rousseau",
+          "staff_count": 8,
+          "sections": {
+            "general_medicine": {
+              "chief": "Dr. Rousseau",
+              "personnel": 3,
+              "facilities": [
+                "SICKBAY_ALPHA",
+                "MEDICAL_LAB"
+              ],
+              "status": "OPERATIONAL"
+            },
+            "psychology": {
+              "chief": "Counselor Larsen",
+              "personnel": 2,
+              "services": [
+                "CREW_COUNSELING",
+                "STRESS_MONITORING"
+              ],
+              "status": "AVAILABLE"
+            },
+            "biomedical_research": {
+              "chief": "Dr. Mbeki",
+              "personnel": 3,
+              "projects": [
+                "QUANTUM_BIOLOGY",
+                "COGNITIVE_ENHANCEMENT"
+              ],
+              "status": "ACTIVE_RESEARCH"
+            }
+          }
+        }
+      },
+      "total_personnel": 81,
+      "department_count": 5,
+      "chain_of_command_depth": 4
+    }
+  }
 }

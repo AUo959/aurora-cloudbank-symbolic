@@ -1,0 +1,900 @@
+{
+  "all_controls_passed": true,
+  "as_of": "2026-11-28",
+  "authority_sha256": "983b4c7c5fdbc984f3788a145614deac26c4c1f33777ff9296328146551a67e8",
+  "canon_promotion": false,
+  "control_receipts": {
+    "class_substitution": {
+      "authority": {
+        "as_of": "2026-11-28",
+        "authority_id": "AUTH-20261128-gumas-battle-runtime-run0-controls",
+        "authority_sha256": "983b4c7c5fdbc984f3788a145614deac26c4c1f33777ff9296328146551a67e8",
+        "capability": "gumas_battle_controls_execution"
+      },
+      "authority_doctrine_by_side": {
+        "loyalist": {
+          "authority_id": "org_galactic_union",
+          "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
+          "doctrine_q1000": {
+            "aggression": 500,
+            "ai_integration": 500,
+            "boarding_preference": 500,
+            "centralization": 520,
+            "coordination": 615,
+            "defensive_bias": 500,
+            "diplomatic_restraint": 560,
+            "risk_tolerance": 540
+          },
+          "manifest_sha256": "d718b4b53a57dc9ab0d36c807bda2ac0c64cb32957b605a87abf18ccecd19b78"
+        },
+        "rebel": {
+          "authority_id": "org_galactic_union",
+          "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
+          "doctrine_q1000": {
+            "aggression": 500,
+            "ai_integration": 500,
+            "boarding_preference": 500,
+            "centralization": 520,
+            "coordination": 615,
+            "defensive_bias": 500,
+            "diplomatic_restraint": 560,
+            "risk_tolerance": 540
+          },
+          "manifest_sha256": "d718b4b53a57dc9ab0d36c807bda2ac0c64cb32957b605a87abf18ccecd19b78"
+        }
+      },
+      "canon_promotion": false,
+      "engine_source_identity": {
+        "frozen_input_sources": {
+          "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
+          "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
+          "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
+        },
+        "phase10_reporter": {
+          "bundle_sha256": "b973a4ff1b74ad68743906c50c23aebb115da653c8b25893ee8af4555e411358",
+          "module_sha256": {
+            "__init__.py": "78fe5c97a0c0303a0931e06fdd293dd826a54af12081f4aa017f332f86b28e12",
+            "constants.py": "bd1945eff9a4bc92365af2d0eea5f33370afd9be102d8ccf7e95df7f98c4a2dc",
+            "exporter.py": "3c1bedb42f9eabd4aef2f673f293b026c39d2f881a7646cab10d30faa79abf00",
+            "identity.py": "0b573fa29f43eecba416fbf3651b9ea4751073fa2cf050b349671b5c12dc6cb8",
+            "projection.py": "f2b70d68c8e9a11ed7a7b2e0e88f316d6c6a013c67d7a426703f7249ec44a11e",
+            "rendering.py": "630f1a2e3e4f4bfb028b08d09c49ba162b9c9dc66da0af114ce2054618463995",
+            "validation.py": "fc96e833abfb2fb5582d23e3e8eccaccf4dcc72e04a92060b8a6323eb7062c55"
+          }
+        },
+        "phase11_controls": {
+          "bundle_sha256": "ee658d41e8f2d1940487313fc2f12e2a620b5e1a85a976e8c2ad981eff883dbf",
+          "module_sha256": {
+            "__init__.py": "56260705d3e58caadb0f5a48d7f67c53a3fa2e7a3b0e78093577efd05267628c",
+            "authority.py": "b326c00fff35e00bc43cf4b4e88cada333f4e023fd4285c3e251df4c86a7668d",
+            "constants.py": "b9d9368aeb4efab389c341dd90f89f9f2b92b17f58cc49d7a5dc0ac00ed57708",
+            "controls.py": "c5157eb119179850e411248c2af56ef6455156055772188ea1fbec0b152399d6",
+            "identity.py": "8b13ad14c4f067acddeaffdb72469bc69ca38e08ba7892938095f74c692a2b33",
+            "inputs.py": "193354410d241fb2f8481f19f5f9f34495d30e75e03447567fb362c39aa93329",
+            "runner.py": "e3766b1779011595d87bf870c0ba80fd83f5a6856bcfe0a53ca2e1c92d56f456"
+          }
+        },
+        "phase4_to_phase9": {
+          "phase4_command_policy": {
+            "bundle_sha256": "a6f56850cf7c7f2d711c29c8ec992c57a7c56b510ccb779d05cb57a3006721d9",
+            "coefficient_table_sha256": "12901b82e79d5602ac9df9a0f3d9ecdd5f1f03e8ad45e08b5d719007003f5739",
+            "policy_module_sha256": "0797a3eb10281278300becde55249501bb67e248dc9041a521570dcdadb102a2"
+          },
+          "phase5_movement_geometry": {
+            "bundle_sha256": "916b0d67c96a5649ba03fd2a035e5d782f0c53648347a65d0b2182a384a0bc8b",
+            "module_sha256": {
+              "constants.py": "9d0be37155174e7ce39152352a77536772fd5457c0611caa3c942e3c8e01bdd8",
+              "geometry.py": "37995ef3e26bd8c787fbb5133db7b15f7f5f0db009911dc73c022a53b212163e",
+              "kernel.py": "82909e26af5aeb629997cc3cd107fddaedccea40208f0469bd1c3cecc84108aa"
+            }
+          },
+          "phase6_sensing_weapons": {
+            "bundle_sha256": "e73f7c59db00106f192ead8bed7ed38d557a59a32fd286ce7295a93a8b7867db",
+            "module_sha256": {
+              "boarding.py": "8e1d27a508ef00b6c34238a7da8adbd8bf2b99e2fb3f27b738b8fe742d28fca0",
+              "constants.py": "ccecc7d4cb5bb99932ac65063632d7474afe86a48cfce3a322fd1c7fe9e35dd6",
+              "kernel.py": "561a610eedfea5322f35a0e2ed626dacd97b325d1f9d3c311d16552359dfdfd2",
+              "thermal.py": "bd4dc51c7df13b92bc57cb883b2a9c2d5208d5ffe4677271038907b6d8cee737"
+            }
+          },
+          "phase7_damage_disposition": {
+            "composite_source_sha256": "ac79c09297fdd312c57daf5d975d9bca0ac1fb411b4acac0e9be783bade52204",
+            "damage_core_source_identity": {
+              "bundle_sha256": "0b36495426a18a655247308a78b0c47edbb73dc0e2ab22a43d28820a241a18e9",
+              "module_sha256": {
+                "constants.py": "d5780a988e33a8b010edcc4c78bf9b79a0cd83d68de3f932a333bac8df4faafa",
+                "kernel.py": "f04dddb375bc94e92274802c51506b3bfa34e55152926da1ea49b49c0f6316ad",
+                "regen.py": "c8ceec8352c58d86e4f33b5ed7f63480105a1a8f404f7bbfc1b420e97a06c7d8"
+              }
+            },
+            "semantic_normalizer_source_identity": {
+              "bundle_sha256": "ad9f5ad8217813db66796cd2960d0788e140bfae1fe7ad2ce263695be2ccfefe",
+              "module_sha256": {
+                "__init__.py": "350a1311e62c8fbd90f4f1e2eb89cf78e6a809ee30189e14481e32c4b9f6589a",
+                "normalization.py": "56f83746bb20d4c39f74802f76a37c6edc7fe5f751ece186c84c1f77710e755d"
+              }
+            }
+          },
+          "phase8_morale_resolution": {
+            "composite_source_sha256": "464a97e1399ee9a3a83c20d7172bdac376ec12ee5f593f166ff7f95adf43f13f",
+            "phase8_boundary_source_identity": {
+              "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
+              "module_sha256": {
+                "__init__.py": "0eb7b7e334a5403d5f05c91eab8f62317338953135f578ed61389f53673895a2",
+                "boundary.py": "8699292d66ac51aabac0a547411a4ad2704cc8c3caf6c05e1ffcaac0329db34c"
+              }
+            },
+            "resolution_core_source_identity": {
+              "bundle_sha256": "54b3ab667b8898b66d1bdc4ccb8dc5e5de6105db28add5de0fe8a26d59dd9040",
+              "module_sha256": {
+                "constants.py": "47043fb30a66d60e3ba63deda44c14468d35cefc826c0385b15552cfc47c1cca",
+                "kernel.py": "84b197d33451b50bf12eb5bd3903af5660dcd653a8a73ed9139f9fa554b49b52"
+              }
+            }
+          },
+          "phase9_orchestrator": {
+            "bundle_sha256": "ae9e396b9abf04fff8efd82210314c64eab09ce5b0652ace5deadf27ab75e718",
+            "module_sha256": {
+              "__init__.py": "45ae2c8f4c7ad74d435ac3f56bd47846a421107da0a4c5c39d2df06b81b0b28e",
+              "constants.py": "cc464e21eddd644044d733953fffd964a9269ebe8f129b1739c36cd726c610af",
+              "identity.py": "c1ccec77e984c4ffbe341d2dacd9e364c274c22e057e13527cedeadeba8b1674",
+              "live_observation.py": "63db00475b6224aeb1f482b6d113baa2e0fa8e9260bb358fb331a59f51bd68be",
+              "orchestrator.py": "caadd52c7899b99af2670b790210d7e523449f05f4666c148e8c066889242c8f"
+            }
+          }
+        }
+      },
+      "final_elapsed_ms": 2570000,
+      "final_state_sha256": "896357b98febe198ed22c15a543c326301421a8c7c33facb27fd9a05d6b35dc3",
+      "historical_canon_status": "non_canon_simulation_instance",
+      "input_identities": {
+        "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
+        "baseline_sha256": "86493c8207bd1f5a6da57f48be29a20170ee9b166e498750e0d1bdbd96a9888b",
+        "calibration_sha256": "9c04fa538912427839ec43a067fcd47c5656a9d7c554b3ac6b20102ed7cba652",
+        "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
+        "initial_state_sha256": "762a8c034a86e7ae3d61e68530bd9f66477ea0889c4a8bce6913998492e7f7a9",
+        "resolved_manifest_sha256": "d718b4b53a57dc9ab0d36c807bda2ac0c64cb32957b605a87abf18ccecd19b78",
+        "run_identity_sha256": "207ab0722bf4e2107f270f04ced532f7aba38a6bd942e8e4a7d463333f60d101",
+        "source_set_sha256": "a29ac678c3edfd3230f6ed2c9f86c844c8649d936e11d1d3208eb9413db38cff",
+        "t0_roster_sha256": "9f049f5875401ebaa9d6b3e7e8bf4c4595f89d6de9e9c374f9c78466ffea7929",
+        "t0_sha256": "707b7fad8723ea28bcd48b4d90ed586059d57c6b1b6914a1b2915fcf3ae43441"
+      },
+      "ledger_chain_sha256": "a68cc142a9777801a764f94f93486dca24bac003515622d5a5864eafb22333db",
+      "ledger_genesis_sha256": "a26bf617aa53b7dd62ff0c68ceaeed58f91624ac0c23350d6203e6b604d6d620",
+      "ledger_head_sha256": "265aecdd3ee0dcb2974315f9638f789d9a4b6a193bfabd596ec942a795773e1d",
+      "macrosteps_executed": 257,
+      "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
+      "phase11_version": "1.0.0",
+      "reports": {
+        "public_summary_v1": {
+          "evidence_index_sha256": "7de36ad681d6f76465970ddf3481f7829996db1e8f14136f3477ae7804500e0d",
+          "export_receipt_sha256": "673864b680941a67056faf29aecc8b6ea45c1f24ab14b801136c9db700bdfafa",
+          "normalized_report_sha256": "c9af52fe8959c13237a0b5cc2afdffbec2faf03a8e5f7708d145bf115a2fdd6c",
+          "rendered_report_sha256": "93a12d86fc6425609ab0fe8eef406e4c5e759f96d5751b6db8a4110676d590d7"
+        },
+        "simulation_truth_v1": {
+          "evidence_index_sha256": "a1ab2481cf87a481216a0e994db7f1c2a9c5cf3a81314b9e256ce5fb2b6b96b2",
+          "export_receipt_sha256": "f1ef0f910840a854fe6ffdc240d2e0880eb4cefee3d583322c8e31b4a27ef4fc",
+          "normalized_report_sha256": "2d6ad8917d67de92463a161b282b92aa4183874fa83d3c525b572817a8978436",
+          "rendered_report_sha256": "8b532eda608c6a8d237d682dd597d1322127e14f5be6fdc6c65ce702486a794b"
+        }
+      },
+      "run0_executed": false,
+      "run_receipt_sha256": "bae1443a0d3bcdad7c76bc31f733532149612864b11d8ecdc500e17486010541",
+      "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
+      "terminal_outcome": {
+        "annihilated_side_ids": [],
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "loyalist",
+        "reason_code": "rout",
+        "routed_side_ids": [
+          "rebel"
+        ],
+        "stalemate": false,
+        "surrendered_side_ids": [],
+        "terminated": true,
+        "termination_mode": "rout",
+        "victor_side_id": "loyalist",
+        "withdrawn_side_ids": []
+      },
+      "variant": "class_substitution"
+    },
+    "polity_substitution": {
+      "authority": {
+        "as_of": "2026-11-28",
+        "authority_id": "AUTH-20261128-gumas-battle-runtime-run0-controls",
+        "authority_sha256": "983b4c7c5fdbc984f3788a145614deac26c4c1f33777ff9296328146551a67e8",
+        "capability": "gumas_battle_controls_execution"
+      },
+      "authority_doctrine_by_side": {
+        "loyalist": {
+          "authority_id": "org_union_naval_forces",
+          "authority_resolution_sha256": "fab5328c1a69a5f73b2b2fbb09bd6e5dae3d79699aa5c8992c074b53e3985718",
+          "doctrine_q1000": {
+            "aggression": 500,
+            "ai_integration": 500,
+            "boarding_preference": 500,
+            "centralization": 520,
+            "coordination": 570,
+            "defensive_bias": 500,
+            "diplomatic_restraint": 560,
+            "risk_tolerance": 500
+          },
+          "manifest_sha256": "cc327984cfdcaa7013a2c27f3a440c70b19dccb7f38d7f36f30c738ad7619b73"
+        },
+        "rebel": {
+          "authority_id": "org_union_naval_forces",
+          "authority_resolution_sha256": "fab5328c1a69a5f73b2b2fbb09bd6e5dae3d79699aa5c8992c074b53e3985718",
+          "doctrine_q1000": {
+            "aggression": 500,
+            "ai_integration": 500,
+            "boarding_preference": 500,
+            "centralization": 520,
+            "coordination": 570,
+            "defensive_bias": 500,
+            "diplomatic_restraint": 560,
+            "risk_tolerance": 500
+          },
+          "manifest_sha256": "cc327984cfdcaa7013a2c27f3a440c70b19dccb7f38d7f36f30c738ad7619b73"
+        }
+      },
+      "canon_promotion": false,
+      "engine_source_identity": {
+        "frozen_input_sources": {
+          "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
+          "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
+          "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
+        },
+        "phase10_reporter": {
+          "bundle_sha256": "b973a4ff1b74ad68743906c50c23aebb115da653c8b25893ee8af4555e411358",
+          "module_sha256": {
+            "__init__.py": "78fe5c97a0c0303a0931e06fdd293dd826a54af12081f4aa017f332f86b28e12",
+            "constants.py": "bd1945eff9a4bc92365af2d0eea5f33370afd9be102d8ccf7e95df7f98c4a2dc",
+            "exporter.py": "3c1bedb42f9eabd4aef2f673f293b026c39d2f881a7646cab10d30faa79abf00",
+            "identity.py": "0b573fa29f43eecba416fbf3651b9ea4751073fa2cf050b349671b5c12dc6cb8",
+            "projection.py": "f2b70d68c8e9a11ed7a7b2e0e88f316d6c6a013c67d7a426703f7249ec44a11e",
+            "rendering.py": "630f1a2e3e4f4bfb028b08d09c49ba162b9c9dc66da0af114ce2054618463995",
+            "validation.py": "fc96e833abfb2fb5582d23e3e8eccaccf4dcc72e04a92060b8a6323eb7062c55"
+          }
+        },
+        "phase11_controls": {
+          "bundle_sha256": "ee658d41e8f2d1940487313fc2f12e2a620b5e1a85a976e8c2ad981eff883dbf",
+          "module_sha256": {
+            "__init__.py": "56260705d3e58caadb0f5a48d7f67c53a3fa2e7a3b0e78093577efd05267628c",
+            "authority.py": "b326c00fff35e00bc43cf4b4e88cada333f4e023fd4285c3e251df4c86a7668d",
+            "constants.py": "b9d9368aeb4efab389c341dd90f89f9f2b92b17f58cc49d7a5dc0ac00ed57708",
+            "controls.py": "c5157eb119179850e411248c2af56ef6455156055772188ea1fbec0b152399d6",
+            "identity.py": "8b13ad14c4f067acddeaffdb72469bc69ca38e08ba7892938095f74c692a2b33",
+            "inputs.py": "193354410d241fb2f8481f19f5f9f34495d30e75e03447567fb362c39aa93329",
+            "runner.py": "e3766b1779011595d87bf870c0ba80fd83f5a6856bcfe0a53ca2e1c92d56f456"
+          }
+        },
+        "phase4_to_phase9": {
+          "phase4_command_policy": {
+            "bundle_sha256": "a6f56850cf7c7f2d711c29c8ec992c57a7c56b510ccb779d05cb57a3006721d9",
+            "coefficient_table_sha256": "12901b82e79d5602ac9df9a0f3d9ecdd5f1f03e8ad45e08b5d719007003f5739",
+            "policy_module_sha256": "0797a3eb10281278300becde55249501bb67e248dc9041a521570dcdadb102a2"
+          },
+          "phase5_movement_geometry": {
+            "bundle_sha256": "916b0d67c96a5649ba03fd2a035e5d782f0c53648347a65d0b2182a384a0bc8b",
+            "module_sha256": {
+              "constants.py": "9d0be37155174e7ce39152352a77536772fd5457c0611caa3c942e3c8e01bdd8",
+              "geometry.py": "37995ef3e26bd8c787fbb5133db7b15f7f5f0db009911dc73c022a53b212163e",
+              "kernel.py": "82909e26af5aeb629997cc3cd107fddaedccea40208f0469bd1c3cecc84108aa"
+            }
+          },
+          "phase6_sensing_weapons": {
+            "bundle_sha256": "e73f7c59db00106f192ead8bed7ed38d557a59a32fd286ce7295a93a8b7867db",
+            "module_sha256": {
+              "boarding.py": "8e1d27a508ef00b6c34238a7da8adbd8bf2b99e2fb3f27b738b8fe742d28fca0",
+              "constants.py": "ccecc7d4cb5bb99932ac65063632d7474afe86a48cfce3a322fd1c7fe9e35dd6",
+              "kernel.py": "561a610eedfea5322f35a0e2ed626dacd97b325d1f9d3c311d16552359dfdfd2",
+              "thermal.py": "bd4dc51c7df13b92bc57cb883b2a9c2d5208d5ffe4677271038907b6d8cee737"
+            }
+          },
+          "phase7_damage_disposition": {
+            "composite_source_sha256": "ac79c09297fdd312c57daf5d975d9bca0ac1fb411b4acac0e9be783bade52204",
+            "damage_core_source_identity": {
+              "bundle_sha256": "0b36495426a18a655247308a78b0c47edbb73dc0e2ab22a43d28820a241a18e9",
+              "module_sha256": {
+                "constants.py": "d5780a988e33a8b010edcc4c78bf9b79a0cd83d68de3f932a333bac8df4faafa",
+                "kernel.py": "f04dddb375bc94e92274802c51506b3bfa34e55152926da1ea49b49c0f6316ad",
+                "regen.py": "c8ceec8352c58d86e4f33b5ed7f63480105a1a8f404f7bbfc1b420e97a06c7d8"
+              }
+            },
+            "semantic_normalizer_source_identity": {
+              "bundle_sha256": "ad9f5ad8217813db66796cd2960d0788e140bfae1fe7ad2ce263695be2ccfefe",
+              "module_sha256": {
+                "__init__.py": "350a1311e62c8fbd90f4f1e2eb89cf78e6a809ee30189e14481e32c4b9f6589a",
+                "normalization.py": "56f83746bb20d4c39f74802f76a37c6edc7fe5f751ece186c84c1f77710e755d"
+              }
+            }
+          },
+          "phase8_morale_resolution": {
+            "composite_source_sha256": "464a97e1399ee9a3a83c20d7172bdac376ec12ee5f593f166ff7f95adf43f13f",
+            "phase8_boundary_source_identity": {
+              "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
+              "module_sha256": {
+                "__init__.py": "0eb7b7e334a5403d5f05c91eab8f62317338953135f578ed61389f53673895a2",
+                "boundary.py": "8699292d66ac51aabac0a547411a4ad2704cc8c3caf6c05e1ffcaac0329db34c"
+              }
+            },
+            "resolution_core_source_identity": {
+              "bundle_sha256": "54b3ab667b8898b66d1bdc4ccb8dc5e5de6105db28add5de0fe8a26d59dd9040",
+              "module_sha256": {
+                "constants.py": "47043fb30a66d60e3ba63deda44c14468d35cefc826c0385b15552cfc47c1cca",
+                "kernel.py": "84b197d33451b50bf12eb5bd3903af5660dcd653a8a73ed9139f9fa554b49b52"
+              }
+            }
+          },
+          "phase9_orchestrator": {
+            "bundle_sha256": "ae9e396b9abf04fff8efd82210314c64eab09ce5b0652ace5deadf27ab75e718",
+            "module_sha256": {
+              "__init__.py": "45ae2c8f4c7ad74d435ac3f56bd47846a421107da0a4c5c39d2df06b81b0b28e",
+              "constants.py": "cc464e21eddd644044d733953fffd964a9269ebe8f129b1739c36cd726c610af",
+              "identity.py": "c1ccec77e984c4ffbe341d2dacd9e364c274c22e057e13527cedeadeba8b1674",
+              "live_observation.py": "63db00475b6224aeb1f482b6d113baa2e0fa8e9260bb358fb331a59f51bd68be",
+              "orchestrator.py": "caadd52c7899b99af2670b790210d7e523449f05f4666c148e8c066889242c8f"
+            }
+          }
+        }
+      },
+      "final_elapsed_ms": 3080000,
+      "final_state_sha256": "45283c0ce9d07385403b0b9e82139a938a58cd00e9dcd8e2b01fea349b5d81d5",
+      "historical_canon_status": "non_canon_simulation_instance",
+      "input_identities": {
+        "authority_resolution_sha256": "fab5328c1a69a5f73b2b2fbb09bd6e5dae3d79699aa5c8992c074b53e3985718",
+        "baseline_sha256": "bafb248a395135ebabf00c5ea6f8de7420daed92affb61ae9f0589a61ab0bf4c",
+        "calibration_sha256": "26d00497c00be44f2e5a8cc3a29062fe43900ba9a7d38947fa0bd096a947b4db",
+        "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
+        "initial_state_sha256": "9f66cb68ed319e4a3ce218d69e9be45192996005931ec57a6968789413fc4c6f",
+        "resolved_manifest_sha256": "cc327984cfdcaa7013a2c27f3a440c70b19dccb7f38d7f36f30c738ad7619b73",
+        "run_identity_sha256": "dd2484feb947171bb65ddde20cf30010e84350e388d745567607851ace944aa4",
+        "source_set_sha256": "4bd9e4bf00ff42fce375a12181cee7d58af2d00e2be39dfd71a846de231f2cff",
+        "t0_roster_sha256": "392cdfe52ca4122b21af5ee6877d46680c033125e241d33a03da87dcf1b65ed2",
+        "t0_sha256": "7ce6450ffa0fb17608c76e3f7e69597ecee2905eb4f6a55ff2f668feca4b22cd"
+      },
+      "ledger_chain_sha256": "8cadc3b97515d7ab6eebbc9d4d373660f95e2577c275e0ec2f03eba34477b84b",
+      "ledger_genesis_sha256": "f5c3c8e74e2ad83ad20feed47eda8c47e8c842cd3f07bc9b6d896146c8ed0d4d",
+      "ledger_head_sha256": "30ac89ce7b802af160b93788fd2d0cc84d3ffccc12fd28f5c74a5a7c06c8a762",
+      "macrosteps_executed": 308,
+      "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
+      "phase11_version": "1.0.0",
+      "reports": {
+        "public_summary_v1": {
+          "evidence_index_sha256": "ccc6f103389aa7ef85e5ed334ff64989a741ac9dbe08e7221963db8b936262d0",
+          "export_receipt_sha256": "26e57c049efc0146418c045405e7f33886941b4b70dd8f9543ccfc4d623a7220",
+          "normalized_report_sha256": "64e52921a79381c92616b54e115b68aff30880b97844f11b88341f14264ca618",
+          "rendered_report_sha256": "c627e2e3d533e216bed6d9abb784c90c349642f63769c367f261c2b7d2e04f7b"
+        },
+        "simulation_truth_v1": {
+          "evidence_index_sha256": "446513d0c9e7b4894b2ddb44470febbd2329cf428ad11ce5c98fd0ae0a7adda3",
+          "export_receipt_sha256": "15972b9d97916adbfd41aff949e43428dfc38ff4703e2ddf83be454f13c936e5",
+          "normalized_report_sha256": "07218a07455ac097be5cc2319900e7329bba01ad69a653558c89320a704f72cb",
+          "rendered_report_sha256": "6747ee60af852e9d6646690efc99859d238949b9b3582df641cdcd60517b1126"
+        }
+      },
+      "run0_executed": false,
+      "run_receipt_sha256": "f3698a5bcbf86768824223471dcc231046b32af0c9869535a3108789d5548d69",
+      "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
+      "terminal_outcome": {
+        "annihilated_side_ids": [],
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
+          "loyalist"
+        ],
+        "stalemate": false,
+        "surrendered_side_ids": [],
+        "terminated": true,
+        "termination_mode": "rout",
+        "victor_side_id": "rebel",
+        "withdrawn_side_ids": []
+      },
+      "variant": "polity_substitution"
+    },
+    "replay": {
+      "authority": {
+        "as_of": "2026-11-28",
+        "authority_id": "AUTH-20261128-gumas-battle-runtime-run0-controls",
+        "authority_sha256": "983b4c7c5fdbc984f3788a145614deac26c4c1f33777ff9296328146551a67e8",
+        "capability": "gumas_battle_controls_execution"
+      },
+      "authority_doctrine_by_side": {
+        "loyalist": {
+          "authority_id": "org_galactic_union",
+          "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
+          "doctrine_q1000": {
+            "aggression": 500,
+            "ai_integration": 500,
+            "boarding_preference": 500,
+            "centralization": 520,
+            "coordination": 615,
+            "defensive_bias": 500,
+            "diplomatic_restraint": 560,
+            "risk_tolerance": 540
+          },
+          "manifest_sha256": "9e4a184431887e79f76e9d023709886d4eadcd7f708b026966c011c2d41928e1"
+        },
+        "rebel": {
+          "authority_id": "org_galactic_union",
+          "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
+          "doctrine_q1000": {
+            "aggression": 500,
+            "ai_integration": 500,
+            "boarding_preference": 500,
+            "centralization": 520,
+            "coordination": 615,
+            "defensive_bias": 500,
+            "diplomatic_restraint": 560,
+            "risk_tolerance": 540
+          },
+          "manifest_sha256": "9e4a184431887e79f76e9d023709886d4eadcd7f708b026966c011c2d41928e1"
+        }
+      },
+      "canon_promotion": false,
+      "engine_source_identity": {
+        "frozen_input_sources": {
+          "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
+          "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
+          "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
+        },
+        "phase10_reporter": {
+          "bundle_sha256": "b973a4ff1b74ad68743906c50c23aebb115da653c8b25893ee8af4555e411358",
+          "module_sha256": {
+            "__init__.py": "78fe5c97a0c0303a0931e06fdd293dd826a54af12081f4aa017f332f86b28e12",
+            "constants.py": "bd1945eff9a4bc92365af2d0eea5f33370afd9be102d8ccf7e95df7f98c4a2dc",
+            "exporter.py": "3c1bedb42f9eabd4aef2f673f293b026c39d2f881a7646cab10d30faa79abf00",
+            "identity.py": "0b573fa29f43eecba416fbf3651b9ea4751073fa2cf050b349671b5c12dc6cb8",
+            "projection.py": "f2b70d68c8e9a11ed7a7b2e0e88f316d6c6a013c67d7a426703f7249ec44a11e",
+            "rendering.py": "630f1a2e3e4f4bfb028b08d09c49ba162b9c9dc66da0af114ce2054618463995",
+            "validation.py": "fc96e833abfb2fb5582d23e3e8eccaccf4dcc72e04a92060b8a6323eb7062c55"
+          }
+        },
+        "phase11_controls": {
+          "bundle_sha256": "ee658d41e8f2d1940487313fc2f12e2a620b5e1a85a976e8c2ad981eff883dbf",
+          "module_sha256": {
+            "__init__.py": "56260705d3e58caadb0f5a48d7f67c53a3fa2e7a3b0e78093577efd05267628c",
+            "authority.py": "b326c00fff35e00bc43cf4b4e88cada333f4e023fd4285c3e251df4c86a7668d",
+            "constants.py": "b9d9368aeb4efab389c341dd90f89f9f2b92b17f58cc49d7a5dc0ac00ed57708",
+            "controls.py": "c5157eb119179850e411248c2af56ef6455156055772188ea1fbec0b152399d6",
+            "identity.py": "8b13ad14c4f067acddeaffdb72469bc69ca38e08ba7892938095f74c692a2b33",
+            "inputs.py": "193354410d241fb2f8481f19f5f9f34495d30e75e03447567fb362c39aa93329",
+            "runner.py": "e3766b1779011595d87bf870c0ba80fd83f5a6856bcfe0a53ca2e1c92d56f456"
+          }
+        },
+        "phase4_to_phase9": {
+          "phase4_command_policy": {
+            "bundle_sha256": "a6f56850cf7c7f2d711c29c8ec992c57a7c56b510ccb779d05cb57a3006721d9",
+            "coefficient_table_sha256": "12901b82e79d5602ac9df9a0f3d9ecdd5f1f03e8ad45e08b5d719007003f5739",
+            "policy_module_sha256": "0797a3eb10281278300becde55249501bb67e248dc9041a521570dcdadb102a2"
+          },
+          "phase5_movement_geometry": {
+            "bundle_sha256": "916b0d67c96a5649ba03fd2a035e5d782f0c53648347a65d0b2182a384a0bc8b",
+            "module_sha256": {
+              "constants.py": "9d0be37155174e7ce39152352a77536772fd5457c0611caa3c942e3c8e01bdd8",
+              "geometry.py": "37995ef3e26bd8c787fbb5133db7b15f7f5f0db009911dc73c022a53b212163e",
+              "kernel.py": "82909e26af5aeb629997cc3cd107fddaedccea40208f0469bd1c3cecc84108aa"
+            }
+          },
+          "phase6_sensing_weapons": {
+            "bundle_sha256": "e73f7c59db00106f192ead8bed7ed38d557a59a32fd286ce7295a93a8b7867db",
+            "module_sha256": {
+              "boarding.py": "8e1d27a508ef00b6c34238a7da8adbd8bf2b99e2fb3f27b738b8fe742d28fca0",
+              "constants.py": "ccecc7d4cb5bb99932ac65063632d7474afe86a48cfce3a322fd1c7fe9e35dd6",
+              "kernel.py": "561a610eedfea5322f35a0e2ed626dacd97b325d1f9d3c311d16552359dfdfd2",
+              "thermal.py": "bd4dc51c7df13b92bc57cb883b2a9c2d5208d5ffe4677271038907b6d8cee737"
+            }
+          },
+          "phase7_damage_disposition": {
+            "composite_source_sha256": "ac79c09297fdd312c57daf5d975d9bca0ac1fb411b4acac0e9be783bade52204",
+            "damage_core_source_identity": {
+              "bundle_sha256": "0b36495426a18a655247308a78b0c47edbb73dc0e2ab22a43d28820a241a18e9",
+              "module_sha256": {
+                "constants.py": "d5780a988e33a8b010edcc4c78bf9b79a0cd83d68de3f932a333bac8df4faafa",
+                "kernel.py": "f04dddb375bc94e92274802c51506b3bfa34e55152926da1ea49b49c0f6316ad",
+                "regen.py": "c8ceec8352c58d86e4f33b5ed7f63480105a1a8f404f7bbfc1b420e97a06c7d8"
+              }
+            },
+            "semantic_normalizer_source_identity": {
+              "bundle_sha256": "ad9f5ad8217813db66796cd2960d0788e140bfae1fe7ad2ce263695be2ccfefe",
+              "module_sha256": {
+                "__init__.py": "350a1311e62c8fbd90f4f1e2eb89cf78e6a809ee30189e14481e32c4b9f6589a",
+                "normalization.py": "56f83746bb20d4c39f74802f76a37c6edc7fe5f751ece186c84c1f77710e755d"
+              }
+            }
+          },
+          "phase8_morale_resolution": {
+            "composite_source_sha256": "464a97e1399ee9a3a83c20d7172bdac376ec12ee5f593f166ff7f95adf43f13f",
+            "phase8_boundary_source_identity": {
+              "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
+              "module_sha256": {
+                "__init__.py": "0eb7b7e334a5403d5f05c91eab8f62317338953135f578ed61389f53673895a2",
+                "boundary.py": "8699292d66ac51aabac0a547411a4ad2704cc8c3caf6c05e1ffcaac0329db34c"
+              }
+            },
+            "resolution_core_source_identity": {
+              "bundle_sha256": "54b3ab667b8898b66d1bdc4ccb8dc5e5de6105db28add5de0fe8a26d59dd9040",
+              "module_sha256": {
+                "constants.py": "47043fb30a66d60e3ba63deda44c14468d35cefc826c0385b15552cfc47c1cca",
+                "kernel.py": "84b197d33451b50bf12eb5bd3903af5660dcd653a8a73ed9139f9fa554b49b52"
+              }
+            }
+          },
+          "phase9_orchestrator": {
+            "bundle_sha256": "ae9e396b9abf04fff8efd82210314c64eab09ce5b0652ace5deadf27ab75e718",
+            "module_sha256": {
+              "__init__.py": "45ae2c8f4c7ad74d435ac3f56bd47846a421107da0a4c5c39d2df06b81b0b28e",
+              "constants.py": "cc464e21eddd644044d733953fffd964a9269ebe8f129b1739c36cd726c610af",
+              "identity.py": "c1ccec77e984c4ffbe341d2dacd9e364c274c22e057e13527cedeadeba8b1674",
+              "live_observation.py": "63db00475b6224aeb1f482b6d113baa2e0fa8e9260bb358fb331a59f51bd68be",
+              "orchestrator.py": "caadd52c7899b99af2670b790210d7e523449f05f4666c148e8c066889242c8f"
+            }
+          }
+        }
+      },
+      "final_elapsed_ms": 3080000,
+      "final_state_sha256": "3a7b3481e5a0e79f41aa4e69f1c889a0e82e0923e352c5dadda86718a8902963",
+      "historical_canon_status": "non_canon_simulation_instance",
+      "input_identities": {
+        "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
+        "baseline_sha256": "bafb248a395135ebabf00c5ea6f8de7420daed92affb61ae9f0589a61ab0bf4c",
+        "calibration_sha256": "8eceaf1c45341a109e88f3e655f0e00404201e15e18f183dbbce3ea2f2ad8796",
+        "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
+        "initial_state_sha256": "68b44b31f42369608215d8542d4351b9fd1770e2315df915e9403a59d5af2d7e",
+        "resolved_manifest_sha256": "9e4a184431887e79f76e9d023709886d4eadcd7f708b026966c011c2d41928e1",
+        "run_identity_sha256": "f34a8f2d0da97c3c390daa0c1d37027e4bc2a9cda79077a6e52b6fae9a3fff04",
+        "source_set_sha256": "a29ac678c3edfd3230f6ed2c9f86c844c8649d936e11d1d3208eb9413db38cff",
+        "t0_roster_sha256": "11d22e6de49e18768a94b4a0f43170b70ae6b0fd901dafa6d610f7f1e180ff85",
+        "t0_sha256": "05634f702bd888ce17e7d6586a06cc071d2e41e6e47191dc5b857b429942a444"
+      },
+      "ledger_chain_sha256": "c3c66ce40794a432b7c8c553eb379205d82ae354678836348b5a021c149a7061",
+      "ledger_genesis_sha256": "0e301d4d97a96d4ddbb42853f6b1aff6a481047aa6cee1e4cd409ad0aff196f9",
+      "ledger_head_sha256": "c5e5c651933273ec8aa2ab3254f58fdf1c4495ccb4d70cb9c6ba30c87db8302b",
+      "macrosteps_executed": 308,
+      "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
+      "phase11_version": "1.0.0",
+      "reports": {
+        "public_summary_v1": {
+          "evidence_index_sha256": "a787195bf3144aa5ed5d22a1f09f93c4d7cf6759792818f18f6aa05b1c7466ae",
+          "export_receipt_sha256": "fc81f973fc56abe55b6a0cfa59ce36f345d880246cb7c570bfa749ae174b396e",
+          "normalized_report_sha256": "7a79c8843ff7a0e1640c82d97eff36950a91b8be9d3b1b5b797fedc95be6d152",
+          "rendered_report_sha256": "1d2291e78c10e9aabc84e7a76fc1c305ddc6aa39d7f4327652a5eb505a4756e4"
+        },
+        "simulation_truth_v1": {
+          "evidence_index_sha256": "e24d8a78e619ee9bd8fa300ecb96ebd7d672394b85e1c75a46b25ef4faf2ca95",
+          "export_receipt_sha256": "044283719416690ef9600c7b8f2f454fba237db83b85b71f1c61a38d2280e332",
+          "normalized_report_sha256": "eb94c050ceeffe5c19cc256072858cf59703ca3bba78df7cdbdb83acb7b73636",
+          "rendered_report_sha256": "c079671aa6e4eab9c0ffc3815d92021e81da462ed5c46f171997bc2bb10ee851"
+        }
+      },
+      "run0_executed": false,
+      "run_receipt_sha256": "a2a6c04aa47ef6252b1f8ef7655b961bfbf8d4d7b8eeb9eb249271914801f828",
+      "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
+      "terminal_outcome": {
+        "annihilated_side_ids": [],
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
+          "loyalist"
+        ],
+        "stalemate": false,
+        "surrendered_side_ids": [],
+        "terminated": true,
+        "termination_mode": "rout",
+        "victor_side_id": "rebel",
+        "withdrawn_side_ids": []
+      },
+      "variant": "control"
+    }
+  },
+  "controls": {
+    "A": {
+      "artifact_diff_paths": [],
+      "control": "A_same_input_exact_replay",
+      "macrosteps_compared": 308,
+      "passed": true,
+      "receipt_diff_paths": []
+    },
+    "B": {
+      "checks": {
+        "aggregate_capability_changed": true,
+        "authority_identical": true,
+        "canonrec_commit_identical": true,
+        "engine_source_identity_identical": true,
+        "first_ledger_entry_changed": true,
+        "ledger_head_changed": true,
+        "only_declared_classes_changed": true,
+        "t0_changed": true
+      },
+      "control": "B_class_substitution",
+      "macrosteps_control": 308,
+      "macrosteps_variant": 257,
+      "passed": true,
+      "terminal_outcome_control": {
+        "annihilated_side_ids": [],
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
+          "loyalist"
+        ],
+        "stalemate": false,
+        "surrendered_side_ids": [],
+        "terminated": true,
+        "termination_mode": "rout",
+        "victor_side_id": "rebel",
+        "withdrawn_side_ids": []
+      },
+      "terminal_outcome_identical": false,
+      "terminal_outcome_variant": {
+        "annihilated_side_ids": [],
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "loyalist",
+        "reason_code": "rout",
+        "routed_side_ids": [
+          "rebel"
+        ],
+        "stalemate": false,
+        "surrendered_side_ids": [],
+        "terminated": true,
+        "termination_mode": "rout",
+        "victor_side_id": "loyalist",
+        "withdrawn_side_ids": []
+      }
+    },
+    "C": {
+      "checks": {
+        "authority_changed": true,
+        "canonrec_commit_identical": true,
+        "class_capability_vectors_identical": true,
+        "commander_conditioning_changed": true,
+        "doctrine_changed": true,
+        "engine_source_identity_identical": true,
+        "first_ledger_entry_changed": true,
+        "ledger_head_changed": true,
+        "roster_counts_identical": true,
+        "t0_changed": true
+      },
+      "control": "C_polity_substitution",
+      "macrosteps_control": 308,
+      "macrosteps_variant": 308,
+      "passed": true,
+      "terminal_outcome_control": {
+        "annihilated_side_ids": [],
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
+          "loyalist"
+        ],
+        "stalemate": false,
+        "surrendered_side_ids": [],
+        "terminated": true,
+        "termination_mode": "rout",
+        "victor_side_id": "rebel",
+        "withdrawn_side_ids": []
+      },
+      "terminal_outcome_identical": true,
+      "terminal_outcome_variant": {
+        "annihilated_side_ids": [],
+        "incapacitated_side_ids": [],
+        "local_control_side_id": "rebel",
+        "reason_code": "rout",
+        "routed_side_ids": [
+          "loyalist"
+        ],
+        "stalemate": false,
+        "surrendered_side_ids": [],
+        "terminated": true,
+        "termination_mode": "rout",
+        "victor_side_id": "rebel",
+        "withdrawn_side_ids": []
+      }
+    },
+    "schema": "aurora://simulation/gumas/phase11_control_receipt/v1.0"
+  },
+  "evidence_sha256": "ff8faf41f836ec06a7072d580def18838500bf072e17a867d9090e28c55fd3c5",
+  "historical_canon_status": "non_canon_simulation_instance",
+  "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
+  "phase11_version": "1.0.0",
+  "run0_executed": true,
+  "run0_receipt": {
+    "authority": {
+      "as_of": "2026-11-28",
+      "authority_id": "AUTH-20261128-gumas-battle-runtime-run0-controls",
+      "authority_sha256": "983b4c7c5fdbc984f3788a145614deac26c4c1f33777ff9296328146551a67e8",
+      "capability": "gumas_run0_execution"
+    },
+    "authority_doctrine_by_side": {
+      "loyalist": {
+        "authority_id": "org_galactic_union",
+        "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
+        "doctrine_q1000": {
+          "aggression": 500,
+          "ai_integration": 500,
+          "boarding_preference": 500,
+          "centralization": 520,
+          "coordination": 615,
+          "defensive_bias": 500,
+          "diplomatic_restraint": 560,
+          "risk_tolerance": 540
+        },
+        "manifest_sha256": "9e4a184431887e79f76e9d023709886d4eadcd7f708b026966c011c2d41928e1"
+      },
+      "rebel": {
+        "authority_id": "org_galactic_union",
+        "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
+        "doctrine_q1000": {
+          "aggression": 500,
+          "ai_integration": 500,
+          "boarding_preference": 500,
+          "centralization": 520,
+          "coordination": 615,
+          "defensive_bias": 500,
+          "diplomatic_restraint": 560,
+          "risk_tolerance": 540
+        },
+        "manifest_sha256": "9e4a184431887e79f76e9d023709886d4eadcd7f708b026966c011c2d41928e1"
+      }
+    },
+    "canon_promotion": false,
+    "engine_source_identity": {
+      "frozen_input_sources": {
+        "simulation/runtime/canonrec_tactical/resolver.py": "8a7ce26846926d98631cc06453b9fbbb5fd16474c78f6e4be8f8febef253c048",
+        "simulation/runtime/canonrec_tactical/vessel_fit.py": "fbb11607b6fe9c66b1e01c2bfbfa94e6bbc1945e19468eed48543b383b509c74",
+        "simulation/runtime/gumas_physical_t0/constructor.py": "01dd9f1ed08ebc1822e42c28d038e2fff742fe8d0421c342198fbebf56208f6f"
+      },
+      "phase10_reporter": {
+        "bundle_sha256": "b973a4ff1b74ad68743906c50c23aebb115da653c8b25893ee8af4555e411358",
+        "module_sha256": {
+          "__init__.py": "78fe5c97a0c0303a0931e06fdd293dd826a54af12081f4aa017f332f86b28e12",
+          "constants.py": "bd1945eff9a4bc92365af2d0eea5f33370afd9be102d8ccf7e95df7f98c4a2dc",
+          "exporter.py": "3c1bedb42f9eabd4aef2f673f293b026c39d2f881a7646cab10d30faa79abf00",
+          "identity.py": "0b573fa29f43eecba416fbf3651b9ea4751073fa2cf050b349671b5c12dc6cb8",
+          "projection.py": "f2b70d68c8e9a11ed7a7b2e0e88f316d6c6a013c67d7a426703f7249ec44a11e",
+          "rendering.py": "630f1a2e3e4f4bfb028b08d09c49ba162b9c9dc66da0af114ce2054618463995",
+          "validation.py": "fc96e833abfb2fb5582d23e3e8eccaccf4dcc72e04a92060b8a6323eb7062c55"
+        }
+      },
+      "phase11_controls": {
+        "bundle_sha256": "ee658d41e8f2d1940487313fc2f12e2a620b5e1a85a976e8c2ad981eff883dbf",
+        "module_sha256": {
+          "__init__.py": "56260705d3e58caadb0f5a48d7f67c53a3fa2e7a3b0e78093577efd05267628c",
+          "authority.py": "b326c00fff35e00bc43cf4b4e88cada333f4e023fd4285c3e251df4c86a7668d",
+          "constants.py": "b9d9368aeb4efab389c341dd90f89f9f2b92b17f58cc49d7a5dc0ac00ed57708",
+          "controls.py": "c5157eb119179850e411248c2af56ef6455156055772188ea1fbec0b152399d6",
+          "identity.py": "8b13ad14c4f067acddeaffdb72469bc69ca38e08ba7892938095f74c692a2b33",
+          "inputs.py": "193354410d241fb2f8481f19f5f9f34495d30e75e03447567fb362c39aa93329",
+          "runner.py": "e3766b1779011595d87bf870c0ba80fd83f5a6856bcfe0a53ca2e1c92d56f456"
+        }
+      },
+      "phase4_to_phase9": {
+        "phase4_command_policy": {
+          "bundle_sha256": "a6f56850cf7c7f2d711c29c8ec992c57a7c56b510ccb779d05cb57a3006721d9",
+          "coefficient_table_sha256": "12901b82e79d5602ac9df9a0f3d9ecdd5f1f03e8ad45e08b5d719007003f5739",
+          "policy_module_sha256": "0797a3eb10281278300becde55249501bb67e248dc9041a521570dcdadb102a2"
+        },
+        "phase5_movement_geometry": {
+          "bundle_sha256": "916b0d67c96a5649ba03fd2a035e5d782f0c53648347a65d0b2182a384a0bc8b",
+          "module_sha256": {
+            "constants.py": "9d0be37155174e7ce39152352a77536772fd5457c0611caa3c942e3c8e01bdd8",
+            "geometry.py": "37995ef3e26bd8c787fbb5133db7b15f7f5f0db009911dc73c022a53b212163e",
+            "kernel.py": "82909e26af5aeb629997cc3cd107fddaedccea40208f0469bd1c3cecc84108aa"
+          }
+        },
+        "phase6_sensing_weapons": {
+          "bundle_sha256": "e73f7c59db00106f192ead8bed7ed38d557a59a32fd286ce7295a93a8b7867db",
+          "module_sha256": {
+            "boarding.py": "8e1d27a508ef00b6c34238a7da8adbd8bf2b99e2fb3f27b738b8fe742d28fca0",
+            "constants.py": "ccecc7d4cb5bb99932ac65063632d7474afe86a48cfce3a322fd1c7fe9e35dd6",
+            "kernel.py": "561a610eedfea5322f35a0e2ed626dacd97b325d1f9d3c311d16552359dfdfd2",
+            "thermal.py": "bd4dc51c7df13b92bc57cb883b2a9c2d5208d5ffe4677271038907b6d8cee737"
+          }
+        },
+        "phase7_damage_disposition": {
+          "composite_source_sha256": "ac79c09297fdd312c57daf5d975d9bca0ac1fb411b4acac0e9be783bade52204",
+          "damage_core_source_identity": {
+            "bundle_sha256": "0b36495426a18a655247308a78b0c47edbb73dc0e2ab22a43d28820a241a18e9",
+            "module_sha256": {
+              "constants.py": "d5780a988e33a8b010edcc4c78bf9b79a0cd83d68de3f932a333bac8df4faafa",
+              "kernel.py": "f04dddb375bc94e92274802c51506b3bfa34e55152926da1ea49b49c0f6316ad",
+              "regen.py": "c8ceec8352c58d86e4f33b5ed7f63480105a1a8f404f7bbfc1b420e97a06c7d8"
+            }
+          },
+          "semantic_normalizer_source_identity": {
+            "bundle_sha256": "ad9f5ad8217813db66796cd2960d0788e140bfae1fe7ad2ce263695be2ccfefe",
+            "module_sha256": {
+              "__init__.py": "350a1311e62c8fbd90f4f1e2eb89cf78e6a809ee30189e14481e32c4b9f6589a",
+              "normalization.py": "56f83746bb20d4c39f74802f76a37c6edc7fe5f751ece186c84c1f77710e755d"
+            }
+          }
+        },
+        "phase8_morale_resolution": {
+          "composite_source_sha256": "464a97e1399ee9a3a83c20d7172bdac376ec12ee5f593f166ff7f95adf43f13f",
+          "phase8_boundary_source_identity": {
+            "bundle_sha256": "6096d1c1249f6c4881fceb0b39d1dbbf9c8d7598ef34996c9f1e3ea294bb6990",
+            "module_sha256": {
+              "__init__.py": "0eb7b7e334a5403d5f05c91eab8f62317338953135f578ed61389f53673895a2",
+              "boundary.py": "8699292d66ac51aabac0a547411a4ad2704cc8c3caf6c05e1ffcaac0329db34c"
+            }
+          },
+          "resolution_core_source_identity": {
+            "bundle_sha256": "54b3ab667b8898b66d1bdc4ccb8dc5e5de6105db28add5de0fe8a26d59dd9040",
+            "module_sha256": {
+              "constants.py": "47043fb30a66d60e3ba63deda44c14468d35cefc826c0385b15552cfc47c1cca",
+              "kernel.py": "84b197d33451b50bf12eb5bd3903af5660dcd653a8a73ed9139f9fa554b49b52"
+            }
+          }
+        },
+        "phase9_orchestrator": {
+          "bundle_sha256": "ae9e396b9abf04fff8efd82210314c64eab09ce5b0652ace5deadf27ab75e718",
+          "module_sha256": {
+            "__init__.py": "45ae2c8f4c7ad74d435ac3f56bd47846a421107da0a4c5c39d2df06b81b0b28e",
+            "constants.py": "cc464e21eddd644044d733953fffd964a9269ebe8f129b1739c36cd726c610af",
+            "identity.py": "c1ccec77e984c4ffbe341d2dacd9e364c274c22e057e13527cedeadeba8b1674",
+            "live_observation.py": "63db00475b6224aeb1f482b6d113baa2e0fa8e9260bb358fb331a59f51bd68be",
+            "orchestrator.py": "caadd52c7899b99af2670b790210d7e523449f05f4666c148e8c066889242c8f"
+          }
+        }
+      }
+    },
+    "final_elapsed_ms": 3080000,
+    "final_state_sha256": "3a7b3481e5a0e79f41aa4e69f1c889a0e82e0923e352c5dadda86718a8902963",
+    "historical_canon_status": "non_canon_simulation_instance",
+    "input_identities": {
+      "authority_resolution_sha256": "070a7d6b3c393dfafd24f88d2146b36426a71171db2ef4121cafa8cb059f0b4f",
+      "baseline_sha256": "bafb248a395135ebabf00c5ea6f8de7420daed92affb61ae9f0589a61ab0bf4c",
+      "calibration_sha256": "8eceaf1c45341a109e88f3e655f0e00404201e15e18f183dbbce3ea2f2ad8796",
+      "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
+      "initial_state_sha256": "68b44b31f42369608215d8542d4351b9fd1770e2315df915e9403a59d5af2d7e",
+      "resolved_manifest_sha256": "9e4a184431887e79f76e9d023709886d4eadcd7f708b026966c011c2d41928e1",
+      "run_identity_sha256": "f34a8f2d0da97c3c390daa0c1d37027e4bc2a9cda79077a6e52b6fae9a3fff04",
+      "source_set_sha256": "a29ac678c3edfd3230f6ed2c9f86c844c8649d936e11d1d3208eb9413db38cff",
+      "t0_roster_sha256": "11d22e6de49e18768a94b4a0f43170b70ae6b0fd901dafa6d610f7f1e180ff85",
+      "t0_sha256": "05634f702bd888ce17e7d6586a06cc071d2e41e6e47191dc5b857b429942a444"
+    },
+    "ledger_chain_sha256": "c3c66ce40794a432b7c8c553eb379205d82ae354678836348b5a021c149a7061",
+    "ledger_genesis_sha256": "0e301d4d97a96d4ddbb42853f6b1aff6a481047aa6cee1e4cd409ad0aff196f9",
+    "ledger_head_sha256": "c5e5c651933273ec8aa2ab3254f58fdf1c4495ccb4d70cb9c6ba30c87db8302b",
+    "macrosteps_executed": 308,
+    "phase11_contract_id": "GUMAS_DETERMINISM_SUBSTITUTION_CONTROLS_RUN0_v1_0",
+    "phase11_version": "1.0.0",
+    "reports": {
+      "public_summary_v1": {
+        "evidence_index_sha256": "a787195bf3144aa5ed5d22a1f09f93c4d7cf6759792818f18f6aa05b1c7466ae",
+        "export_receipt_sha256": "fc81f973fc56abe55b6a0cfa59ce36f345d880246cb7c570bfa749ae174b396e",
+        "normalized_report_sha256": "7a79c8843ff7a0e1640c82d97eff36950a91b8be9d3b1b5b797fedc95be6d152",
+        "rendered_report_sha256": "1d2291e78c10e9aabc84e7a76fc1c305ddc6aa39d7f4327652a5eb505a4756e4"
+      },
+      "simulation_truth_v1": {
+        "evidence_index_sha256": "e24d8a78e619ee9bd8fa300ecb96ebd7d672394b85e1c75a46b25ef4faf2ca95",
+        "export_receipt_sha256": "044283719416690ef9600c7b8f2f454fba237db83b85b71f1c61a38d2280e332",
+        "normalized_report_sha256": "eb94c050ceeffe5c19cc256072858cf59703ca3bba78df7cdbdb83acb7b73636",
+        "rendered_report_sha256": "c079671aa6e4eab9c0ffc3815d92021e81da462ed5c46f171997bc2bb10ee851"
+      }
+    },
+    "run0_executed": true,
+    "run_receipt_sha256": "e587d900b088723b72acb0bd4408899557a6f08a1669f3b2b92c17409f580a1d",
+    "schema": "aurora://simulation/gumas/phase11_run_receipt/v1.0",
+    "terminal_outcome": {
+      "annihilated_side_ids": [],
+      "incapacitated_side_ids": [],
+      "local_control_side_id": "rebel",
+      "reason_code": "rout",
+      "routed_side_ids": [
+        "loyalist"
+      ],
+      "stalemate": false,
+      "surrendered_side_ids": [],
+      "terminated": true,
+      "termination_mode": "rout",
+      "victor_side_id": "rebel",
+      "withdrawn_side_ids": []
+    },
+    "variant": "control"
+  },
+  "schema": "aurora://simulation/gumas/phase11_controls_evidence/v1.0"
+}

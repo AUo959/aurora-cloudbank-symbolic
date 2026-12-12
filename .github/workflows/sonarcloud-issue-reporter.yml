@@ -112,7 +112,7 @@ jobs:
             local url="$1" out="$2"
             local code="none"
             if [ -n "${SONAR_TOKEN:-}" ]; then
-              code=$(curl -sS -u "${SONAR_TOKEN}:" -o "$out" -w '%{http_code}' "$url" 2>"$out.err" || echo "000")
+              code=$(curl -sS -u "${SONAR_TOKEN}:" -o "$out" -w '%{http_code}' "$url" 2>"$out.err" || echo "000")  # gitleaks:allow (Actions secret reference, not a value)
               case "$code" in
                 401|403) ;;
                 *) echo "$code auth"; return ;;

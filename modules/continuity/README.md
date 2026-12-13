@@ -1,6 +1,6 @@
-> **Where the code lives:** this directory holds documentation only. The implementation is `src/aurora/continuity/halo_pas_controller.py` (package `src/aurora/continuity/`). Wired: imported by `src/bridges/l1_relay_bridge.py` and `src/api/l1_relay_api.py`.
-
 # Aurora Continuity Module - HALO/PAS Drift Monitoring
+
+> **Where the code lives:** this directory holds documentation only. The implementation is `src/aurora/continuity/halo_pas_controller.py` (package `src/aurora/continuity/`). Wired: imported by `src/bridges/l1_relay_bridge.py` and `src/api/l1_relay_api.py`.
 
 ## Overview
 

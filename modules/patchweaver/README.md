@@ -1,3 +1,5 @@
+> **Where the code lives:** this directory holds documentation only. The implementation is `src/aurora/patching/patchweaver.py` (package `src/aurora/patching/`). Wired: imported by `api/aurora_api.py`.
+
 # PatchWeaver
 
 **Controlled, DLP-aware, ethics-gated state patching engine for Aurora CloudBank Symbolic**

@@ -64,6 +64,10 @@ class Disposition(str, Enum):
     BLOCKED = "blocked"
 
 
+RESTORED_EVENT = "asset.restored"
+RESTORE_REVERTED_EVENT = "asset.restore_reverted"
+
+
 class AssetEvent(str, Enum):
     """Append-only disposition events."""
 
@@ -327,7 +331,14 @@ class ContinuityAssetRegistry:
 
     def _apply(self, event: Mapping[str, Any]) -> None:
         """Apply one serialized event to the projection."""
-        if event.get("event") == AssetEvent.CREATED.value:
+        kind = event.get("event")
+        if kind == RESTORED_EVENT:
+            self._assets[event["asset_id"]] = record_from_dict(event["record"])
+            return
+        if kind == RESTORE_REVERTED_EVENT:
+            self._assets.pop(event["asset_id"], None)
+            return
+        if kind == AssetEvent.CREATED.value:
             self._assets[event["asset_id"]] = _record_from_created(event)
             return
         current = self._assets[event["asset_id"]]
@@ -425,6 +436,36 @@ class ContinuityAssetRegistry:
         self._apply(event)
         self._event_count += 1
 
+    def restore_record(self, record: AssetRecord, actor: str, restore_id: str) -> None:
+        """Append an asset.restored event that reinstates a checkpointed record under its own ID."""
+        with self._lock:
+            if record.asset_id in self._assets:
+                raise AssetRegistryError(f"asset {record.asset_id} already exists")
+            event = {
+                "event": RESTORED_EVENT,
+                "asset_id": record.asset_id,
+                "namespace": record.namespace,
+                "record": record.to_dict(),
+                "restore_id": restore_id,
+                "actor": actor,
+                "at": utc_now().isoformat(),
+            }
+            self._append(event, f"Asset restored: {record.title}")
+
+    def revert_restored(self, namespace: str, asset_id: str, actor: str, restore_id: str) -> None:
+        """Append an asset.restore_reverted event that withdraws a restored record from the projection."""
+        with self._lock:
+            current = self.get(namespace, asset_id)
+            event = {
+                "event": RESTORE_REVERTED_EVENT,
+                "asset_id": asset_id,
+                "namespace": namespace,
+                "restore_id": restore_id,
+                "actor": actor,
+                "at": utc_now().isoformat(),
+            }
+            self._append(event, f"Asset restore reverted: {current.title}")
+
     # -- queries -----------------------------------------------------------------
 
     def read_lock(self) -> threading.RLock:
@@ -502,6 +543,27 @@ def _asset_warnings(asset: AssetRecord, now: datetime) -> List[AssetWarning]:
 def _iso(value: Optional[datetime]) -> Optional[str]:
     """Return a UTC ISO string for an aware datetime, or None."""
     return require_aware(value, "review_date").isoformat() if value else None
+
+
+def record_from_dict(data: Mapping[str, Any]) -> AssetRecord:
+    """Parse an AssetRecord.to_dict() mapping (used by checkpoint restore)."""
+    review = data.get("review_date")
+    return AssetRecord(
+        asset_id=require_object_id(data["asset_id"], "asset_id"),
+        namespace=require_namespace(data["namespace"]),
+        asset_type=AssetType(data["asset_type"]),
+        title=data["title"],
+        disposition=Disposition(data["disposition"]),
+        revision=int(data["revision"]),
+        created_at=parse_timestamp(data["created_at"], "created_at"),
+        updated_at=parse_timestamp(data["updated_at"], "updated_at"),
+        object_id=data.get("object_id"),
+        owner=data.get("owner"),
+        review_date=parse_timestamp(review, "review_date") if review else None,
+        superseded_by=data.get("superseded_by"),
+        classification=StateClassification.from_dict(data.get("classification") or {}, strict=False),
+        evidence=tuple(Evidence.from_dict(e) for e in data.get("evidence") or ()),
+    )
 
 
 def _record_from_created(event: Mapping[str, Any]) -> AssetRecord:

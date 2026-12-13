@@ -446,6 +446,56 @@ class ContinuityIdentityRegistry:
             raise NotFoundError(f"no active alias {alias} in namespace {namespace}")
         return _row_to_alias(row)
 
+    # -- checkpoint restore ------------------------------------------------------
+
+    def alias_holder(self, namespace: str, alias: str) -> Optional[str]:
+        """Return the alias_id holding an alias label (active or retired) in the namespace, if any."""
+        require_namespace(namespace)
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT alias_id FROM continuity_aliases WHERE namespace = ? AND alias = ?", (namespace, alias)
+            ).fetchone()
+        return row[0] if row else None
+
+    def import_records(self, objects: List[ContinuityObject], aliases: List[AliasRecord]) -> None:
+        """Insert restored objects and aliases in one transaction; any failure leaves nothing behind."""
+        with self._transaction() as cur:
+            for obj in objects:
+                self._insert_object(cur, obj)
+            for record in sorted(aliases, key=lambda a: a.active):
+                self._insert_alias_row(cur, record)
+
+    def remove_records(self, object_ids: List[str], alias_ids: List[str]) -> None:
+        """Delete rows that a restore added, in one transaction (rollback of that restore only)."""
+        with self._transaction() as cur:
+            for alias_id in alias_ids:
+                cur.execute("DELETE FROM continuity_aliases WHERE alias_id = ?", (alias_id,))
+            for object_id in object_ids:
+                cur.execute("DELETE FROM continuity_objects WHERE object_id = ?", (object_id,))
+
+    @staticmethod
+    def _insert_alias_row(cur: sqlite3.Cursor, record: AliasRecord) -> None:
+        """Insert an alias row exactly as recorded, including retired state."""
+        try:
+            cur.execute(
+                "INSERT INTO continuity_aliases VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    record.alias_id,
+                    record.object_id,
+                    record.namespace,
+                    record.alias,
+                    record.display_alias,
+                    record.title,
+                    record.generation_method.value,
+                    record.created_at.isoformat(),
+                    1 if record.active else 0,
+                    record.retired_at.isoformat() if record.retired_at else None,
+                    json.dumps(list(record.previous_aliases)),
+                ),
+            )
+        except sqlite3.IntegrityError as exc:
+            raise AliasConflictError(f"alias {record.alias} conflicts in {record.namespace}") from exc
+
     @staticmethod
     def _insert_alias(cur: sqlite3.Cursor, record: AliasRecord) -> None:
         """Insert an alias row, mapping constraint failures to AliasConflictError."""
@@ -468,6 +518,41 @@ class ContinuityIdentityRegistry:
             raise AliasConflictError(
                 f"alias {record.alias} is taken in {record.namespace}, or the object already has an active alias"
             ) from exc
+
+
+def object_from_dict(data: dict) -> ContinuityObject:
+    """Parse a ContinuityObject.to_dict() mapping (used by checkpoint restore)."""
+    return _row_to_object(
+        (
+            require_object_id(data["object_id"]),
+            require_namespace(data["namespace"]),
+            data["object_kind"],
+            data["title"],
+            data["created_at"],
+            data.get("parent_id"),
+            json.dumps(list(data.get("related_ids") or ())),
+            data.get("legacy_capsule_id"),
+        )
+    )
+
+
+def alias_from_dict(data: dict) -> AliasRecord:
+    """Parse an AliasRecord.to_dict() mapping (used by checkpoint restore)."""
+    return _row_to_alias(
+        (
+            require_object_id(data["alias_id"], "alias_id"),
+            require_object_id(data["object_id"]),
+            require_namespace(data["namespace"]),
+            data["alias"],
+            data["display_alias"],
+            data["title"],
+            data["generation_method"],
+            data["created_at"],
+            1 if data["active"] else 0,
+            data.get("retired_at"),
+            json.dumps(list(data.get("previous_aliases") or ())),
+        )
+    )
 
 
 class _Transaction:

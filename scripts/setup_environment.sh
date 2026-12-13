@@ -54,30 +54,48 @@ check_python_version() {
     log_success "Python version: $(python3 --version)"
 }
 
-# Function to create clean virtual environment
+# Function to create clean virtual environment (#465)
+# A .venv that exists but cannot be activated is repaired with `venv --clear`, which empties the
+# directory in place, so it also works when .venv is a busy mount point that `rm -rf` cannot remove.
+# If .venv is not writable (e.g. root-owned), fall back to .venv.local and say so; never silently
+# continue on user-site installs.
+create_venv() {
+    local target="$1"
+    python3 -m venv --clear "$target" 2>/dev/null && [[ -f "$target/bin/activate" ]]
+}
+
 setup_venv() {
     log_info "Setting up virtual environment..."
 
-    # Remove existing venv if it exists and is corrupted
-    if [[ -d "$VENV_DIR" ]]; then
-        if ! source "$VENV_DIR/bin/activate" 2>/dev/null; then
-            log_warning "Removing corrupted virtual environment"
-            rm -rf "$VENV_DIR"
-        else
-            log_info "Virtual environment already exists and is functional"
-            deactivate 2>/dev/null || true
-            return 0
-        fi
+    if [[ -d "$VENV_DIR" ]] && [[ -f "$VENV_DIR/bin/activate" ]] && source "$VENV_DIR/bin/activate" 2>/dev/null; then
+        log_info "Virtual environment already exists and is functional"
+        deactivate 2>/dev/null || true
+        return 0
     fi
 
-    # Create new virtual environment
-    python3 -m venv "$VENV_DIR"
+    if [[ -d "$VENV_DIR" ]]; then
+        log_warning "Repairing corrupted virtual environment in $VENV_DIR"
+    fi
+    if ! create_venv "$VENV_DIR"; then
+        log_warning "$VENV_DIR is not writable (owner: $(stat -c %U "$VENV_DIR" 2>/dev/null || echo unknown))."
+        log_warning "Fix with: sudo chown -R \"\$(id -u):\$(id -g)\" $VENV_DIR   (then re-run make setup)"
+        VENV_DIR="${VENV_FALLBACK_DIR:-.venv.local}"
+        log_warning "Falling back to $VENV_DIR for this setup"
+        create_venv "$VENV_DIR" || { log_error "Could not create a virtual environment in $VENV_DIR"; return 1; }
+    fi
+
+    # shellcheck disable=SC1091
     source "$VENV_DIR/bin/activate"
+    if ! python -c 'import sys; sys.exit(0 if sys.prefix != sys.base_prefix else 1)'; then
+        log_error "Activation of $VENV_DIR did not switch interpreters; refusing to continue on system Python"
+        return 1
+    fi
 
-    # Upgrade pip to latest version
-    pip install --upgrade pip
+    if [[ "${SKIP_PIP_UPGRADE:-0}" != "1" ]]; then
+        pip install --upgrade pip
+    fi
 
-    log_success "Virtual environment created and activated"
+    log_success "Virtual environment created and activated ($VENV_DIR)"
 }
 
 # Function to backup current state
@@ -237,5 +255,7 @@ main() {
     echo
 }
 
-# Run main function
-main "$@"
+# Run main function (skipped when sourced, so tests can call individual functions)
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

@@ -265,3 +265,22 @@ def test_notification_cli_uses_report_without_pr_dispatch(monkeypatch, tmp_path)
     monkeypatch.setattr(publisher, "pages", lambda endpoint: pytest.fail("PR lookup during notification"))
     assert publisher.main() == 0
     assert calls == [(REPO, payload)]
+
+
+def test_escalation_proposal_queues_native_auto_merge_at_its_head(monkeypatch):
+    calls = []
+    monkeypatch.setattr(publisher, "gh", lambda *args: calls.append(args) or "")
+    publisher.queue_auto_merge(REPO, proposal(kind="escalation"), "escalation")
+    assert calls == [("pr", "merge", "1626", "--repo", REPO, "--auto", "--squash", "--match-head-commit", SHA)]
+
+
+@pytest.mark.parametrize("kind", ["ingestion", "station-state"])
+def test_reviewed_kinds_never_auto_merge(monkeypatch, kind):
+    monkeypatch.setattr(publisher, "gh", lambda *args: pytest.fail("reviewed proposal must not auto-merge"))
+    publisher.queue_auto_merge(REPO, proposal(), kind)
+
+
+def test_already_queued_auto_merge_is_not_requested_again(monkeypatch):
+    monkeypatch.setattr(publisher, "gh", lambda *args: pytest.fail("duplicate auto-merge request"))
+    queued = dict(proposal(kind="escalation"), auto_merge={"merge_method": "squash"})
+    publisher.queue_auto_merge(REPO, queued, "escalation")

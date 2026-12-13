@@ -37,6 +37,10 @@ POLICIES = {
     ),
 }
 WORKFLOWS = ("aurora-ci-minimal.yml", "queue-validation.yml")
+# Kinds whose proposals are mechanical bookkeeping with no review decision in them.
+# Ingestion (Aurora rerank happens on review) and station-state (owner-approved
+# refresh) keep waiting for a human merge.
+AUTO_MERGE_KINDS = frozenset({"escalation"})
 
 
 def gh(*args: str) -> str:
@@ -99,6 +103,19 @@ def dispatch_checks(repo: str, pr: dict) -> None:
             continue
         gh("workflow", "run", workflow, "--repo", repo, "--ref", branch)
         print(f"#{pr['number']} dispatched {workflow} on {sha}")
+
+
+def queue_auto_merge(repo: str, pr: dict, kind: str) -> None:
+    """Queue GitHub native auto-merge so a green bookkeeping proposal lands without a manual merge."""
+    if kind not in AUTO_MERGE_KINDS:
+        return
+    if pr.get("auto_merge"):
+        print(f"#{pr['number']} auto-merge already queued")
+        return
+    # Native auto-merge waits for branch protection (required CI Check); it never bypasses it.
+    gh("pr", "merge", str(pr["number"]), "--repo", repo, "--auto", "--squash",
+       "--match-head-commit", pr["head"]["sha"])
+    print(f"#{pr['number']} auto-merge queued (squash) at {pr['head']['sha']}")
 
 
 def escalation_marker(gate: dict) -> str:
@@ -181,6 +198,7 @@ def main() -> int:
         files = pages(f"repos/{repo}/pulls/{pr['number']}/files?per_page=100")
         validate_files(files, args.kind)
         dispatch_checks(repo, pr)
+        queue_auto_merge(repo, pr, args.kind)
         print(f"Reuse pending proposal #{pr['number']}; defer new generation and issue pings.")
     output = os.environ.get("GITHUB_OUTPUT")
     if output:

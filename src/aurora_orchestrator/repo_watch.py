@@ -1,0 +1,99 @@
+"""What Aurora can see of the project's public repositories.
+
+Reads are public and read-only. ``refresh`` runs on the conversation's own
+thread; the awareness loop only reads the last result, and treats one older
+than an hour as not measured.
+"""
+
+from __future__ import annotations
+
+import time
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Dict, List, Optional
+
+import httpx
+
+OWNER = "AUo959"
+HUB = f"{OWNER}/aurora-cloudbank-symbolic"
+CANON = f"{OWNER}/CanonRec"
+WATCHED = (HUB, CANON, f"{OWNER}/Aurora_ORIONCORE_Directory_Main")
+REFRESH_BRANCH = "station-state/refresh-"
+REFRESH_SECONDS = 900
+EXPIRY_SECONDS = 3600
+WAITING_DAYS = 1
+FAILED = ("failure", "timed_out", "startup_failure")
+
+_latest: Optional[Dict[str, Any]] = None
+_latest_at = 0.0
+
+
+class RepoWatch:
+    """Looks at the repositories every fifteen minutes."""
+
+    def __init__(self, canon_commit: str, token: Callable[[], str], http: Optional[httpx.Client] = None) -> None:
+        """Compare canon with *canon_commit*, the copy Aurora answers from."""
+        self._canon_commit = canon_commit
+        self._token = token
+        self._http = http or httpx.Client(base_url="https://api.github.com", timeout=20.0)
+        self._due = 0.0
+
+    def _get(self, path: str, **params: Any) -> Any:
+        """Read one public GitHub resource."""
+        headers = {"Authorization": f"Bearer {self._token()}", "Accept": "application/vnd.github+json"}
+        response = self._http.get(f"/repos/{path}", params=params, headers=headers)
+        response.raise_for_status()
+        return response.json()
+
+    def _failing(self, repo: str) -> Optional[List[str]]:
+        """Name main's failing checks, or None while any check is still running."""
+        runs = self._get(f"{repo}/commits/main/check-runs", per_page=100, filter="latest")["check_runs"]
+        if not runs or any(run["status"] != "completed" for run in runs):
+            return None
+        return sorted({run["name"] for run in runs if run["conclusion"] in FAILED})
+
+    def _canon_files_changed(self) -> List[str]:
+        """List canon files that changed after the copy Aurora answers from."""
+        files = self._get(f"{CANON}/compare/{self._canon_commit}...main").get("files", [])
+        return [item["filename"] for item in files if item["filename"].startswith(("canon/", "DRIFT_LOG.md"))][:20]
+
+    def _refresh_waiting(self) -> Optional[str]:
+        """Return the address of a station state refresh that has waited over a day."""
+        cutoff = datetime.now(timezone.utc) - timedelta(days=WAITING_DAYS)
+        for pull in self._get(f"{HUB}/pulls", state="open", per_page=100):
+            opened = datetime.fromisoformat(pull["created_at"].replace("Z", "+00:00"))
+            if pull["head"]["ref"].startswith(REFRESH_BRANCH) and opened < cutoff:
+                return pull["html_url"]
+        return None
+
+    def refresh(self) -> None:
+        """Look again when the last look is old enough; a failed look raises."""
+        global _latest, _latest_at
+        if time.monotonic() < self._due:
+            return
+        self._due = time.monotonic() + REFRESH_SECONDS
+        _latest = {
+            "failing_checks": {repo: self._failing(repo) for repo in WATCHED},
+            "canon_files_changed": self._canon_files_changed(),
+            "refresh_waiting": self._refresh_waiting(),
+        }
+        _latest_at = time.monotonic()
+
+
+def read_repositories() -> Optional[Dict[str, Any]]:
+    """Return the last look, or None when there is none from the past hour."""
+    return _latest if _latest is not None and time.monotonic() - _latest_at < EXPIRY_SECONDS else None
+
+
+def find_repository_attention(reading: Optional[Dict[str, Any]], previous: List[str]) -> List[str]:
+    """Name repository concerns; an unmeasured source keeps its earlier ones open."""
+    if reading is None:
+        return sorted(name for name in previous if name.startswith("REPO."))
+    concerns = []
+    for repo, failing in reading["failing_checks"].items():
+        prefix = f"REPO.check_failing:{repo}:"
+        concerns += [n for n in previous if n.startswith(prefix)] if failing is None else [prefix + n for n in failing]
+    if reading["canon_files_changed"]:
+        concerns.append("REPO.canon_moved_on")
+    if reading["refresh_waiting"]:
+        concerns.append("REPO.refresh_waiting")
+    return sorted(concerns)

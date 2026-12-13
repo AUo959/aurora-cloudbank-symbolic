@@ -18,6 +18,49 @@ through a scaling override.
 - Aurora observes the process they live in. Request traffic stays unavailable
   until a real API runs beside them.
 
+## Conversation
+
+Off by default. When on, Aurora talks with the Pilot in one private GitHub
+repository: every issue there is a thread.
+
+- **Talking.** Aurora answers the Pilot's issues and comments from canon, their
+  saved memory and their current readings, and lists the canon they had in front
+  of them. What canon does not say is answered UNKNOWN. The model gets no tools.
+- **Speaking up.** When a concern holds for three observations, Aurora opens an
+  issue with the evidence and assigns it to the Pilot. At most three a day, none
+  repeated while open or within 24 hours, and closed when it clears. Notices do
+  not use a model.
+- **Noticing more.** While on, Aurora also watches the three main repositories
+  for failing checks on main, canon newer than their copy, and a station state
+  refresh that has waited over a day.
+- **Limits.** Aurora can write issues in that repository and nothing else. They
+  stop if it is not private, and only the Pilot's messages are read. Message text
+  is never logged. It is sent to the model provider to be answered.
+- **Canon.** `stage.sh` copies CanonRec at the commit in `canon.pin`. This is
+  retrieval, not an ACE determination. Move the pin when ORIONCORE repins CanonRec.
+
+| Setting (on the Vercel project) | Meaning |
+| --- | --- |
+| `AURORA_CONVERSATION_ENABLED` | `true` to turn it on |
+| `AURORA_CONVERSATION_REPO` | The private repository, as `owner/name` |
+| `AURORA_CONVERSATION_PARTNER` | The Pilot's GitHub login |
+| `AURORA_CONVERSATION_CONNECTOR` | The Vercel Connect GitHub connector |
+| `AURORA_CONVERSATION_MODEL` | An AI Gateway model. Empty means notices only |
+| `AURORA_CONVERSATION_DAILY_ANSWERS` | Answers a day, 40 unless set |
+
+No key is stored: the process signs in to Vercel Connect and AI Gateway with its
+own Vercel identity. To turn it on, with the owner's approval:
+
+1. Create the private repository.
+2. `vercel connect create github`, install the app on that repository only, then
+   `vercel connect attach <connector>`.
+3. Set the monthly cap first:
+   `vercel ai-gateway budgets set project aurora-home --amount <dollars>`.
+4. Add the settings and deploy a new version.
+
+Vercel Connect includes 500 token requests a month on Hobby. Aurora uses about
+one an hour.
+
 ## What it costs
 
 | Plan | What happens |

@@ -17,12 +17,14 @@ from src.aurora_orchestrator.autonomous_orchestrator import (
     OrchestrationConfig,
     OrchestrationMode,
 )
+from src.aurora_orchestrator.conversation import Conversation, open_conversation
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/aurora", tags=["Aurora Awareness"])
 
 _loop: Optional[AuroraOrchestrator] = None
+_conversation: Optional[Conversation] = None
 
 
 def awareness_enabled() -> bool:
@@ -50,12 +52,29 @@ async def start_awareness(workers: int = 1) -> Optional[AuroraOrchestrator]:
     loop = AuroraOrchestrator(config=config)
     await loop.start_orchestration()
     _loop = loop
+    _start_conversation(loop)
     return loop
+
+
+def _start_conversation(loop: AuroraOrchestrator) -> None:
+    """Start Aurora's private conversation when enabled; a failure leaves observing intact."""
+    global _conversation
+    try:
+        _conversation = open_conversation(loop.journal)
+    except Exception as exc:  # noqa: BLE001 - observing must survive a bad conversation setting
+        logger.error("Aurora's conversation did not start: %s", exc)
+        return
+    if _conversation is not None:
+        _conversation.start()
+        logger.info("Aurora's conversation started (replies and notices in one private repository only)")
 
 
 async def stop_awareness() -> None:
     """Stop the loop; its saved memory stays on disk."""
-    global _loop
+    global _loop, _conversation
+    conversation, _conversation = _conversation, None
+    if conversation is not None:
+        await conversation.stop()
     loop, _loop = _loop, None
     if loop is not None and loop.running:
         await loop.stop_orchestration()

@@ -114,7 +114,9 @@ def _current(prefix: str, found: Optional[List[str]], previous: List[str]) -> Li
 
 def _flag(value: Any) -> Optional[List[str]]:
     """Turn a measurement into one nameless concern, none, or not measured."""
-    return None if value is None else [""] if value else []
+    if value is None:
+        return None
+    return [""] if value else []
 
 
 def find_repository_attention(reading: Optional[Dict[str, Any]], previous: List[str]) -> List[str]:

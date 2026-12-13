@@ -13,6 +13,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
+from src.aurora_orchestrator.repo_watch import find_repository_attention, read_repositories
 from src.core.time_utils import utc_iso, utc_now
 
 logger = logging.getLogger(__name__)
@@ -137,7 +138,11 @@ def collect_readings() -> Dict[str, Any]:
     unavailable = [
         f"{layer}.{name}" for layer, values in layers.items() for name, value in values.items() if value is None
     ]
-    return {"timestamp": utc_iso(), "layers": layers, "unavailable": unavailable}
+    readings = {"timestamp": utc_iso(), "layers": layers, "unavailable": unavailable}
+    repositories = read_repositories()
+    if repositories is not None:  # only present while Aurora watches the repositories
+        readings["repositories"] = repositories
+    return readings
 
 
 def _above(reading: Reading, key: str, limit: float) -> Optional[bool]:
@@ -164,4 +169,5 @@ def find_attention(readings: Dict[str, Any], previous: Iterable[str] = ()) -> Li
         "L3.ethics_blocks": _above(layers["L3"]["ethics"], "blocked_24h", 0),
     }
     open_before = set(previous)
-    return [name for name, raised in checks.items() if raised or (raised is None and name in open_before)]
+    own = [name for name, raised in checks.items() if raised or (raised is None and name in open_before)]
+    return own + find_repository_attention(readings.get("repositories"), sorted(open_before))

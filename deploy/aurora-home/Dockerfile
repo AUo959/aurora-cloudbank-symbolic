@@ -10,6 +10,8 @@ ENV PYTHONUNBUFFERED=1 \
     AURORA_AWARENESS_ENABLED=true \
     AURORA_AWARENESS_INTERVAL_SECONDS=60 \
     AURORA_AWARENESS_BLOB=aurora/awareness/journal.json \
+    AURORA_CANON_ROOT=/app/aurora_canon \
+    AURORA_CONVERSATION_ENABLED=false \
     AURORA_STATE_ROOT=/home/aurora/state \
     MONITORING_STORAGE_DIR=/home/aurora/state/monitoring
 
@@ -25,6 +27,7 @@ COPY --chown=aurora:aurora data ./data
 COPY ethics ./ethics
 COPY modules ./modules
 COPY src ./src
+COPY aurora_canon ./aurora_canon
 COPY deploy/aurora-home/start.sh ./start.sh
 RUN chown aurora:aurora /app
 USER aurora

@@ -2,6 +2,7 @@
 
 import json
 import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -44,7 +45,7 @@ class _Env:
         identity.register_alias(NS, self.obj.object_id, "orion-thread", "Orion thread")
         identity.rename_alias(NS, "orion-thread", "orion-thread-2", "Orion thread")
         self.asset = assets.create_asset(NS, AssetSpec(AssetType.DESIGN, "Restore order", self.obj.object_id), ACTOR)
-        self.package = f"{tmpdir}/cp"
+        self.package = Path(tmpdir) / "cp"
         write_checkpoint(create_checkpoint(identity, assets, NS, self.obj.object_id, ACTOR), self.package)
         self.target = (
             ContinuityIdentityRegistry(),
@@ -133,7 +134,7 @@ def test_restaging_after_restore_is_all_unchanged(env):
 @pytest.mark.unit
 def test_newer_current_asset_is_superseded_not_overwritten(env):
     """Keep a newer current revision and report the checkpoint copy as superseded."""
-    identity, assets = env.source
+    assets = env.source[1]
     assets.record_event(NS, env.asset.asset_id, AssetChange(AssetEvent.PROPOSED, 1), ACTOR)
     report = env.stage(env.source).report
     assert _ids(report, "superseded") == ["assets"]
@@ -216,9 +217,7 @@ def test_wrong_namespace_and_tampered_package_are_rejected(env):
     identity, assets = env.target
     with pytest.raises(RestoreError):
         stage_restore(identity, assets, "other-tenant", env.package)
-    path = f"{env.package}/assets.json"
-    with open(path, "w", encoding="utf-8") as handle:
-        json.dump([], handle)
+    (env.package / "assets.json").write_text("[]\n", encoding="utf-8")
     with pytest.raises(RestoreError):
         env.stage()
 
@@ -227,4 +226,4 @@ def test_wrong_namespace_and_tampered_package_are_rejected(env):
 def test_receipts_record_no_paths(env):
     """Keep file system paths out of apply receipts."""
     receipt = env.apply(env.stage())
-    assert env.package not in json.dumps(receipt)
+    assert str(env.package) not in json.dumps(receipt)

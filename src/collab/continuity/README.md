@@ -43,3 +43,33 @@ foundations, not as a parallel identity, ledger or canon system.
 ## Not yet built
 
 - Duplicate-detection and alias-title-drift warnings.
+
+## Checkpoints (issue #1374, phase 2)
+
+`checkpoint.create_checkpoint(identity, assets, namespace, object_id, actor)` reads one
+object, its full alias history and its asset records while both registry locks are held,
+so no write lands between the reads. It returns a UUIDv7 checkpoint ID, a continuity
+package manifest (v0.1, validated before return) with JSON artifacts in restore order
+`object`, `aliases`, `assets`, and a receipt with the manifest digest, a state digest,
+per-artifact SHA-256, counts and the ledger position. Creating a checkpoint mutates
+nothing. `write_checkpoint` writes into a new or empty directory; `read_checkpoint`
+re-verifies every checksum on disk. A checkpoint does not freeze model memory.
+
+## Restore and rollback (issue #1374, phases 3 to 5)
+
+`restore.stage_restore` validates a checkpoint package (schema, checksums, namespace,
+reader version) and reconciles it against current state: additions, conflicts,
+superseded (current state is newer and is kept), unchanged, unresolved references, plus
+a plan digest. Staging writes nothing.
+
+`restore.apply_restore` needs a `RestoreApproval` naming the stage ID and plan digest,
+refuses plans with conflicts or unresolved references, and refuses when state changed
+after staging. It only adds missing records, never overwrites. Identity rows go in one
+SQLite transaction; assets come back as `asset.restored` ledger events. A failure part
+way undoes the earlier steps, leaving the prior state intact. The receipt carries a
+manifest diff and before/after state digests.
+
+`restore.rollback_restore` withdraws exactly what one restore added (assets via
+`asset.restore_reverted` events, so the ledger stays append-only) until
+`restore.accept_baseline` accepts the restored state; rollback is refused after that.
+The restore journal is in-process; persisting it belongs with the HTTP API phase.

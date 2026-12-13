@@ -101,7 +101,7 @@ def load_acceptance_fixture(canonrec_root: Path) -> AcceptanceFixture:
         calibration["identity_mapping"]["organization_id"],
         _control_roster(baseline, calibration),
     )
-    t0 = construct_t0_state(baseline, calibration, manifest)
+    t0 = construct_t0_state(BASELINE, CALIBRATION, manifest)
     assert t0["t0_sha256"] == EXPECTED_T0_SHA256
     initial_motion_state = initialize_motion_state(t0)
     baseline_identity = {

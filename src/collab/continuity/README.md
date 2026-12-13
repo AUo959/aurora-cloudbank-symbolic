@@ -80,7 +80,7 @@ The restore journal is in-process; persisting it belongs with the HTTP API phase
 (JWT, CSRF token, non-observer role, tenant-scoped namespaces):
 
 | Route | Effect |
-|---|---|
+| --- | --- |
 | `POST /checkpoints` | Create a checkpoint; stored server-side under `AURORA_CONTINUITY_CHECKPOINT_DIR`, addressed by ID only |
 | `POST /restores/stage` | Validate and reconcile a stored checkpoint; returns `stage_id`, `plan_sha256`, report |
 | `POST /restores/apply` | Apply a staged plan; the caller must repeat `stage_id` and `plan_sha256` (the approval) |

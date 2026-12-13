@@ -1,4 +1,9 @@
-"""Real readings for Aurora's awareness loop, grouped by simulation layer.
+"""Real readings for Aurora's awareness loop, kept strictly apart by layer.
+
+Each reality layer has its own group: L1 is Orion Station, L2 is the GUMAS
+simulation layer, L3 is ethics and continuity. The process Aurora runs in
+(request traffic, memory capacity) is not a reality layer, so its readings are
+kept in a separate ``platform`` group and never filed under L1, L2 or L3.
 
 Every value here is measured from the running process or a checked-in state
 file. A source that is absent or fails is reported as ``None`` and named in
@@ -9,8 +14,10 @@ Collecting is read-only: it never creates a subsystem that is not running.
 
 from __future__ import annotations
 
+import json
 import logging
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from src.core.time_utils import utc_iso, utc_now
@@ -23,6 +30,7 @@ STATION_STATE_STALE_DAYS = 30
 ERROR_RATE_LIMIT = 0.05
 P95_LATENCY_LIMIT_MS = 1000.0
 MEMORY_FILL_LIMIT = 0.9
+GUMAS_RUNS_DIR = Path(__file__).resolve().parents[2] / "simulation" / "runs" / "gumas"
 
 
 def _age_days(timestamp: Any) -> Optional[int]:
@@ -57,15 +65,40 @@ def read_station() -> Reading:
     }
 
 
+def read_gumas_runs() -> Reading:
+    """L2: the newest recorded GUMAS run evidence, read from disk and never run here."""
+    files = sorted(GUMAS_RUNS_DIR.glob("GUMAS__EVIDENCE__*.json"))
+    if not files:
+        return None
+    evidence = json.loads(files[-1].read_text(encoding="utf-8"))
+    controls = evidence.get("controls")
+    controls = {
+        name: control
+        for name, control in (controls.items() if isinstance(controls, dict) else ())
+        if isinstance(control, dict) and "passed" in control
+    }
+    return {
+        "evidence_file": files[-1].name,
+        "as_of": evidence.get("as_of"),
+        "age_days": _age_days(evidence.get("as_of")),
+        "run_executed": evidence.get("run0_executed"),
+        "controls_passed": evidence.get("all_controls_passed"),
+        "controls_total": len(controls),
+        "controls_failed": sorted(name for name, control in controls.items() if control["passed"] is not True),
+        "canon_promotion": evidence.get("canon_promotion"),
+        "canon_status": evidence.get("historical_canon_status"),
+    }
+
+
 def read_requests() -> Reading:
-    """L2: request traffic over the rolling window, or None with no traffic."""
+    """Platform: request traffic over the rolling window, or None with no traffic."""
     from src.monitoring.metrics_pusher import get_pusher
 
     return get_pusher().get_metrics() or None
 
 
 def read_memory() -> Reading:
-    """L2: how full the hierarchical memory's active tier is."""
+    """Platform: how full the hierarchical memory's active tier is."""
     from modules.aumemmanager.api_integration import memory_manager
 
     metrics = memory_manager.get_metrics()
@@ -114,9 +147,10 @@ def read_ethics() -> Reading:
 
 SOURCES: Dict[str, Dict[str, Callable[[], Reading]]] = {
     "L1": {"station": read_station},
-    "L2": {"requests": read_requests, "memory": read_memory},
+    "L2": {"gumas_runs": read_gumas_runs},
     "L3": {"drift": read_drift, "ethics": read_ethics},
 }
+PLATFORM_SOURCES: Dict[str, Callable[[], Reading]] = {"requests": read_requests, "memory": read_memory}
 
 
 def _safe_read(name: str, source: Callable[[], Reading]) -> Reading:
@@ -134,10 +168,18 @@ def collect_readings() -> Dict[str, Any]:
         layer: {name: _safe_read(name, source) for name, source in sources.items()}
         for layer, sources in SOURCES.items()
     }
+    platform = {name: _safe_read(name, source) for name, source in PLATFORM_SOURCES.items()}
+    groups = {**layers, "platform": platform}
     unavailable = [
-        f"{layer}.{name}" for layer, values in layers.items() for name, value in values.items() if value is None
+        f"{group}.{name}" for group, values in groups.items() for name, value in values.items() if value is None
     ]
-    return {"timestamp": utc_iso(), "layers": layers, "unavailable": unavailable}
+    return {"timestamp": utc_iso(), "layers": layers, "platform": platform, "unavailable": unavailable}
+
+
+def _is(reading: Reading, key: str, value: Any) -> Optional[bool]:
+    """Say whether a reading's value equals ``value``, or None when it was not measured."""
+    measured = (reading or {}).get(key)
+    return None if measured is None else measured == value
 
 
 def _above(reading: Reading, key: str, limit: float) -> Optional[bool]:
@@ -152,16 +194,18 @@ def find_attention(readings: Dict[str, Any], previous: Iterable[str] = ()) -> Li
     Only a measured value can raise or clear something. An earlier concern
     whose source cannot be read now stays open.
     """
-    layers = readings["layers"]
-    station, requests = layers["L1"]["station"], layers["L2"]["requests"]
+    layers, platform = readings["layers"], readings.get("platform", {})
+    station, gumas, requests = layers["L1"]["station"], layers["L2"]["gumas_runs"], platform.get("requests")
     checks = {
         "L1.station_state_unreadable": None if station is None else station["state_file"] != "loaded",
         "L1.station_state_stale": _above(station, "state_age_days", STATION_STATE_STALE_DAYS),
-        "L2.request_errors": _above(requests, "error_rate", ERROR_RATE_LIMIT),
-        "L2.slow_requests": _above(requests, "p95_latency_ms", P95_LATENCY_LIMIT_MS),
-        "L2.memory_nearly_full": _above(layers["L2"]["memory"], "active_fill", MEMORY_FILL_LIMIT),
+        "L2.gumas_controls_failed": _is(gumas, "controls_passed", False),
+        "L2.gumas_run_promoted_to_canon": _is(gumas, "canon_promotion", True),
         "L3.critical_drift": _above(layers["L3"]["drift"], "critical_24h", 0),
         "L3.ethics_blocks": _above(layers["L3"]["ethics"], "blocked_24h", 0),
+        "platform.request_errors": _above(requests, "error_rate", ERROR_RATE_LIMIT),
+        "platform.slow_requests": _above(requests, "p95_latency_ms", P95_LATENCY_LIMIT_MS),
+        "platform.memory_nearly_full": _above(platform.get("memory"), "active_fill", MEMORY_FILL_LIMIT),
     }
     open_before = set(previous)
     return [name for name, raised in checks.items() if raised or (raised is None and name in open_before)]

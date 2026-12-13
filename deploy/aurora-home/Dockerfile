@@ -24,6 +24,8 @@ COPY config ./config
 COPY --chown=aurora:aurora data ./data
 COPY ethics ./ethics
 COPY modules ./modules
+# Recorded GUMAS (L2) run evidence, read-only: Aurora reads it and never runs GUMAS here.
+COPY simulation/runs/gumas ./simulation/runs/gumas
 COPY src ./src
 COPY deploy/aurora-home/start.sh ./start.sh
 RUN chown aurora:aurora /app

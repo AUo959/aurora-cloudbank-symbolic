@@ -22,15 +22,17 @@ def journal_path(tmp_path, monkeypatch):
 
 
 def _readings(**overrides):
-    layers = {
+    groups = {
         "L1": {"station": {"state_file": "loaded", "state_age_days": 1, "station_status": "OK"}},
-        "L2": {"requests": None, "memory": None},
+        "L2": {"gumas_runs": None},
         "L3": {"drift": None, "ethics": None},
+        "platform": {"requests": None, "memory": None},
     }
     for name, value in overrides.items():
-        layer, source = name.split("_", 1)
-        layers[layer][source] = value
-    return {"timestamp": "2026-12-11T00:00:00+00:00", "layers": layers, "unavailable": []}
+        group, source = name.split("_", 1)
+        groups[group][source] = value
+    platform = groups.pop("platform")
+    return {"timestamp": "2026-12-11T00:00:00+00:00", "layers": groups, "platform": platform, "unavailable": []}
 
 
 def test_default_mode_cannot_act():
@@ -41,10 +43,36 @@ def test_failed_source_is_absent_not_healthy(monkeypatch):
     def broken():
         raise RuntimeError("sensor down")
 
-    monkeypatch.setitem(live_readings.SOURCES["L2"], "memory", broken)
+    monkeypatch.setitem(live_readings.PLATFORM_SOURCES, "memory", broken)
     result = live_readings.collect_readings()
-    assert result["layers"]["L2"]["memory"] is None
-    assert "L2.memory" in result["unavailable"]
+    assert result["platform"]["memory"] is None
+    assert "platform.memory" in result["unavailable"]
+
+
+def test_platform_metrics_are_not_filed_under_any_layer():
+    result = live_readings.collect_readings()
+    assert set(result["layers"]) == {"L1", "L2", "L3"}
+    assert set(result["layers"]["L2"]) == {"gumas_runs"}
+    assert set(result["platform"]) == {"requests", "memory"}
+
+
+def test_gumas_reading_reports_the_recorded_run():
+    reading = live_readings.read_gumas_runs()
+    assert reading["evidence_file"].startswith("GUMAS__EVIDENCE__")
+    assert reading["run_executed"] is True
+    assert reading["controls_passed"] is True
+    assert reading["controls_failed"] == []
+    assert reading["canon_promotion"] is False
+
+
+def test_gumas_reading_is_absent_without_evidence(tmp_path, monkeypatch):
+    monkeypatch.setattr(live_readings, "GUMAS_RUNS_DIR", tmp_path)
+    assert live_readings.read_gumas_runs() is None
+
+
+def test_gumas_failures_raise_l2_attention():
+    readings = _readings(L2_gumas_runs={"controls_passed": False, "canon_promotion": True})
+    assert live_readings.find_attention(readings) == ["L2.gumas_controls_failed", "L2.gumas_run_promoted_to_canon"]
 
 
 def test_every_source_reads_the_running_process(tmp_path, monkeypatch):
@@ -57,7 +85,7 @@ def test_every_source_reads_the_running_process(tmp_path, monkeypatch):
     get_pusher().record(duration_ms=12.0, status_code=200)
     result = live_readings.collect_readings()
     assert result["unavailable"] == []
-    assert result["layers"]["L2"]["requests"]["request_count"] >= 1
+    assert result["platform"]["requests"]["request_count"] >= 1
 
 
 def test_unmeasured_values_raise_no_attention():
@@ -67,25 +95,25 @@ def test_unmeasured_values_raise_no_attention():
 def test_measured_problems_raise_attention():
     readings = _readings(
         L1_station={"state_file": "loaded", "state_age_days": 200, "station_status": "OK"},
-        L2_requests={"error_rate": 0.5, "p95_latency_ms": 5000.0},
-        L2_memory={"active_fill": 0.95},
+        platform_requests={"error_rate": 0.5, "p95_latency_ms": 5000.0},
+        platform_memory={"active_fill": 0.95},
         L3_drift={"critical_24h": 1},
         L3_ethics={"blocked_24h": 2},
     )
     assert live_readings.find_attention(readings) == [
         "L1.station_state_stale",
-        "L2.request_errors",
-        "L2.slow_requests",
-        "L2.memory_nearly_full",
         "L3.critical_drift",
         "L3.ethics_blocks",
+        "platform.request_errors",
+        "platform.slow_requests",
+        "platform.memory_nearly_full",
     ]
 
 
 def test_lost_reading_keeps_the_concern_open():
-    concern = ["L2.memory_nearly_full"]
+    concern = ["platform.memory_nearly_full"]
     assert live_readings.find_attention(_readings(), concern) == concern
-    assert live_readings.find_attention(_readings(L2_memory={"active_fill": 0.1}), concern) == []
+    assert live_readings.find_attention(_readings(platform_memory={"active_fill": 0.1}), concern) == []
 
 
 def test_memory_survives_a_restart(journal_path):
@@ -121,13 +149,13 @@ def test_unreadable_memory_is_kept_aside(journal_path, content):
 def test_cycle_notices_change_and_never_decides(journal_path, monkeypatch):
     loop = AuroraOrchestrator(config=OrchestrationConfig())
     monkeypatch.setattr(loop.aurora, "decide", lambda *_: pytest.fail("observe-only mode made a decision"))
-    slow = _readings(L2_requests={"error_rate": 0.0, "p95_latency_ms": 5000.0})
-    healthy = _readings(L2_requests={"error_rate": 0.0, "p95_latency_ms": 5.0})
+    slow = _readings(platform_requests={"error_rate": 0.0, "p95_latency_ms": 5000.0})
+    healthy = _readings(platform_requests={"error_rate": 0.0, "p95_latency_ms": 5.0})
     answers = iter([slow, healthy])
     monkeypatch.setattr(orchestrator_module, "collect_readings", lambda: next(answers))
 
-    assert loop._awareness_cycle()["new_attention"] == ["L2.slow_requests"]
-    assert loop._awareness_cycle()["cleared_attention"] == ["L2.slow_requests"]
+    assert loop._awareness_cycle()["new_attention"] == ["platform.slow_requests"]
+    assert loop._awareness_cycle()["cleared_attention"] == ["platform.slow_requests"]
     assert loop.stats["total_decisions"] == 0
     assert loop.optimization_executor is None
     assert json.loads(journal_path.read_text(encoding="utf-8"))["total"] == 2

@@ -238,3 +238,23 @@ def test_package_paths_cannot_escape_the_package_directory(tmp_path):
     package.mkdir()
     with pytest.raises(RestoreError):
         _contained(package, "../outside.json")
+
+
+@pytest.mark.unit
+def test_journal_save_failure_undoes_the_restore(env, monkeypatch):
+    """An apply whose journal cannot be persisted leaves no unjournaled additions behind."""
+    stage = env.stage()
+    identity, _ = env.target
+
+    def boom():
+        raise OSError("disk full")
+
+    monkeypatch.setattr(env.journal, "save", boom)  # instance attribute; removed below
+    with pytest.raises(RestoreError):
+        env.apply(stage)
+    with pytest.raises(NotFoundError):
+        identity.get_object(NS, env.obj.object_id)
+    assert not env.journal.entries
+    del env.journal.save
+    restaged = env.stage()
+    assert restaged.report["additions"]

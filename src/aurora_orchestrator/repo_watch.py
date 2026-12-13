@@ -21,6 +21,7 @@ REFRESH_BRANCH = "station-state/refresh-"
 REFRESH_SECONDS = 900
 EXPIRY_SECONDS = 3600
 WAITING_DAYS = 1
+MAX_PAGES = 10
 FAILED = ("failure", "timed_out", "startup_failure")
 
 _latest: Optional[Dict[str, Any]] = None
@@ -44,9 +45,19 @@ class RepoWatch:
         response.raise_for_status()
         return response.json()
 
+    def _check_runs(self, repo: str) -> List[Dict[str, Any]]:
+        """Return every latest check run on main; an incomplete list is an error."""
+        runs: List[Dict[str, Any]] = []
+        for page in range(1, MAX_PAGES + 1):
+            data = self._get(f"{repo}/commits/main/check-runs", per_page=100, filter="latest", page=page)
+            runs += data["check_runs"]
+            if len(runs) >= data["total_count"] or not data["check_runs"]:
+                return runs
+        raise ValueError("Too many check runs to read completely")
+
     def _failing(self, repo: str) -> Optional[List[str]]:
         """Name main's failing checks, or None while any check is still running."""
-        runs = self._get(f"{repo}/commits/main/check-runs", per_page=100, filter="latest")["check_runs"]
+        runs = self._check_runs(repo)
         if not runs or any(run["status"] != "completed" for run in runs):
             return None
         return sorted({run["name"] for run in runs if run["conclusion"] in FAILED})

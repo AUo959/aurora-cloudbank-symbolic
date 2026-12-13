@@ -328,7 +328,8 @@ def watcher(runs, pulls=(), files=()):
     def reply(request):
         """Return checks, a comparison or pull requests."""
         if "check-runs" in request.url.path:
-            return httpx.Response(200, json={"check_runs": runs})
+            start = (int(request.url.params["page"]) - 1) * 100
+            return httpx.Response(200, json={"check_runs": runs[start:start + 100], "total_count": len(runs)})
         if "compare" in request.url.path:
             return httpx.Response(200, json={"files": [{"filename": name} for name in files]})
         return httpx.Response(200, json=list(pulls))
@@ -352,6 +353,13 @@ def test_repository_concerns_reach_the_awareness_loop(clean_watch):
     case.assertIn(f"REPO.check_failing:{repo_watch.HUB}:Tests", attention)
     case.assertIn("REPO.canon_moved_on", attention)
     case.assertIn("REPO.refresh_waiting", attention)
+
+
+def test_a_failure_past_the_first_page_is_seen(clean_watch):
+    """A busy commit has more than a hundred check runs."""
+    passed = [{"name": f"c{n}", "status": "completed", "conclusion": "success"} for n in range(120)]
+    watcher([*passed, {"name": "Late", "status": "completed", "conclusion": "failure"}]).refresh()
+    case.assertEqual(repo_watch.read_repositories()["failing_checks"][repo_watch.HUB], ["Late"])
 
 
 def test_running_checks_neither_raise_nor_clear(clean_watch):

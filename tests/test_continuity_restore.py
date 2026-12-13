@@ -246,15 +246,20 @@ def test_journal_save_failure_undoes_the_restore(env, monkeypatch):
     stage = env.stage()
     identity, _ = env.target
 
-    def boom():
-        raise OSError("disk full")
+    real_save = env.journal.save
+    failing = {"on": True}
 
-    monkeypatch.setattr(env.journal, "save", boom)  # instance attribute; removed below
+    def flaky_save():
+        if failing["on"]:
+            raise OSError("disk full")
+        real_save()
+
+    monkeypatch.setattr(env.journal, "save", flaky_save)
     with pytest.raises(RestoreError):
         env.apply(stage)
     with pytest.raises(NotFoundError):
         identity.get_object(NS, env.obj.object_id)
     assert not env.journal.entries
-    del env.journal.save
+    failing["on"] = False
     restaged = env.stage()
     assert restaged.report["additions"]

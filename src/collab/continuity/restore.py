@@ -25,6 +25,7 @@ diff (what was added or withdrawn per artifact) and before/after state digests.
 from __future__ import annotations
 
 import json
+import os
 import threading
 from dataclasses import dataclass, field
 from enum import Enum
@@ -39,6 +40,7 @@ from .package import canonical_digest, validate_manifest
 
 RESTORE_RECEIPT = "aurora.continuity_restore.receipt/0.1"
 MISSING = "missing from current state"
+JOURNAL_FORMAT = "aurora.continuity_restore.journal/0.1"
 
 
 class RestoreError(ValueError):
@@ -89,10 +91,45 @@ class _JournalEntry:
 
 @dataclass
 class RestoreJournal:
-    """In-process record of applied restores and their rollback eligibility."""
+    """Record of applied restores and their rollback eligibility; persisted to JSON when path is set."""
 
+    path: Optional[Path] = None
     entries: Dict[str, _JournalEntry] = field(default_factory=dict)
     lock: threading.RLock = field(default_factory=threading.RLock)
+
+    def __post_init__(self) -> None:
+        """Load persisted entries, if any."""
+        if self.path is not None and Path(self.path).is_file():
+            data = json.loads(Path(self.path).read_text(encoding="utf-8"))
+            for item in data.get("entries", []):
+                entry = _JournalEntry(
+                    item["restore_id"],
+                    item["namespace"],
+                    item["object_id"],
+                    item["added"],
+                    RestoreStatus(item["status"]),
+                )
+                self.entries[entry.restore_id] = entry
+
+    def save(self) -> None:
+        """Write the journal atomically (temp file, then rename) when a path is set."""
+        if self.path is None:
+            return
+        target = Path(self.path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        items = [
+            {
+                "restore_id": e.restore_id,
+                "namespace": e.namespace,
+                "object_id": e.object_id,
+                "added": e.added,
+                "status": e.status.value,
+            }
+            for e in self.entries.values()
+        ]
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_text(json.dumps({"format": JOURNAL_FORMAT, "entries": items}, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(target)
 
     def status(self, restore_id: str) -> RestoreStatus:
         """Return the status of a restore."""
@@ -109,9 +146,18 @@ class RestoreJournal:
 # -- loading -----------------------------------------------------------------------
 
 
+def _contained(root: Path, relative: str) -> Path:
+    """Return a path inside the package root, or raise RestoreError for one that escapes it."""
+    base = os.path.realpath(root)
+    candidate = os.path.realpath(os.path.join(base, relative))
+    if not candidate.startswith(base + os.sep):
+        raise RestoreError("package path escapes the package directory")
+    return Path(candidate)
+
+
 def _read_valid_manifest(root: Path) -> Dict[str, Any]:
     """Read the manifest and verify schema and checksums, or raise RestoreError."""
-    manifest_path = root / MANIFEST_FILE
+    manifest_path = _contained(root, MANIFEST_FILE)
     if not manifest_path.is_file():
         raise RestoreError("package has no manifest")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -137,7 +183,9 @@ def load_package(directory: Path, namespace: str) -> Dict[str, Any]:
     manifest = _read_valid_manifest(root)
     _check_scope(manifest, namespace)
     paths = {a["artifact_id"]: a["path"] for a in manifest["artifacts"]}
-    content = {aid: json.loads((root / paths[aid]).read_text(encoding="utf-8")) for aid, _, _, _ in ARTIFACT_LAYOUT}
+    content = {
+        aid: json.loads(_contained(root, paths[aid]).read_text(encoding="utf-8")) for aid, _, _, _ in ARTIFACT_LAYOUT
+    }
     content["checkpoint_id"] = manifest["export_id"]
     return content
 
@@ -312,10 +360,35 @@ def _write_additions(identity, assets, ns: str, adds: tuple, actor: str, restore
             assets.restore_record(record, actor, restore_id)
             written.append(record.asset_id)
     except Exception as exc:
-        for asset_id in reversed(written):
-            assets.revert_restored(ns, asset_id, actor, restore_id)
-        identity.remove_records([o.object_id for o in objects], [a.alias_id for a in aliases])
+        _undo_additions(identity, assets, ns, (objects, aliases, written), actor, restore_id)
         raise RestoreError("restore failed; prior state left intact") from exc
+
+
+def _undo_additions(identity, assets, ns: str, added: tuple, actor: str, restore_id: str) -> None:
+    """Withdraw restored assets (by ID, newest first) and identity rows."""
+    objects, aliases, asset_ids = added
+    for asset_id in reversed(asset_ids):
+        assets.revert_restored(ns, asset_id, actor, restore_id)
+    identity.remove_records([o.object_id for o in objects], [a.alias_id for a in aliases])
+
+
+def _persist_entry(identity, assets, journal: RestoreJournal, entry: _JournalEntry, adds: tuple, actor: str) -> None:
+    """Record the journal entry durably; if that fails, undo the additions so no unjournaled restore remains."""
+    journal.entries[entry.restore_id] = entry
+    try:
+        journal.save()
+    except OSError as exc:
+        journal.entries.pop(entry.restore_id, None)
+        objects, aliases, records = adds
+        _undo_additions(
+            identity,
+            assets,
+            entry.namespace,
+            (objects, aliases, [r.asset_id for r in records]),
+            actor,
+            entry.restore_id,
+        )
+        raise RestoreError("restore journal could not be saved; prior state left intact") from exc
 
 
 def apply_restore(
@@ -346,7 +419,7 @@ def apply_restore(
                 "assets": [r.asset_id for r in adds[2]],
             },
         )
-        journal.entries[restore_id] = entry
+        _persist_entry(identity, assets, journal, entry, adds, actor)
         receipt = _receipt("apply", entry, actor, before, _state_digest(identity, assets, ns, stage.object_id))
     receipt["stage_id"] = stage.stage_id
     receipt["checkpoint_id"] = stage.checkpoint_id
@@ -370,6 +443,10 @@ def rollback_restore(
             assets.revert_restored(entry.namespace, asset_id, actor, restore_id)
         identity.remove_records(entry.added["object"], entry.added["aliases"])
         entry.status = RestoreStatus.ROLLED_BACK
+        try:
+            journal.save()
+        except OSError as exc:
+            raise RestoreError("rolled back, but the restore journal could not be saved") from exc
         after = _state_digest(identity, assets, entry.namespace, entry.object_id)
         return _receipt("rollback", entry, actor, before, after)
 
@@ -387,5 +464,10 @@ def accept_baseline(
         if entry.status is not RestoreStatus.APPLIED:
             raise RestoreError(f"restore is {entry.status.value}; only an applied restore can be accepted")
         entry.status = RestoreStatus.ACCEPTED
+        try:
+            journal.save()
+        except OSError as exc:
+            entry.status = RestoreStatus.APPLIED
+            raise RestoreError("restore journal could not be saved; baseline not accepted") from exc
         digest = _state_digest(identity, assets, entry.namespace, entry.object_id)
         return _receipt("accept_baseline", entry, actor, digest, digest)

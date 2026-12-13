@@ -228,3 +228,38 @@ def test_receipts_record_no_paths(env):
     """Keep file system paths out of apply receipts."""
     receipt = env.apply(env.stage())
     assert str(env.package) not in json.dumps(receipt)
+
+
+def test_package_paths_cannot_escape_the_package_directory(tmp_path):
+    """A manifest path that climbs out of the package is refused."""
+    from src.collab.continuity.restore import _contained
+
+    package = tmp_path / "pkg"
+    package.mkdir()
+    with pytest.raises(RestoreError):
+        _contained(package, "../outside.json")
+
+
+@pytest.mark.unit
+def test_journal_save_failure_undoes_the_restore(env, monkeypatch):
+    """An apply whose journal cannot be persisted leaves no unjournaled additions behind."""
+    stage = env.stage()
+    identity, _ = env.target
+
+    real_save = env.journal.save
+    failing = {"on": True}
+
+    def flaky_save():
+        if failing["on"]:
+            raise OSError("disk full")
+        real_save()
+
+    monkeypatch.setattr(env.journal, "save", flaky_save)
+    with pytest.raises(RestoreError):
+        env.apply(stage)
+    with pytest.raises(NotFoundError):
+        identity.get_object(NS, env.obj.object_id)
+    assert not env.journal.entries
+    failing["on"] = False
+    restaged = env.stage()
+    assert restaged.report["additions"]

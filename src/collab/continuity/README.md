@@ -73,3 +73,20 @@ manifest diff and before/after state digests.
 `asset.restore_reverted` events, so the ledger stays append-only) until
 `restore.accept_baseline` accepts the restored state; rollback is refused after that.
 The restore journal is in-process; persisting it belongs with the HTTP API phase.
+
+## HTTP (issue #1374, phase 6)
+
+`restore_api.py` adds routes to the same `/v1/continuity` router, with the same guards
+(JWT, CSRF token, non-observer role, tenant-scoped namespaces):
+
+| Route | Effect |
+| --- | --- |
+| `POST /checkpoints` | Create a checkpoint; stored server-side under `AURORA_CONTINUITY_CHECKPOINT_DIR`, addressed by ID only |
+| `POST /restores/stage` | Validate and reconcile a stored checkpoint; returns `stage_id`, `plan_sha256`, report |
+| `POST /restores/apply` | Apply a staged plan; the caller must repeat `stage_id` and `plan_sha256` (the approval) |
+| `POST /restores/{id}/rollback` | Withdraw that restore's additions |
+| `POST /restores/{id}/accept` | Accept the restored state as the baseline; rollback refused afterwards |
+
+The restore journal persists to `AURORA_CONTINUITY_RESTORE_JOURNAL` (JSON, atomic
+rename) when set. Staged plans are held in memory (newest 100) and must be re-staged
+after a restart.

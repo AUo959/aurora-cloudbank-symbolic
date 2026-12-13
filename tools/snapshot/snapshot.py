@@ -13,7 +13,7 @@ Ethics: Picard_Delta_3 (Divergent Truths require human arbitration)
 
 import hashlib
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -98,7 +98,7 @@ class SnapshotSealer:
             
             # Metadata section
             'metadata': {
-                'sealed_at': datetime.now(datetime.UTC).isoformat().replace('+00:00', 'Z'),
+                'sealed_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
                 'anchor_seed': manifest.get('anchor_seed', self.anchor_seed),
                 'team': manifest.get('team', self.team),
                 'version': manifest.get('version', self.version),

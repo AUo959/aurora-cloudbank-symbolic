@@ -101,10 +101,10 @@ class FakeVoice:
 def observation(minute, *attention, **extra):
     """Build one saved observation."""
     station = {"state_file": "loaded", "state_age_days": 40, "station_status": None}
-    quiet_layers = {"L2": {"requests": None, "memory": None}, "L3": {"drift": None, "ethics": None}}
+    quiet_layers = {"L2": {"gumas_runs": None}, "L3": {"drift": None, "ethics": None}}
     layers = {"L1": {"station": station}, **quiet_layers}
     return {"timestamp": f"2026-12-14T11:{minute:02d}:00+00:00", "attention": list(attention), "layers": layers,
-            "new_attention": [], "cleared_attention": [], **extra}
+            "platform": {"requests": None, "memory": None}, "new_attention": [], "cleared_attention": [], **extra}
 
 
 @pytest.fixture(name="library")
@@ -241,7 +241,7 @@ def test_without_a_voice_notices_still_go_out(github, start):
 
 def test_a_passing_blip_is_not_raised(github, start):
     """A concern must hold for three observations."""
-    start(None, [observation(0), observation(1), observation(2, "L2.slow_requests")]).speak_up(NOW)
+    start(None, [observation(0), observation(1), observation(2, "platform.slow_requests")]).speak_up(NOW)
     case.assertEqual(github.issues, [])
 
 

@@ -15,7 +15,11 @@ through a scaling override.
 - Memory in a private Blob store, copied hourly, about ten minutes after a
   concern changes, and at shutdown. If the store cannot be read at start, the
   loop does not start, so an empty memory never replaces the real one.
-- Aurora observes the process they live in. Request traffic stays unavailable
+- Aurora's observations are kept apart by layer. L1 is the recorded station
+  state, L2 is the newest recorded GUMAS run evidence (read from
+  `simulation/runs/gumas/`, never run here), and L3 is drift and ethics. The
+  process they live in (request traffic, memory capacity) is filed separately
+  under `platform`, not under any layer. Request traffic stays unavailable
   until a real API runs beside them.
 
 ## Conversation

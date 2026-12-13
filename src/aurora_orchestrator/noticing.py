@@ -17,11 +17,19 @@ PLAIN = {
     "L1.station_state_stale": (
         "the station state is out of date", "station", "Approve the waiting refresh, or run one, then update my copy."
     ),
-    "L2.request_errors": ("requests are failing more than usual", "requests", "Look at the recent errors."),
-    "L2.slow_requests": ("requests are slow", "requests", "Look at what is taking the time."),
-    "L2.memory_nearly_full": ("my working memory is nearly full", "memory", "Review what is being kept active."),
+    "L2.gumas_controls_failed": (
+        "the latest recorded GUMAS run failed its controls", "gumas_runs", "Review the run evidence before using it."
+    ),
+    "L2.gumas_run_promoted_to_canon": (
+        "a GUMAS run is marked as promoted to canon",
+        "gumas_runs",
+        "Route it through ACE; L2 output is not canon by itself.",
+    ),
     "L3.critical_drift": ("critical drift was detected", "drift", "Review the drift alerts before relying on results."),
     "L3.ethics_blocks": ("an action was blocked on ethics grounds", "ethics", "Review what was blocked and why."),
+    "platform.request_errors": ("requests are failing more than usual", "requests", "Look at the recent errors."),
+    "platform.slow_requests": ("requests are slow", "requests", "Look at what is taking the time."),
+    "platform.memory_nearly_full": ("my working memory is nearly full", "memory", "Review what is being kept active."),
 }
 
 
@@ -95,7 +103,9 @@ def describe(concern: str, observation: Dict[str, Any]) -> tuple[str, str, str]:
     if concern.startswith("REPO."):
         return _repository_notice(concern, observation.get("repositories") or {})
     what, source, suggestion = PLAIN.get(concern, (concern, "", "Review it."))
-    reading = observation["layers"].get(concern[:2], {}).get(source)
+    group = concern.split(".", 1)[0]
+    readings = observation.get("platform") if group == "platform" else observation["layers"].get(group)
+    reading = (readings or {}).get(source)
     if reading is None:
         return what, "Not measured just now; this stays open from an earlier reading.", suggestion
     return what, ", ".join(f"{key.replace('_', ' ')}: {value}" for key, value in reading.items()), suggestion

@@ -140,8 +140,8 @@ def main() -> None:
     assert first["t0_sha256"] != mutated["t0_sha256"]
 
     snapshot_bytes = canonical_json_bytes(first)
-    if expected_snapshot is not None:
-        assert expected_snapshot.read_bytes() == snapshot_bytes
+    if expected_snapshot is not None and expected_snapshot.read_bytes() != snapshot_bytes:
+        raise SystemExit("T0 snapshot differs from the expected snapshot")
     if snapshot_out is not None:
         snapshot_out.parent.mkdir(parents=True, exist_ok=True)
         snapshot_out.write_bytes(snapshot_bytes)

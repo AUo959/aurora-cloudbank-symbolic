@@ -68,7 +68,10 @@ class FakeGitHub:
         if path == "/issues" and request.method == "POST":
             return httpx.Response(201, json=self.add_issue("app[bot]", sent["title"], sent["body"], "Bot"))
         if path == "/issues":
-            return httpx.Response(200, json=sorted(self.issues, key=lambda i: i["updated_at"], reverse=True))
+            found = [i for i in self.issues if i["state"] == request.url.params["state"]]
+            found.sort(key=lambda i: i["updated_at"], reverse=True)
+            start = (int(request.url.params["page"]) - 1) * 100
+            return httpx.Response(200, json=found[start:start + 100])
         if path == "/issues/comments":
             return httpx.Response(200, json=self.comments[::-1])
         number = int(path.split("/")[2])
@@ -205,6 +208,25 @@ def test_daily_answer_limit(github, start):
     case.assertIn("daily limit", github.comments[-1]["body"])
 
 
+def test_daily_answer_limit_holds_within_one_pass(github, start):
+    """A backlog cannot exceed the limit."""
+    for number in range(3):
+        github.add_issue("Pilot", f"Question {number}", "Why?")
+    voice = FakeVoice()
+    start(voice, daily_answers=1).answer_pending(NOW)
+    case.assertEqual(len(voice.calls), 1)
+
+
+def test_an_old_open_notice_is_not_raised_again(github, start):
+    """A notice still counts after a hundred newer threads."""
+    observations = [observation(m, "L1.station_state_stale") for m in range(3)]
+    start(None, observations).speak_up(NOW)
+    for number in range(120):
+        github.add_issue("Pilot", f"Thread {number}", "Hello")
+    start(None, observations).speak_up(NOW + timedelta(days=30))
+    case.assertEqual(len(github.issues), 121)
+
+
 def test_without_a_voice_notices_still_go_out(github, start):
     """Speaking up needs no model."""
     github.add_issue("Pilot", "Hello", "Hello")
@@ -326,7 +348,8 @@ def test_connected_token_is_narrow_and_reused(tmp_path, monkeypatch):
 def watcher(runs, pulls=(), files=()):
     """Build a repository watch over prepared responses."""
     def reply(request):
-        """Return checks, a comparison or pull requests."""
+        """Return checks, a comparison or pull requests, to signed-out requests only."""
+        case.assertNotIn("authorization", request.headers)
         if "check-runs" in request.url.path:
             start = (int(request.url.params["page"]) - 1) * 100
             return httpx.Response(200, json={"check_runs": runs[start:start + 100], "total_count": len(runs)})
@@ -334,7 +357,7 @@ def watcher(runs, pulls=(), files=()):
             return httpx.Response(200, json={"files": [{"filename": name} for name in files]})
         return httpx.Response(200, json=list(pulls))
     http = httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(reply))
-    return repo_watch.RepoWatch("c" * 40, lambda: "t", http)
+    return repo_watch.RepoWatch("c" * 40, http)
 
 
 @pytest.fixture(name="clean_watch")
@@ -360,6 +383,22 @@ def test_a_failure_past_the_first_page_is_seen(clean_watch):
     passed = [{"name": f"c{n}", "status": "completed", "conclusion": "success"} for n in range(120)]
     watcher([*passed, {"name": "Late", "status": "completed", "conclusion": "failure"}]).refresh()
     case.assertEqual(repo_watch.read_repositories()["failing_checks"][repo_watch.HUB], ["Late"])
+
+
+def test_one_failed_look_does_not_hide_the_others(clean_watch):
+    """A refused request leaves only its own part unmeasured."""
+    def reply(request):
+        """Refuse check runs and allow the rest."""
+        if "check-runs" in request.url.path:
+            return httpx.Response(403, json={})
+        if "compare" in request.url.path:
+            return httpx.Response(200, json={"files": [{"filename": "canon/a.md"}]})
+        return httpx.Response(200, json=[])
+    http = httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(reply))
+    repo_watch.RepoWatch("c" * 40, http).refresh()
+    earlier = f"REPO.check_failing:{repo_watch.HUB}:Tests"
+    found = repo_watch.find_repository_attention(repo_watch.read_repositories(), [earlier, "REPO.refresh_waiting"])
+    case.assertEqual(found, ["REPO.canon_moved_on", earlier])
 
 
 def test_running_checks_neither_raise_nor_clear(clean_watch):

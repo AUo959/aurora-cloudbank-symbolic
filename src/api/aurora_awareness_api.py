@@ -61,8 +61,8 @@ def _start_conversation(loop: AuroraOrchestrator) -> None:
     global _conversation
     try:
         _conversation = open_conversation(loop.journal)
-    except Exception as exc:  # noqa: BLE001 - observing must survive a bad conversation setting
-        logger.error("Aurora's conversation did not start: %s", exc)
+    except Exception:  # observing must survive a bad conversation setting
+        logger.exception("Aurora's conversation did not start")
         return
     if _conversation is not None:
         _conversation.start()

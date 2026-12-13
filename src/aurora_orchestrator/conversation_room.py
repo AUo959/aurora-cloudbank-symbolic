@@ -23,6 +23,7 @@ CONNECT = "https://api.vercel.com/v1/connect/token"
 MARK = "<!-- aurora -->"
 TOKEN_MARGIN_SECONDS = 120
 PAGE = 100
+MAX_PAGES = 10
 TIMEOUT_SECONDS = 20.0
 
 
@@ -54,18 +55,18 @@ class ConnectedToken:
             }],
         }
         self._http = http or httpx.Client(timeout=TIMEOUT_SECONDS)
-        self._token = ""
+        self._current: Optional[str] = None
         self._expires = 0.0
 
     def __call__(self) -> str:
         """Return a valid token, asking for a new one only when needed."""
-        if time.time() >= self._expires - TOKEN_MARGIN_SECONDS:
+        if self._current is None or time.time() >= self._expires - TOKEN_MARGIN_SECONDS:
             headers = {"Authorization": f"Bearer {platform_identity()}"}
             response = self._http.post(self._url, json=self._body, headers=headers)
             response.raise_for_status()
             data = response.json()
-            self._token, self._expires = data["token"], data["expiresAt"] / 1000
-        return self._token
+            self._current, self._expires = data["token"], data["expiresAt"] / 1000
+        return self._current
 
 
 @dataclass(frozen=True)
@@ -84,7 +85,7 @@ def parse_time(value: str) -> datetime:
 
 def quiet(text: str) -> str:
     """Remove hidden markers, images and mentions from text Aurora is about to post."""
-    text = re.sub(r"<!--.*?(-->|$)", "", text, flags=re.DOTALL).replace("![", "[")
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL).replace("<!--", "").replace("![", "[")
     return re.sub(r"@(?=\w)", "@​", text).strip()
 
 
@@ -119,10 +120,22 @@ class Room:
         is_bot = (item.get("user") or {}).get("type") == "Bot"
         return "aurora" if is_bot and MARK in (item.get("body") or "") else None
 
-    def threads(self, limit: int = 30) -> List[Dict[str, Any]]:
-        """Return recently active threads, open or closed."""
-        options = {"state": "all", "sort": "updated", "direction": "desc", "per_page": limit}
-        return [issue for issue in self._call("GET", "/issues", params=options) if "pull_request" not in issue]
+    def _issues(self, **options: Any) -> List[Dict[str, Any]]:
+        """Return every matching issue, newest activity first."""
+        found: List[Dict[str, Any]] = []
+        for page in range(1, MAX_PAGES + 1):
+            options.update(sort="updated", direction="desc", per_page=PAGE, page=page)
+            batch = self._call("GET", "/issues", params=options)
+            found += [issue for issue in batch if "pull_request" not in issue]
+            if len(batch) < PAGE:
+                return found
+        raise ValueError("Too many threads to read completely")
+
+    def threads(self, since: datetime) -> List[Dict[str, Any]]:
+        """Return every open thread, and closed ones active after *since*."""
+        stamp = since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        closed = self._issues(state="closed", since=stamp)
+        return self._issues(state="open") + closed
 
     def comments(self, issue: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Return the last one or two pages of a thread's comments."""

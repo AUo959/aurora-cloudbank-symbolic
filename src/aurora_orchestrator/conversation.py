@@ -29,6 +29,7 @@ MAX_BACKOFF_SECONDS = 900
 MAX_NOTICES_PER_DAY = 3
 NOTICE_COOLDOWN = timedelta(hours=24)
 RETRY_AFTER = timedelta(hours=1)
+RECENT = timedelta(days=7)
 HISTORY_TURNS = 30
 HISTORY_CHARS = 20000
 OTHER_THREAD_COMMENTS = 12
@@ -54,6 +55,11 @@ def as_messages(turns: List[Turn]) -> List[Dict[str, str]]:
     if messages and messages[0]["role"] == "assistant":
         messages.insert(0, {"role": "user", "content": "(You opened this thread yourself with the notice below.)"})
     return messages
+
+
+def answers_since(comments: List[Dict[str, Any]], since: datetime) -> int:
+    """Count the answers Aurora has given since a time."""
+    return sum(ANSWER_MARK in (c.get("body") or "") and parse_time(c["created_at"]) > since for c in comments)
 
 
 def trim(turns: List[Turn]) -> List[Turn]:
@@ -85,116 +91,108 @@ class Conversation:
         """Return the thread's turns, and when a holding note last followed the latest message."""
         found: List[Turn] = []
         holding = None
-        for item in [{**issue, "body": f"{issue['title']}\n\n{issue.get('body') or ''}"}, *comments]:
-            speaker = self.room.speaker(item)
-            at = parse_time(item["created_at"])
-            if speaker is None or NOTE_MARK in (item.get("body") or ""):
-                continue
-            if HOLDING_MARK in (item.get("body") or ""):
+        opening = {**issue, "body": f"{issue['title']}\n\n{issue.get('body') or ''}"}
+        for item in [opening, *comments]:
+            speaker, body, at = self.room.speaker(item), item.get("body") or "", parse_time(item["created_at"])
+            if HOLDING_MARK in body:
                 holding = at
-                continue
-            holding = None if speaker == "partner" else holding
-            found.append(Turn(speaker, quiet(item.get("body") or ""), at))
+            elif speaker is not None and NOTE_MARK not in body:
+                holding = None if speaker == "partner" else holding
+                found.append(Turn(speaker, quiet(body), at))
         return found, holding
 
     def answer_pending(self, now: datetime) -> None:
         """Answer each thread whose last word is the partner's."""
         if self.voice is None:
             return
-        recent = None
-        for issue in self.room.threads():
-            if self._answered_up_to.get(issue["number"]) == issue["updated_at"]:
-                continue
-            turns, holding = self.turns(issue, self.room.comments(issue))
-            if turns and turns[-1].speaker == "partner":
-                if holding and now - holding < RETRY_AFTER:
-                    continue
-                recent = recent if recent is not None else self.room.recent_comments()
-                self._answer(issue["number"], turns, recent, holding is not None, now)
-            else:
-                self._answered_up_to[issue["number"]] = issue["updated_at"]
+        changed = [
+            issue for issue in self.room.threads(now - RECENT)
+            if self._answered_up_to.get(issue["number"]) != issue["updated_at"]
+        ]
+        recent = self.room.recent_comments() if changed else []
+        left = self.daily_answers - answers_since(recent, now - timedelta(days=1))
+        for issue in changed:
+            left -= self._attend(issue, recent, left, now)
 
-    def _answer(
-        self, number: int, turns: List[Turn], recent: List[Dict[str, Any]], held: bool, now: datetime
-    ) -> None:
-        """Answer one thread, or say once why an answer has to wait."""
-        since = now - timedelta(days=1)
-        given = sum(ANSWER_MARK in (c.get("body") or "") and parse_time(c["created_at"]) > since for c in recent)
+    def _attend(self, issue: Dict[str, Any], recent: List[Dict[str, Any]], left: int, now: datetime) -> bool:
+        """Answer one thread if it is waiting; return whether an answer was given."""
+        turns, holding = self.turns(issue, self.room.comments(issue))
+        if not turns or turns[-1].speaker != "partner":
+            self._answered_up_to[issue["number"]] = issue["updated_at"]
+            return False
+        if holding and now - holding < RETRY_AFTER:
+            return False
         try:
-            if given >= self.daily_answers:
-                raise VoiceUnavailable("I have reached my daily limit of answers")
-            question = "\n".join(turn.text for turn in turns[-3:])
-            excerpts = self.library.look_up(question)
-            text = self.voice.answer(self._context(number, excerpts, recent), as_messages(trim(turns)))
+            self._answer(issue["number"], turns, recent, left)
+            return True
         except VoiceUnavailable as exc:
             logger.warning("Aurora could not answer a message: %s", exc)
-            if not held:
-                self.room.say(number, f"I can't answer yet: {exc}. I'll try again within a few hours.", HOLDING_MARK)
-            return
+            if holding is None:
+                waiting = f"I can't answer yet: {exc}. I'll try again within a few hours."
+                self.room.say(issue["number"], waiting, HOLDING_MARK)
+            return False
+
+    def _answer(self, number: int, turns: List[Turn], recent: List[Dict[str, Any]], left: int) -> None:
+        """Answer one thread, naming the canon that was in front of Aurora."""
+        if left <= 0:
+            raise VoiceUnavailable("I have reached my daily limit of answers")
+        excerpts = self.library.look_up("\n".join(turn.text for turn in turns[-3:]))
+        text = self.voice.answer(self._context(number, excerpts, recent), as_messages(trim(turns)))
         read = ", ".join(f"`{path}`" for path in ["canon/AURORA.md", *sources(excerpts)])
         footer = f"<sub>Canon I had in front of me: {read} at CanonRec {self.library.commit[:7]}</sub>"
         self.room.say(number, f"{quiet(text)}\n\n{footer}", ANSWER_MARK)
         logger.info("Aurora answered a message in their private room")
 
+    def _elsewhere(self, number: int, recent: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Return what was said lately in other threads."""
+        others = [
+            comment for comment in recent
+            if not comment["issue_url"].endswith(f"/{number}") and HOLDING_MARK not in (comment.get("body") or "")
+        ]
+        said = [(self.room.speaker(comment), comment) for comment in others]
+        return [
+            {"speaker": speaker, "at": comment["created_at"], "text": quiet(comment["body"])[:600]}
+            for speaker, comment in said
+            if speaker is not None
+        ][:OTHER_THREAD_COMMENTS]
+
     def _context(self, number: int, excerpts: List[Any], recent: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Gather what Aurora has in front of them for one answer."""
-        elsewhere = [
-            {"speaker": self.room.speaker(c), "at": c["created_at"], "text": quiet(c.get("body") or "")[:600]}
-            for c in recent
-            if self.room.speaker(c) and not c["issue_url"].endswith(f"/{number}") and HOLDING_MARK not in c["body"]
-        ]
-        observations = self.journal.recent(200)
-        changes = [
-            {"at": o["timestamp"], "new": o["new_attention"], "cleared": o["cleared_attention"]}
-            for o in observations
-            if o.get("new_attention") or o.get("cleared_attention")
-        ]
         return {
             "aurora_record": self.library.aurora_record,
             "canon_commit": self.library.commit,
             "canon_excerpts": describe(excerpts),
             "current_reading": self.journal.last,
-            "memory": {**self.journal.summary(), "recent_changes": changes[-20:]},
-            "said_in_other_threads": elsewhere[:OTHER_THREAD_COMMENTS],
+            "memory": {**self.journal.summary(), "recent_changes": noticing.changes(self.journal.recent(200))[-20:]},
+            "said_in_other_threads": self._elsewhere(number, recent),
         }
 
     def speak_up(self, now: datetime) -> None:
         """Raise confirmed concerns once, and close notices that have cleared."""
         observations = self.journal.recent(200)
-        notices = [
-            (issue, noticing.concerns_in(issue.get("body")), parse_time(issue["created_at"]))
-            for issue in self.room.threads(limit=100)
-            if self.room.speaker(issue) == "aurora"
-        ]
-        covered, today = set(), 0
-        for issue, concerns, created in notices:
-            recent = now - created < NOTICE_COOLDOWN
-            today += recent
-            if issue["state"] == "open" and noticing.all_clear(concerns, observations):
-                self.room.say(issue["number"], "This has cleared, so I'm closing it.", NOTE_MARK)
-                self.room.close_thread(issue["number"])
-            if recent or issue["state"] == "open":
-                covered.update(concerns)
-        new = [concern for concern in noticing.steady(observations) if concern not in covered]
-        if new and today < MAX_NOTICES_PER_DAY:
+        notices = [issue for issue in self.room.threads(now - RECENT) if self.room.speaker(issue) == "aurora"]
+        today = [issue for issue in notices if now - parse_time(issue["created_at"]) < NOTICE_COOLDOWN]
+        still_open = [issue for issue in notices if issue["state"] == "open"]
+        self._close_cleared(still_open, observations)
+        new = noticing.not_yet_raised(noticing.steady(observations), [issue["body"] for issue in today + still_open])
+        if new and len(today) < MAX_NOTICES_PER_DAY:
             title, body = noticing.write_notice(new, observations)
             self.room.open_thread(title, f"@{self.room.partner} {body}", noticing.marks_for(new))
             logger.info("Aurora raised %d concern(s) in their private room", len(new))
 
-    def look_at_repositories(self) -> None:
-        """Refresh the repository view; a failed look leaves it to expire."""
-        if self.watch is None:
-            return
-        try:
-            self.watch.refresh()
-        except Exception as exc:  # noqa: BLE001 - a missed look must not stop the conversation
-            logger.warning("Aurora could not look at the repositories: %s", type(exc).__name__)
+    def _close_cleared(self, notices: List[Dict[str, Any]], observations: List[Dict[str, Any]]) -> None:
+        """Close each open notice whose concerns are all gone."""
+        for issue in notices:
+            if noticing.all_clear(noticing.concerns_in(issue["body"]), observations):
+                self.room.say(issue["number"], "This has cleared, so I'm closing it.", NOTE_MARK)
+                self.room.close_thread(issue["number"])
 
     def run_once(self) -> None:
         """Check the room is private, then listen and speak."""
         now = datetime.now(timezone.utc)
         self.room.check_private()
-        self.look_at_repositories()
+        if self.watch is not None:
+            self.watch.refresh()
         self.answer_pending(now)
         self.speak_up(now)
 
@@ -205,7 +203,7 @@ class Conversation:
             try:
                 await asyncio.to_thread(self.run_once)
                 failures = 0
-            except Exception as exc:  # noqa: BLE001 - logged by type only, so no private text reaches the logs
+            except Exception as exc:  # logged by type only, so no private text reaches the logs
                 failures += 1
                 logger.warning("Aurora's conversation paused: %s", type(exc).__name__)
             await asyncio.sleep(min(POLL_SECONDS * 2**min(failures, 10), MAX_BACKOFF_SECONDS))
@@ -244,6 +242,6 @@ def open_conversation(journal: AwarenessJournal) -> Optional[Conversation]:
         journal=journal,
         library=library,
         voice=Voice(model) if model else None,
-        watch=RepoWatch(library.commit, token),
+        watch=RepoWatch(library.commit),
         daily_answers=int(os.environ.get("AURORA_CONVERSATION_DAILY_ANSWERS", "40")),
     )

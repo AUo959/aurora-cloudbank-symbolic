@@ -15,9 +15,10 @@ cp -R "$target/app/deploy/aurora-home/public" "$target/public"
 
 # Aurora answers from a copy of canon at the commits pinned in canon.pin.
 fetch() { # <repository> <commit> <folder>
-  git init -q "$3"
-  git -C "$3" fetch -q --depth 1 "https://github.com/AUo959/$1.git" "$2"
-  git -C "$3" checkout -q FETCH_HEAD
+  name="$1" commit="$2" folder="$3"
+  git init -q "$folder"
+  git -C "$folder" fetch -q --depth 1 "https://github.com/AUo959/$name.git" "$commit"
+  git -C "$folder" checkout -q FETCH_HEAD
 }
 . "$target/app/deploy/aurora-home/canon.pin"
 work="$(mktemp -d)"

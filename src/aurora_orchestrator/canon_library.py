@@ -47,6 +47,14 @@ def words(text: str) -> List[str]:
     return [word for word in _WORD.findall(text.lower()) if word not in STOPWORDS]
 
 
+def phrases(text: str) -> Iterable[str]:
+    """Yield every run of up to five words."""
+    tokens = re.findall(r"[\w.'-]+", text)
+    for size in range(1, MAX_PHRASE_WORDS + 1):
+        for start in range(len(tokens) - size + 1):
+            yield " ".join(tokens[start:start + size])
+
+
 def standing_of(path: str, text: str) -> str:
     """Say how settled a source is, using only its own label and location."""
     if any(mark in path.lower() for mark in UNSETTLED):
@@ -110,13 +118,7 @@ class CanonLibrary:
 
     def named(self, question: str) -> List[Excerpt]:
         """Return the L1 records whose name or alias appears in the question."""
-        tokens = re.findall(r"[\w.'-]+", question)
-        phrases = {
-            self._normalize(" ".join(tokens[start:start + size]))
-            for size in range(1, MAX_PHRASE_WORDS + 1)
-            for start in range(len(tokens) - size + 1)
-        }
-        keys = {phrase for phrase in phrases if len(phrase) >= MIN_NAME_LENGTH}
+        keys = {key for key in map(self._normalize, phrases(question)) if len(key) >= MIN_NAME_LENGTH}
         found = [entry for entry in self._entries if entry.names & keys and entry.source_path != AURORA_RECORD]
         return [self._entry_excerpt(entry) for entry in found]
 

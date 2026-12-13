@@ -35,6 +35,21 @@ def concerns_in(body: Optional[str]) -> List[str]:
     return CONCERN_MARK.findall(body or "")
 
 
+def not_yet_raised(concerns: List[str], notices: List[str]) -> List[str]:
+    """Return the concerns that none of the given notices covers."""
+    covered = {concern for body in notices for concern in concerns_in(body)}
+    return [concern for concern in concerns if concern not in covered]
+
+
+def changes(observations: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Return the moments when a concern appeared or cleared."""
+    moments = [
+        {"at": seen["timestamp"], "new": seen.get("new_attention"), "cleared": seen.get("cleared_attention")}
+        for seen in observations
+    ]
+    return [moment for moment in moments if moment["new"] or moment["cleared"]]
+
+
 def steady(observations: List[Dict[str, Any]]) -> List[str]:
     """Return concerns present in each of the last few observations."""
     recent = observations[-STEADY_OBSERVATIONS:]
@@ -62,11 +77,11 @@ def first_seen(concern: str, observations: List[Dict[str, Any]]) -> str:
 def _repository_notice(concern: str, reading: Dict[str, Any]) -> tuple[str, str, str]:
     """Describe a repository concern: what, evidence and suggestion."""
     if concern == "REPO.canon_moved_on":
-        files = reading.get("canon_files_changed", [])
-        listed = ", ".join(f"`{name}`" for name in files[:5])
+        files = reading.get("canon_files_changed") or []
+        listed = ", ".join(f"`{name}`" for name in files[:5]) or "not measured just now"
         return "canon has changed since my copy was made", f"Changed: {listed}", "Update my copy so I answer from it."
     if concern == "REPO.refresh_waiting":
-        address = str(reading.get("refresh_waiting"))
+        address = reading.get("refresh_waiting") or "Not measured just now"
         return "a station state refresh is waiting for you", address, "Review and approve it."
     _, repo, check = concern.split(":", 2)
     link = f"https://github.com/{repo}/commits/main"

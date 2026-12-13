@@ -25,6 +25,7 @@ diff (what was added or withdrawn per artifact) and before/after state digests.
 from __future__ import annotations
 
 import json
+import os
 import threading
 from dataclasses import dataclass, field
 from enum import Enum
@@ -145,9 +146,18 @@ class RestoreJournal:
 # -- loading -----------------------------------------------------------------------
 
 
+def _contained(root: Path, relative: str) -> Path:
+    """Return a path inside the package root, or raise RestoreError for one that escapes it."""
+    base = os.path.realpath(root)
+    candidate = os.path.realpath(os.path.join(base, relative))
+    if not candidate.startswith(base + os.sep):
+        raise RestoreError("package path escapes the package directory")
+    return Path(candidate)
+
+
 def _read_valid_manifest(root: Path) -> Dict[str, Any]:
     """Read the manifest and verify schema and checksums, or raise RestoreError."""
-    manifest_path = root / MANIFEST_FILE
+    manifest_path = _contained(root, MANIFEST_FILE)
     if not manifest_path.is_file():
         raise RestoreError("package has no manifest")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -173,7 +183,9 @@ def load_package(directory: Path, namespace: str) -> Dict[str, Any]:
     manifest = _read_valid_manifest(root)
     _check_scope(manifest, namespace)
     paths = {a["artifact_id"]: a["path"] for a in manifest["artifacts"]}
-    content = {aid: json.loads((root / paths[aid]).read_text(encoding="utf-8")) for aid, _, _, _ in ARTIFACT_LAYOUT}
+    content = {
+        aid: json.loads(_contained(root, paths[aid]).read_text(encoding="utf-8")) for aid, _, _, _ in ARTIFACT_LAYOUT
+    }
     content["checkpoint_id"] = manifest["export_id"]
     return content
 

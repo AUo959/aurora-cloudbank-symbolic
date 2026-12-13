@@ -228,3 +228,13 @@ def test_receipts_record_no_paths(env):
     """Keep file system paths out of apply receipts."""
     receipt = env.apply(env.stage())
     assert str(env.package) not in json.dumps(receipt)
+
+
+def test_package_paths_cannot_escape_the_package_directory(tmp_path):
+    """A manifest path that climbs out of the package is refused."""
+    from src.collab.continuity.restore import _contained
+
+    package = tmp_path / "pkg"
+    package.mkdir()
+    with pytest.raises(RestoreError):
+        _contained(package, "../outside.json")

@@ -14,6 +14,7 @@ shown.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import threading
@@ -53,6 +54,12 @@ from .restore import (
 logger = logging.getLogger(__name__)
 
 restore_router = APIRouter()
+NOT_FOUND = "Not found"
+ERROR_RESPONSES: Dict[int | str, Dict[str, Any]] = {
+    404: {"description": "Unknown checkpoint, plan, or restore for this tenant"},
+    409: {"description": "Package or plan rejected"},
+    422: {"description": "Invalid identifier"},
+}
 
 CHECKPOINT_DIR_ENV = "AURORA_CONTINUITY_CHECKPOINT_DIR"
 JOURNAL_ENV = "AURORA_CONTINUITY_RESTORE_JOURNAL"
@@ -95,7 +102,13 @@ def _checkpoint_dir(ns: str, checkpoint_id: str) -> Path:
     """Return the directory for a tenant's checkpoint; the ID must be a UUIDv7."""
     if not is_object_id(checkpoint_id):
         raise HTTPException(status_code=422, detail="checkpoint_id must be a UUIDv7")
-    return _checkpoint_root() / ns / checkpoint_id
+    # Directory names are digests, so no request text ever becomes a path component.
+    key = hashlib.sha256(f"{ns}/{checkpoint_id}".encode("utf-8")).hexdigest()
+    root = os.path.realpath(_checkpoint_root())
+    candidate = os.path.realpath(os.path.join(root, key[:2], key))
+    if not candidate.startswith(root + os.sep):
+        raise HTTPException(status_code=422, detail="invalid checkpoint location")
+    return Path(candidate)
 
 
 def _restore_error(exc: Exception) -> HTTPException:
@@ -147,7 +160,7 @@ class RestoreAction(BaseModel):
 # -- routes ------------------------------------------------------------------------
 
 
-@restore_router.post("/checkpoints", status_code=201)
+@restore_router.post("/checkpoints", status_code=201, responses=ERROR_RESPONSES)
 @limiter.limit(WRITE_RATE_LIMIT)
 async def create_checkpoint_route(payload: CheckpointCreate, request: Request, user: User = Depends(require_write)):
     """Create a read-consistent checkpoint and store it server-side."""
@@ -161,14 +174,14 @@ async def create_checkpoint_route(payload: CheckpointCreate, request: Request, u
     return {"checkpoint_id": cp.checkpoint_id, "receipt": _public_receipt(cp.receipt, payload.namespace)}
 
 
-@restore_router.post("/restores/stage", status_code=201)
+@restore_router.post("/restores/stage", status_code=201, responses=ERROR_RESPONSES)
 @limiter.limit(WRITE_RATE_LIMIT)
 async def stage_restore_route(payload: RestoreStage, request: Request, user: User = Depends(require_write)):
     """Validate and reconcile a stored checkpoint; nothing is written."""
     ns = tenant_namespace(user, payload.namespace)
     directory = _checkpoint_dir(ns, payload.checkpoint_id)
     if not directory.is_dir():
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
     try:
         stage = stage_restore(get_identity_registry(), get_asset_registry(), ns, directory)
     except (RestoreError, *HANDLED_ERRORS) as exc:
@@ -185,11 +198,11 @@ def _staged_for(ns: str, stage_id: str) -> StagedRestore:
     with _State.lock:
         owner, stage = _State.staged.get(stage_id, (None, None))
     if owner != ns or stage is None:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
     return stage
 
 
-@restore_router.post("/restores/apply", status_code=201)
+@restore_router.post("/restores/apply", status_code=201, responses=ERROR_RESPONSES)
 @limiter.limit(WRITE_RATE_LIMIT)
 async def apply_restore_route(payload: RestoreApply, request: Request, user: User = Depends(require_write)):
     """Apply a staged plan; the request is the approval and must repeat the plan digest."""
@@ -211,10 +224,10 @@ def _owned_restore(ns: str, restore_id: str) -> None:
     journal = _journal()
     entry = journal.entries.get(restore_id)
     if entry is None or entry.namespace != ns:
-        raise HTTPException(status_code=404, detail="Not found")
+        raise HTTPException(status_code=404, detail=NOT_FOUND)
 
 
-@restore_router.post("/restores/{restore_id}/rollback")
+@restore_router.post("/restores/{restore_id}/rollback", responses=ERROR_RESPONSES)
 @limiter.limit(WRITE_RATE_LIMIT)
 async def rollback_restore_route(
     restore_id: str, payload: RestoreAction, request: Request, user: User = Depends(require_write)
@@ -230,7 +243,7 @@ async def rollback_restore_route(
     return _public_receipt(receipt, payload.namespace)
 
 
-@restore_router.post("/restores/{restore_id}/accept")
+@restore_router.post("/restores/{restore_id}/accept", responses=ERROR_RESPONSES)
 @limiter.limit(WRITE_RATE_LIMIT)
 async def accept_restore_route(
     restore_id: str, payload: RestoreAction, request: Request, user: User = Depends(require_write)

@@ -766,6 +766,14 @@ except ImportError as e:
 except Exception as e:
     logger.error("Failed to integrate Cross-Repo Collaboration API routes: %s", e)
 
+# Include Continuity identity and asset routes (issue #1368)
+try:
+    from src.collab.continuity.api import router as continuity_router
+    app.include_router(continuity_router)
+    logger.info("Continuity API routes integrated successfully")
+except ImportError as e:
+    logger.warning("Continuity API not available: %s", e)
+
 # Include Subroutine API routes
 try:
     from src.subroutines.api import router as subroutine_router

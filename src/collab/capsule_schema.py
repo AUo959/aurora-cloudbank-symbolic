@@ -23,6 +23,7 @@ class CapsuleVersion(Enum):
     """Capsule schema versions for backward compatibility."""
     V1_0 = "1.0"  # Original single-repo capsule
     V2_0 = "2.0"  # Multi-repo with linked_repos
+    V2_1 = "2.1"  # Adds the optional continuity block (issue #1368)
     CURRENT = "2.0"
 
 
@@ -152,6 +153,10 @@ class MultiRepoCapsule:
     glyph_chain: List[Dict[str, str]] = field(default_factory=list)
     augmentations: Dict[str, Any] = field(default_factory=dict)
     metadata: Dict[str, Any] = field(default_factory=dict)
+
+    # Continuity references (v2.1, issue #1368): object_id, alias_ref, unresolved asset refs and counts.
+    # References only; authoritative asset history stays in the Insight Ledger.
+    continuity: Dict[str, Any] = field(default_factory=dict)
     
     def add_linked_repo(self, linked_repo: LinkedRepository):
         """Add a linked repository."""
@@ -208,7 +213,7 @@ class MultiRepoCapsule:
     
     def to_dict(self) -> Dict[str, Any]:
         """Convert capsule to dictionary."""
-        return {
+        data = {
             "capsule_id": self.capsule_id,
             "capsule_version": self.capsule_version,
             "title": self.title,
@@ -227,6 +232,9 @@ class MultiRepoCapsule:
             "metadata": self.metadata,
             "signature": self.compute_signature()
         }
+        if self.continuity:
+            data["continuity"] = self.continuity
+        return data
     
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "MultiRepoCapsule":
@@ -243,7 +251,8 @@ class MultiRepoCapsule:
             last_modified=data.get("last_modified", datetime.now().isoformat()),
             glyph_chain=data.get("glyph_chain", []),
             augmentations=data.get("augmentations", {}),
-            metadata=data.get("metadata", {})
+            metadata=data.get("metadata", {}),
+            continuity=data.get("continuity", {}),
         )
         
         # Parse linked repos

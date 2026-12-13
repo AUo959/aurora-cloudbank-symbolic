@@ -327,3 +327,7 @@ shutdown_manifest.json
 .husky/post-commit
 .husky/post-merge
 .husky/pre-push
+
+# Continuity runtime data (issue #1368/#1374)
+continuity_assets/
+continuity_checkpoints/

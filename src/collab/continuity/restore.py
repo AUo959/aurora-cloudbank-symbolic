@@ -39,6 +39,7 @@ from .package import canonical_digest, validate_manifest
 
 RESTORE_RECEIPT = "aurora.continuity_restore.receipt/0.1"
 MISSING = "missing from current state"
+JOURNAL_FORMAT = "aurora.continuity_restore.journal/0.1"
 
 
 class RestoreError(ValueError):
@@ -89,10 +90,45 @@ class _JournalEntry:
 
 @dataclass
 class RestoreJournal:
-    """In-process record of applied restores and their rollback eligibility."""
+    """Record of applied restores and their rollback eligibility; persisted to JSON when path is set."""
 
+    path: Optional[Path] = None
     entries: Dict[str, _JournalEntry] = field(default_factory=dict)
     lock: threading.RLock = field(default_factory=threading.RLock)
+
+    def __post_init__(self) -> None:
+        """Load persisted entries, if any."""
+        if self.path is not None and Path(self.path).is_file():
+            data = json.loads(Path(self.path).read_text(encoding="utf-8"))
+            for item in data.get("entries", []):
+                entry = _JournalEntry(
+                    item["restore_id"],
+                    item["namespace"],
+                    item["object_id"],
+                    item["added"],
+                    RestoreStatus(item["status"]),
+                )
+                self.entries[entry.restore_id] = entry
+
+    def save(self) -> None:
+        """Write the journal atomically (temp file, then rename) when a path is set."""
+        if self.path is None:
+            return
+        target = Path(self.path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        items = [
+            {
+                "restore_id": e.restore_id,
+                "namespace": e.namespace,
+                "object_id": e.object_id,
+                "added": e.added,
+                "status": e.status.value,
+            }
+            for e in self.entries.values()
+        ]
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_text(json.dumps({"format": JOURNAL_FORMAT, "entries": items}, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(target)
 
     def status(self, restore_id: str) -> RestoreStatus:
         """Return the status of a restore."""
@@ -347,6 +383,7 @@ def apply_restore(
             },
         )
         journal.entries[restore_id] = entry
+        journal.save()
         receipt = _receipt("apply", entry, actor, before, _state_digest(identity, assets, ns, stage.object_id))
     receipt["stage_id"] = stage.stage_id
     receipt["checkpoint_id"] = stage.checkpoint_id
@@ -370,6 +407,7 @@ def rollback_restore(
             assets.revert_restored(entry.namespace, asset_id, actor, restore_id)
         identity.remove_records(entry.added["object"], entry.added["aliases"])
         entry.status = RestoreStatus.ROLLED_BACK
+        journal.save()
         after = _state_digest(identity, assets, entry.namespace, entry.object_id)
         return _receipt("rollback", entry, actor, before, after)
 
@@ -387,5 +425,6 @@ def accept_baseline(
         if entry.status is not RestoreStatus.APPLIED:
             raise RestoreError(f"restore is {entry.status.value}; only an applied restore can be accepted")
         entry.status = RestoreStatus.ACCEPTED
+        journal.save()
         digest = _state_digest(identity, assets, entry.namespace, entry.object_id)
         return _receipt("accept_baseline", entry, actor, digest, digest)

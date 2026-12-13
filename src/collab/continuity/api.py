@@ -108,6 +108,8 @@ def _http_error(exc: Exception) -> HTTPException:
 
 
 _HANDLED = (IdentifierError, ClassificationError, NotFoundError, AssetRegistryError, AliasConflictError, ValueError)
+HANDLED_ERRORS = _HANDLED
+http_error = _http_error
 
 
 # -- request models ----------------------------------------------------------------
@@ -308,3 +310,9 @@ async def get_asset(asset_id: str, namespace: str, request: Request, user: User 
     except _HANDLED as exc:
         raise _http_error(exc) from exc
     return _public(record.to_dict(), namespace)
+
+
+# Checkpoint and restore routes (issue #1374, phase 6) share this router's prefix and guards.
+from .restore_api import restore_router  # noqa: E402
+
+router.include_router(restore_router)

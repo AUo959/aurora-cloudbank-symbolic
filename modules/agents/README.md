@@ -1,5 +1,7 @@
 # Glyph Mesh Controller
 
+> **Where the code lives:** this directory holds documentation only. The implementation is `src/aurora/agents/glyph_mesh_controller.py` (package `src/aurora/agents/`). Not yet wired: no production code imports it (lost-intent inventory B7, 2026-12-12).
+
 **Multi-Agent Symbolic Coordination Infrastructure**
 
 ## Overview

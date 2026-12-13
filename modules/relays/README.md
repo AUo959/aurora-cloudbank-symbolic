@@ -1,5 +1,7 @@
 # Relay Manager and Semantic Firewall
 
+> **Where the code lives:** this directory holds documentation only. The implementation is `src/aurora/relays/relay_manager.py` (package `src/aurora/relays/`). Wired: routes registered from `api/aurora_api.py` via `src/aurora/relays/api_routes.py`.
+
 ## Overview
 
 The Relay Manager is the central enforcement point for all cross-layer messages (L3→L2, L2→L1) in Aurora CloudBank Symbolic. It provides:

@@ -195,3 +195,17 @@ def test_running_loop_is_visible_then_stops(journal_path, monkeypatch):
     assert len(body["observations"]) == 1
     assert client.get("/api/aurora/awareness").json()["running"] is False
     assert client.get("/api/aurora/awareness?limit=0").status_code == 422
+
+
+def test_notice_evidence_comes_from_the_concerns_own_group():
+    from src.aurora_orchestrator import noticing
+
+    seen = _readings(
+        L2_gumas_runs={"controls_passed": False, "canon_promotion": False},
+        platform_requests={"error_rate": 0.5},
+    )
+    _, gumas_evidence, _ = noticing.describe("L2.gumas_controls_failed", seen)
+    _, request_evidence, _ = noticing.describe("platform.request_errors", seen)
+    assert "controls passed: False" in gumas_evidence
+    assert "error rate" not in gumas_evidence
+    assert request_evidence == "error rate: 0.5"

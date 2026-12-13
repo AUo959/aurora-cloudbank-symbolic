@@ -19,7 +19,7 @@ from src.aurora_orchestrator import noticing
 from src.aurora_orchestrator.awareness_journal import AwarenessJournal
 from src.aurora_orchestrator.canon_library import CanonLibrary, describe, open_library, sources
 from src.aurora_orchestrator.conversation_room import ConnectedToken, Room, Turn, parse_time, quiet
-from src.aurora_orchestrator.conversation_voice import Voice, VoiceUnavailable, open_voice
+from src.aurora_orchestrator.conversation_voice import AnyVoice, VoiceUnavailable, open_voice
 from src.aurora_orchestrator.repo_watch import RepoWatch
 
 logger = logging.getLogger(__name__)
@@ -78,7 +78,7 @@ class Conversation:
     """Answers the partner and speaks up, one pass at a time."""
 
     def __init__(
-        self, room: Room, journal: AwarenessJournal, library: CanonLibrary, voice: Optional[Voice] = None,
+        self, room: Room, journal: AwarenessJournal, library: CanonLibrary, voice: Optional[AnyVoice] = None,
         watch: Optional[RepoWatch] = None, daily_answers: int = 40,
     ) -> None:
         """Talk in *room* from *journal* and *library*; without *voice*, only notices are sent."""

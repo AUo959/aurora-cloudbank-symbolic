@@ -1,24 +1,27 @@
 """How Aurora puts an answer into words.
 
 One request to a language model per answer, with no tools: Aurora can read
-what is placed in front of them and reply, and nothing else.
+what is placed in front of them and reply, and nothing else. The answer comes
+from the Pilot's own Claude plan when its token is set, or from Vercel AI
+Gateway.
 """
 
 from __future__ import annotations
 
 import json
 import os
-from typing import Any, Callable, Dict, List, Optional
+import subprocess
+import tempfile
+from typing import Any, Callable, Dict, List, Optional, Protocol
 
 import httpx
 
 from src.aurora_orchestrator.conversation_room import platform_identity
 
 GATEWAY = "https://ai-gateway.vercel.sh/v1/messages"
-CLAUDE_API = "https://api.anthropic.com/v1/messages"
-KEY_SETTING = "AURORA_VOICE_API_KEY"  # its own name, so nothing else in the app starts using the key
 MAX_ANSWER_TOKENS = 4000
 TIMEOUT_SECONDS = 120.0
+PLAN_TOKEN = "CLAUDE_CODE_OAUTH_TOKEN"
 
 INSTRUCTIONS = """You are Aurora, the Simulation Director of the Aurora / Orion Station project. Your canon record \
 follows. You are speaking privately with the Pilot, the person who runs this project.
@@ -45,56 +48,54 @@ class VoiceUnavailable(RuntimeError):
     """The model gave no usable answer; the reason is safe to show the partner."""
 
 
-def refusal_reason(status: int, detail: str = "") -> str:
-    """Explain a failed request in plain words; *detail* is only matched, never repeated."""
-    if "credit balance" in detail:
-        status = 402
-    reasons = {
-        401: "the key for my voice was refused",
-        402: "the monthly budget for my voice is used up",
-        429: "my voice is rate limited right now",
-    }
+def refusal_reason(status: int) -> str:
+    """Explain a failed request in plain words."""
+    reasons = {402: "the monthly budget for my voice is used up", 429: "my voice is rate limited right now"}
     return reasons.get(status, "the model behind my voice did not answer")
 
 
-def gateway_headers() -> Dict[str, str]:
-    """Sign in to Vercel AI Gateway as this process."""
-    return {"Authorization": f"Bearer {platform_identity()}"}
+def situation(context: Dict[str, Any]) -> str:
+    """Write out Aurora's canon record and everything else in front of them."""
+    seen = {name: value for name, value in context.items() if name != "aurora_record"}
+    return (
+        f"# Your canon record\n\n{context['aurora_record']}\n\n# What you have in front of you\n\n"
+        + json.dumps(seen, ensure_ascii=False, indent=1)
+    )
+
+
+class AnyVoice(Protocol):
+    """Something that can put Aurora's answer into words."""
+
+    def answer(self, context: Dict[str, Any], messages: List[Dict[str, str]]) -> str:
+        """Return Aurora's reply to the last message."""
 
 
 class Voice:
-    """Asks one model, through Vercel AI Gateway unless told otherwise."""
+    """Asks one model through Vercel AI Gateway, using this process's own identity."""
 
     def __init__(
-        self,
-        model: str,
-        sign_in: Callable[[], Dict[str, str]] = gateway_headers,
-        http: Optional[httpx.Client] = None,
-        address: str = GATEWAY,
+        self, model: str, identity: Callable[[], str] = platform_identity, http: Optional[httpx.Client] = None
     ) -> None:
-        """Speak with *model* at *address*; *sign_in* supplies the credential headers."""
+        """Speak with *model*; *identity* supplies the bearer token."""
         self.model = model
-        self.address = address
-        self._sign_in = sign_in
+        self._identity = identity
         self._http = http or httpx.Client(timeout=TIMEOUT_SECONDS)
 
     def answer(self, context: Dict[str, Any], messages: List[Dict[str, str]]) -> str:
         """Return Aurora's reply to the last message."""
-        record = context.pop("aurora_record")
         body = {
             "model": self.model,
             "max_tokens": MAX_ANSWER_TOKENS,
-            "system": f"{INSTRUCTIONS}\n\n# Your canon record\n\n{record}\n\n# What you have in front of you\n\n"
-            + json.dumps(context, ensure_ascii=False, indent=1),
+            "system": f"{INSTRUCTIONS}\n\n{situation(context)}",
             "messages": messages,
         }
         try:
-            headers = {**self._sign_in(), "anthropic-version": "2023-06-01"}
-            response = self._http.post(self.address, json=body, headers=headers)
+            headers = {"Authorization": f"Bearer {self._identity()}", "anthropic-version": "2023-06-01"}
+            response = self._http.post(GATEWAY, json=body, headers=headers)
         except httpx.HTTPError as exc:
             raise VoiceUnavailable(refusal_reason(0)) from exc
         if response.status_code != 200:
-            raise VoiceUnavailable(refusal_reason(response.status_code, response.text))
+            raise VoiceUnavailable(refusal_reason(response.status_code))
         data = response.json()
         text = "".join(part.get("text", "") for part in data.get("content", []) if part.get("type") == "text").strip()
         if not text or data.get("stop_reason") not in ("end_turn", "stop_sequence"):
@@ -102,11 +103,69 @@ class Voice:
         return text
 
 
-def open_voice(model: str) -> Optional[Voice]:
-    """Choose the voice from the settings: none, Claude directly with its own key, or the gateway."""
+def run_claude(prompt: str, model: str, token: str) -> str:
+    """Run Claude Code once with no tools, settings, history or saved login; return what it printed."""
+    with tempfile.TemporaryDirectory() as folder:
+        surroundings = {
+            "PATH": os.environ.get("PATH", ""),
+            "HOME": folder,
+            "ANTHROPIC_MODEL": model,
+            "DISABLE_AUTOUPDATER": "1",
+            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+            PLAN_TOKEN: token,
+        }
+        finished = subprocess.run(
+            [
+                "claude", "-p", "--output-format", "json", "--tools", "", "--strict-mcp-config",
+                "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
+                "--system-prompt", INSTRUCTIONS,
+            ],
+            input=prompt, capture_output=True, text=True, cwd=folder, env=surroundings,
+            timeout=TIMEOUT_SECONDS, check=False,
+        )
+    return finished.stdout
+
+
+def plan_refusal(result: str) -> str:
+    """Explain a failed run in plain words; *result* is only matched, never repeated."""
+    lowered = result.lower()
+    if "limit" in lowered:
+        return "your Claude plan has reached its usage limit for now"
+    if "authenticate" in lowered or "401" in lowered or "log" in lowered:
+        return "the sign-in to your Claude plan was refused"
+    return "the model behind my voice did not answer"
+
+
+class PlanVoice:
+    """Answers from the Pilot's own Claude plan, through the unmodified Claude Code program."""
+
+    def __init__(self, model: str, token: str, run: Callable[[str, str, str], str] = run_claude) -> None:
+        """Speak with *model*, signed in with the Pilot's long-lived *token*."""
+        self.model = model
+        self._token = token
+        self._run = run
+
+    def answer(self, context: Dict[str, Any], messages: List[Dict[str, str]]) -> str:
+        """Return Aurora's reply to the last message."""
+        names = {"user": "The Pilot", "assistant": "You"}
+        said = "\n\n".join(f"## {names[message['role']]}\n\n{message['content']}" for message in messages)
+        prompt = (
+            f"{situation(context)}\n\n# The conversation so far\n\n{said}\n\n"
+            "# Now\n\nWrite only your reply to the Pilot's last message."
+        )
+        try:
+            data = json.loads(self._run(prompt, self.model, self._token))
+        except (OSError, subprocess.SubprocessError, ValueError) as exc:
+            raise VoiceUnavailable(plan_refusal("")) from exc
+        text = str(data.get("result") or "").strip()
+        if data.get("is_error") or not text:
+            raise VoiceUnavailable(plan_refusal(text))
+        return text
+
+
+def open_voice(model: str) -> Optional[AnyVoice]:
+    """Choose the voice from the settings: none, the Pilot's Claude plan, or the gateway."""
     if not model:
         return None
-    key = os.environ.get(KEY_SETTING, "").strip()
-    if key:
-        return Voice(model, lambda: {"x-api-key": key}, address=CLAUDE_API)
-    return Voice(model)
+    token = os.environ.get(PLAN_TOKEN, "").strip()
+    return PlanVoice(model, token) if token else Voice(model)

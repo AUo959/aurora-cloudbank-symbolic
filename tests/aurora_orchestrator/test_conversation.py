@@ -14,14 +14,7 @@ from src.aurora_orchestrator import live_readings, noticing, repo_watch
 from src.aurora_orchestrator.awareness_journal import AwarenessJournal
 from src.aurora_orchestrator.canon_library import CanonLibrary
 from src.aurora_orchestrator.conversation_room import MARK, ConnectedToken, Room, RoomNotPrivate, quiet
-from src.aurora_orchestrator.conversation_voice import (
-    CLAUDE_API,
-    GATEWAY,
-    KEY_SETTING,
-    Voice,
-    VoiceUnavailable,
-    open_voice,
-)
+from src.aurora_orchestrator.conversation_voice import PLAN_TOKEN, PlanVoice, Voice, VoiceUnavailable, open_voice
 
 case = unittest.TestCase()
 NOW = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
@@ -317,7 +310,7 @@ def test_voice_sends_no_tools_and_returns_text_only():
     content = [{"type": "thinking", "thinking": "x"}, {"type": "text", "text": "Yes."}]
     payload = {"stop_reason": "end_turn", "content": content}
     seen = []
-    voice = Voice("some/model", lambda: {"Authorization": "Bearer id"}, gateway(200, payload, seen))
+    voice = Voice("some/model", lambda: "id", gateway(200, payload, seen))
     case.assertEqual(voice.answer({"aurora_record": "REC"}, [{"role": "user", "content": "?"}]), "Yes.")
     body = json.loads(seen[0].content)
     case.assertNotIn("tools", body)
@@ -326,25 +319,57 @@ def test_voice_sends_no_tools_and_returns_text_only():
 
 
 @pytest.mark.parametrize("status,payload,reason", [
-    (402, {}, "budget"), (401, {}, "refused"), (429, {}, "rate limited"), (500, {}, "did not answer"),
-    (400, {"error": {"message": "Your credit balance is too low"}}, "budget"),
+    (402, {}, "budget"), (429, {}, "rate limited"), (500, {}, "did not answer"),
     (200, {"stop_reason": "max_tokens", "content": [{"type": "text", "text": "Half"}]}, "did not finish"),
     (200, {"stop_reason": "refusal", "content": []}, "did not finish"),
 ])
 def test_voice_failures_are_plain(status, payload, reason):
     """No failure is passed off as an answer."""
-    voice = Voice("some/model", dict, gateway(status, payload, []))
+    voice = Voice("some/model", lambda: "id", gateway(status, payload, []))
+    with pytest.raises(VoiceUnavailable, match=reason):
+        voice.answer({"aurora_record": ""}, [])
+
+
+def test_plan_voice_gives_claude_everything_and_returns_the_reply():
+    """Canon, readings and the whole conversation go in; only the reply comes out."""
+    seen = []
+
+    def run(prompt, model, token):
+        """Record the run and return a finished answer."""
+        seen.append((prompt, model, token))
+        return json.dumps({"is_error": False, "result": " Yes. "})
+
+    turns = [("user", "One?"), ("assistant", "Two."), ("user", "3?")]
+    said = [{"role": role, "content": text} for role, text in turns]
+    answer = PlanVoice("sonnet", "secret", run).answer({"aurora_record": "REC", "memory": "MEM"}, said)
+    case.assertEqual(answer, "Yes.")
+    prompt, model, token = seen[0]
+    case.assertEqual((model, token), ("sonnet", "secret"))
+    for part in ("REC", "MEM", "One?", "Two.", "3?"):
+        case.assertIn(part, prompt)
+    case.assertNotIn("secret", prompt)
+
+
+@pytest.mark.parametrize("printed,reason", [
+    (json.dumps({"is_error": True, "result": "You've hit your session limit"}), "usage limit"),
+    (json.dumps({"is_error": True, "result": "Failed to authenticate. API Error: 401"}), "sign-in"),
+    (json.dumps({"is_error": False, "result": ""}), "did not answer"),
+    ("not json", "did not answer"),
+])
+def test_plan_voice_failures_are_plain(printed, reason):
+    """A limit, a refused token and a crash each get their own plain reason."""
+    voice = PlanVoice("sonnet", "secret", lambda *_: printed)
     with pytest.raises(VoiceUnavailable, match=reason):
         voice.answer({"aurora_record": ""}, [])
 
 
 def test_the_settings_choose_the_voice(monkeypatch):
-    """A key means Claude directly; without one the gateway is used; no model means notices only."""
-    monkeypatch.delenv(KEY_SETTING, raising=False)
+    """A plan token wins; without one the gateway is used; no model means notices only."""
+    monkeypatch.delenv(PLAN_TOKEN, raising=False)
     case.assertIsNone(open_voice(""))
-    case.assertEqual(open_voice("some/model").address, GATEWAY)
-    monkeypatch.setenv(KEY_SETTING, "example")
-    case.assertEqual(open_voice("some-model").address, CLAUDE_API)
+    case.assertIsInstance(open_voice("some/model"), Voice)
+    monkeypatch.setenv(PLAN_TOKEN, "example")
+    case.assertIsInstance(open_voice("sonnet"), PlanVoice)
 
 
 def test_connected_token_is_narrow_and_reused(tmp_path, monkeypatch):

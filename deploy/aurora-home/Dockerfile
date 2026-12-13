@@ -15,6 +15,10 @@ ENV PYTHONUNBUFFERED=1 \
     AURORA_STATE_ROOT=/home/aurora/state \
     MONITORING_STORAGE_DIR=/home/aurora/state/monitoring
 
+# Claude Code, used only to put Aurora's answers into words on the Pilot's own plan.
+ADD --checksum=sha256:a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026 --chmod=755 \
+    https://downloads.claude.ai/claude-code-releases/2.1.332/linux-x64/claude /usr/local/bin/claude
+
 RUN useradd --create-home aurora
 WORKDIR /app
 COPY deploy/aurora-home/requirements.lock /tmp/requirements.lock

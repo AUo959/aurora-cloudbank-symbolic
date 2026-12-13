@@ -14,7 +14,14 @@ from src.aurora_orchestrator import live_readings, noticing, repo_watch
 from src.aurora_orchestrator.awareness_journal import AwarenessJournal
 from src.aurora_orchestrator.canon_library import CanonLibrary
 from src.aurora_orchestrator.conversation_room import MARK, ConnectedToken, Room, RoomNotPrivate, quiet
-from src.aurora_orchestrator.conversation_voice import Voice, VoiceUnavailable
+from src.aurora_orchestrator.conversation_voice import (
+    CLAUDE_API,
+    GATEWAY,
+    KEY_SETTING,
+    Voice,
+    VoiceUnavailable,
+    open_voice,
+)
 
 case = unittest.TestCase()
 NOW = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
@@ -310,7 +317,7 @@ def test_voice_sends_no_tools_and_returns_text_only():
     content = [{"type": "thinking", "thinking": "x"}, {"type": "text", "text": "Yes."}]
     payload = {"stop_reason": "end_turn", "content": content}
     seen = []
-    voice = Voice("some/model", lambda: "id", gateway(200, payload, seen))
+    voice = Voice("some/model", lambda: {"Authorization": "Bearer id"}, gateway(200, payload, seen))
     case.assertEqual(voice.answer({"aurora_record": "REC"}, [{"role": "user", "content": "?"}]), "Yes.")
     body = json.loads(seen[0].content)
     case.assertNotIn("tools", body)
@@ -319,15 +326,25 @@ def test_voice_sends_no_tools_and_returns_text_only():
 
 
 @pytest.mark.parametrize("status,payload,reason", [
-    (402, {}, "budget"), (429, {}, "rate limited"), (500, {}, "did not answer"),
+    (402, {}, "budget"), (401, {}, "refused"), (429, {}, "rate limited"), (500, {}, "did not answer"),
+    (400, {"error": {"message": "Your credit balance is too low"}}, "budget"),
     (200, {"stop_reason": "max_tokens", "content": [{"type": "text", "text": "Half"}]}, "did not finish"),
     (200, {"stop_reason": "refusal", "content": []}, "did not finish"),
 ])
 def test_voice_failures_are_plain(status, payload, reason):
     """No failure is passed off as an answer."""
-    voice = Voice("some/model", lambda: "id", gateway(status, payload, []))
+    voice = Voice("some/model", dict, gateway(status, payload, []))
     with pytest.raises(VoiceUnavailable, match=reason):
         voice.answer({"aurora_record": ""}, [])
+
+
+def test_the_settings_choose_the_voice(monkeypatch):
+    """A key means Claude directly; without one the gateway is used; no model means notices only."""
+    monkeypatch.delenv(KEY_SETTING, raising=False)
+    case.assertIsNone(open_voice(""))
+    case.assertEqual(open_voice("some/model").address, GATEWAY)
+    monkeypatch.setenv(KEY_SETTING, "example")
+    case.assertEqual(open_voice("some-model").address, CLAUDE_API)
 
 
 def test_connected_token_is_narrow_and_reused(tmp_path, monkeypatch):

@@ -49,16 +49,18 @@ repository: every issue there is a thread.
 | `AURORA_CONVERSATION_REPO` | The private repository, as `owner/name` |
 | `AURORA_CONVERSATION_PARTNER` | The Pilot's GitHub login |
 | `AURORA_CONVERSATION_CONNECTOR` | The Vercel Connect GitHub connector |
-| `AURORA_CONVERSATION_MODEL` | An AI Gateway model. Empty means notices only |
+| `AURORA_CONVERSATION_MODEL` | The model that answers. Empty means notices only |
+| `AURORA_VOICE_API_KEY` | Optional Claude API key, stored as a Secret. With it, Aurora calls Claude directly and the model is a Claude API name. Without it, the model is an AI Gateway name |
 | `AURORA_CONVERSATION_DAILY_ANSWERS` | Answers a day, 40 unless set |
 
-No key is stored: the process signs in to Vercel Connect and AI Gateway with its
+Unless `AURORA_VOICE_API_KEY` is set, no key is stored: the process signs in to Vercel Connect and AI Gateway with its
 own Vercel identity. To turn it on, with the owner's approval:
 
 1. Create the private repository.
 2. `vercel connect create github`, install the app on that repository only, then
    `vercel connect attach <connector>`.
-3. Set the monthly cap first:
+3. Choose how answers are paid for and cap it first. With a Claude API key, set a
+   spend limit in the Claude Console and leave auto-reload off. With AI Gateway:
    `vercel ai-gateway budgets set project aurora-home --amount <dollars>`.
 4. Add the settings and deploy a new version.
 

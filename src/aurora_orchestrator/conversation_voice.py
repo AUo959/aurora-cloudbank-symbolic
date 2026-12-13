@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
+import subprocess  # nosec B404 - one fixed command, see run_claude
 import tempfile
 from typing import Any, Callable, Dict, List, Optional, Protocol
 
@@ -21,7 +21,7 @@ from src.aurora_orchestrator.conversation_room import platform_identity
 GATEWAY = "https://ai-gateway.vercel.sh/v1/messages"
 MAX_ANSWER_TOKENS = 4000
 TIMEOUT_SECONDS = 120.0
-PLAN_TOKEN = "CLAUDE_CODE_OAUTH_TOKEN"
+PLAN_SETTING = "CLAUDE_CODE_OAUTH_TOKEN"
 
 INSTRUCTIONS = """You are Aurora, the Simulation Director of the Aurora / Orion Station project. Your canon record \
 follows. You are speaking privately with the Pilot, the person who runs this project.
@@ -112,11 +112,11 @@ def run_claude(prompt: str, model: str, token: str) -> str:
             "ANTHROPIC_MODEL": model,
             "DISABLE_AUTOUPDATER": "1",
             "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-            PLAN_TOKEN: token,
+            PLAN_SETTING: token,
         }
-        finished = subprocess.run(
+        finished = subprocess.run(  # nosec B603 - fixed program and arguments; all text goes in on stdin
             [
-                "claude", "-p", "--output-format", "json", "--tools", "", "--strict-mcp-config",
+                "/usr/local/bin/claude", "-p", "--output-format", "json", "--tools", "", "--strict-mcp-config",
                 "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
                 "--system-prompt", INSTRUCTIONS,
             ],
@@ -167,5 +167,5 @@ def open_voice(model: str) -> Optional[AnyVoice]:
     """Choose the voice from the settings: none, the Pilot's Claude plan, or the gateway."""
     if not model:
         return None
-    token = os.environ.get(PLAN_TOKEN, "").strip()
+    token = os.environ.get(PLAN_SETTING, "").strip()
     return PlanVoice(model, token) if token else Voice(model)

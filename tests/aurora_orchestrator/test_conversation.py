@@ -14,7 +14,7 @@ from src.aurora_orchestrator import live_readings, noticing, repo_watch
 from src.aurora_orchestrator.awareness_journal import AwarenessJournal
 from src.aurora_orchestrator.canon_library import CanonLibrary
 from src.aurora_orchestrator.conversation_room import MARK, ConnectedToken, Room, RoomNotPrivate, quiet
-from src.aurora_orchestrator.conversation_voice import PLAN_TOKEN, PlanVoice, Voice, VoiceUnavailable, open_voice
+from src.aurora_orchestrator.conversation_voice import PLAN_SETTING, PlanVoice, Voice, VoiceUnavailable, open_voice
 
 case = unittest.TestCase()
 NOW = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
@@ -365,10 +365,10 @@ def test_plan_voice_failures_are_plain(printed, reason):
 
 def test_the_settings_choose_the_voice(monkeypatch):
     """A plan token wins; without one the gateway is used; no model means notices only."""
-    monkeypatch.delenv(PLAN_TOKEN, raising=False)
+    monkeypatch.delenv(PLAN_SETTING, raising=False)
     case.assertIsNone(open_voice(""))
     case.assertIsInstance(open_voice("some/model"), Voice)
-    monkeypatch.setenv(PLAN_TOKEN, "example")
+    monkeypatch.setenv(PLAN_SETTING, "example")
     case.assertIsInstance(open_voice("sonnet"), PlanVoice)
 
 

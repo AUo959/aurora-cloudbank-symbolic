@@ -99,7 +99,8 @@ def test_written_checkpoint_verifies_and_detects_tampering(populated, tmp_path):
     identity, assets, obj = populated
     cp = create_checkpoint(identity, assets, NS, obj.object_id, actor="olivia.nguyen")
     names = write_checkpoint(cp, tmp_path / "cp")
-    assert MANIFEST_FILE in names and RECEIPT_FILE in names
+    assert MANIFEST_FILE in names
+    assert RECEIPT_FILE in names
     loaded = read_checkpoint(tmp_path / "cp")
     assert loaded["report"].passed
     assert loaded["report"].checksums_verified == 3

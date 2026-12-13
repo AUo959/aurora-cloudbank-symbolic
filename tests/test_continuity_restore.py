@@ -127,7 +127,8 @@ def test_restaging_after_restore_is_all_unchanged(env):
     """Report everything unchanged once the restore landed."""
     env.apply(env.stage())
     report = env.stage().report
-    assert not report["additions"] and not report["conflicts"]
+    assert not report["additions"]
+    assert not report["conflicts"]
     assert len(report["unchanged"]) == 4
 
 

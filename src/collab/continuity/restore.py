@@ -38,6 +38,7 @@ from .ids import new_object_id, require_namespace, utc_now
 from .package import canonical_digest, validate_manifest
 
 RESTORE_RECEIPT = "aurora.continuity_restore.receipt/0.1"
+MISSING = "missing from current state"
 
 
 class RestoreError(ValueError):
@@ -159,7 +160,7 @@ def _reconcile_object(identity: ContinuityIdentityRegistry, ns: str, obj: Mappin
     try:
         current = identity.get_object(ns, obj["object_id"]).to_dict()
     except NotFoundError:
-        report["additions"].append(_item("object", obj["object_id"], "missing from current state"))
+        report["additions"].append(_item("object", obj["object_id"], MISSING))
         parent = obj.get("parent_id")
         if parent and not _object_exists(identity, ns, parent):
             report["unresolved_references"].append(_item("object", obj["object_id"], f"parent {parent} missing"))
@@ -193,7 +194,7 @@ def _reconcile_alias(
     if holder is not None:
         report["conflicts"].append(_item("aliases", alias_id, f"label {alias['alias']} held by {holder}"))
     else:
-        report["additions"].append(_item("aliases", alias_id, "missing from current state"))
+        report["additions"].append(_item("aliases", alias_id, MISSING))
 
 
 def _reconcile_asset(assets: ContinuityAssetRegistry, ns: str, record: Mapping[str, Any], report: dict) -> None:
@@ -202,7 +203,7 @@ def _reconcile_asset(assets: ContinuityAssetRegistry, ns: str, record: Mapping[s
     try:
         current = assets.get(ns, asset_id).to_dict()
     except AssetNotFoundError:
-        report["additions"].append(_item("assets", asset_id, "missing from current state"))
+        report["additions"].append(_item("assets", asset_id, MISSING))
         return
     if current == dict(record):
         report["unchanged"].append(_item("assets", asset_id, "identical"))

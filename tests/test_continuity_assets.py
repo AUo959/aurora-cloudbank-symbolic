@@ -79,8 +79,9 @@ def test_implemented_requires_structured_evidence(registry):
     statement = Evidence(EvidenceKind.STATEMENT, "The thread said it is done")
     with pytest.raises(EvidenceGateError):
         _move(registry, asset, AssetEvent.IMPLEMENTED, evidence=[statement])
+    no_tests = [_impl_evidence(tests=())]
     with pytest.raises(EvidenceGateError):
-        _move(registry, asset, AssetEvent.IMPLEMENTED, evidence=[_impl_evidence(tests=())])
+        _move(registry, asset, AssetEvent.IMPLEMENTED, evidence=no_tests)
     done = _move(registry, asset, AssetEvent.IMPLEMENTED, evidence=[_impl_evidence()])
     assert done.disposition is Disposition.IMPLEMENTED
 
@@ -90,8 +91,9 @@ def test_validated_requires_acceptance_evidence(registry):
     """Refuse validated until acceptance evidence with a revision and time is attached."""
     asset = registry.create_asset(NS, AssetSpec(AssetType.CODE, "Sandbox fix"), "travis")
     asset = _move(registry, asset, AssetEvent.IMPLEMENTED, evidence=[_impl_evidence()])
+    impl_only = [_impl_evidence()]
     with pytest.raises(EvidenceGateError):
-        _move(registry, asset, AssetEvent.VALIDATED, evidence=[_impl_evidence()])
+        _move(registry, asset, AssetEvent.VALIDATED, evidence=impl_only)
     accept = Evidence(EvidenceKind.ACCEPTANCE, "Owner accepted", revision="acd1857b", timestamp=NOW)
     assert _move(registry, asset, AssetEvent.VALIDATED, evidence=[accept]).disposition is Disposition.VALIDATED
 
@@ -100,8 +102,9 @@ def test_validated_requires_acceptance_evidence(registry):
 def test_naive_evidence_timestamp_is_rejected(registry):
     """Refuse evidence whose timestamp has no timezone."""
     asset = registry.create_asset(NS, AssetSpec(AssetType.CODE, "x"), "travis")
+    naive = [_impl_evidence(timestamp=datetime(2026, 12, 13))]
     with pytest.raises(IdentifierError):
-        _move(registry, asset, AssetEvent.IMPLEMENTED, evidence=[_impl_evidence(timestamp=datetime(2026, 12, 13))])
+        _move(registry, asset, AssetEvent.IMPLEMENTED, evidence=naive)
 
 
 @pytest.mark.unit

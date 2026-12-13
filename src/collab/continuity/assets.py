@@ -14,7 +14,7 @@ summary, or documentation-only claim is not accepted as either.
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
@@ -512,12 +512,19 @@ def _record_after(current: AssetRecord, event: Mapping[str, Any]) -> AssetRecord
     """Return the projection after a disposition event."""
     review = event.get("review_date")
     evidence = tuple(Evidence.from_dict(e) for e in event.get("evidence") or ())
-    return replace(
-        current,
+    return AssetRecord(
+        asset_id=current.asset_id,
+        namespace=current.namespace,
+        asset_type=current.asset_type,
+        title=current.title,
         disposition=Disposition(event["disposition"]),
         revision=int(event["revision"]),
+        created_at=current.created_at,
         updated_at=parse_timestamp(event["at"], "at"),
-        superseded_by=event.get("superseded_by") or current.superseded_by,
+        object_id=current.object_id,
+        owner=current.owner,
         review_date=parse_timestamp(review, "review_date") if review else current.review_date,
+        superseded_by=event.get("superseded_by") or current.superseded_by,
+        classification=current.classification,
         evidence=current.evidence + evidence,
     )

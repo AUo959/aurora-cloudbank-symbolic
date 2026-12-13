@@ -305,6 +305,7 @@ class ContinuityAssetRegistry:
         self._ledger = ledger
         self._assets: Dict[str, AssetRecord] = {}
         self._lock = threading.RLock()
+        self._event_count = 0
         self.rebuild()
 
     # -- projection --------------------------------------------------------------
@@ -320,6 +321,7 @@ class ContinuityAssetRegistry:
                 self._apply(entry.context or {})
                 count += 1
             if len(page) < LEDGER_PAGE:
+                self._event_count = count
                 return count
             offset += LEDGER_PAGE
 
@@ -421,8 +423,18 @@ class ContinuityAssetRegistry:
             )
         )
         self._apply(event)
+        self._event_count += 1
 
     # -- queries -----------------------------------------------------------------
+
+    def read_lock(self) -> threading.RLock:
+        """Return the projection lock, for read-consistent checkpoints spanning several queries."""
+        return self._lock
+
+    @property
+    def event_count(self) -> int:
+        """Return how many ledger events the projection has applied."""
+        return self._event_count
 
     def get(self, namespace: str, asset_id: str) -> AssetRecord:
         """Return an asset visible in the namespace; other namespaces read as not found."""

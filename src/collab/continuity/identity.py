@@ -202,6 +202,10 @@ class ContinuityIdentityRegistry:
         with self._lock:
             self._conn.close()
 
+    def read_lock(self) -> threading.RLock:
+        """Return the registry lock, for read-consistent checkpoints spanning several queries."""
+        return self._lock
+
     def _transaction(self):
         """Return a context manager that runs one IMMEDIATE transaction under the lock."""
         return _Transaction(self._conn, self._lock)

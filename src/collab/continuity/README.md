@@ -43,3 +43,14 @@ foundations, not as a parallel identity, ledger or canon system.
 ## Not yet built
 
 - Duplicate-detection and alias-title-drift warnings.
+
+## Checkpoints (issue #1374, phase 2)
+
+`checkpoint.create_checkpoint(identity, assets, namespace, object_id, actor)` reads one
+object, its full alias history and its asset records while both registry locks are held,
+so no write lands between the reads. It returns a UUIDv7 checkpoint ID, a continuity
+package manifest (v0.1, validated before return) with JSON artifacts in restore order
+`object`, `aliases`, `assets`, and a receipt with the manifest digest, a state digest,
+per-artifact SHA-256, counts and the ledger position. Creating a checkpoint mutates
+nothing. `write_checkpoint` writes into a new or empty directory; `read_checkpoint`
+re-verifies every checksum on disk. A checkpoint does not freeze model memory.

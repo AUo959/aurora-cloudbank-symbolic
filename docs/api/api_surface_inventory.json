@@ -351,6 +351,20 @@
       "notes": "L1 station health and simulation-state surface."
     },
     {
+      "id": "aurora_awareness",
+      "owner": "aurora",
+      "runtime": "fastapi-router",
+      "entrypoint": "src/api/aurora_awareness_api.py",
+      "mount_path": "/api/aurora/awareness",
+      "service_class": "main-app-router",
+      "status": "active",
+      "status_evidence": [
+        "Router prefix is /api/aurora and its only route is GET /awareness.",
+        "api/aurora_api.py imports src.api.aurora_awareness_api and includes the router."
+      ],
+      "notes": "Read-only view of Aurora's observe-only awareness loop. The loop runs only when AURORA_AWARENESS_ENABLED=true."
+    },
+    {
       "id": "l1_relay_agents",
       "owner": "l2-agents",
       "runtime": "fastapi-router",

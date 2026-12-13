@@ -97,6 +97,11 @@ def get_monitoring_system(
     return _monitoring_system
 
 
+def peek_monitoring_system() -> Optional[MonitoringSystem]:
+    """Return the active MonitoringSystem, or None without creating one."""
+    return _monitoring_system
+
+
 def run_monitoring_cleanup() -> None:
     """Run retention cleanup on the active MonitoringSystem instance (no-op if not yet created)."""
     if _monitoring_system is not None:

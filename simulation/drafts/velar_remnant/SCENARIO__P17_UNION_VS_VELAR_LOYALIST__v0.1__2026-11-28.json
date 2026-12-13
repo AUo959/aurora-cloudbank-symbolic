@@ -1,0 +1,41 @@
+{
+  "schema": "aurora://simulation/gumas/asymmetric_scenario/v0.1",
+  "scenario_id": "SIM-L2-P17-UNION-VS-VELAR-LOYALIST-DRAFT-001",
+  "version": "0.1",
+  "evidence_grade": false,
+  "description": "Exploratory battle on the frozen P17 flash-rebellion geometry: a Union task force (loyalist side, unchanged control fleet and authority) against a Velar Imperial Loyalist house fleet (rebel side, DRAFT legacy hulls). Each side carries its own authority and doctrine. Equal hull counts (19 a side) keep the frozen formation and movement contracts.",
+  "base_scenario": {
+    "baseline_id": "SIM-L2-FR-P17-EQUAL-001",
+    "baseline_version": "1.2"
+  },
+  "sides": {
+    "loyalist": {
+      "label": "Galactic Union task force",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "doctrine": {"source": "derived"}
+    },
+    "rebel": {
+      "label": "Velar Imperial Loyalist house fleet",
+      "authority_id": "org_imperial_loyalists",
+      "allegiance": "velar_imperium",
+      "authority_source": {
+        "kind": "organization",
+        "path": "canon/L2/entities/organizations/org_imperial_loyalists.json"
+      },
+      "composition": [
+        {"class_id": "CLASS-VLFLAG-01", "class_name": "Velar Legacy House Flagship (draft)", "count": 1, "role": "flagship_command", "canonrec_class_id": "cls_draft_velar_house_flagship"},
+        {"class_id": "CLASS-VLLINE-01", "class_name": "Velar Legacy Line Cruiser (draft)", "count": 5, "role": "battlecruiser", "canonrec_class_id": "cls_draft_velar_line_cruiser"},
+        {"class_id": "CLASS-VLESC-01", "class_name": "Velar Margrave Escort (draft)", "count": 6, "role": "frigate", "canonrec_class_id": "cls_draft_velar_margrave_escort"},
+        {"class_id": "CLASS-VLOUT-01", "class_name": "Velar Outrider (draft)", "count": 6, "role": "interceptor", "canonrec_class_id": "cls_draft_velar_outrider"},
+        {"class_id": "CLASS-VLTEND-01", "class_name": "Velar House Tender (draft)", "count": 1, "role": "logistics", "canonrec_class_id": "cls_draft_velar_house_tender"}
+      ],
+      "doctrine": {
+        "source": "record",
+        "path": "simulation/drafts/velar_remnant/DRAFT__DOCTRINE__VELAR_IMPERIAL_LOYALIST__v0.1__2026-11-28.json"
+      }
+    }
+  },
+  "draft_class_overlay": "simulation/drafts/velar_remnant/ship_classes"
+}

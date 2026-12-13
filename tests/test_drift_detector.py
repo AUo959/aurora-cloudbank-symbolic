@@ -277,9 +277,10 @@ class TestDriftDetector:
         detector.detect_drift("agent-1", "metric-1", 13.0)
         detector.detect_drift("agent-1", "metric-1", 14.0)
         
-        # Check moving window updated
-        assert len(baseline.moving_window) == 3
-        assert 14.0 in baseline.moving_window
+        # Runtime window rolls; the calibrated baseline window does not (#567)
+        window = detector.get_observation_window("agent-1", "metric-1")
+        assert window == [12.0, 13.0, 14.0]
+        assert baseline.moving_window == [10.0, 11.0, 12.0]
     
     def test_alert_context_tag(self):
         """Test context tag in alerts"""
@@ -301,3 +302,35 @@ class TestDriftDetector:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_detect_drift_does_not_mutate_or_export_in_flight_values():
+    """Regression for #567: detection must leave the calibrated baseline untouched."""
+    import copy
+
+    from src.monitoring.drift_detector import DriftDetector
+
+    detector = DriftDetector(moving_avg_window=5)
+    detector.establish_baseline("agent-567", "latency", [10.0, 11.0, 9.0, 10.0, 10.5])
+    before = copy.deepcopy(detector.export_baselines())
+
+    for value in (10.2, 30.0, 9.8, 50.0):
+        detector.detect_drift("agent-567", "latency", value)
+
+    assert detector.export_baselines() == before
+
+    restored = DriftDetector(moving_avg_window=5)
+    restored.import_baselines(copy.deepcopy(before))
+    assert restored.export_baselines() == before
+
+
+def test_moving_average_still_tracks_recent_observations():
+    """The runtime window keeps rolling so moving-average detection still works."""
+    from src.monitoring.drift_detector import DriftDetector
+
+    detector = DriftDetector(moving_avg_window=3)
+    detector.establish_baseline("agent-567", "tokens", [100.0, 100.0, 100.0])
+    for value in (100.0, 101.0, 102.0, 103.0):
+        detector.detect_drift("agent-567", "tokens", value)
+
+    assert detector.get_observation_window("agent-567", "tokens") == [101.0, 102.0, 103.0]

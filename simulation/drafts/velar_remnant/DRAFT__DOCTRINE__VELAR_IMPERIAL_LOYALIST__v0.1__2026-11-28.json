@@ -1,0 +1,89 @@
+{
+  "schema": "aurora://simulation/gumas/side_doctrine_record/v0.1",
+  "record_id": "DOCTRINE-VELAR-IMPERIAL-LOYALIST-v0.1",
+  "name": "Velar Imperial Loyalist remnant battle doctrine (draft)",
+  "certainty": "DRAFT",
+  "authority_id": "org_imperial_loyalists",
+  "faction_binding": "velar_imperium",
+  "summary": "Hierarchical, honour-bound house fleets under a Lord Marshal who keeps subordinates divided. Strong central direction, weak cross-house coordination, defensive of the Crescent, careful with irreplaceable legacy hulls, and restrained toward the Union for now.",
+  "axes": {
+    "aggression": {
+      "value_q1000": 500,
+      "provenance": "CANON_CITED",
+      "basis": "Canon pulls both ways: Tal'Varen is an expansionist military hardliner (virex_talvaren capsule), Sira Velkonn's directive is to avoid full confrontation with the Union for now (char_sira_velkonn.core_directives). Left neutral so the commander carries the difference."
+    },
+    "ai_integration": {
+      "value_q1000": 500,
+      "provenance": "GAP",
+      "basis": "Only one unpromoted prose-ledger line (Imperium seeks to integrate an AI as a command enhancement). Neutral default."
+    },
+    "boarding_preference": {
+      "value_q1000": 500,
+      "provenance": "GAP",
+      "basis": "Nothing in canon. Neutral default."
+    },
+    "centralization": {
+      "value_q1000": 750,
+      "provenance": "INFERRED_FROM_CANON",
+      "basis": "Imperial Doctrine of 'hierarchical order and sacred bloodlines' (org_imperial_loyalists.political_philosophy); a Supreme Military Commander (char_virex_talvaren); rigid caste order (species_velari.imperial_social_order)."
+    },
+    "coordination": {
+      "value_q1000": 380,
+      "provenance": "INFERRED_FROM_CANON",
+      "basis": "Tal'Varen 'cultivates internal Imperium divisions' and uses factional rivalry to keep dominance (virex_talvaren traits); each High House commands its own legacy fleet (polity_velar_imperium.social_structure). Per-ship discipline is left to the commander model."
+    },
+    "defensive_bias": {
+      "value_q1000": 600,
+      "provenance": "INFERRED_FROM_CANON",
+      "basis": "Margrave Orders exist to defend border systems (polity_velar_imperium.social_structure); the remnant holds only the Velar Crescent (loc_zone_velar_crescent)."
+    },
+    "diplomatic_restraint": {
+      "value_q1000": 600,
+      "provenance": "CANON_CITED",
+      "basis": "Union-Imperium border conflict starts at TENSION, not war (conflict_union_imperium_border.initial_phase); Sira Velkonn: avoid full confrontation with the Galactic Union, for now."
+    },
+    "risk_tolerance": {
+      "value_q1000": 450,
+      "provenance": "INFERRED_FROM_CANON",
+      "basis": "Legacy hulls are irreplaceable given 'legacy infrastructure and decay' (loc_zone_velar_crescent). Tal'Varen's personal risk tolerance 0.720 belongs to the commander, not the doctrine."
+    }
+  },
+  "standing_guidance": {
+    "cohesion_basis": {
+      "value": "honour_lineage",
+      "provenance": "CANON_CITED",
+      "basis": "'Bonds of Steel and Memory': honour, historical memory and disciplined strength (org_imperial_loyalists.political_philosophy)."
+    },
+    "command_structure": {
+      "value": "hierarchical_house_fleets",
+      "provenance": "INFERRED_FROM_CANON",
+      "basis": "Institutions are canon (Lord Marshal, High Houses with legacy fleets, Margrave Orders); their ordering in a mixed-house force is inferred."
+    },
+    "rout_resistance_attrition_q1000": {
+      "value": 650,
+      "provenance": "INFERRED_FROM_CANON",
+      "basis": "Honour-bound cohesion resists breaking from steady losses alone."
+    },
+    "rout_trigger_flagship_loss": {
+      "value": "elevated",
+      "provenance": "INFERRED_FROM_CANON",
+      "basis": "Cohesion rests on house and lineage, so loss of the house flagship or its leader is the likelier break point."
+    },
+    "withdrawal_hull_preservation_q1000": {
+      "value": 600,
+      "provenance": "DRAFT",
+      "basis": "Proposal only: preserve irreplaceable legacy hulls once a house's line is threatened. No canon withdrawal criteria exist."
+    },
+    "roe_posture": {
+      "value": "unspecified",
+      "provenance": "GAP",
+      "basis": "No Velar rules of engagement in canon."
+    }
+  },
+  "consumers": {
+    "phase4_commander_bias": "axes only (via the existing apply_doctrine path)",
+    "standing_guidance": "recorded in run metadata; not yet read by any phase. Intended for the commander-model and rout work."
+  },
+  "reconciler_route": "Not canon. Run the aurora-canon-reconciler conflict scan before landing any part in CanonRec; promote only what survives.",
+  "decision": "Travis 2026-11-28: per-side doctrine with DRAFT Velar classes for exploratory runs only; Imperial Loyalists first."
+}

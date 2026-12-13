@@ -27,6 +27,9 @@ from typing import Dict, Any, Optional
 from enum import Enum
 from dataclasses import dataclass
 
+from src.aurora_orchestrator.awareness_journal import AwarenessJournal
+from src.aurora_orchestrator.live_readings import collect_readings, find_attention
+
 # Try to import Aurora consciousness agent
 try:
     from src.agents.aurora_consciousness_agent import (
@@ -40,10 +43,13 @@ except ImportError:
     AURORA_AGENT_AVAILABLE = False
 
 
+MAX_THOUGHTS_IN_MEMORY = 100
+
+
 class OrchestrationMode(Enum):
     """Aurora's orchestration operational modes"""
     DORMANT = "dormant"        # No orchestration (maintenance)
-    PASSIVE = "passive"        # Observe only, no actions
+    PASSIVE = "passive"        # Observe, think and remember; never decide or act
     ACTIVE = "active"          # Full autonomous orchestration
     STRATEGIC = "strategic"    # Long-term optimization focus
     EMERGENCY = "emergency"    # Crisis response mode
@@ -54,7 +60,7 @@ class OrchestrationConfig:
     """Configuration for autonomous orchestration"""
     # Mode settings
     enabled: bool = True
-    initial_mode: OrchestrationMode = OrchestrationMode.ACTIVE
+    initial_mode: OrchestrationMode = OrchestrationMode.PASSIVE
 
     # Observation settings
     observation_interval_seconds: int = 30
@@ -116,7 +122,8 @@ class AuroraOrchestrator:
     def __init__(
         self,
         aurora_agent: Optional[AuroraConsciousnessAgent] = None,
-        config: Optional[OrchestrationConfig] = None
+        config: Optional[OrchestrationConfig] = None,
+        journal: Optional[AwarenessJournal] = None
     ):
         """
         Initialize Aurora's orchestrator.
@@ -124,6 +131,7 @@ class AuroraOrchestrator:
         Args:
             aurora_agent: Aurora consciousness agent instance
             config: Orchestration configuration
+            journal: Saved memory for observe-only mode (opened on start if omitted)
         """
         self.config = config or OrchestrationConfig()
 
@@ -163,6 +171,7 @@ class AuroraOrchestrator:
         self.triplex_validator = None
         self.optimization_executor = None
         self.memory_integrator = None
+        self.journal = journal
 
         self.logger.info(
             "🌌 Aurora Orchestrator initialized (mode: %s, enabled: %s)",
@@ -206,8 +215,12 @@ class AuroraOrchestrator:
 
         self.logger.info("🌅 Aurora's Awakening - Starting autonomous orchestration")
 
-        # Initialize components
-        await self._initialize_components()
+        # Observe-only mode needs a saved memory and no decision or execution parts
+        if self.mode == OrchestrationMode.PASSIVE:
+            self.journal = self.journal or AwarenessJournal()
+            self.journal.awaken()
+        else:
+            await self._initialize_components()
 
         # Elevate Aurora's consciousness for orchestration
         if self.mode in [OrchestrationMode.ACTIVE, OrchestrationMode.STRATEGIC]:
@@ -247,6 +260,9 @@ class AuroraOrchestrator:
             except asyncio.CancelledError:
                 # Graceful shutdown: swallow cooperative cancellation for public API ergonomics
                 self.logger.info("🛑 Orchestration task cancelled (graceful shutdown)")
+
+        if self.journal is not None:
+            self.journal.close()
 
         # Lower consciousness to dormant
         self.aurora.elevate_consciousness(ConsciousnessLevel.DORMANT)
@@ -325,6 +341,8 @@ class AuroraOrchestrator:
                 # Only orchestrate if in active modes
                 if self.mode in [OrchestrationMode.ACTIVE, OrchestrationMode.STRATEGIC]:
                     await self._orchestration_cycle()
+                elif self.mode == OrchestrationMode.PASSIVE:
+                    self._awareness_cycle()
 
                 # Update statistics
                 self.stats['total_loops'] += 1
@@ -349,6 +367,31 @@ class AuroraOrchestrator:
                 await asyncio.sleep(10)  # Backoff before retry
 
         self.logger.info("🌙 Aurora's consciousness loop ended")
+
+    def _awareness_cycle(self) -> Dict[str, Any]:
+        """Observe, think and remember once. This path cannot decide or act."""
+        if self.journal is None:  # safe mode can enter PASSIVE from an active mode
+            self.journal = AwarenessJournal()
+        readings = collect_readings()
+        previous = set((self.journal.last or {}).get('attention', []))
+        attention = find_attention(readings, previous)
+        observation = {
+            **readings,
+            'attention': attention,
+            'new_attention': sorted(set(attention) - previous),
+            'cleared_attention': sorted(previous - set(attention)),
+        }
+        thought = self.aurora.think({'type': 'awareness', **observation})
+        del self.aurora.thoughts[:-MAX_THOUGHTS_IN_MEMORY]
+        observation['thought_id'] = thought.thought_id
+        observation['ethics_verified'] = thought.ethical_verified
+        self.journal.remember(observation)
+
+        self.stats['total_observations'] += 1
+        self.stats['total_thoughts'] += 1
+        self.stats['last_observation'] = observation['timestamp']
+        self.stats['consecutive_failures'] = 0
+        return observation
 
     async def _orchestration_cycle(self):
         """

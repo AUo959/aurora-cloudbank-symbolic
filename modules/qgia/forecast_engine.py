@@ -12,18 +12,115 @@ Algorithm phases:
   5. Dissent and Echo Chamber Analysis
 """
 
+import hashlib
+import json
 import uuid
 from collections import defaultdict
 from datetime import datetime, timezone
+from typing import NamedTuple, Optional
 
 import numpy as np
 
 from .config import GRADE_TIERS, SRD_THEMES, TIER_PROBABILITY_BOUNDS
 from .population_generator import generate_population
-from .schemas import Agent, ForecastOutput, ScenarioInput, TierAssessment, TrustEdge
+from .schemas import (
+    Agent,
+    BeliefGroupAggregate,
+    BeliefSnapshot,
+    EchoChamberSummary,
+    EpistemicDynamics,
+    ForecastBeliefTrace,
+    ForecastOutput,
+    ObservationMask,
+    ScenarioInput,
+    TierAssessment,
+    TrustEdge,
+)
 from .trust_network import build_adjacency, build_outgoing_adjacency, generate_trust_network
 
-__all__ = ["QGIAForecastEngine"]
+__all__ = ["QSFE_VERSION", "QGIAForecastEngine"]
+
+# Component version recorded in belief traces (ASM gap G-Q5). Bump the minor
+# version when trace content changes and the major version when forecasts do.
+QSFE_VERSION = "1.1.0"
+
+# Maximum variance of a quantity on [0, 1]; normalizes polarization to [0, 1].
+_MAX_UNIT_VARIANCE = 0.25
+
+
+class _EchoChamber(NamedTuple):
+    """One reinforce-edge component flagged as an echo chamber."""
+
+    members: list[str]
+    variance: float
+    mean: float
+
+
+def _string_list(value: object) -> list[str]:
+    """Return value as a list of strings, or an empty list unless it is a list or tuple of strings.
+
+    A bare string is rejected rather than split into characters, so it cannot
+    slip a hidden path past the mask check.
+    """
+    if isinstance(value, (list, tuple)) and all(isinstance(item, str) for item in value):
+        return list(value)
+    return []
+
+
+def _paths_overlap(path: str, hidden: str) -> bool:
+    """Return True when two JSON Pointer paths are equal or one contains the other."""
+    return path == hidden or hidden.startswith(path + "/") or path.startswith(hidden + "/")
+
+
+def _hidden_overlaps(paths: list[str], hidden: tuple[str, ...]) -> list[str]:
+    """Return the sorted paths that equal, contain, or sit under a hidden path."""
+    return sorted({path for path in paths for item in hidden if _paths_overlap(path, item)})
+
+
+def _mask_problem(paths: list[str], refs: list[str], mask: ObservationMask) -> str:
+    """Return why a fragment breaks the mask, or an empty string when it is inside it."""
+    if not paths or not refs:
+        return "masked fragments must name paths and evidence_refs"
+    expected = {f"asm.evidence.{mask.mask_id}:{path}" for path in paths}
+    if set(refs) != expected:
+        return "evidence_refs must be exactly asm.evidence.<mask_id>:<path> for each of the fragment's paths"
+    hidden = mask.hidden_state_paths
+    allowed = set(mask.evidence_refs)
+    unknown = sorted(set(refs) - allowed)
+    if unknown:
+        return f"unknown_refs={unknown[:3]}"
+    leaked = _hidden_overlaps(paths, hidden)
+    if leaked:
+        return f"hidden={leaked[:3]}"
+    return ""
+
+
+class _ForecastRun(NamedTuple):
+    """Internal result of one pipeline run."""
+
+    forecast: ForecastOutput
+    history: list[dict[str, float]]
+    echo_chambers: list[_EchoChamber]
+
+
+# Archetype belief modifiers: (base, epistemic_profile, rng) -> belief.
+# Aggressive Updater amplifies and Prior-Anchored Conservative dampens the
+# evidence signal; Contrarian moves toward 1-base by contrarian_index;
+# Empirical Minimalist uses base as a data-completeness proxy; Intuitive
+# Pattern Matcher adds noise (the only RNG use); Dialectical Synthesizer and
+# Institutionalist pull toward 0.5. Recursive Self-Corrector and unknown
+# archetypes keep base and wait for the network signal.
+_ARCHETYPE_ADJUSTMENTS = {
+    "Aggressive Updater": lambda base, ep, rng: 0.5 + (base - 0.5) * 1.3,
+    "Prior-Anchored Conservative": lambda base, ep, rng: 0.5 + (base - 0.5) * 0.7,
+    "Contrarian by Default": lambda base, ep, rng: base + ((1.0 - base) - base) * ep.contrarian_index,
+    "Empirical Minimalist": lambda base, ep, rng: base * base + 0.5 * (1.0 - base),
+    "Intuitive Pattern Matcher": lambda base, ep, rng: base + rng.uniform(-0.1, 0.1),
+    "Dialectical Synthesizer": lambda base, ep, rng: base * 0.7 + 0.5 * 0.3,
+    "Institutionalist": lambda base, ep, rng: (
+        base * (1.0 - ep.institutional_loyalty * 0.3) + 0.5 * ep.institutional_loyalty * 0.3
+    ),
+}
 
 # Edge-type influence modifiers for belief propagation
 _EDGE_MODIFIERS: dict[str, float] = {
@@ -84,13 +181,160 @@ class QGIAForecastEngine:
 
     def run_forecast(self, scenario: ScenarioInput) -> ForecastOutput:
         """Run the full five-phase forecast pipeline on a scenario."""
+        return self._run_forecast(scenario, self._rng).forecast
+
+    def run_forecast_with_trace(
+        self,
+        scenario: ScenarioInput,
+        *,
+        epistemic_seed: int,
+        observation_mask: Optional[ObservationMask] = None,
+    ) -> tuple[ForecastOutput, ForecastBeliefTrace]:
+        """Return the forecast and its simulated beliefs using an isolated RNG.
+
+        The network seed belongs to the engine. Callers can reuse the same
+        epistemic seed across evidence masks to hold initial noise constant.
+        Forecast IDs and timing still follow the normal forecast contract.
+        When ``observation_mask`` is given, every evidence fragment that names
+        state paths or refs must stay inside it (decision D2).
+        """
+        if type(epistemic_seed) is not int or epistemic_seed < 0:
+            raise ValueError("epistemic_seed must be a nonnegative integer")
+        if observation_mask is not None:
+            self._check_mask(scenario, observation_mask)
+        rng = np.random.default_rng(epistemic_seed)
+        initial_rng_fingerprint = self._fingerprint(rng.bit_generator.state)
+        run = self._run_forecast(scenario, rng)
+        snapshots = [self._aggregate_snapshot(index, beliefs) for index, beliefs in enumerate(run.history)]
+        return run.forecast, ForecastBeliefTrace(
+            scenario_id=scenario.scenario_id,
+            qsfe_version=QSFE_VERSION,
+            network_seed=self.seed,
+            epistemic_seed=epistemic_seed,
+            population_count=len(self.agents),
+            cell_size=len(run.history[0]),
+            network_hash=self.network_hash(),
+            initial_rng_fingerprint=initial_rng_fingerprint,
+            observation_mask=observation_mask,
+            dynamics=self._dynamics(run, snapshots[-1]),
+            snapshots=snapshots,
+        )
+
+    @staticmethod
+    def _check_mask(scenario: ScenarioInput, mask: ObservationMask) -> None:
+        """Require every fragment to stay inside the mask (D2).
+
+        Each fragment must name its state ``paths`` and exactly the matching
+        ``asm.evidence.<mask_id>:<path>`` refs; every ref must be one the mask
+        allows, and no path may equal, contain, or sit under a hidden path.
+        """
+        for fragment in scenario.evidence_fragments:
+            paths = _string_list(fragment.get("paths"))
+            refs = _string_list(fragment.get("evidence_refs"))
+            problem = _mask_problem(paths, refs, mask)
+            if problem:
+                raise ValueError(
+                    f"evidence fragment {fragment.get('fragment_id', '?')} is outside mask {mask.mask_id}: {problem}"
+                )
+
+    def _dynamics(self, run: _ForecastRun, final: BeliefSnapshot) -> EpistemicDynamics:
+        """Score dissent, echo risk, and polarization on the final round (G-Q6)."""
+        cell_size = len(run.history[0])
+        dissent_count = run.forecast.tier_assessments[0].dissent_count
+        echo_members = {member for chamber in run.echo_chambers for member in chamber.members}
+        groups = final.aggregate_beliefs
+        total = sum(group.member_count for group in groups)
+        overall = sum(group.member_count * group.belief_mean for group in groups) / total
+        between = sum(group.member_count * (group.belief_mean - overall) ** 2 for group in groups) / total
+        return EpistemicDynamics(
+            dissent_count=dissent_count,
+            dissent_score=dissent_count / cell_size,
+            echo_member_count=len(echo_members),
+            echo_risk=len(echo_members) / cell_size,
+            polarization_score=min(1.0, between / _MAX_UNIT_VARIANCE),
+            echo_chambers=[self._echo_summary(chamber) for chamber in run.echo_chambers],
+        )
+
+    def _echo_summary(self, chamber: _EchoChamber) -> EchoChamberSummary:
+        """Describe an echo chamber by size and composition, without analyst ids."""
+        agents = [self._agent_map[member] for member in chamber.members]
+        return EchoChamberSummary(
+            member_count=len(chamber.members),
+            belief_mean=chamber.mean,
+            belief_variance=chamber.variance,
+            divisions=sorted({agent.division.value for agent in agents}),
+            archetypes=sorted({agent.archetype for agent in agents}),
+        )
+
+    def network_hash(self) -> str:
+        """Return the canonical SHA-256 of the realized population and trust network."""
+        # Agents are hashed by (id, division, grade, archetype, profile, regional
+        # specialization) and edges by (source, target, type, weight), each sorted, so
+        # list order and fields the forecast never reads do not change the hash (ASM
+        # adapter discovery receipt, G-Q3; specialization added because crisis-cell
+        # selection reads it).
+        agents = sorted(
+            (
+                {
+                    "agent_id": agent.agent_id,
+                    "division": agent.division.value,
+                    "grade": agent.grade,
+                    "archetype": agent.archetype,
+                    "epistemic_profile": agent.epistemic_profile.model_dump(mode="json"),
+                    "regional_specialization": agent.regional_specialization,
+                }
+                for agent in self.agents
+            ),
+            key=lambda item: item["agent_id"],
+        )
+        edges = sorted(
+            (
+                {
+                    "source": edge.source,
+                    "target": edge.target,
+                    "edge_type": edge.edge_type,
+                    "weight": float(edge.weight),
+                }
+                for edge in self.edges
+            ),
+            key=lambda item: (item["source"], item["target"], item["edge_type"], item["weight"]),
+        )
+        return self._fingerprint({"agents": agents, "edges": edges})
+
+    def _aggregate_snapshot(self, round_index: int, beliefs: dict[str, float]) -> BeliefSnapshot:
+        """Collapse one round of per-analyst beliefs into ``division:archetype`` groups."""
+        groups: dict[str, list[float]] = defaultdict(list)
+        for agent_id, belief in beliefs.items():
+            agent = self._agent_map[agent_id]
+            groups[f"{agent.division.value}:{agent.archetype}"].append(float(belief))
+        aggregates = []
+        for group_id in sorted(groups):
+            values = np.asarray(groups[group_id], dtype=float)
+            aggregates.append(
+                BeliefGroupAggregate(
+                    group_id=group_id,
+                    member_count=int(values.size),
+                    belief_mean=float(values.mean()),
+                    belief_variance=float(values.var()),
+                )
+            )
+        return BeliefSnapshot(round=round_index, aggregate_beliefs=aggregates)
+
+    @staticmethod
+    def _fingerprint(payload: dict) -> str:
+        serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        return "sha256:" + hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+    def _run_forecast(
+        self, scenario: ScenarioInput, rng: np.random.Generator
+    ) -> _ForecastRun:
         t_start = datetime.now(timezone.utc)
 
         # Phase 1
         cell = self._select_crisis_cell(scenario)
 
         # Phase 2
-        beliefs = self._form_initial_beliefs(cell, scenario)
+        beliefs = self._form_initial_beliefs(cell, scenario, rng)
 
         # Phase 3
         beliefs, rounds_run, belief_history = self._propagate_beliefs(beliefs, cell)
@@ -99,7 +343,7 @@ class QGIAForecastEngine:
         tier_assessments = self._aggregate_to_tiers(beliefs, cell, scenario, belief_history)
 
         # Phase 5
-        dissenters, echo_warnings = self._analyze_dissent(beliefs, cell)
+        dissenters, echo_chambers = self._analyze_dissent(beliefs, cell)
 
         # Attach dissent info to tier assessments
         for ta in tier_assessments:
@@ -111,23 +355,16 @@ class QGIAForecastEngine:
         for agent in cell:
             div_counts[agent.division.value] += 1
 
-        # Provenance
-        n_sources = len({ef.get("source", "") for ef in scenario.evidence_fragments})
-        provenance = {
-            "sources_consulted": n_sources,
-            "evidence_fragments": len(scenario.evidence_fragments),
-            "independent_source_ratio": f"{n_sources}/{len(scenario.evidence_fragments)}",
-        }
-
+        provenance = self._provenance(scenario)
         t_end = datetime.now(timezone.utc)
 
-        return ForecastOutput(
+        forecast = ForecastOutput(
             forecast_id=f"QSFE-{uuid.uuid4().hex[:12].upper()}",
             scenario_id=scenario.scenario_id,
             timestamp=t_end.isoformat(),
             tier_assessments=tier_assessments,
             provenance=provenance,
-            echo_chamber_warnings=echo_warnings,
+            echo_chamber_warnings=[self._echo_warning(chamber) for chamber in echo_chambers],
             analyst_participation=dict(div_counts),
             meta={
                 "cell_size": len(cell),
@@ -137,6 +374,17 @@ class QGIAForecastEngine:
                 "seed": self.seed,
             },
         )
+        return _ForecastRun(forecast, belief_history, echo_chambers)
+
+    @staticmethod
+    def _provenance(scenario: ScenarioInput) -> dict:
+        """Summarize the evidence sources behind a forecast."""
+        n_sources = len({ef.get("source", "") for ef in scenario.evidence_fragments})
+        return {
+            "sources_consulted": n_sources,
+            "evidence_fragments": len(scenario.evidence_fragments),
+            "independent_source_ratio": f"{n_sources}/{len(scenario.evidence_fragments)}",
+        }
 
     # ------------------------------------------------------------------
     # Phase 1 — Crisis Response Cell selection
@@ -172,7 +420,9 @@ class QGIAForecastEngine:
     # Phase 2 — Initial Belief Formation
     # ------------------------------------------------------------------
 
-    def _form_initial_beliefs(self, cell: list[Agent], scenario: ScenarioInput) -> dict[str, float]:
+    def _form_initial_beliefs(
+        self, cell: list[Agent], scenario: ScenarioInput, rng: np.random.Generator
+    ) -> dict[str, float]:
         """Compute initial beliefs from evidence fragments, modulated by archetype."""
         beliefs: dict[str, float] = {}
 
@@ -197,52 +447,17 @@ class QGIAForecastEngine:
             base_belief = weighted_sum / total_weight if total_weight > 0 else 0.5
 
             # Archetype adjustment
-            belief = self._apply_archetype_adjustment(base_belief, agent)
+            belief = self._apply_archetype_adjustment(base_belief, agent, rng)
             beliefs[agent.agent_id] = max(0.0, min(1.0, belief))
 
         return beliefs
 
-    def _apply_archetype_adjustment(self, base: float, agent: Agent) -> float:
+    def _apply_archetype_adjustment(self, base: float, agent: Agent, rng: np.random.Generator) -> float:
         """Apply archetype-specific belief modifier."""
-        ep = agent.epistemic_profile
-        archetype = agent.archetype
-
-        if archetype == "Aggressive Updater":
-            # Amplify evidence signal
-            return 0.5 + (base - 0.5) * 1.3
-
-        if archetype == "Prior-Anchored Conservative":
-            # Dampen evidence signal
-            return 0.5 + (base - 0.5) * 0.7
-
-        if archetype == "Contrarian by Default":
-            # Invert toward 1-base, scaled by contrarian index
-            target = 1.0 - base
-            return base + (target - base) * ep.contrarian_index
-
-        if archetype == "Empirical Minimalist":
-            # Reduce confidence proportional to data incompleteness
-            data_completeness = base  # proxy
-            return base * data_completeness + 0.5 * (1.0 - data_completeness)
-
-        if archetype == "Intuitive Pattern Matcher":
-            # Add noise representing pattern intuition
-            noise = self._rng.uniform(-0.1, 0.1)
-            return base + noise
-
-        if archetype == "Dialectical Synthesizer":
-            # Pull toward center
-            return base * 0.7 + 0.5 * 0.3
-
-        if archetype == "Recursive Self-Corrector":
-            # No initial adjustment — waits for network signal
+        adjust = _ARCHETYPE_ADJUSTMENTS.get(agent.archetype)
+        if adjust is None:
             return base
-
-        if archetype == "Institutionalist":
-            # Pull toward institutional prior (status quo = 0.5)
-            return base * (1.0 - ep.institutional_loyalty * 0.3) + 0.5 * ep.institutional_loyalty * 0.3
-
-        return base
+        return adjust(base, agent.epistemic_profile, rng)
 
     # ------------------------------------------------------------------
     # Phase 3 — Belief Propagation
@@ -518,11 +733,11 @@ class QGIAForecastEngine:
 
     def _analyze_dissent(
         self, beliefs: dict[str, float], cell: list[Agent]
-    ) -> tuple[list[dict], list[str]]:
+    ) -> tuple[list[dict], list[_EchoChamber]]:
         """Identify dissenters and detect echo chambers.
 
         Returns:
-            (ranked_dissenters, echo_chamber_warnings)
+            (ranked_dissenters, echo_chambers)
         """
         cell_ids = {a.agent_id for a in cell}
         mean = self._weighted_mean(beliefs, cell)
@@ -555,48 +770,68 @@ class QGIAForecastEngine:
                 })
 
         dissenters.sort(key=lambda d: d["influence"], reverse=True)
+        return dissenters, self._find_echo_chambers(beliefs, cell_ids)
 
-        # Detect echo chambers: connected components of reinforce edges
-        # with 3+ nodes and internal belief variance < 0.05
-        reinforce_adj: dict[str, set[str]] = defaultdict(set)
-        for edge in self.edges:
-            if edge.edge_type == "reinforce" and edge.source in cell_ids and edge.target in cell_ids:
-                reinforce_adj[edge.source].add(edge.target)
-                reinforce_adj[edge.target].add(edge.source)
-
-        # BFS to find connected components
+    def _find_echo_chambers(self, beliefs: dict[str, float], cell_ids: set[str]) -> list[_EchoChamber]:
+        """Return reinforce-edge components of 3+ analysts with belief variance below 0.05."""
+        reinforce_adj = self._reinforce_adjacency(cell_ids)
         visited: set[str] = set()
-        echo_warnings: list[str] = []
-
+        chambers: list[_EchoChamber] = []
         for start_id in reinforce_adj:
             if start_id in visited:
                 continue
-            component: list[str] = []
-            queue = [start_id]
-            while queue:
-                node = queue.pop(0)
-                if node in visited:
-                    continue
-                visited.add(node)
-                component.append(node)
-                for neighbor in reinforce_adj.get(node, set()):
-                    if neighbor not in visited:
-                        queue.append(neighbor)
+            component = self._reinforce_component(start_id, reinforce_adj, visited)
+            chamber = self._as_echo_chamber(component, beliefs)
+            if chamber is not None:
+                chambers.append(chamber)
+        return chambers
 
-            if len(component) >= 3:
-                component_beliefs = [beliefs[aid] for aid in component if aid in beliefs]
-                if component_beliefs:
-                    variance = np.var(component_beliefs)
-                    if variance < 0.05:
-                        agents_in_cluster = [self._agent_map[aid] for aid in component if aid in self._agent_map]
-                        archetypes = {a.archetype for a in agents_in_cluster}
-                        divisions = {a.division.value for a in agents_in_cluster}
-                        echo_warnings.append(
-                            f"Echo chamber detected: {len(component)} analysts "
-                            f"(divisions: {', '.join(sorted(divisions))}, "
-                            f"archetypes: {', '.join(sorted(archetypes))}), "
-                            f"belief variance {variance:.4f}, "
-                            f"mean belief {np.mean(component_beliefs):.3f}"
-                        )
+    def _as_echo_chamber(self, component: list[str], beliefs: dict[str, float]) -> Optional[_EchoChamber]:
+        """Return the component as an echo chamber when it has 3+ members and variance below 0.05."""
+        # Sort members: the walk visits set neighbors in hash order, which varies
+        # across processes, and float reductions depend on order.
+        ordered = sorted(component)
+        component_beliefs = [beliefs[aid] for aid in ordered if aid in beliefs]
+        if len(component) < 3 or not component_beliefs:
+            return None
+        variance = float(np.var(component_beliefs))
+        if variance >= 0.05:
+            return None
+        members = [aid for aid in ordered if aid in self._agent_map]
+        return _EchoChamber(members, variance, float(np.mean(component_beliefs)))
 
-        return dissenters, echo_warnings
+    def _reinforce_adjacency(self, cell_ids: set[str]) -> dict[str, set[str]]:
+        """Return undirected reinforce-edge adjacency inside the cell, in edge order."""
+        adjacency: dict[str, set[str]] = defaultdict(set)
+        for edge in self.edges:
+            if edge.edge_type == "reinforce" and edge.source in cell_ids and edge.target in cell_ids:
+                adjacency[edge.source].add(edge.target)
+                adjacency[edge.target].add(edge.source)
+        return adjacency
+
+    @staticmethod
+    def _reinforce_component(start_id: str, adjacency: dict[str, set[str]], visited: set[str]) -> list[str]:
+        """Breadth-first walk of one reinforce component, in visit order."""
+        component: list[str] = []
+        queue = [start_id]
+        while queue:
+            node = queue.pop(0)
+            if node in visited:
+                continue
+            visited.add(node)
+            component.append(node)
+            queue.extend(neighbor for neighbor in adjacency.get(node, set()) if neighbor not in visited)
+        return component
+
+    def _echo_warning(self, chamber: _EchoChamber) -> str:
+        """Format the human-readable warning for one echo chamber."""
+        agents = [self._agent_map[member] for member in chamber.members]
+        archetypes = {a.archetype for a in agents}
+        divisions = {a.division.value for a in agents}
+        return (
+            f"Echo chamber detected: {len(chamber.members)} analysts "
+            f"(divisions: {', '.join(sorted(divisions))}, "
+            f"archetypes: {', '.join(sorted(archetypes))}), "
+            f"belief variance {chamber.variance:.4f}, "
+            f"mean belief {chamber.mean:.3f}"
+        )

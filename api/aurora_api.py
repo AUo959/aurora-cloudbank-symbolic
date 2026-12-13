@@ -298,6 +298,15 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             logger.error("❌ Failed to start HALO/PAS Controller: %s", e)
 
+    # Aurora's observe-only awareness loop (off unless AURORA_AWARENESS_ENABLED=true)
+    try:
+        from src.api.aurora_awareness_api import start_awareness, stop_awareness
+        if await start_awareness(workers=_worker_count):
+            shutdown_coordinator.register_flush(stop_awareness, name="Aurora awareness stop")
+            logger.info("Aurora's awareness loop started (observe-only)")
+    except Exception as e:
+        logger.error("Failed to start Aurora's awareness loop: %s", e)
+
     # Periodic retention cleanup: evict old violations/alerts/interventions from memory
     _cleanup_interval = int(os.getenv("AURORA_RETENTION_CLEANUP_INTERVAL_SECONDS", "3600"))
 
@@ -872,6 +881,14 @@ except ImportError as e:
 except Exception as e:
     logger.error("❌ Failed to integrate Crew Agents routes: %s", e)
 
+# Include Aurora's awareness view (read-only)
+try:
+    from src.api.aurora_awareness_api import router as aurora_awareness_router
+    app.include_router(aurora_awareness_router)
+    logger.info("Aurora awareness API route integrated successfully")
+except ImportError as e:
+    logger.warning("Aurora awareness API not available: %s", e)
+
 # Include L1 Station API routes
 try:
     from src.api.l1_station_api import router as l1_station_router
@@ -1240,6 +1257,20 @@ def health_check(request: Request):
             "sonnet4": sonnet4_hub.sonnet4_config.enabled,
         },
     }
+
+
+# Read-only dashboard metrics; this endpoint never starts simulations or tasks.
+@app.get("/api/system/metrics")
+@limiter.limit("60/minute")
+async def dashboard_metrics(request: Request):
+    """Read counters on the same event loop that owns simulation/cache writes.
+
+    No await occurs during collection: a completing simulation cannot resize
+    its cache while the snapshot is being assembled in a worker thread.
+    """
+    from src.observability.dashboard_metrics import collect_dashboard_metrics
+
+    return collect_dashboard_metrics()
 
 
 # Compatibility alias for Docker healthcheck (docker-compose points to /api/health)
@@ -3291,6 +3322,7 @@ try:
     from modules.ai_core.unified_ai_interface import (
         unified_ai as _unified_ai_singleton,
         AIRequest,
+        AIModel,
     )
 
     def _get_unified_ai():
@@ -3299,6 +3331,8 @@ try:
     class AICompleteRequest(BaseModel):
         model_config = ConfigDict(extra="forbid")
         prompt: str = Field(..., min_length=1, max_length=32_000)
+        model_preference: Optional[AIModel] = None
+        reasoning_effort: str = Field("medium", pattern=r"^(low|medium|high|xhigh|max)$")
         task_type: str = Field("general", pattern=r"^[a-z_]{1,40}$")
         max_tokens: int = Field(1024, ge=1, le=8192)
         context_tag: str = Field(
@@ -3317,6 +3351,8 @@ try:
         ai = _get_unified_ai()
         ai_request = AIRequest(
             prompt=body.prompt,
+            model_preference=body.model_preference,
+            reasoning_effort=body.reasoning_effort,
             max_tokens=body.max_tokens,
             context_tag=body.context_tag,
         )

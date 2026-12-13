@@ -2,8 +2,8 @@
 
 > **Purpose**: This document provides AI assistants (like Claude, GPT, Gemini) with comprehensive guidance for understanding and working with the Aurora CloudBank Symbolic codebase.
 
-**Last Updated**: 2025-11-16
-**Version**: 2.0.0
+**Last Updated**: 2026-12-08
+**Version**: 3.0.0
 **Repository**: https://github.com/AUo959/aurora-cloudbank-symbolic
 
 ---
@@ -25,32 +25,62 @@
 
 ## Repository Overview
 
-**Aurora CloudBank Symbolic** is a production-ready quantum-symbolic computing platform for enterprise AI. It combines:
+**Aurora CloudBank Symbolic** is the code and canon-mirror repository for Aurora, the simulation director of the
+Orion Station / Aurora CloudBank institutional simulation, together with the production systems that support it
+(API, ethics enforcement, symbolic layer, memory, QGIA intelligence integration, and the GUMAS simulation runtimes).
+In the Aurora constellation it is the platform hub, `CONSTELLATION-PRIME` (`.aurora/constellation.json`).
 
-- **Quantum Memory System** (AuMemManager): 56K capacity, sub-millisecond retrieval
-- **Quantum Computing**: AWS Braket, Azure Quantum, IBM Quantum, Google Cirq integration
-- **Multi-Model AI**: Claude, GPT with unified orchestration
-- **Production Observability**: Prometheus, Grafana, distributed tracing
-- **Ethics & Safety**: Drift detection, automated compliance
-- **System Intelligence**: Component synergy analysis
+**Read first:** `AGENTS.md` (bootstrap protocol and hard rules), `AURORA_CONTEXT.json` (source-cited concept map),
+`CANON_INDEX.md`, and `docs/architecture/LAYER_ARCHITECTURE.md`. This file is the technical reference those point to.
 
-### Key Statistics
+### Where this repo sits
 
-- **48,347 lines** of Python code
-- **181 test files** with 1,900+ tests
-- **319 documentation files**
-- **302 Python modules**
-- **50+ REST API endpoints** (FastAPI)
-- **30+ production modules**
-- **172 total API routes** across 16+ routers
+| Concern | Authority | Notes |
+| --- | --- | --- |
+| Canon (L1 Orion Station, L2 GUMAS galactic, L3 protocols) | `AUo959/CanonRec` | This repo holds checked-in mirrors (e.g. `config/canonical_validation.yaml`); never treat them as the source |
+| Portfolio, nested-repo pins, shared Codex/Claude task queue | `AUo959/Aurora_ORIONCORE_Directory_Main` | Canon work routes through ACE there; root propagates mirrors into this repo |
+| Runtime spoke / frontend spoke | `AUo959/AuroraOS`, `AUo959/cloudbank-quantum-en` | Clients of this hub; not truth authorities |
 
-### Production Status
+### Layer model
 
-- ✅ Production-ready v2.0.0
-- ✅ Zero HIGH CVEs (as of Nov 2025)
-- ✅ 95%+ test pass rate
-- ✅ Automated code quality (flake8, SonarCloud, Codacy)
-- ✅ Pydantic V2 migration complete
+- **L1** Orion Station physical and institutional reality (crew, Aurora Core, relay agents, HALO).
+- **L2** simulation and research environments (GUMAS galactic simulation, experiments).
+- **L3** symbolic and ethics mesh (THREADCORE frameworks, Picard_Delta_3).
+- QGIA is an L1 analytical institution; its signals reach L2 only through L1 mediation
+  (`docs/architecture/QGIA_SIM_BRIDGE.md`).
+
+### Major subsystems
+
+- **GUMAS simulation runtimes**: deterministic battle runtime and controls under `simulation/runtime/`
+  (e.g. `simulation/runtime/gumas_battle_controls/`); GUMAS naming and phonology in `modules/gumas/`.
+- **QGIA / QSFE forecasting**: `modules/qgia/`. The 551-agent analytical population is generated at runtime by
+  `modules/qgia/population_generator.py`; `agents/qgia_agent_registry_full.json` is a partial snapshot (10 agent
+  records despite its `total_agents: 551` metadata), not the full dataset.
+- **Memory** (AuMemManager): `modules/aumemmanager/`.
+- **Quantum simulator**: `modules/quantum_simulator/` with optional cloud-provider adapters
+  (`cloud_providers.py`: AWS Braket, Azure Quantum, IBM Quantum; the Azure adapter builds circuits with Cirq) that
+  degrade gracefully when SDKs are absent.
+- **Multi-model AI**: `modules/ai_core/` (Claude, GPT routing).
+- **Observability, monitoring, ethics and drift**: `src/observability/`, `src/monitoring/`.
+- **Synergy analysis**: `src/synergy/`.
+
+### Repository statistics (measured 2026-12-08 on main)
+
+- 1,442 tracked Python files, about 360,000 lines
+- 395 `test_*.py` files
+- 839 Markdown files
+- 38 top-level packages under `modules/`
+- 49 GitHub Actions workflows
+- 281 API routes in `docs/api/API_CATALOG.json` (generated 2026-07-15)
+
+Recompute rather than trust these: `git ls-files '*.py' | wc -l`, `ls .github/workflows | wc -l`.
+
+### Quality posture
+
+- Python 3.12, 120-character lines (Black, isort, flake8 per `pyproject.toml`).
+- Pydantic V2 throughout.
+- Quality gates: Codacy, SonarCloud, CodeQL and GitGuardian; Dependabot for dependencies.
+- Do not claim a pass rate, CVE status, or "production-ready" without a current CI run or scan as evidence.
 
 ---
 
@@ -60,10 +90,10 @@
 
 ```
 aurora-cloudbank-symbolic/
-├── api/                    # FastAPI server and routes (2,467 lines)
-├── modules/                # Core feature modules (30+ modules, 302 files)
+├── api/                    # FastAPI server and routes
+├── modules/                # Core feature modules (38 packages)
 ├── src/                    # Implementation layer (observability, monitoring, integrations)
-├── tests/                  # Test suite (181 files, 1,900+ tests)
+├── tests/                  # Test suite
 ├── docs/                   # Documentation (319 MD files)
 ├── scripts/                # Automation scripts (40+ scripts)
 ├── cli/                    # Command-line tools
@@ -71,7 +101,7 @@ aurora-cloudbank-symbolic/
 ├── static/                 # Web dashboards and assets
 ├── monitoring/             # Prometheus/Grafana configs
 ├── tools/                  # Development tools (quicksave, PR evaluation, etc.)
-├── .github/workflows/      # CI/CD pipelines (25+ workflows)
+├── .github/workflows/      # CI/CD pipelines (49 workflows)
 └── config/                 # Configuration files
 ```
 
@@ -82,7 +112,7 @@ aurora-cloudbank-symbolic/
 - **Purpose**: Central API gateway for all Aurora services
 - **Routes**: AuMemManager (11), Quantum (13), Telemetry (8), Monitoring (14), Synergy (6), etc.
 
-#### `modules/` - Core Feature Modules (30+ modules)
+#### `modules/` - Core Feature Modules (38 packages)
 Each module follows a consistent pattern: `module_name/api.py`, `module_name/core.py`, `module_name/tests/`
 
 **Key Modules**:
@@ -93,14 +123,13 @@ Each module follows a consistent pattern: `module_name/api.py`, `module_name/cor
 
 - **`quantum_simulator/`**: Quantum computing integration
   - `orchestrator.py` - Scenario manager
-  - `cloud_providers.py` - AWS/Azure/IBM/Google backends
+  - `cloud_providers.py` - AWS Braket, Azure Quantum (Cirq circuits) and IBM Quantum adapters
   - 7 scenarios: supply chain, energy grid, risk analysis, molecular sim, portfolio, crypto, general optimization
 
 - **`quantum_forge/`**: Quantum-symbolic computing platform (v3.0)
   - Agent ↔ quantum state conversion
   - Entanglement networks
   - System flow orchestration
-  - 2,641 lines of v3.0 code
 
 - **`vector_gen/`**: Symbolic vector chain management (v2.0)
   - 5 chain topologies: Sequential, Hierarchical, Networked, Temporal, Entangled
@@ -121,17 +150,17 @@ Each module follows a consistent pattern: `module_name/api.py`, `module_name/cor
 - **`nexus/`**: Central integration hub (58 dependencies)
 
 #### `src/` - Implementation Layer
-- **`observability/`**: R-2 Agent Telemetry (799 lines)
+- **`observability/`**: R-2 Agent Telemetry
   - Distributed tracing, Prometheus metrics, anomaly detection
 
-- **`monitoring/`**: Ethics & drift detection (2,204 lines)
-  - `monitoring_system.py` - Behavioral baselines (519 lines)
-  - `drift_detector.py` - Anomaly detection (362 lines)
-  - `ethics_engine.py` - Compliance rules (452 lines)
-  - `dashboard_api.py` - Dashboard (353 lines)
+- **`monitoring/`**: Ethics & drift detection
+  - `monitoring_system.py` - Behavioral baselines
+  - `drift_detector.py` - Anomaly detection
+  - `ethics_engine.py` - Compliance rules
+  - `dashboard_api.py` - Dashboard
 
-- **`synergy/`**: Component intelligence (1,507 lines)
-  - `dashboard_api.py` - Topology analysis (491 lines)
+- **`synergy/`**: Component intelligence
+  - `dashboard_api.py` - Topology analysis
 
 - **`integrations/`**: AI agent integrations
   - ChatGPT, Gemini tool integrations
@@ -142,7 +171,7 @@ Each module follows a consistent pattern: `module_name/api.py`, `module_name/cor
 #### `tests/` - Test Suite (181 files)
 - **Organization**: Component-based and speed-based markers
 - **Framework**: pytest with asyncio support
-- **Coverage**: 1,900+ tests, 95%+ pass rate
+- **Coverage**: 395 `test_*.py` files; check CI for the current pass state
 - **Markers**: `unit`, `integration`, `slow`, `smoke`, `critical`, `aurora`, `quantum`, `security`, `api`, etc.
 
 #### `docs/` - Documentation (319 files)
@@ -350,7 +379,7 @@ Use conventional commits:
 
 ### CI/CD Pipeline
 
-Aurora uses **25+ GitHub Actions workflows**:
+Aurora uses **49 GitHub Actions workflows** (`ls .github/workflows`):
 
 **Key Workflows**:
 - **`aurora-ci-minimal.yml`**: Core CI (syntax check, style check, tests)
@@ -358,13 +387,13 @@ Aurora uses **25+ GitHub Actions workflows**:
   - Style checks and tests are informational
   - Runs on push to main/develop
 
-- **`code-quality.yml`**: Automated code quality checks
 - **`dependency-validation.yml`**: Dependency conflict detection
 - **`pr_evaluation.yml`**: Automated PR quality evaluation
 - **`synergy_dashboard.yml`**: Component synergy analysis
 - **`constellation-ci.yml`**: TypeScript/Node.js CI
 - **`codeql-unified.yml`**: Security scanning
-- **`codacy.yml`**, **`codacy-analysis.yml`**: Code quality gates
+- **`sonarcloud-issue-reporter.yml`**, **`frontend-ci.yml`**: SonarCloud reporting and frontend CI
+- Codacy and GitGuardian run as GitHub Apps (no workflow file)
 
 ---
 
@@ -449,31 +478,9 @@ async def protected_endpoint(current_user: User = Depends(get_current_user)):
 
 ### Event-Driven Architecture
 
-**Living Computation Events**:
-```python
-from modules.living_computation.events import (
-    LivingComputationEvent,
-    SpatialProperty,
-    TemporalProperty,
-    EthicalProperty
-)
-
-event = LivingComputationEvent(
-    event_type="pattern_emergence",
-    spatial_properties=SpatialProperty(
-        location="field_subsystem_A",
-        scope="local"
-    ),
-    temporal_properties=TemporalProperty(
-        timestamp=datetime.now(timezone.utc),
-        cadence="continuous"
-    ),
-    ethical_properties=EthicalProperty(
-        alignment_score=0.95,
-        transparency_level="high"
-    )
-)
-```
+Living-computation event examples live in `src/api/living_computation_example.py`, with tests in
+`tests/test_living_computation_api.py` and `tests/test_living_computation_example.py`. Read those before
+adding event types; there is no `modules/living_computation` package.
 
 ### DLP (Data Lineage Protocol) Tracking
 
@@ -897,8 +904,7 @@ find docs/modules/ -name "*.md"
 ls docs/operational/reports/
 
 # API docs
-cat API_CATALOG.md
-cat v2_API_REFERENCE.md
+cat docs/api/API_CATALOG.md
 ```
 
 ### Common AI Assistant Mistakes to Avoid
@@ -918,7 +924,7 @@ cat v2_API_REFERENCE.md
 - Handle `ImportError` for optional dependencies
 - Add `context_tag` parameter to all operations
 - Use `sanitize_log_output()` before logging
-- Update `API_CATALOG.md` when adding endpoints
+- Update `docs/api/API_CATALOG.md` when adding endpoints
 - Use `async def` for all I/O operations
 - Use `.env` files and `python-dotenv`
 - Follow established module patterns
@@ -954,7 +960,7 @@ touch modules/your_module/tests/conftest.py
 
 # 7. Update documentation
 # - Add module README: modules/your_module/README.md
-# - Update API_CATALOG.md
+# - Update docs/api/API_CATALOG.md
 # - Add examples
 
 # 8. Run checks
@@ -1003,7 +1009,7 @@ async def perform_action(request: YourRequest):
 from modules.your_module.api import router as your_module_router
 app.include_router(your_module_router)
 
-# 4. Update API_CATALOG.md
+# 4. Update docs/api/API_CATALOG.md
 # Add endpoint documentation with example
 
 # 5. Add tests
@@ -1080,7 +1086,6 @@ git push -u origin feature/your-feature
 ### AuMemManager (Quantum Memory System)
 
 **Location**: `modules/aumemmanager/`
-**Lines**: 2,500+
 **API Routes**: 11
 
 **Key Features**:
@@ -1122,11 +1127,10 @@ results = memory.retrieve_memories(
 ### Quantum Simulator
 
 **Location**: `modules/quantum_simulator/`
-**Lines**: 3,000+
 **API Routes**: 13
 
 **Scenarios**: 7 (supply chain, energy grid, risk analysis, molecular sim, portfolio, crypto, general)
-**Cloud Backends**: 4 (AWS Braket, Azure Quantum, IBM Quantum, Google Cirq)
+**Cloud Backends**: 3 (AWS Braket, Azure Quantum, IBM Quantum); Cirq is the Azure adapter's circuit SDK
 
 **Example Usage**:
 ```python
@@ -1148,7 +1152,6 @@ result = await orchestrator.run_scenario(
 ### R-2 Agent Telemetry (Observability)
 
 **Location**: `src/observability/r2_agent_telemetry.py`
-**Lines**: 799
 **API Routes**: 8
 
 **Features**: Distributed tracing, Prometheus metrics, anomaly detection, PII filtering
@@ -1169,14 +1172,13 @@ metrics = telemetry.export_prometheus_metrics()
 ### Monitoring & Ethics
 
 **Location**: `src/monitoring/`
-**Lines**: 2,204 (total)
 **API Routes**: 14
 
 **Components**:
-- `monitoring_system.py` (519 lines) - Behavioral baselines
-- `drift_detector.py` (362 lines) - Anomaly detection
-- `ethics_engine.py` (452 lines) - Compliance rules
-- `dashboard_api.py` (353 lines) - Dashboard
+- `monitoring_system.py` - Behavioral baselines
+- `drift_detector.py` - Anomaly detection
+- `ethics_engine.py` - Compliance rules
+- `dashboard_api.py` - Dashboard
 
 **Example Usage**:
 ```python
@@ -1206,7 +1208,6 @@ compliance = ethics.evaluate_response(
 ### Synergy Dashboard
 
 **Location**: `src/synergy/dashboard_api.py`
-**Lines**: 491
 **API Routes**: 6
 
 **Features**: Component topology, synergy scoring, bottleneck detection, optimization hints
@@ -1252,20 +1253,19 @@ bottlenecks = analyzer.identify_bottlenecks()
 - **`CHANGELOG.md`**: Version history
 - **`SECURITY.md`**: Security policy
 - **`CODE_OF_CONDUCT.md`**: Community guidelines
-- **`API_CATALOG.md`**: Complete API documentation
-- **`v2_API_REFERENCE.md`**: API reference guide
+- **`docs/api/API_CATALOG.md`** / **`.json`**: API route catalog (generated by `scripts/generate_api_catalog.py`)
 - **`docs/CODE_QUALITY_SYSTEM.md`**: Quality automation
 - **`docs/QUANTUM_CLOUD_BACKENDS.md`**: Quantum backends guide
 - **`docs/R2_AGENT_TELEMETRY.md`**: Telemetry guide
 
 ### Key Source Files
 
-- **`api/aurora_api.py`** (1,962 lines): Main FastAPI server
+- **`api/aurora_api.py`**: Main FastAPI server
 - **`modules/aumemmanager/hierarchical_memory.py`**: Memory management core
 - **`modules/quantum_simulator/orchestrator.py`**: Quantum scenario manager
-- **`src/observability/r2_agent_telemetry.py`** (799 lines): Telemetry system
-- **`src/monitoring/monitoring_system.py`** (519 lines): Drift detection
-- **`src/synergy/dashboard_api.py`** (491 lines): Component intelligence
+- **`src/observability/r2_agent_telemetry.py`**: Telemetry system
+- **`src/monitoring/monitoring_system.py`**: Drift detection
+- **`src/synergy/dashboard_api.py`**: Component intelligence
 
 ### Test Files
 
@@ -1293,36 +1293,7 @@ bottlenecks = analyzer.identify_bottlenecks()
 
 ## Summary Statistics
 
-**Codebase**:
-- 48,347 lines of Python code
-- 302 Python modules
-- 181 test files (1,900+ tests, 95%+ pass rate)
-- 319 documentation files
-
-**API**:
-- 172 total API routes (16+ routers)
-- 50+ REST endpoints documented
-- 11 AuMemManager endpoints
-- 13 Quantum Simulator endpoints
-- 8 Telemetry endpoints
-- 14 Monitoring endpoints
-- 6 Synergy Dashboard endpoints
-
-**Testing**:
-- 26 pytest markers (speed, component, environment, priority)
-- 95%+ test pass rate
-- Coverage tracking with pytest-cov
-
-**Quality**:
-- Zero HIGH CVEs (as of Nov 2025)
-- Automated quality gates (flake8, SonarCloud, Codacy)
-- 120-character line limit
-- Pydantic V2 migration complete
-
-**Dependencies**:
-- Python 3.12+ required
-- Node.js 20+ for web components
-- Graceful degradation for optional deps (qiskit, scipy, pandas)
+See **Repository statistics** under Repository Overview (measured 2026-12-08). Recompute before quoting.
 
 ---
 
@@ -1336,7 +1307,7 @@ bottlenecks = analyzer.identify_bottlenecks()
 3. Use Pydantic V2 models
 4. Add DLP tracking (context_tag)
 5. Write tests with markers
-6. Update API_CATALOG.md
+6. Update docs/api/API_CATALOG.md
 7. Run `make check`
 
 **When fixing bugs**:
@@ -1384,10 +1355,10 @@ from src.core.native_dlp_export import NativeDLPTracker
 
 ## Conclusion
 
-Aurora CloudBank Symbolic is a production-ready, enterprise-grade platform with:
+Aurora CloudBank Symbolic is the Aurora platform hub, with:
 
 - **Strong conventions**: Follow established patterns
-- **Comprehensive testing**: 1,900+ tests with markers
+- **Comprehensive testing**: pytest markers across ~395 test files
 - **Security first**: Encryption, sanitization, rate limiting
 - **DLP compliance**: Audit trails, context tags, symbolic validation
 - **Graceful degradation**: Optional dependencies handled
@@ -1400,13 +1371,13 @@ As an AI assistant, your role is to:
 3. **Test** all changes comprehensively
 4. **Document** your additions clearly
 5. **Maintain** security and DLP compliance
-6. **Preserve** the production-ready quality
+6. **Preserve** layer boundaries and canon authority (CanonRec)
 
 **Questions? Check**:
 - This file (CLAUDE.md) for structure and patterns
 - README.md for feature documentation
 - CONTRIBUTING.md for contribution guidelines
-- API_CATALOG.md for API documentation
+- docs/api/API_CATALOG.md for API documentation
 - Module-specific docs in `docs/modules/`
 
 **Happy coding!** 🚀
@@ -1415,6 +1386,6 @@ As an AI assistant, your role is to:
 
 *This guide is maintained by the Aurora CloudBank development team. For updates or corrections, please submit a PR.*
 
-**Version**: 2.0.0
-**Last Updated**: 2025-11-16
+**Version**: 3.0.0
+**Last Updated**: 2026-12-08
 **Maintainers**: Aurora CloudBank Contributors

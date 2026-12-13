@@ -1,0 +1,35 @@
+{
+  "schema": "aurora://simulation/gumas/asymmetric_scenario/v0.1",
+  "scenario_id": "SIM-L2-P17-JUDICATOR-PRIME-FIT-001",
+  "version": "0.1",
+  "evidence_grade": false,
+  "description": "Packet P1 comparison case on the frozen P17 geometry. Both sides field the unchanged control fleet under the Union authority. The loyalist Judicator-class hull is bound to the named vessel G.U.S. Judicator Prime (vessel_gu_001); the rebel Judicator stays class-only. Only one side carries the named vessel, so it is never placed twice.",
+  "base_scenario": {
+    "baseline_id": "SIM-L2-FR-P17-EQUAL-001",
+    "baseline_version": "1.2"
+  },
+  "sides": {
+    "loyalist": {
+      "label": "Union task force with Judicator Prime",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "vessel_bindings": [
+        {
+          "class_id": "CLASS-JUDICATOR-01",
+          "instance": 1,
+          "vessel_id": "vessel_gu_001",
+          "source_path": "canon/L2/entities/mobile_assets/vessel_gu_001.json"
+        }
+      ],
+      "doctrine": {"source": "derived"}
+    },
+    "rebel": {
+      "label": "Union task force, class-only",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "doctrine": {"source": "derived"}
+    }
+  }
+}

@@ -1,0 +1,92 @@
+# Proposes a weekly refresh of .aurora/SIMULATION_STATE.json (GAP-010, #1083).
+# It opens a pull request for the owner and never merges one. An open proposal
+# is reused, so unanswered weeks do not pile up.
+name: Station State Refresh
+
+on:
+  schedule:
+    - cron: '0 12 * * 1'  # Mondays 12:00 UTC
+  workflow_dispatch:
+    inputs:
+      min_age_days:
+        description: 'Skip if the state was reviewed more recently than this many days'
+        required: false
+        default: '5'
+
+permissions:
+  actions: write  # Explicitly dispatch checks for GITHUB_TOKEN-created PRs.
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: station-state-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Propose a station state refresh
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Checkout CanonRec
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: AUo959/CanonRec
+          path: .canonrec
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Reuse an open proposal and request its checks
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/publish_queue_pr.py --kind station-state
+
+      - name: Refresh the station state
+        if: steps.pending.outputs.pending != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MIN_AGE_DAYS: ${{ inputs.min_age_days || '5' }}
+        run: |
+          python scripts/refresh_station_state.py --canon .canonrec \
+            --body "$RUNNER_TEMP/body.md" --min-age-days "$MIN_AGE_DAYS"
+
+      - name: Open the pull request
+        if: steps.pending.outputs.pending != 'true'
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add .aurora/SIMULATION_STATE.json AURORA_CONTEXT.json
+          if git diff --cached --quiet; then
+            echo "Nothing to propose."
+            exit 0
+          fi
+          branch="station-state/refresh-$(date -u +%Y%m%d-%H%M)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -m "chore(simulation): refresh the station state"
+          git push -u origin "$branch"
+          url=$(gh pr create --base main --head "$branch" \
+            --title "chore(simulation): refresh the station state" \
+            --body-file "$RUNNER_TEMP/body.md")
+          echo "opened=true" >> "$GITHUB_OUTPUT"
+          gh pr edit "$url" --add-assignee "$GITHUB_REPOSITORY_OWNER" || true
+          gh pr edit "$url" --add-reviewer "$GITHUB_REPOSITORY_OWNER" || true
+
+      - name: Request checks for the new proposal
+        if: steps.open.outputs.opened == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/publish_queue_pr.py --kind station-state

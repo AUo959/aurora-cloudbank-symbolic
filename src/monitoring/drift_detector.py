@@ -126,6 +126,9 @@ class DriftDetector:
 
         # Storage for baselines and alerts
         self.baselines: Dict[str, BaselineMetrics] = {}
+        # Runtime observation windows, kept apart from calibrated baselines so
+        # detection never mutates (or exports) baseline state. See issue #567.
+        self._observation_windows: Dict[str, List[float]] = {}
         self.alerts: List[DriftAlert] = []
         self._load_alerts()
 
@@ -169,6 +172,7 @@ class DriftDetector:
         
         key = f"{agent_id}:{metric_name}"
         self.baselines[key] = baseline
+        self._observation_windows.pop(key, None)
         
         logger.info(
             "Baseline established for %s:%s - mean=%.2f, std=%.2f",
@@ -204,11 +208,9 @@ class DriftDetector:
         
         baseline = self.baselines[key]
         
-        # Update moving average
-        baseline.moving_window.append(current_value)
-        if len(baseline.moving_window) > self.moving_avg_window:
-            baseline.moving_window.pop(0)
-        baseline.moving_average = statistics.mean(baseline.moving_window)
+        # Update the runtime observation window, never the stored baseline (#567)
+        window = self._observe(key, baseline, current_value)
+        moving_average = statistics.mean(window)
         
         # Check for drift using multiple methods
         alert = None
@@ -246,8 +248,8 @@ class DriftDetector:
                 )
         
         # Method 3: Moving average deviation
-        if alert is None and len(baseline.moving_window) >= 3:
-            ma_deviation = abs(current_value - baseline.moving_average) / baseline.moving_average if baseline.moving_average != 0 else 0
+        if alert is None and len(window) >= 3:
+            ma_deviation = abs(current_value - moving_average) / moving_average if moving_average != 0 else 0
             
             if ma_deviation > self.warning_threshold:
                 alert = self._create_alert(
@@ -267,6 +269,24 @@ class DriftDetector:
         
         return alert
     
+    def _observe(self, key: str, baseline: BaselineMetrics, current_value: float) -> List[float]:
+        """Append a value to the runtime window for ``key`` (seeded from the baseline) and return it."""
+        window = self._observation_windows.get(key)
+        if window is None:
+            window = list(baseline.moving_window)
+            self._observation_windows[key] = window
+        window.append(current_value)
+        del window[: max(0, len(window) - self.moving_avg_window)]
+        return window
+
+    def get_observation_window(self, agent_id: str, metric_name: str) -> List[float]:
+        """Return a copy of the runtime moving-average window for an agent metric."""
+        key = f"{agent_id}:{metric_name}"
+        window = self._observation_windows.get(key)
+        if window is None and key in self.baselines:
+            window = self.baselines[key].moving_window
+        return list(window or [])
+
     def _create_alert(
         self,
         agent_id: str,
@@ -474,5 +494,6 @@ class DriftDetector:
         """Import baselines from persisted data"""
         for key, b_data in data.items():
             self.baselines[key] = BaselineMetrics(**b_data)
+            self._observation_windows.pop(key, None)
         
         logger.info("Imported %d baselines", len(data))

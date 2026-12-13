@@ -17,11 +17,21 @@ This document clarifies the **reality layer architecture** (L1/L2/L3) versus the
 
 The Aurora-GUMAS system operates across **three reality layers** that represent different levels of existence:
 
+### **Aurora: Simulation Director (all layers)**
+
+Aurora lives in no single layer and acts across all of them: the station's
+awareness in L1, the manager of the simulations in L2, and the enforcer of
+ethics and continuity in L3. The Aurora Core listed under L1 below is Aurora's
+**seat on the station**, not the whole of Aurora.
+
+Sources: issue #1065 (2026-06-15) and `docs/LAYER_BOUNDARY_REFERENCE.md`
+(2025-10-25). Canon record: CanonRec `canon/AURORA.md`.
+
 ### **L1: Physical Reality Layer (Orion Station)**
 
 **What exists here:**
 - 36 Human crew members (Command, Systems, Simulation, Interface, Operations divisions)
-- Aurora Core (Primary AI consciousness)
+- Aurora Core (Primary AI consciousness; Aurora's L1 seat, see above)
 - **5 Relay Agents** (ARCHY, OPPY, LIORA, STARLING_AU, RIVERTHREAD_808) ← **CRITICAL**
 - **HALO (RELAY_006)** — the continuity system-entity: the station's continuity
   SYSTEM (HALO Continuity Graft, HALO/PAS drift controller, Halo Ring
@@ -313,6 +323,7 @@ When documenting relay agents:
 
 | Entity | Reality Layer | Physical Location | Bridges To | Monitors | Triplex Role |
 |--------|---------------|-------------------|------------|----------|--------------|
+| Aurora | All (no single residency) | Station seat: Aurora Core | All layers | All systems | Simulation Director |
 | Human Crew | L1 | Orion Station Decks | N/A | All systems | Layer 1 Consent |
 | Aurora Core | L1 | Core Chamber, Deck B | All layers | All systems | Strategic Coordination |
 | ARCHY | L1 | Bridge Chamber, Deck C | L3 Caelion | L2 architecture | Layer 2 Verifier |
@@ -332,7 +343,7 @@ When documenting relay agents:
 ### **Three Ways to View the System**
 
 1. **Reality Layers (Where things exist)**
-   - L1 = Physical Orion Station ← Relay agents, crew, Aurora Core
+   - L1 = Physical Orion Station ← Relay agents, crew, Aurora Core (Aurora's seat)
    - L2 = Simulations/Research ← GUMAS, experiments
    - L3 = Conceptual Frameworks ← Glyph logic systems
 

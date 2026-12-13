@@ -1,0 +1,91 @@
+"""Versioned constants for GUMAS Phase-6 sensing/EW/targeting/weapons v1.0."""
+from __future__ import annotations
+
+PHASE6_CONTRACT_ID = "GUMAS_SENSING_EW_TARGETING_WEAPONS_v1_0"
+PHASE6_VERSION = "1.3.0"
+CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
+
+CONTACT_MIN_Q1000 = 150
+CLASSIFY_SUSPECT_Q1000 = 300
+CLASSIFY_HOSTILE_Q1000 = 600
+# Amendment 2026-11-28d: top-level state field carrying observer|target pairs
+# confirmed hostile on the previous step, kept while the contact is unbroken.
+HOSTILE_TRACK_MEMORY_FIELD = "hostile_track_memory"
+PASSIVE_TRACK_BONUS_Q1000 = 75
+PROTECT_NETWORK_MULTIPLIER_Q1000 = 1250
+ACTIVE_JAM_TRACK_MULTIPLIER_Q1000 = 500
+DECEPTION_TRACK_MULTIPLIER_Q1000 = 150
+DECEPTION_IDENTITY_MULTIPLIER_Q1000 = 650
+
+FIRE_CONTACT_THRESHOLD_Q1000 = {
+    "HOLD_FIRE": 1001,
+    "CONTROLLED_FIRE": 650,
+    "MAX_EFFECT_FIRE": 500,
+}
+# Amendment 2026-11-28e (rules of engagement): the classifications each fire
+# intent may engage. MAX_EFFECT_FIRE is weapons-free on suspected hostiles, as
+# in the canon Dark Star Incident (an unidentified cloaked fleet was fought);
+# CONTROLLED_FIRE still requires a confirmed hostile.
+FIRE_ELIGIBLE_CLASSIFICATIONS = {
+    "HOLD_FIRE": frozenset(),
+    "CONTROLLED_FIRE": frozenset({"hostile_confirmed"}),
+    "MAX_EFFECT_FIRE": frozenset({"hostile_confirmed", "suspected_hostile"}),
+}
+TACTICAL_INTENSITY_Q1000 = {
+    "HOLD_FIRE": 0,
+    "CONTROLLED_FIRE": 650,
+    "MAX_EFFECT_FIRE": 1000,
+}
+LOGISTICS_EXPENDITURE_Q1000 = {
+    "CONSERVE": 600,
+    "BALANCED_EXPENDITURE": 800,
+    "SURGE_EXPENDITURE": 1000,
+}
+EW_MODES = {
+    "PASSIVE_TRACK",
+    "PROTECT_NETWORK",
+    "ACTIVE_JAM",
+    "DECEPTIVE_EMISSIONS",
+}
+PROTECTED_DISPOSITIONS = {
+    "surrendered",
+    "disabled",
+    "destroyed",
+    "noncombatant",
+    "protected",
+}
+
+# Amendment 2026-11-29b (boarding). Dedicated boarding ships launch insertion
+# teams at the enemy command node; the teams cross the gap at a fixed closing
+# speed relative to the target and fight aboard on arrival. Canon: Sentinel
+# insertion decided Kaelor's Rift (board ~+45 min, hub blown ~+115 min) and the
+# Dark Star Incident (four 12-person detachments by vacuum insertion).
+BOARDING_OPERATIONS_FIELD = "boarding_operations"
+BOARDING_COMMITTED_FIELD = "boarding_committed_ship_ids"
+BOARDING_TARGET_ROLE = "flagship_command"
+# Only ships built around boarding launch teams (Sentinel-class special
+# operations, 990). Line ships' marines (240-620) defend their own decks.
+BOARDING_MIN_CAPABILITY_Q1000 = 800
+# Teams launch only while the target's shields are failing, and arrive only
+# through a collapsed shield.
+BOARDING_LAUNCH_MAX_SHIELD_Q1000 = 500
+# Scenario-local: canon gives no insertion-craft speed. 8 km/s closing relative
+# to the target, about twice the fleets' bounded guidance speed.
+BOARDING_CLOSING_SPEED_UM_S = 8_000_000_000
+BOARDING_SUCCESS_BASE_Q1000 = 100
+BOARDING_SUCCESS_PARTY_WEIGHT_Q1000 = 600
+BOARDING_SUCCESS_DISRUPTION_WEIGHT_Q1000 = 300
+BOARDING_SUCCESS_DEFENSE_WEIGHT_Q1000 = 400
+BOARDING_SUCCESS_BOUNDS_Q1000 = (50, 950)
+
+# Amendment 2026-11-29c (sustained fire). Weapons are limited by heat, not only
+# by magazines: a salvo adds heat in proportion to its intensity, a fixed amount
+# dissipates every macrostep, and a ship holds fire while one more salvo would
+# exceed capacity. The sustained rate is set by dissipation, so MAX_EFFECT
+# (salvo 800, ~62% duty) and CONTROLLED (salvo 520, ~96% duty) deliver the same
+# long-run effect; MAX_EFFECT buys a short opening burst from a cold start.
+# Scenario-local calibration from the 2026-11-29 tempo study, not canon.
+FIRE_HEAT_FIELD = "fire_heat_q1000_by_ship"
+FIRE_HEAT_CAPACITY_Q1000 = 1000
+FIRE_HEAT_PER_FULL_SALVO_Q1000 = 600
+FIRE_HEAT_DISSIPATION_Q1000 = 300

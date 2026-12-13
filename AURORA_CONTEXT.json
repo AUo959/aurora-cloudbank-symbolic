@@ -50,12 +50,12 @@
   },
 
   "active_state": {
-    "_staleness_warning": "The fields below are read directly from .aurora/SIMULATION_STATE.json, which is documented as NOT reflecting current repo truth. See known_issue below before treating these as live values.",
+    "_staleness_warning": "The fields below are read directly from .aurora/SIMULATION_STATE.json, which has gone stale twice. See known_issue below before treating these as live values.",
     "vector_state": "QEM-SN1-ACTIVE::BASELINE_V1",
     "lockpoint": "SN1_LOCKPOINT_20250406T1432Z",
-    "state_last_updated": "2026-04-06T00:00:00Z",
-    "current_phase_per_state_file": "Security Enhancement Initiative",
-    "known_issue": "SIMULATION_STATE.json has not been updated since 2026-04-06 despite substantial repo activity since then (QGIA integration, PR automation rework, this promotion/canonicalization work). Tracked as GAP-010, issue #1083 — do not treat current_phase or lockpoint as current fact without checking issue #1083's resolution status first.",
+    "state_last_updated": "2026-12-12",
+    "current_phase_per_state_file": "Active development. No single phase label is recorded.",
+    "known_issue": "SIMULATION_STATE.json went stale twice (GAP-010, issue #1083): 98 days to 2026-07-13 and 152 days to 2026-12-12. It is historical project state, not L1 genesis authority. Read its state_review section first: null or UNKNOWN there means no current source was found.",
     "source": ".aurora/SIMULATION_STATE.json"
   },
 

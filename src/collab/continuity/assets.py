@@ -124,6 +124,10 @@ class AssetRegistryError(ValueError):
     """Raised when an asset operation is invalid."""
 
 
+class AssetNotFoundError(AssetRegistryError):
+    """Raised when an asset is not visible in the given namespace."""
+
+
 class EvidenceGateError(AssetRegistryError):
     """Raised when a transition lacks the evidence its gate requires."""
 
@@ -425,7 +429,7 @@ class ContinuityAssetRegistry:
         require_namespace(namespace)
         record = self._assets.get(asset_id)
         if record is None or record.namespace != namespace:
-            raise AssetRegistryError(f"asset {asset_id} not found in namespace {namespace}")
+            raise AssetNotFoundError(f"asset {asset_id} not found in namespace {namespace}")
         return record
 
     def list_assets(

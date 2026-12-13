@@ -169,6 +169,20 @@
       "notes": "Context export/import, invites, sync, and drift routes."
     },
     {
+      "id": "continuity_registry",
+      "owner": "collaboration",
+      "runtime": "fastapi-router",
+      "entrypoint": "src/collab/continuity/api.py",
+      "mount_path": "/v1/continuity",
+      "service_class": "main-app-router",
+      "status": "active",
+      "status_evidence": [
+        "Router prefix is /v1/continuity.",
+        "api/aurora_api.py imports src.collab.continuity.api and includes the router."
+      ],
+      "notes": "Continuity identity/alias registry and asset disposition routes (issue #1368 phase 3); writes need JWT, CSRF token and a non-observer role."
+    },
+    {
       "id": "subroutines",
       "owner": "subroutines",
       "runtime": "fastapi-router",
@@ -390,7 +404,7 @@
         "legacy_router prefix is /api/l2-agents, marked deprecated=True in OpenAPI.",
         "api/aurora_api.py includes it alongside the canonical /api/l1-relay-agents router."
       ],
-      "notes": "DEPRECATED alias of l1_relay_agents \u2014 same handlers, legacy prefix kept for existing integrations. 'L2' naming was a canon error (relay agents are L1-resident; docs/architecture/LAYER_ARCHITECTURE.md). Remove after callers migrate."
+      "notes": "DEPRECATED alias of l1_relay_agents — same handlers, legacy prefix kept for existing integrations. 'L2' naming was a canon error (relay agents are L1-resident; docs/architecture/LAYER_ARCHITECTURE.md). Remove after callers migrate."
     },
     {
       "id": "drift_metrics",

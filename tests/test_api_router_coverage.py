@@ -55,6 +55,7 @@ ROUTER_SYMBOL_TO_INVENTORY_ID = {
     "rd_router": "rd_pipeline",
     "hr_system_router": "hr_system",
     "collab_router": "cross_repo_collaboration",
+    "continuity_router": "continuity_registry",
     "subroutine_router": "subroutines",
     "subroutine_enhanced_router": "subroutines",
     "EVENT_COORDINATION_ROUTER": "event_coordination",

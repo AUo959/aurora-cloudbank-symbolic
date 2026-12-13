@@ -1,6 +1,6 @@
 # Continuity identity and asset registry
 
-Issue #1368, phases 0 to 2. Built over the existing capsule and Insight Ledger
+Issue #1368, phases 0 to 3. Built over the existing capsule and Insight Ledger
 foundations, not as a parallel identity, ledger or canon system.
 
 ## Phase 0 decisions
@@ -27,8 +27,19 @@ foundations, not as a parallel identity, ledger or canon system.
 - `superseded` needs a replacement in the same namespace and refuses self-reference and cycles.
 - Timestamps must carry a timezone and are stored in UTC.
 
-## Not yet built (phase 3)
+## Phase 3: capsules and HTTP
 
-- Additive capsule fields (`object_id`, `alias_ref`, `unresolved_asset_refs`, `unresolved_asset_counts`).
-- Authenticated, rate-limited `/v1/continuity/*` routes.
+- `capsule_link.py`: `continuity_block()` builds `object_id`, `alias_ref`, `unresolved_asset_refs` and
+  `unresolved_asset_counts`; `attach_continuity()` puts it on a `MultiRepoCapsule` and sets version 2.1.
+  Capsules without the block serialize exactly as before. `check_capsule_refs()` warns about references
+  the namespace cannot see.
+- `api.py`: `/v1/continuity/*` routes, mounted in `api/aurora_api.py`. Every route needs a JWT; writes
+  also need `X-CSRF-Token` and a role above observer, and are rate limited (30/min writes, 120/min reads).
+  The caller's namespace is stored under a prefix derived from their username, so tenants never see each
+  other. Errors return generic messages; logs carry event kinds only.
+- Identity storage is `AURORA_CONTINUITY_DB` (default in memory); asset events go to the
+  `continuity_assets` Insight Ledger under the usual ledger root.
+
+## Not yet built
+
 - Duplicate-detection and alias-title-drift warnings.

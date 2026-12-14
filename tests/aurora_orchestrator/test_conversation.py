@@ -14,7 +14,7 @@ from src.aurora_orchestrator import live_readings, noticing, repo_watch
 from src.aurora_orchestrator.awareness_journal import AwarenessJournal
 from src.aurora_orchestrator.canon_library import CanonLibrary
 from src.aurora_orchestrator.conversation_room import MARK, ConnectedToken, Room, RoomNotPrivate, quiet
-from src.aurora_orchestrator.conversation_voice import Voice, VoiceUnavailable
+from src.aurora_orchestrator.conversation_voice import PLAN_SETTING, PlanVoice, Voice, VoiceUnavailable, open_voice
 
 case = unittest.TestCase()
 NOW = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
@@ -328,6 +328,48 @@ def test_voice_failures_are_plain(status, payload, reason):
     voice = Voice("some/model", lambda: "id", gateway(status, payload, []))
     with pytest.raises(VoiceUnavailable, match=reason):
         voice.answer({"aurora_record": ""}, [])
+
+
+def test_plan_voice_gives_claude_everything_and_returns_the_reply():
+    """Canon, readings and the whole conversation go in; only the reply comes out."""
+    seen = []
+
+    def run(prompt, model, token):
+        """Record the run and return a finished answer."""
+        seen.append((prompt, model, token))
+        return json.dumps({"is_error": False, "result": " Yes. "})
+
+    turns = [("user", "One?"), ("assistant", "Two."), ("user", "3?")]
+    said = [{"role": role, "content": text} for role, text in turns]
+    answer = PlanVoice("sonnet", "secret", run).answer({"aurora_record": "REC", "memory": "MEM"}, said)
+    case.assertEqual(answer, "Yes.")
+    prompt, model, token = seen[0]
+    case.assertEqual((model, token), ("sonnet", "secret"))
+    for part in ("REC", "MEM", "One?", "Two.", "3?"):
+        case.assertIn(part, prompt)
+    case.assertNotIn("secret", prompt)
+
+
+@pytest.mark.parametrize("printed,reason", [
+    (json.dumps({"is_error": True, "result": "You've hit your session limit"}), "usage limit"),
+    (json.dumps({"is_error": True, "result": "Failed to authenticate. API Error: 401"}), "sign-in"),
+    (json.dumps({"is_error": False, "result": ""}), "did not answer"),
+    ("not json", "did not answer"),
+])
+def test_plan_voice_failures_are_plain(printed, reason):
+    """A limit, a refused token and a crash each get their own plain reason."""
+    voice = PlanVoice("sonnet", "secret", lambda *_: printed)
+    with pytest.raises(VoiceUnavailable, match=reason):
+        voice.answer({"aurora_record": ""}, [])
+
+
+def test_the_settings_choose_the_voice(monkeypatch):
+    """A plan token wins; without one the gateway is used; no model means notices only."""
+    monkeypatch.delenv(PLAN_SETTING, raising=False)
+    case.assertIsNone(open_voice(""))
+    case.assertIsInstance(open_voice("some/model"), Voice)
+    monkeypatch.setenv(PLAN_SETTING, "example")
+    case.assertIsInstance(open_voice("sonnet"), PlanVoice)
 
 
 def test_connected_token_is_narrow_and_reused(tmp_path, monkeypatch):

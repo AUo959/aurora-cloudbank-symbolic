@@ -12,7 +12,7 @@ from simulation.runtime.gumas_physical_t0.constructor import (
     _round_half_even_fraction,
     _slot_offset_m,
 )
-from simulation.runtime.gumas_physical_t0.t0_smoke import _resolve_snapshot_output
+from simulation.runtime.gumas_physical_t0.t0_smoke import _resolve_snapshot_path
 
 ROOT = Path(__file__).resolve().parents[1]
 CALIBRATION = (
@@ -101,11 +101,11 @@ def test_snapshot_output_resolves_beneath_allowed_root(tmp_path: Path) -> None:
     allowed_root = tmp_path / "repo"
     allowed_root.mkdir()
 
-    assert _resolve_snapshot_output(
+    assert _resolve_snapshot_path(
         Path("evidence/t0.json"),
         root=allowed_root,
     ) == allowed_root / "evidence/t0.json"
-    assert _resolve_snapshot_output(
+    assert _resolve_snapshot_path(
         allowed_root / "direct.json",
         root=allowed_root,
     ) == allowed_root / "direct.json"
@@ -116,10 +116,10 @@ def test_snapshot_output_rejects_parent_and_symlink_escapes(tmp_path: Path) -> N
     allowed_root.mkdir()
 
     with pytest.raises(ValueError, match="outside allowed root"):
-        _resolve_snapshot_output(Path("../outside.json"), root=allowed_root)
+        _resolve_snapshot_path(Path("../outside.json"), root=allowed_root)
 
     outside = tmp_path / "outside"
     outside.mkdir()
     (allowed_root / "escape").symlink_to(outside, target_is_directory=True)
     with pytest.raises(ValueError, match="outside allowed root"):
-        _resolve_snapshot_output(Path("escape/t0.json"), root=allowed_root)
+        _resolve_snapshot_path(Path("escape/t0.json"), root=allowed_root)

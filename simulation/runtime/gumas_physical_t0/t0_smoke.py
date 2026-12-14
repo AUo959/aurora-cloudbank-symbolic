@@ -6,6 +6,7 @@ import argparse
 import copy
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -70,8 +71,8 @@ def _material_payload(snapshot):
     ]
 
 
-def _resolve_snapshot_output(path: Path, *, root: Path = ROOT) -> Path:
-    """Resolve a snapshot output beneath the repository root."""
+def _resolve_snapshot_path(path: Path, *, root: Path = ROOT) -> Path:
+    """Resolve a snapshot path beneath the repository root."""
 
     allowed_root = root.expanduser().resolve(strict=True)
     candidate = path.expanduser()
@@ -84,7 +85,7 @@ def _resolve_snapshot_output(path: Path, *, root: Path = ROOT) -> Path:
         resolved.relative_to(allowed_root)
     except ValueError as exc:
         raise ValueError(
-            f"snapshot output {path} is outside allowed root {allowed_root}"
+            f"snapshot path {path} is outside allowed root {allowed_root}"
         ) from exc
     return resolved
 
@@ -96,12 +97,14 @@ def main() -> None:
     parser.add_argument("--expected-snapshot", type=Path)
     args = parser.parse_args()
 
-    snapshot_out = None
-    if args.snapshot_out is not None:
-        try:
-            snapshot_out = _resolve_snapshot_output(args.snapshot_out)
-        except ValueError as exc:
-            parser.error(str(exc))
+    snapshot_out = expected_snapshot = None
+    try:
+        if args.snapshot_out is not None:
+            snapshot_out = _resolve_snapshot_path(args.snapshot_out)
+        if args.expected_snapshot is not None:
+            expected_snapshot = _resolve_snapshot_path(args.expected_snapshot)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     baseline = _load(BASELINE)
     calibration = _load(CALIBRATION)
@@ -111,8 +114,8 @@ def main() -> None:
         _control_roster(baseline, calibration),
     )
 
-    first = construct_t0_state(baseline, calibration, manifest)
-    replay = construct_t0_state(baseline, calibration, manifest)
+    first = construct_t0_state(BASELINE, CALIBRATION, manifest)
+    replay = construct_t0_state(BASELINE, CALIBRATION, manifest)
     assert first == replay
     assert first["t0_sha256"] == EXPECTED_T0_SHA256
     assert (
@@ -129,13 +132,16 @@ def main() -> None:
         for key in list(values):
             if isinstance(values[key], (int, float)):
                 values[key] = values[key] * 1000 + 777
-    mutated = construct_t0_state(proxy_mutation, calibration, manifest)
+    with tempfile.TemporaryDirectory() as folder:
+        mutated_baseline = Path(folder) / "baseline.json"
+        mutated_baseline.write_text(json.dumps(proxy_mutation), encoding="utf-8")
+        mutated = construct_t0_state(mutated_baseline, CALIBRATION, manifest)
     assert _material_payload(first) == _material_payload(mutated)
     assert first["t0_sha256"] != mutated["t0_sha256"]
 
     snapshot_bytes = canonical_json_bytes(first)
-    if args.expected_snapshot is not None:
-        assert args.expected_snapshot.read_bytes() == snapshot_bytes
+    if expected_snapshot is not None and expected_snapshot.read_bytes() != snapshot_bytes:
+        raise SystemExit("T0 snapshot differs from the expected snapshot")
     if snapshot_out is not None:
         snapshot_out.parent.mkdir(parents=True, exist_ok=True)
         snapshot_out.write_bytes(snapshot_bytes)
@@ -168,7 +174,7 @@ def main() -> None:
         "position_sign_inversion_verified": True,
         "formation_centroid_preserved": True,
         "baseline_proxy_coefficients_non_authoritative": True,
-        "committed_snapshot_match": args.expected_snapshot is not None,
+        "committed_snapshot_match": expected_snapshot is not None,
         "planetoid_rotation": first["planetoid"]["rotation"],
         "class_physical": class_physical,
     }

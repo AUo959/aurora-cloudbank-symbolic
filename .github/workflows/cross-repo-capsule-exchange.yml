@@ -25,6 +25,17 @@ on:
       - 'src/collab/**'
       - 'export_capsule.py'
       - 'import_capsule.py'
+      - 'tests/test_collab_capsule.py'
+      - '.github/workflows/cross-repo-capsule-exchange.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/collab/**'
+      - 'export_capsule.py'
+      - 'import_capsule.py'
+      - 'tests/test_collab_capsule.py'
+      - '.github/workflows/cross-repo-capsule-exchange.yml'
 
 env:
   PYTHON_VERSION: '3.12'
@@ -114,7 +125,7 @@ jobs:
   test-collab-module:
     name: Test Collaboration Module
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
+    if: github.event_name != 'workflow_dispatch'
     
     steps:
       - name: Checkout repository
@@ -127,8 +138,8 @@ jobs:
       
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install pytest pyyaml
+          python -m pip install --require-hashes --only-binary=:all: \
+            -r requirements-ci-hashed.txt
       
       - name: Run collaboration tests
         run: |
@@ -141,6 +152,11 @@ jobs:
       
       - name: Check API routes
         run: |
+          # The security middleware refuses to load without secrets; these last one step.
+          CSRF_SECRET_KEY="$(openssl rand -hex 32)"
+          WS_AUTH_SECRET="$(openssl rand -hex 32)"
+          JWT_SECRET_KEY="$(openssl rand -hex 32)"
+          export CSRF_SECRET_KEY WS_AUTH_SECRET JWT_SECRET_KEY
           python -c "from src.collab.api_routes import router; \
                      print(f'✅ API routes loaded: {len(router.routes)} endpoints')"
 

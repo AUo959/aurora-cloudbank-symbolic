@@ -369,8 +369,9 @@ def test_plan_voice_failures_are_plain(printed, reason):
 def test_plan_voice_logs_the_real_error_without_the_token(caplog):
     """The log names Claude Code's own error, so a refusal can be diagnosed, but never holds the token."""
     printed = json.dumps({"is_error": True, "result": "Invalid bearer token secret-123 sk-ant-oat01-AbC_9\nrun /login"})
+    voice = PlanVoice("sonnet", "secret-123", lambda *_: printed)
     with pytest.raises(VoiceUnavailable):
-        PlanVoice("sonnet", "secret-123", lambda *_: printed).answer({"aurora_record": ""}, [])
+        voice.answer({"aurora_record": ""}, [])
     case.assertIn("Invalid bearer token [token] [token] run /login", caplog.text)
     case.assertNotIn("secret-123", caplog.text)
     case.assertNotIn("sk-ant", caplog.text)

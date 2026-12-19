@@ -87,6 +87,40 @@
     },
     {
       "aliases": [
+        "l1.amelia_rivers.term",
+        "personal_access_terminal:amelia_rivers"
+      ],
+      "canon_authority": "reference",
+      "canon_entity_id": "ORION.ENTITY.0055",
+      "canon_layer": "L1",
+      "canon_preferred_name": "Dr. Amelia Rivers",
+      "canon_source": "CanonRec:canon/L1/characters/ORION.ENTITY.0055__amelia-rivers.md",
+      "canon_type": "Human",
+      "l1_station_layer": "L1",
+      "mesh_route": {
+        "channel_id": "private:crew:amelia_rivers",
+        "owner_agent_id": "amelia_rivers",
+        "routable": true,
+        "route_kind": "mesh_agent"
+      },
+      "owner_agent_id": "amelia_rivers",
+      "owner_class": "human_l1",
+      "owner_display_name": "Amelia Rivers",
+      "source_pointers": [
+        "CanonRec:canon/L1/characters/ORION.ENTITY.0055__amelia-rivers.md",
+        "config/mesh/agents/amelia_rivers.json"
+      ],
+      "station_context": {
+        "role_or_function": "AI Systems Specialist",
+        "source_posture": "source_pointer_only_not_canon_promotion",
+        "source_refs": "ORION.ENTITY.0055"
+      },
+      "terminal_id": "l1_dr_amelia_rivers_terminal",
+      "terminal_namespace": "l1.amelia_rivers.term",
+      "terminal_type": "crew"
+    },
+    {
+      "aliases": [
         "cross_domain_r_d.amina.term",
         "l1.amina_velin.term",
         "personal_access_terminal:amina_velin"

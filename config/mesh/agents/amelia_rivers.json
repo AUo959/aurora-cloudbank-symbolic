@@ -1,0 +1,36 @@
+{
+  "aliases": [
+    "dr. amelia rivers",
+    "amelia rivers",
+    "dr. rivers",
+    "rivers"
+  ],
+  "channels": [
+    "private:crew:amelia_rivers",
+    "#crew_lounge"
+  ],
+  "continuity_log_file": "",
+  "default_channel": "private:crew:amelia_rivers",
+  "display_name": "Amelia Rivers",
+  "execution_mode": "live_llm",
+  "id": "amelia_rivers",
+  "instruction_profile_file": "",
+  "memory_files": [
+    "config/mesh/memory/amelia_rivers.md"
+  ],
+  "model_profile": {
+    "max_output_tokens": 220,
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "temperature": 0.4
+  },
+  "response_policy": {
+    "fallback_to_deterministic": true,
+    "signature": "Dr. Amelia Rivers",
+    "style": "adaptive"
+  },
+  "tool_bindings": [],
+  "typing_profile": {
+    "delay_ms": 500
+  }
+}

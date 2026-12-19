@@ -26,7 +26,7 @@
       "canonrec_path": "canon/L1/station/ORION_STATION_CANONICAL_STAFF_REGISTRY.json",
       "canonrec_sha256": "4cc8bf4f808f68e1c4e3e505d32c15bf7c92959fd09a9d419e6c6254e848542d",
       "cloudbank_path": "ORION_STATION_CANONICAL_STAFF_REGISTRY.json",
-      "cloudbank_sha256": "0a5c6eff0ab8f45a07257e8e99e4f96fdd4e94b7253be9210d2275f4969348ca",
+      "cloudbank_sha256": "65b3c533b1ae81fc8a7ce3d198116aaf990786115549ae78b977a1e7dbbdb499",
       "cloudbank_role": "runtime_projection_non_authoritative",
       "conflict_policy": "CanonRec controls canon authority. A differing CloudBank projection must not override CanonRec; CloudBank-only details remain provenance-labeled runtime/reference data until traced or promoted through canon review."
     },

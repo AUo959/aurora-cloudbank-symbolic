@@ -156,3 +156,25 @@ names a #1374 checkpoint ID and manifest digest. Inheritance names a #1368 paren
 scopes, conflict and revocation behavior; non-transferable classes, revoked or expired references, cross-tenant
 targets, layer changes and copied content fail closed, and sensitive scopes need live consent and authorization
 references (#1380). A parent relationship is provenance, not permission.
+
+## Relay and offline transfer (issue #1379, phase 1)
+
+`relay.py` validates relay declarations (schema `schemas/continuity/continuity_relay.v0.1.schema.json`). Direction
+(`push`, `pull`, `bidirectional`), transport (`direct`, `store_and_forward`, `offline_transfer`), activation
+(`manual`, `scheduled`, `event_requested`) and `enabled` are separate fields, and writing an activation or
+transport value as a direction is its own finding. Phase 1 accepts only manual activation over offline or
+store-and-forward transport with `enabled: false`; scheduled and event-requested modes, direct transport,
+bidirectional synchronization, `move` semantics and any declared workflow, webhook, endpoint, peer or schedule
+trigger are refused. Authentication, encryption, trust and authorization are references (#1380, ORIONCORE
+`docs/AURORA_CONTINUITY_PACKAGE_POLICY_v1.md`) and none can rest on a linked repo, shared anchor, alias, digest
+or signature. Cross-tenant and cross-user transfer, revoked relays, label changes (layer, execution mode,
+evidence authority, data treatment), GUMAS state outside L2 and canon promotion fail closed.
+`relay_from_linked_repository` maps a capsule `LinkedRepository` to a disabled draft and lists what it lacks.
+
+`relay_transfer.plan_offline_transfer` writes nothing. It refuses a nonconforming declaration, then verifies the
+package's object ID, manifest digest and on-disk checksums before staging anything. Out-of-scope, excluded,
+non-transferable, revoked, expired, consent-restricted and secret-bearing artifacts are listed with a reason,
+destination conflicts are held for review (or rejected), an interruption discards the partial plan, and the
+receipt records custody events with `transfer_performed: false`. `discovery_projection` keeps only minimum
+discovery metadata; `validate_registry_entry` refuses extra fields, secrets and permission claims, because
+discovery never grants access.

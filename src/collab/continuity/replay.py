@@ -82,13 +82,13 @@ INHERITANCE_FIELDS = (
 )
 
 
-def _enum_problem(code: str, name: str, value: Any, allowed: Any) -> List[Problem]:
+def enum_problem(code: str, name: str, value: Any, allowed: Any) -> List[Problem]:
     """Return a problem when value is not one of allowed."""
     values = {m.value for m in allowed} if isinstance(allowed, type) else allowed
     return [] if value in values else [Problem(code, f"{name} {value!r} is not one of {sorted(values)}")]
 
 
-def _missing(decl: Mapping[str, Any], fields: Sequence[str], code: str) -> List[Problem]:
+def missing_fields(decl: Mapping[str, Any], fields: Sequence[str], code: str) -> List[Problem]:
     """Return one problem listing absent fields. Empty lists count as declared."""
     absent = [f for f in fields if f not in decl or decl[f] is None]
     return [Problem(code, f"undeclared fields: {', '.join(absent)}")] if absent else []
@@ -97,11 +97,11 @@ def _missing(decl: Mapping[str, Any], fields: Sequence[str], code: str) -> List[
 def _dimension_problems(decl: Mapping[str, Any]) -> List[Problem]:
     """Check each independent replay dimension against its own vocabulary."""
     return (
-        _enum_problem("REP-D001", "replay_kind", decl.get("replay_kind"), REPLAY_KINDS)
-        + _enum_problem("REP-D002", "determinism_status", decl.get("determinism_status"), DETERMINISM)
-        + _enum_problem("REP-D003", "source_layer", decl.get("source_layer"), Layer)
-        + _enum_problem("REP-D004", "execution_mode", decl.get("execution_mode"), ExecutionMode)
-        + _enum_problem("REP-D005", "evidence_authority", decl.get("evidence_authority"), EvidenceAuthority)
+        enum_problem("REP-D001", "replay_kind", decl.get("replay_kind"), REPLAY_KINDS)
+        + enum_problem("REP-D002", "determinism_status", decl.get("determinism_status"), DETERMINISM)
+        + enum_problem("REP-D003", "source_layer", decl.get("source_layer"), Layer)
+        + enum_problem("REP-D004", "execution_mode", decl.get("execution_mode"), ExecutionMode)
+        + enum_problem("REP-D005", "evidence_authority", decl.get("evidence_authority"), EvidenceAuthority)
     )
 
 
@@ -177,7 +177,7 @@ def _checkpoint_problems(checkpoint: Any) -> List[Problem]:
 
 def validate_replay(decl: Mapping[str, Any]) -> List[Problem]:
     """Validate a replay declaration. Nothing is imported, restored or run."""
-    problems = _missing(decl, REPLAY_FIELDS, "REP-F001") + _dimension_problems(decl)
+    problems = missing_fields(decl, REPLAY_FIELDS, "REP-F001") + _dimension_problems(decl)
     if decl.get("replay_kind") != "none":
         problems += _checkpoint_problems(decl.get("entry_checkpoint"))
     for check in (_layer_problems, _determinism_problems, _kind_problems, _side_effect_problems):
@@ -200,7 +200,7 @@ def _scope_problems(decl: Mapping[str, Any]) -> List[Problem]:
     return problems
 
 
-def _live_ref(ref: Any, now: datetime, name: str) -> List[Problem]:
+def live_ref(ref: Any, now: datetime, name: str) -> List[Problem]:
     """Check a consent or authorization reference is present, unrevoked and unexpired."""
     if not isinstance(ref, Mapping) or not ref.get("ref"):
         return [Problem("INH-A001", f"{name} reference required")]
@@ -218,9 +218,9 @@ def _authority_problems(decl: Mapping[str, Any], now: datetime) -> List[Problem]
     included = set(decl.get("included_scopes") or [])
     problems = []
     if decl.get("inheritance_mode") not in ("none", "reference_only"):
-        problems += _live_ref(decl.get("authorization"), now, "authorization")
+        problems += live_ref(decl.get("authorization"), now, "authorization")
     if included & SENSITIVE_SCOPES:
-        problems += _live_ref(decl.get("consent"), now, "consent")
+        problems += live_ref(decl.get("consent"), now, "consent")
     if decl.get("target_tenant", decl.get("tenant")) != decl.get("tenant"):
         problems.append(Problem("INH-A004", "cross-tenant inheritance is refused in this phase"))
     return problems
@@ -228,9 +228,9 @@ def _authority_problems(decl: Mapping[str, Any], now: datetime) -> List[Problem]
 
 def _inheritance_shape_problems(decl: Mapping[str, Any]) -> List[Problem]:
     """Check modes, parent identity, conflict and revocation behavior, and classifications."""
-    problems = _enum_problem("INH-D001", "inheritance_mode", decl.get("inheritance_mode"), INHERITANCE_MODES)
-    problems += _enum_problem("INH-D002", "conflict_policy", decl.get("conflict_policy"), CONFLICT_POLICIES)
-    problems += _enum_problem("INH-D003", "revocation_behavior", decl.get("revocation_behavior"), REVOCATION_BEHAVIORS)
+    problems = enum_problem("INH-D001", "inheritance_mode", decl.get("inheritance_mode"), INHERITANCE_MODES)
+    problems += enum_problem("INH-D002", "conflict_policy", decl.get("conflict_policy"), CONFLICT_POLICIES)
+    problems += enum_problem("INH-D003", "revocation_behavior", decl.get("revocation_behavior"), REVOCATION_BEHAVIORS)
     if not is_object_id(decl.get("parent_object_id")):
         problems.append(Problem("INH-D004", "parent_object_id must be a #1368 UUIDv7 object ID"))
     source = decl.get("source_classification") or {}
@@ -247,7 +247,7 @@ def _inheritance_shape_problems(decl: Mapping[str, Any]) -> List[Problem]:
 def validate_inheritance(decl: Mapping[str, Any], now: datetime) -> List[Problem]:
     """Validate an inheritance declaration at time now. Nothing is transferred."""
     now = require_aware(now, "now")
-    problems = _missing(decl, INHERITANCE_FIELDS, "INH-F001") + _inheritance_shape_problems(decl)
+    problems = missing_fields(decl, INHERITANCE_FIELDS, "INH-F001") + _inheritance_shape_problems(decl)
     problems += _scope_problems(decl) + _authority_problems(decl, now)
     return problems + find_plaintext_secrets(decl)
 

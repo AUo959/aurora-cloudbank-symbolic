@@ -65,20 +65,23 @@ jobs:
               per_page: 100
             });
             
+            // Earlier weekly reports are snapshots, not work: keep them out of the counts.
+            const isReport = issue => issue.labels.some(l => l.name === 'automated-report');
+
             const now = new Date();
             const thirtyDaysAgo = new Date(now - 30 * 24 * 60 * 60 * 1000);
             
             // Filter aging issues (no updates in 30+ days)
             const agingIssues = allIssues.data.filter(issue => {
               const updated = new Date(issue.updated_at);
-              return updated < thirtyDaysAgo && !issue.labels.some(l => l.name === 'blocked' || l.name === 'stale');
+              return !isReport(issue) && updated < thirtyDaysAgo && !issue.labels.some(l => l.name === 'blocked' || l.name === 'stale');
             });
             
             // Filter backlogged items (no assignee, older than 14 days)
             const fourteenDaysAgo = new Date(now - 14 * 24 * 60 * 60 * 1000);
             const backloggedIssues = allIssues.data.filter(issue => {
               const created = new Date(issue.created_at);
-              return !issue.assignee && created < fourteenDaysAgo && issue.state === 'open';
+              return !isReport(issue) && !issue.assignee && created < fourteenDaysAgo && issue.state === 'open';
             });
             
             // Create report
@@ -127,13 +130,34 @@ jobs:
             // Create or update tracking issue for the weekly report
             const issueTitle = `[Weekly Report] Priority Tracker Status - ${now.toISOString().split('T')[0]}`;
             
-            await github.rest.issues.create({
+            const created = await github.rest.issues.create({
               owner,
               repo,
               title: issueTitle,
               body: report,
               labels: ['automated-report', 'weekly-status']
             });
+
+            // Each report supersedes the last. Close earlier open reports with a pointer;
+            // their text stays on the closed issue. Only generated reports are touched.
+            const previous = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              labels: 'automated-report,weekly-status',
+              per_page: 100
+            });
+            for (const old of previous.data) {
+              if (old.number === created.data.number || old.pull_request) continue;
+              if (!old.title.startsWith('[Weekly Report]')) continue;
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: old.number,
+                body: `Superseded by #${created.data.number}.`
+              });
+              await github.rest.issues.update({ owner, repo, issue_number: old.number, state: 'closed', state_reason: 'completed' });
+            }
             
             console.log('Weekly report created successfully!');
             console.log(report);

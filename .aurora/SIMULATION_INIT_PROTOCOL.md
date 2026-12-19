@@ -301,8 +301,8 @@ CanonRec's owner ruling resolves the current siting class:
 
 The historical `38,600 km` datum is STAGING and is not current siting
 authority. `Earth-Moon L4` remains a historical named candidate, not exact
-current canon. Issue #1456 remains open for the narrower question of the exact
-libration point and primary-body system.
+current canon. Issue #1456 closed on 2026-09-06; the exact libration point and
+primary-body system remain unresolved per `config/canon_provenance.json`.
 
 The runtime may therefore use Lagrange-point siting and a provenance-labeled
 approximate nonzero communications latency. It must not claim exact

@@ -205,7 +205,7 @@ def test_daily_answer_limit(github, start):
     github.add_issue("Pilot", "Two", "Two?")
     conversation.answer_pending(NOW + timedelta(minutes=1))
     case.assertEqual(len(voice.calls), 1)
-    case.assertIn("daily limit", github.comments[-1]["body"])
+    case.assertIn("cap of 1 answers a day, which you can raise", github.comments[-1]["body"])
 
 
 def test_daily_answer_limit_holds_within_one_pass(github, start):

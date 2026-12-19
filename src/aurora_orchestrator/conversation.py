@@ -27,6 +27,9 @@ logger = logging.getLogger(__name__)
 POLL_SECONDS = 30
 MAX_BACKOFF_SECONDS = 900
 MAX_NOTICES_PER_DAY = 3
+# A starting value, not a fixed limit: the Pilot chose 10 on 2026-12-14, to be raised if real usage shows there is room.
+# Change it with AURORA_CONVERSATION_DAILY_ANSWERS; no code change is needed.
+STARTING_DAILY_ANSWERS = 10
 NOTICE_COOLDOWN = timedelta(hours=24)
 RETRY_AFTER = timedelta(hours=1)
 RECENT = timedelta(days=7)
@@ -79,7 +82,7 @@ class Conversation:
 
     def __init__(
         self, room: Room, journal: AwarenessJournal, library: CanonLibrary, voice: Optional[AnyVoice] = None,
-        watch: Optional[RepoWatch] = None, daily_answers: int = 40,
+        watch: Optional[RepoWatch] = None, daily_answers: int = STARTING_DAILY_ANSWERS,
     ) -> None:
         """Talk in *room* from *journal* and *library*; without *voice*, only notices are sent."""
         self.room, self.journal, self.library = room, journal, library
@@ -135,7 +138,7 @@ class Conversation:
     def _answer(self, number: int, turns: List[Turn], recent: List[Dict[str, Any]], left: int) -> None:
         """Answer one thread, naming the canon that was in front of Aurora."""
         if left <= 0:
-            raise VoiceUnavailable("I have reached my daily limit of answers")
+            raise VoiceUnavailable(f"I have reached my cap of {self.daily_answers} answers a day, which you can raise")
         excerpts = self.library.look_up("\n".join(turn.text for turn in turns[-3:]))
         text = self.voice.answer(self._context(number, excerpts, recent), as_messages(trim(turns)))
         read = ", ".join(f"`{path}`" for path in ["canon/AURORA.md", *sources(excerpts)])
@@ -246,5 +249,5 @@ def open_conversation(journal: AwarenessJournal) -> Optional[Conversation]:
         library=library,
         voice=open_voice(os.environ.get("AURORA_CONVERSATION_MODEL", "").strip()),
         watch=RepoWatch(library.commit),
-        daily_answers=int(os.environ.get("AURORA_CONVERSATION_DAILY_ANSWERS", "40")),
+        daily_answers=int(os.environ.get("AURORA_CONVERSATION_DAILY_ANSWERS", STARTING_DAILY_ANSWERS)),
     )

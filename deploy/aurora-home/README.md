@@ -51,12 +51,18 @@ repository: every issue there is a thread.
 | `AURORA_CONVERSATION_CONNECTOR` | The Vercel Connect GitHub connector |
 | `AURORA_CONVERSATION_MODEL` | The model that answers. Empty means notices only |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Optional, stored as a Secret. Answers then use the Pilot's own Claude plan, and the model is a Claude Code name such as `sonnet`. Without it, the model is an AI Gateway name |
-| `AURORA_CONVERSATION_DAILY_ANSWERS` | Answers a day, 40 unless set |
+| `AURORA_CONVERSATION_DAILY_ANSWERS` | Answers a day, 10 unless set. A starting value that can go up, see below |
 
 **Answering on a Claude plan.** `claude setup-token` makes a one-year token that
 draws on the plan's normal limits, with no card or API key. It belongs to the
 person who made it, so use it only while Aurora talks with that one person
 privately. A public demo needs an API key.
+
+**The answer cap is a starting value.** The Pilot set it to 10 a day on
+2026-12-14, before any real usage was known, and it can go up depending on
+the results. After about a week of real conversation, compare the plan's usage
+page with the number of answers given. If there is room, raise
+`AURORA_CONVERSATION_DAILY_ANSWERS` and deploy again. Notices never count.
 
 Apart from that token, no key is stored: the process signs in to Vercel Connect
 and AI Gateway with its own Vercel identity. To turn it on, with the owner's approval:

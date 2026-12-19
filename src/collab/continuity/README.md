@@ -108,3 +108,36 @@ reference and record digest kept. It digests each source before and after and re
 
 Run: `python bin/reconcile_continuity_entities.py [--root REPO] [--out REPORT.json]`. Latest snapshot:
 `docs/continuity/ENTITY_RECONCILIATION_REPORT.md`.
+
+## Trust, consent and lifecycle policy (issue #1380, phase 1)
+
+Maps ORIONCORE `docs/AURORA_CONTINUITY_PACKAGE_POLICY_v1.md` (governance issue #46), which is normative; nothing
+here defines competing semantics. Schema: `schemas/continuity/continuity_policy_records.v0.1.schema.json`.
+
+- `policy.py`: the six independent dimensions (integrity, signature, organizational trust, authorization, consent,
+  lifecycle) with the most restrictive defaults, the policy's permitted transitions, the evidence each target needs,
+  and `apply_transitions`, which stops at the first refusal and keeps the prior state. A content digest presented as a
+  signature is refused (`POL-S001`). `capsule_policy_view` maps today's unkeyed capsule "signature" to an integrity
+  digest and ignores `signed=True` (compatibility gap G2).
+- `policy_decision.py`: `evaluate()` decides one operation and lists every reason for a denial. It needs verified
+  integrity, an active real grant naming the actor, operation, tenant and resource, scoped unexpired real consent for
+  consent-requiring content, and a matching confirmation for high-impact actions. Simulated, fictional-role and
+  symbolic authority grants nothing real. Signature status and organizational trust are never read. Execution is
+  always denied in this phase.
+- `policy_records.py`: plaintext-secret detection that reports paths only, secret-reference checks (never resolved),
+  executable-content declarations that cannot switch execution on, and destroy/purge evidence covering primary
+  stores, replicas, backups, registries, projections, indexes, caches and external copies. A purge with anything
+  unresolved is refused.
+
+Not built yet: persistence, ledger events and HTTP enforcement for these records (later phases).
+
+## Sourced interpretive memory (issue #1371, phase 1)
+
+`interpretive.py` defines `InterpretiveRecord` (schema `schemas/continuity/continuity_interpretive_record.v0.1.schema.json`):
+raw reference, summary, perspective or hypothesis, each with sources, creator, timezone-aware time, confidence and
+verification state. Validation checks provenance, source lineage, that a summary names what it condenses, that
+omitted material never claims retention without a location, that redacted and purge-requested records drop their
+text, and that drift and canonical conflicts carry evidence and cannot be closed without a reference. `open_reviews`
+surfaces them; nothing reconciles them automatically. `interpretive_adapters.py` maps `MemoryStore` entries,
+`OrchestrationMemory` and learned `Pattern` records already in memory, without opening a store or copying text.
+A pattern with no recorded source memories is reported as missing provenance.

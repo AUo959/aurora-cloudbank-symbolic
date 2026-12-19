@@ -1,0 +1,70 @@
+{
+  "schema": "aurora://simulation/gumas/size_tier_calibration/v0.1",
+  "artifact": "GUMAS size tier from CanonRec hull type (fidelity packet P2)",
+  "version": "0.1",
+  "date": "2026-12-19",
+  "layer": "L2",
+  "status": "exploratory_scenario_local_calibration",
+  "authority_boundary": {
+    "hull_type_authority": "CanonRec class_hull_type, or class division where it names a hull type; vessel fit class_hull_type when a named vessel is bound",
+    "tier_table_provenance": "SCENARIO_LOCAL_CALIBRATION",
+    "multiplier_provenance": "SCENARIO_LOCAL_CALIBRATION",
+    "canon_promotion": false,
+    "combat_resolution_authority": false
+  },
+  "method": {
+    "summary": "A ship's hull type, read from canon, selects a coarse size tier. The tier multiplies durability capacities only. Per-hit damage, firepower, mobility, ranges and every other field are untouched.",
+    "hull_type_order": [
+      "named vessel fit identity.class_hull_type (CANON vessel)",
+      "class record class_hull_type",
+      "class record division, only when it is a hull-type term listed in tiers"
+    ],
+    "unknown_rule": "A ship whose hull type is absent, or whose division names a role rather than a hull type, gets tier UNKNOWN and multiplier 1000: its values stay exactly as the frozen constructor built them. No tier is guessed.",
+    "complement_rule": "Crew complement is never read. Complement is not displacement (P1 review matrix), and its ordering disagrees with hull-type order in canon (frigate 180 > stealth destroyer 120; heavy carrier 3500 > supercarrier class 2500).",
+    "multiplier_rule": "Geometric: each tier step doubles durability, with the escort tier equal to today's unscaled values. Chosen as a declared rule, not fitted to any battle length or outcome.",
+    "rounding": "ROUND_HALF_EVEN of capacity * multiplier_permille / 1000"
+  },
+  "scaled_fields": [
+    "shield_capacity_milliunits",
+    "armor_integrity_milliunits",
+    "hull_integrity_milliunits"
+  ],
+  "unscaled_by_design": [
+    "firepower_milliunits",
+    "max_accel_mm_s2",
+    "ranges",
+    "capability_q1000",
+    "resources_q1000",
+    "readiness_q1000"
+  ],
+  "deferred": {
+    "mount_count": "P4 (multiple mounts). Not scaled here, so firepower is never multiplied twice (P1 review matrix, Mounts row).",
+    "carrier_capacity": "P5/P6 (embarked forces, carrier screen). No executable consumer exists yet."
+  },
+  "tiers": {
+    "light": {
+      "ordinal": 1,
+      "durability_multiplier_permille": 500,
+      "hull_types": ["interceptor", "corvette"]
+    },
+    "escort": {
+      "ordinal": 2,
+      "durability_multiplier_permille": 1000,
+      "hull_types": ["frigate", "destroyer", "stealth_destroyer", "escort_destroyer"]
+    },
+    "capital": {
+      "ordinal": 3,
+      "durability_multiplier_permille": 2000,
+      "hull_types": ["cruiser", "battlecruiser", "battleship", "carrier", "heavy_carrier"]
+    },
+    "super_capital": {
+      "ordinal": 4,
+      "durability_multiplier_permille": 4000,
+      "hull_types": ["supercarrier", "dreadnought"]
+    }
+  },
+  "unknown_tier": {
+    "tier": "UNKNOWN",
+    "durability_multiplier_permille": 1000
+  }
+}

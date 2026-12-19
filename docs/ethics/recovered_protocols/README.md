@@ -58,6 +58,8 @@ Runtime implementation should occur only in follow-up issues after reviewers acc
 
 See `PROTOCOL_PROMOTION_PLAN.md` for the detailed plan.
 
+For SHADOWFAX, see the [proposed manual stillness review pilot](SHADOWFAX_PHASE_IN.md). It applies the stillness principle in review without changing the custody record or authorizing runtime enforcement.
+
 ## Custody review, 2026-11-23
 
 Codex verified the raw `SRB_SHADOWFAX_Stillness_v1.0.zip` Git blob

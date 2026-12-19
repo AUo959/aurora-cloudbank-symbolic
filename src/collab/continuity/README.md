@@ -141,3 +141,18 @@ text, and that drift and canonical conflicts carry evidence and cannot be closed
 surfaces them; nothing reconciles them automatically. `interpretive_adapters.py` maps `MemoryStore` entries,
 `OrchestrationMemory` and learned `Pattern` records already in memory, without opening a store or copying text.
 A pattern with no recorded source memories is reported as missing provenance.
+
+## Replay and selective inheritance (issue #1378, phase 1)
+
+`replay.py` validates declarations only (schema
+`schemas/continuity/continuity_replay_inheritance.v0.1.schema.json`); it imports, restores, replays, transfers
+and runs nothing, and `validation_result` always reports `replay_performed: false`. Replay kind, determinism,
+source layer, execution mode and evidence authority are separate fields. Replay keeps the source layer and
+execution mode: GUMAS and scenario-world simulation stay L2, L1 institutional rehearsal stays L1. Deterministic
+claims need inputs digest, versions, equivalence contract, reproduced-output digest and (for simulation) a seed.
+Full-runtime replay is always refused in this phase. Documentary and contextual replay cannot have side effects,
+external calls must come with declared effects, irreversible effects need a confirmation gate, and the entry point
+names a #1374 checkpoint ID and manifest digest. Inheritance names a #1368 parent object, included and excluded
+scopes, conflict and revocation behavior; non-transferable classes, revoked or expired references, cross-tenant
+targets, layer changes and copied content fail closed, and sensitive scopes need live consent and authorization
+references (#1380). A parent relationship is provenance, not permission.

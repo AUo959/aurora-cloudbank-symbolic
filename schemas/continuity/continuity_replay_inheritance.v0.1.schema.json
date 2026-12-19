@@ -1,0 +1,252 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AUo959/aurora-cloudbank-symbolic/main/schemas/continuity/continuity_replay_inheritance.v0.1.schema.json",
+  "title": "Aurora Continuity Replay and Inheritance Declarations",
+  "description": "Declarations for issue #1378. Replay kind, determinism, source layer, execution mode and evidence authority are independent. Declarations are descriptive: validating one imports, restores, replays, transfers or executes nothing, and a passing result is not replay success. Consent and authorization map to issue #1380 and ORIONCORE docs/AURORA_CONTINUITY_PACKAGE_POLICY_v1.md. Semantic rules are enforced by src/collab/continuity/replay.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "replay": {
+      "type": "object",
+      "required": [
+        "replay_kind",
+        "determinism_status",
+        "source_layer",
+        "execution_mode",
+        "evidence_authority",
+        "entry_checkpoint",
+        "deliverables",
+        "dependencies",
+        "initialization_order",
+        "validation_steps",
+        "non_reproducible",
+        "external_calls",
+        "requirements",
+        "side_effects",
+        "confirmation_gates",
+        "limitations",
+        "success_criteria"
+      ],
+      "properties": {
+        "replay_kind": {
+          "enum": [
+            "contextual",
+            "documentary",
+            "full_runtime",
+            "none",
+            "simulation"
+          ]
+        },
+        "determinism_status": {
+          "enum": [
+            "deterministic",
+            "nondeterministic",
+            "not_applicable",
+            "unknown"
+          ]
+        },
+        "source_layer": {
+          "enum": [
+            "L1",
+            "L2",
+            "L3"
+          ]
+        },
+        "execution_mode": {
+          "enum": [
+            "l1_simulated_institutional_rehearsal",
+            "real_world_internal_exercise",
+            "real_world_external_engagement",
+            "not_applicable"
+          ]
+        },
+        "evidence_authority": {
+          "enum": [
+            "operational_simulation_evidence",
+            "internal_assessment_evidence",
+            "independent_external_assurance",
+            "reference_evidence"
+          ]
+        },
+        "entry_checkpoint": {
+          "type": "object",
+          "required": [
+            "checkpoint_id",
+            "manifest_digest"
+          ],
+          "properties": {
+            "checkpoint_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "manifest_digest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "deliverables": {
+          "type": "array"
+        },
+        "dependencies": {
+          "type": "array"
+        },
+        "initialization_order": {
+          "type": "array"
+        },
+        "validation_steps": {
+          "type": "array"
+        },
+        "non_reproducible": {
+          "type": "array"
+        },
+        "external_calls": {
+          "type": "array"
+        },
+        "requirements": {
+          "type": "object"
+        },
+        "side_effects": {
+          "type": "array"
+        },
+        "confirmation_gates": {
+          "type": "array"
+        },
+        "limitations": {
+          "type": "array"
+        },
+        "success_criteria": {
+          "type": "array"
+        },
+        "determinism_evidence": {
+          "type": "object"
+        },
+        "termination": {
+          "type": "string"
+        },
+        "source_system": {
+          "type": "string"
+        }
+      }
+    },
+    "inheritance": {
+      "type": "object",
+      "required": [
+        "inheritance_mode",
+        "parent_object_id",
+        "included_scopes",
+        "excluded_scopes",
+        "conflict_policy",
+        "revocation_behavior",
+        "tenant",
+        "source_classification",
+        "resulting_classification"
+      ],
+      "properties": {
+        "inheritance_mode": {
+          "enum": [
+            "checkpoint_based",
+            "full_context",
+            "none",
+            "policy_filtered",
+            "reference_only",
+            "selective"
+          ]
+        },
+        "parent_object_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "included_scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excluded_scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conflict_policy": {
+          "enum": [
+            "child_wins",
+            "parent_wins",
+            "reject",
+            "stage_for_review"
+          ]
+        },
+        "revocation_behavior": {
+          "enum": [
+            "freeze_and_flag",
+            "stage_for_review",
+            "withdraw_inherited"
+          ]
+        },
+        "tenant": {
+          "type": "string"
+        },
+        "source_classification": {
+          "type": "object"
+        },
+        "resulting_classification": {
+          "type": "object"
+        },
+        "consent": {
+          "type": "object",
+          "required": [
+            "ref",
+            "expires_at"
+          ],
+          "properties": {
+            "ref": {
+              "type": "string"
+            },
+            "expires_at": {
+              "type": "string"
+            },
+            "revoked": {
+              "type": "boolean"
+            }
+          }
+        },
+        "authorization": {
+          "type": "object",
+          "required": [
+            "ref",
+            "expires_at"
+          ],
+          "properties": {
+            "ref": {
+              "type": "string"
+            },
+            "expires_at": {
+              "type": "string"
+            },
+            "revoked": {
+              "type": "boolean"
+            }
+          }
+        },
+        "inheritance_checkpoint": {
+          "type": "object",
+          "required": [
+            "checkpoint_id",
+            "manifest_digest"
+          ],
+          "properties": {
+            "checkpoint_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "manifest_digest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

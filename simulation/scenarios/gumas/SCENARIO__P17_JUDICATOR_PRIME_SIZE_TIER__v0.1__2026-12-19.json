@@ -1,0 +1,42 @@
+{
+  "schema": "aurora://simulation/gumas/asymmetric_scenario/v0.1",
+  "scenario_id": "SIM-L2-P17-JUDICATOR-PRIME-SIZE-TIER-001",
+  "version": "0.1",
+  "evidence_grade": false,
+  "description": "Packet P2 comparison case: the P1 Judicator Prime fit scenario with the exploratory size-tier calibration applied to every ship. Compare against SIM-L2-P17-JUDICATOR-PRIME-FIT-001 (same fleets and fit, no size tiers). The tier table and multipliers are scenario calibration, not canon.",
+  "base_scenario": {
+    "baseline_id": "SIM-L2-FR-P17-EQUAL-001",
+    "baseline_version": "1.2"
+  },
+  "sides": {
+    "loyalist": {
+      "label": "Union task force with Judicator Prime",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "vessel_bindings": [
+        {
+          "class_id": "CLASS-JUDICATOR-01",
+          "instance": 1,
+          "vessel_id": "vessel_gu_001",
+          "source_path": "canon/L2/entities/mobile_assets/vessel_gu_001.json"
+        }
+      ],
+      "doctrine": {
+        "source": "derived"
+      }
+    },
+    "rebel": {
+      "label": "Union task force, class-only",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "doctrine": {
+        "source": "derived"
+      }
+    }
+  },
+  "size_tiers": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__SIZE_TIER__v0.1__2026-12-19.json"
+  }
+}

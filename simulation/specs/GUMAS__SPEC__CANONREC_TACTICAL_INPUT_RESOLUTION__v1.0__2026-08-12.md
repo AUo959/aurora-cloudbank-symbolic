@@ -365,3 +365,51 @@ equations. It carries `vessel_id`, `vessel_name`, identity provenance
 
 **Not in P1:** size tiers (P2), point defence and interception (P3), mounts
 (P4), embarked forces and boarding missions (P5), support and screens (P6).
+
+## Amendment 2026-12-19: size tiers (`gumas-size-tier-v0.1`)
+
+Packet P2 of the class/kit fidelity audit. It adds the missing size axis: today
+every physical value sits on one 1k–20k capability scale, so a Peregrine
+interceptor carries 56% of a Judicator's hull.
+
+**Opt-in, per scenario.** An asymmetric scenario may name a size-tier
+calibration under `size_tiers.calibration`
+(`simulation/calibration/gumas/GUMAS__CALIBRATION__SIZE_TIER__v0.1__2026-12-19.json`).
+Without it nothing changes. Run 0 and Controls A/B/C do not use it, and the
+frozen resolver and T0 constructor are not edited.
+
+**Hull type comes from canon, in this order:**
+
+1. a bound named vessel's `class_hull_type` (from its P1 fit);
+2. the class record's `class_hull_type`;
+3. the class record's `division`, only when that division is itself a hull-type term in the tier table.
+
+A division that names a role (`logistics`, `special_operations`,
+`flagship_command`, `defense_platform`, `diplomatic`, `raider`, `fleet_bulker`)
+is not a hull type. Such a ship gets tier `UNKNOWN` and keeps the values the
+frozen constructor built. No tier is guessed. In the Run-0 roster that is
+Reliant and Sentinel.
+
+**Crew complement is never read.** Complement is not displacement, and in
+canon its order disagrees with hull-type order (frigate 180 against stealth
+destroyer 120; heavy carrier 3,500 against the supercarrier class baseline
+2,500).
+
+**Effect.** The tier multiplies durability capacities only: shield capacity,
+armor integrity and hull integrity, with each current value reset to full.
+Per-hit damage, firepower, mobility, ranges and every q1000 field are
+unchanged. Mount count waits for P4, so firepower is never multiplied twice.
+Carrier capacity waits for P5 and P6, which add its first consumers.
+
+**Labels.** The hull type keeps its source certainty (CANON, or DRAFT for an
+overlay class). The tier table and multipliers are `SCENARIO_LOCAL_CALIBRATION`
+and are not canon. v0.1 uses a declared geometric rule (light 500, escort 1000,
+capital 2000, super-capital 4000 permille). It was chosen as a rule and not
+fitted to any battle length or outcome. Each ship carries a `size_tier` block
+and `provenance.size_tier`. The T0 records `run_identity.size_tiers`, which
+holds the calibration path and hash, each ship's tier with before and after
+values, and the `UNKNOWN` ship ids. The T0 is then re-hashed.
+
+**Fail closed.** The calibration is refused if a hull type appears in two
+tiers, if a multiplier is not positive, or if it scales anything other than
+the three durability capacities.

@@ -70,6 +70,7 @@ _COMMON_ERRORS = {
     "CMD-E005": "no implementation handler is registered; nothing ran",
     "CMD-E006": "request tenant does not match the state tenant",
 }
+READ_PERMISSION = "continuity:read"
 _NO_STATE_CHANGE = ("state_mutation", "canon_write", "ledger_write", "network_call")
 
 
@@ -79,7 +80,7 @@ def _report(command_id: str, outputs: Tuple[str, ...], *limits: str) -> CommandC
         command_id=command_id,
         operation_class=OperationClass.REPORT_ONLY,
         inputs=(("scope", "string"),),
-        permissions=("continuity:read",),
+        permissions=(READ_PERMISSION,),
         preconditions=("catalog_resolves_head",),
         effects=(),
         outputs=outputs,
@@ -95,7 +96,7 @@ def _export(command_id: str) -> CommandContract:
         command_id=command_id,
         operation_class=OperationClass.EXPORT_REQUEST,
         inputs=(("object_id", "uuid"), ("scope", "string")),
-        permissions=("continuity:read", "continuity:export"),
+        permissions=(READ_PERMISSION, "continuity:export"),
         preconditions=("object_exists", "package_policy_allows_export"),
         effects=("export_request_recorded",),
         outputs=("export_request", "manifest_digest"),
@@ -130,7 +131,7 @@ DEFAULT_CONTRACTS: Tuple[CommandContract, ...] = (
         command_id="LOCKMEM",
         operation_class=OperationClass.CHECKPOINT_REQUEST,
         inputs=(("object_id", "uuid"),),
-        permissions=("continuity:read", "continuity:checkpoint"),
+        permissions=(READ_PERMISSION, "continuity:checkpoint"),
         preconditions=("object_exists",),
         effects=("checkpoint_request_recorded",),
         outputs=("checkpoint_request",),

@@ -189,8 +189,9 @@ def test_report_handler_cannot_mutate_state():
         return {}
 
     registry = CommandContractRegistry(handlers={"TAGTRACE": writer})
+    request = _request("TAGTRACE", inputs={"scope": "all"})
     with pytest.raises(TypeError):
-        registry.run(_request("TAGTRACE", inputs={"scope": "all"}), STATE)
+        registry.run(request, STATE)
 
 
 @pytest.mark.unit

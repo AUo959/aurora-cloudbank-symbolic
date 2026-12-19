@@ -306,7 +306,8 @@ def test_apply_transitions_stops_at_first_refusal_and_keeps_history():
     state, problems = apply_transitions(PolicyState(), [integrity, sig, revoke, bad])
     assert state.signature_status is SignatureStatus.REVOKED
     assert state.integrity_status is IntegrityStatus.VERIFIED
-    assert problems and problems[0].message.startswith("transition 3")
+    assert problems
+    assert problems[0].message.startswith("transition 3")
 
 
 @pytest.mark.unit
@@ -400,13 +401,15 @@ def test_deletion_evidence_distinguishes_actions_and_unresolved_copies():
     assert "POL-R002" in _codes(deletion_evidence_problems(_deletion(action="archive")))
     assert "POL-R004" in _codes(deletion_evidence_problems(_deletion(authority="")))
     summary = deletion_summary(_deletion(stores=stores))
-    assert summary["unresolved"] == ["caches"] and summary["valid"] is False
+    assert summary["unresolved"] == ["caches"]
+    assert summary["valid"] is False
 
 
 @pytest.mark.unit
 def test_schema_accepts_records_and_rejects_merged_trust_ladder():
     """The JSON schema accepts the six-dimension state and refuses a single trust level."""
     jsonschema.validate({"policy_state": PolicyState().to_dict()}, SCHEMA)
+    merged = {"policy_state": {**PolicyState().to_dict(), "trust_level": "high"}}
     with pytest.raises(jsonschema.ValidationError):
-        jsonschema.validate({"policy_state": {**PolicyState().to_dict(), "trust_level": "high"}}, SCHEMA)
+        jsonschema.validate(merged, SCHEMA)
     jsonschema.validate({"deletion_evidence": _deletion()}, SCHEMA)

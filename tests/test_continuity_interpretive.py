@@ -165,7 +165,8 @@ def test_memory_retrieval_entry_maps_without_copying_text():
     }
     record = from_memory_retrieval(entry)
     assert record.kind is RecordKind.RAW_REFERENCE
-    assert record.text is None and record.content_ref == "memory_retrieval:m1"
+    assert record.text is None
+    assert record.content_ref == "memory_retrieval:m1"
     assert validate_records([record]) == []
     summary = from_memory_retrieval({**entry, "id": "m2", "metadata": {"type": "summary", "creator": "a"}})
     assert summary.kind is RecordKind.SUMMARY

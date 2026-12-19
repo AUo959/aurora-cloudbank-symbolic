@@ -155,6 +155,7 @@ def _legacy():
 @pytest.fixture
 def fixture_repo(tmp_path):
     """Write the five registry surfaces into a temporary checkout."""
+    root = tmp_path / "repo"
     files = {
         "ORION_STATION_CANONICAL_STAFF_REGISTRY.json": _staff(),
         "config/l1_character_identity_registry.json": _identity(),
@@ -163,10 +164,10 @@ def fixture_repo(tmp_path):
         ".nexus/anchors/registry.json": {"seed": "EOS", "anchors": [{"id": "NEXUS-1"}]},
     }
     for rel, data in files.items():
-        path = tmp_path / rel
+        path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data), encoding="utf-8")
-    return tmp_path
+    return root
 
 
 def _codes(report):
@@ -300,10 +301,10 @@ def test_mapping_preserves_every_source_reference(fixture_repo):
 
 
 @pytest.mark.unit
-def test_reconciliation_mutates_nothing(fixture_repo, tmp_path_factory):
+def test_reconciliation_mutates_nothing(fixture_repo, tmp_path):
     """Running the tool and CLI leaves every source byte unchanged."""
     before = _snapshot(fixture_repo)
-    out = tmp_path_factory.mktemp("out") / "report.json"
+    out = tmp_path / "report.json"
     assert cli_main(["--root", str(fixture_repo), "--out", str(out)]) == 0
     assert _snapshot(fixture_repo) == before
     assert json.loads(out.read_text())["sources_unchanged"] is True
@@ -327,7 +328,10 @@ def test_contained_path_refuses_escape(tmp_path):
 def test_build_report_is_pure(fixture_repo):
     """The same loads give the same report."""
     loads = [f(str(fixture_repo)) for f in (load_staff_registry, load_terminal_registry, load_nexus_anchors)]
-    assert build_report(loads) == build_report(loads)
+    first = build_report(loads)
+    second = build_report(loads)
+    assert json.dumps(first, sort_keys=True) == json.dumps(second, sort_keys=True)
+    assert first["counts"]["records"] == sum(len(load.records) for load in loads)
 
 
 @pytest.mark.unit

@@ -131,11 +131,11 @@ def _source(surface: str, path: str, pointer: str, raw: Any) -> SourceRef:
     return SourceRef(surface=surface, path=path, pointer=pointer, record_digest=record_digest(raw))
 
 
-def _evidence(path: Optional[str], claim: str = "", repository: str = "", confidence: str = "") -> Tuple:
-    """Return a one-item evidence tuple, or an empty one when path is unset."""
+def _evidence(path: Optional[str], claim: str = "", repository: str = "", confidence: str = "") -> List[EvidenceRef]:
+    """Return a one-item evidence list, or an empty one when path is unset."""
     if not path:
-        return ()
-    return (EvidenceRef(path=path, claim=claim, repository=repository, confidence=confidence),)
+        return []
+    return [EvidenceRef(path=path, claim=claim, repository=repository, confidence=confidence)]
 
 
 # --- ORION_STATION_CANONICAL_STAFF_REGISTRY.json -------------------------------------------------
@@ -167,7 +167,7 @@ def _staff_record(group: str, index: int, raw: Mapping[str, Any]) -> EntityRecor
         source_confidence=raw.get("identity_confidence"),
         identifiers=_staff_identifiers(raw),
         aliases=(AliasRef(alias=name, kind=AliasKind.DISPLAY),) if name else (),
-        evidence=_evidence(raw.get("source"), claim=raw.get("role", "")),
+        evidence=tuple(_evidence(raw.get("source"), claim=raw.get("role", ""))),
         layer_signals=tuple(signals),
     )
 
@@ -212,7 +212,7 @@ def _identity_evidence(raw: Mapping[str, Any]) -> Tuple[EvidenceRef, ...]:
     return tuple(refs)
 
 
-def _evidence_from(src: Mapping[str, Any]) -> Tuple[EvidenceRef, ...]:
+def _evidence_from(src: Mapping[str, Any]) -> List[EvidenceRef]:
     """Map one source mapping to evidence."""
     return _evidence(src.get("path"), src.get("claim", ""), src.get("repository", ""), src.get("confidence", ""))
 

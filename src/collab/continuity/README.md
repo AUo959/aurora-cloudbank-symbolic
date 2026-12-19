@@ -90,3 +90,21 @@ The restore journal is in-process; persisting it belongs with the HTTP API phase
 The restore journal persists to `AURORA_CONTINUITY_RESTORE_JOURNAL` (JSON, atomic
 rename) when set. Staged plans are held in memory (newest 100) and must be re-staged
 after a restart.
+
+## Canonical entity and anchor records (issue #1370, phase 1)
+
+`entities.py` defines `EntityRecord` (schema `schemas/continuity/continuity_entity_record.v0.1.schema.json`):
+entity nature, lifecycle, verification, layer and canon status are separate fields and none is inferred from
+another. `entity_id` reuses the #1368 UUIDv7 identity and stays empty until a reviewed migration mints it.
+Records default to `unverified` and `unknown` layer; source confidence is kept verbatim and is not verification.
+A verified record needs evidence.
+
+`entity_sources.py` maps five current surfaces (staff registry, L1 character identity overlay, L1 terminal
+registry, legacy `staff_registry.json`, Nexus anchors) without writing to them. `entity_reconcile.py` joins records
+only on a CanonRec key or a shared staff ID; a shared display name is a candidate link, never a join. It reports
+duplicate IDs, conflicting CanonRec keys, conflicting aliases, orphaned anchors, missing identifiers and provenance,
+layer disagreements, unresolved slots and quarantined names, and proposes one action per cluster with every source
+reference and record digest kept. It digests each source before and after and reports `sources_unchanged`.
+
+Run: `python bin/reconcile_continuity_entities.py [--root REPO] [--out REPORT.json]`. Latest snapshot:
+`docs/continuity/ENTITY_RECONCILIATION_REPORT.md`.

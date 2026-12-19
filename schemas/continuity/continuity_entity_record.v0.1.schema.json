@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AUo959/aurora-cloudbank-symbolic/main/schemas/continuity/continuity_entity_record.v0.1.schema.json",
+  "title": "Aurora Continuity Entity Record",
+  "description": "One entity as one registry surface states it (issue #1370). Entity nature, lifecycle, verification, layer and canon status are independent and none is inferred from another. entity_id reuses the #1368 UUIDv7 object identity and stays null until a reviewed migration mints it. Names and aliases never establish identity, permission or canon. A record grants no authority and is not canon.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_version",
+    "record_key",
+    "entity_id",
+    "entity_nature",
+    "lifecycle_status",
+    "verification_status",
+    "layer",
+    "canon_status",
+    "identifiers",
+    "aliases",
+    "anchors",
+    "source",
+    "evidence",
+    "version"
+  ],
+  "properties": {
+    "record_version": {
+      "const": "aurora.continuity_entity/0.1"
+    },
+    "record_key": {
+      "type": "string",
+      "minLength": 3
+    },
+    "entity_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "canonical_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "display_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entity_nature": {
+      "enum": [
+        "human",
+        "software",
+        "fictional",
+        "simulated_role",
+        "presentation_only",
+        "unknown"
+      ]
+    },
+    "lifecycle_status": {
+      "enum": [
+        "proposed",
+        "active",
+        "deprecated",
+        "archived",
+        "superseded",
+        null
+      ]
+    },
+    "verification_status": {
+      "enum": [
+        "verified",
+        "unverified",
+        "disputed",
+        "not_applicable"
+      ]
+    },
+    "layer": {
+      "enum": [
+        "L1",
+        "L2",
+        "L3",
+        "cross_layer_reference",
+        "unknown"
+      ]
+    },
+    "canon_status": {
+      "enum": [
+        "current_canon",
+        "proposed_design",
+        "experimental_concept",
+        "historical_state",
+        "assumption",
+        "deprecated",
+        null
+      ]
+    },
+    "residency_context": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_declared_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_confidence": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "identifiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "scheme",
+          "status"
+        ],
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "scheme": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "alias",
+          "kind"
+        ],
+        "properties": {
+          "alias": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "display",
+              "presentation",
+              "terminal",
+              "agent"
+            ]
+          }
+        }
+      }
+    },
+    "anchors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "symbolic_tag": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "anchor_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "terminal_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "surface",
+        "path",
+        "pointer",
+        "record_digest"
+      ],
+      "properties": {
+        "surface": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "pointer": {
+          "type": "string"
+        },
+        "record_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "claim": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "layer_signals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "verification_status": {
+            "const": "verified"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

@@ -178,3 +178,17 @@ destination conflicts are held for review (or rejected), an interruption discard
 receipt records custody events with `transfer_performed: false`. `discovery_projection` keeps only minimum
 discovery metadata; `validate_registry_entry` refuses extra fields, secrets and permission claims, because
 discovery never grants access.
+
+## Symbolic presentation profile (issue #1372, phase 1)
+
+`presentation.py` validates presentation objects (schema
+`schemas/continuity/continuity_presentation_profile.v0.1.schema.json`): persona display, glyphs, seals, workflow
+roles and ritual command aliases. Each object references a canonical or interpretive record and never carries
+authority (`grants`, `permissions`, `overrides` are refused). Named roles declare one of `human`, `software`,
+`fictional`, `simulated_role`, `presentation_only` or `unknown`, and non-human kinds cannot be promoted into L1
+registries. A seal that claims verification needs signature evidence with a real signature algorithm, since a
+digest is not a signature. A glyph cannot claim measurement. Execution, persistence, measurement and authority
+claims need an evidence reference. Symbolic state words (aligned, sealed, restored, awake, synchronized,
+resonance, vector, threadbinding) must map to a machine state with evidence or be marked `narrative_only`.
+Ritual aliases name a real command catalog head (#1373 contracts decide what it may do). `strip_presentation`
+removes the layer and keeps every other field.

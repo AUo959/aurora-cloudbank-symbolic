@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AUo959/aurora-cloudbank-symbolic/main/schemas/continuity/continuity_presentation_profile.v0.1.schema.json",
+  "title": "Aurora Symbolic Presentation Profile Object",
+  "description": "Presentation objects for issue #1372: persona display, glyphs, seals, workflow roles and ritual command aliases. They reference canonical or interpretive records and never carry authority. Semantic rules (role kinds, seal evidence, claim evidence, symbolic-term mapping, alias targets) are enforced by src/collab/continuity/presentation.py. Removing every presentation object loses no canonical or interpretive data.",
+  "type": "object",
+  "required": [
+    "object_id",
+    "object_type",
+    "profile_version",
+    "label",
+    "references",
+    "disclosure"
+  ],
+  "properties": {
+    "object_id": {
+      "type": "string"
+    },
+    "object_type": {
+      "enum": [
+        "glyph",
+        "persona",
+        "ritual_alias",
+        "seal",
+        "workflow_role"
+      ]
+    },
+    "profile_version": {
+      "const": "aurora.presentation_profile/0.1"
+    },
+    "label": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "disclosure": {
+      "type": "string",
+      "description": "States whether the object describes simulation, narrative, interpretation or executed state."
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "canonical",
+              "interpretive"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "role_kind": {
+      "enum": [
+        "fictional",
+        "human",
+        "presentation_only",
+        "simulated_role",
+        "software",
+        "unknown"
+      ]
+    },
+    "command_id": {
+      "type": "string",
+      "description": "Ritual aliases only: a real command catalog head. An alias is never a permission."
+    },
+    "claims_verified": {
+      "type": "boolean"
+    },
+    "signature_evidence": {
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "type": "string"
+        },
+        "key_id": {
+          "type": "string"
+        },
+        "verified_at": {
+          "type": "string"
+        }
+      }
+    },
+    "claims": {
+      "type": "object"
+    },
+    "term_mappings": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "machine_state": {
+            "type": "string"
+          },
+          "evidence_ref": {
+            "type": "string"
+          },
+          "narrative_only": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

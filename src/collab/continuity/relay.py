@@ -68,8 +68,7 @@ RELAY_FIELDS = (
     "source_user",
     "destination_user",
 )
-_CONFLATION = {"manual": "activation", "scheduled": "activation", "event_requested": "activation"}
-_CONFLATION.update({t: "transport" for t in TRANSPORTS})
+_CONFLATION = {**dict.fromkeys(ACTIVATIONS, "activation"), **dict.fromkeys(TRANSPORTS, "transport")}
 
 
 def _dimension_problems(decl: Mapping[str, Any]) -> List[Problem]:

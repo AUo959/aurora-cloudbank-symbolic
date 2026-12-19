@@ -38,6 +38,7 @@ from .doctrine import (
 from .overlay import DRAFT_CERTAINTY, DraftOverlayResolver
 from .paths import repo_file
 from .scenario_errors import AsymmetricScenarioError
+from .size_tiers import apply_size_tiers, class_hull_type, load_size_calibration
 from .vessel_fits import apply_vessel_fits, check_unique_placement, pin_vessel_sources, resolver_bindings
 
 SCENARIO_SCHEMA = "aurora://simulation/gumas/asymmetric_scenario/v0.1"
@@ -180,6 +181,28 @@ def _splice_t0(
         base["run_identity"]["vessel_fits_by_side"] = fits_by_side
     base["t0_sha256"] = hashlib.sha256(canonical_json_bytes(base)).hexdigest()
     return base
+
+
+def _apply_scenario_size_tiers(
+    t0: dict[str, Any],
+    scenario: Mapping[str, Any],
+    resolver: DraftOverlayResolver,
+    manifests: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Apply the scenario's opt-in size tiers (P2); return the T0 unchanged without them."""
+    spec = scenario.get("size_tiers")
+    if not spec:
+        return t0
+    calibration = load_size_calibration(str(spec["calibration"]))
+    class_hulls: dict[str, dict[str, dict[str, Any]]] = {}
+    fits_by_side: dict[str, dict[str, Mapping[str, Any]]] = {}
+    for side_id, manifest in sorted(manifests.items()):
+        class_hulls[side_id] = {
+            str(entry["class_id"]): class_hull_type(*resolver.class_record(str(entry["class_id"])), calibration)
+            for entry in manifest.get("roster", [])
+        }
+        fits_by_side[side_id] = {str(fit["vessel_id"]): fit for fit in manifest.get("vessel_fits", [])}
+    return apply_size_tiers(t0, class_hulls, fits_by_side, calibration)
 
 
 def _pin_side_authorities(source_set: dict[str, Any], sides: Mapping[str, Any]) -> None:
@@ -326,6 +349,7 @@ def resolve_asymmetric_inputs(
         raise AsymmetricScenarioError("evidence mode refuses non-evidence inputs: " + "; ".join(reasons))
 
     t0 = _splice_t0(side_t0, manifests, (sides, calibration))
+    t0 = _apply_scenario_size_tiers(t0, scenario, resolver, manifests)
     initial_state = initialize_motion_state(t0)
     run_baseline = _run_baseline(baseline, scenario)
     run_context = initialize_run_context(t0, initial_state, run_baseline, authority_doctrine_by_side=bindings)

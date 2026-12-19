@@ -1,0 +1,34 @@
+{
+  "schema": "aurora://simulation/gumas/asymmetric_scenario/v0.1",
+  "scenario_id": "SIM-L2-P17-SIZE-TIER-CONTROL-001",
+  "version": "0.1",
+  "evidence_grade": false,
+  "description": "Packet P2 comparison case on the frozen P17 geometry. Both sides field the unchanged control fleet under the Union authority, class-only, with the exploratory size-tier calibration applied to every ship. Compare against Run 0 (same fleets, no size tiers). The tier table and multipliers are scenario calibration, not canon.",
+  "base_scenario": {
+    "baseline_id": "SIM-L2-FR-P17-EQUAL-001",
+    "baseline_version": "1.2"
+  },
+  "sides": {
+    "loyalist": {
+      "label": "Union task force, class-only",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "doctrine": {
+        "source": "derived"
+      }
+    },
+    "rebel": {
+      "label": "Union task force, class-only",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "doctrine": {
+        "source": "derived"
+      }
+    }
+  },
+  "size_tiers": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__SIZE_TIER__v0.1__2026-12-19.json"
+  }
+}

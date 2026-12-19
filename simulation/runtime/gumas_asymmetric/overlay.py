@@ -83,6 +83,13 @@ class DraftOverlayResolver(CanonRecTacticalResolver):
     def is_draft(self, class_id: str) -> bool:
         return class_id in self._overlay
 
+    def class_record(self, class_id: str) -> tuple[Dict[str, Any], str]:
+        """Return a ship-class record and its certainty label: DRAFT for overlay records."""
+        if class_id in self._overlay:
+            return dict(self._overlay[class_id]["record"]), DRAFT_CERTAINTY
+        record = self._record(class_id)["record"]
+        return dict(record), self._status(record) or "UNSTATED"
+
     def resolve_class(self, class_id: str, authority_id: str) -> Dict[str, Any]:
         if class_id not in self._overlay:
             return super().resolve_class(class_id, authority_id)

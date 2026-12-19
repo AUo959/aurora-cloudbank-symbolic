@@ -7,6 +7,8 @@ on:
       - 'simulation/canon_snapshots/canonrec/CANONREC__SOURCE_SET__GUMAS_RUN0_PHASE2__v1.0__2026-08-12.json'
       - 'tests/test_canonrec_tactical_resolution.py'
       - 'tests/test_gumas_vessel_fit.py'
+      - 'tests/test_gumas_size_tiers.py'
+      - 'simulation/calibration/gumas/GUMAS__CALIBRATION__SIZE_TIER__*.json'
       - 'simulation/runtime/gumas_asymmetric/**'
       - '.github/workflows/gumas-canonrec-resolution.yml'
   workflow_dispatch:
@@ -45,6 +47,12 @@ jobs:
           GUMAS_CANONREC_ROOT: canonrec
           PYTHONHASHSEED: '0'
         run: pytest --noconftest tests/test_gumas_vessel_fit.py -q --no-header
+
+      - name: Run size-tier tests against pinned CanonRec
+        env:
+          GUMAS_CANONREC_ROOT: canonrec
+          PYTHONHASHSEED: '0'
+        run: pytest --noconftest tests/test_gumas_size_tiers.py -q --no-header
 
       - name: Run real CanonRec control and substitution smoke
         run: |

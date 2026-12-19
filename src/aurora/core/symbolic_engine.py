@@ -1,5 +1,7 @@
 """Aurora Cloudbank Symbolic Engine - Core Implementation"""
 
+import zlib
+
 from .command_grammar import AuroraCommandGrammar, RangeChain
 
 
@@ -29,7 +31,9 @@ class SRBAnchor:
 
     def resolve(self, boundary):
         """Resolve SRB boundary"""
-        self.resolution += hash(str(boundary)) % 1000
+        # crc32 is stable across processes; built-in hash() is salted per run (PYTHONHASHSEED),
+        # which made the resolution vary between runs and hit 0 about once in 1,000.
+        self.resolution += zlib.crc32(str(boundary).encode("utf-8")) % 1000
         return self.resolution
 
     def export(self):

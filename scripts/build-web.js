@@ -26,14 +26,17 @@ class AuroraWebBuilder {
     // Create build directory
     await this.createBuildDirectory();
         
-    // Process HTML files
-    await this.processHtmlFiles();
-        
     // Process JavaScript files  
     await this.processJavaScriptFiles();
         
-    // Process CSS and static assets
+    // Process CSS and static assets. The raw static/js copies still replace the
+    // minified output, as before: minifyJavaScript strips "//" inside strings
+    // (it breaks 'http://' in synergy-dashboard.js), so it is not safe to serve.
     await this.processStaticAssets();
+
+    // Process HTML files last, so the root landing page wins over the
+    // static/index.html stub that used to overwrite it.
+    await this.processHtmlFiles();
         
     // Generate service worker for PWA support
     await this.generateServiceWorker();

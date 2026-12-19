@@ -1,0 +1,337 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AUo959/aurora-cloudbank-symbolic/main/schemas/continuity/continuity_policy_records.v0.1.schema.json",
+  "title": "Aurora Continuity Policy Records",
+  "description": "Shapes for the trust, consent, lifecycle and deletion records of issue #1380, mapped from ORIONCORE docs/AURORA_CONTINUITY_PACKAGE_POLICY_v1.md (governance issue #46), which is normative. The six dimensions are independent; there is no single trust level. A record is descriptive: it activates no execution, relay, deletion, secret resolution or canon promotion. Semantic rules (transitions, evidence, scope, expiry) are enforced by src/collab/continuity/policy*.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "policy_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "integrity_status",
+        "signature_status",
+        "organizational_trust",
+        "authorization_status",
+        "consent_status",
+        "package_lifecycle"
+      ],
+      "properties": {
+        "integrity_status": {
+          "enum": [
+            "unverified",
+            "verified",
+            "failed"
+          ]
+        },
+        "signature_status": {
+          "enum": [
+            "unsigned",
+            "unverified",
+            "verified",
+            "revoked"
+          ]
+        },
+        "organizational_trust": {
+          "enum": [
+            "none",
+            "pending",
+            "trusted",
+            "suspended",
+            "revoked"
+          ]
+        },
+        "authorization_status": {
+          "enum": [
+            "absent",
+            "active",
+            "expired",
+            "revoked"
+          ]
+        },
+        "consent_status": {
+          "enum": [
+            "not_required",
+            "absent",
+            "active",
+            "expired",
+            "revoked"
+          ]
+        },
+        "package_lifecycle": {
+          "enum": [
+            "active",
+            "superseded",
+            "archived",
+            "withdrawn"
+          ]
+        }
+      }
+    },
+    "consent_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "consent_id",
+        "consenting_party",
+        "authority_basis",
+        "authority_mode",
+        "purpose",
+        "permitted_operations",
+        "covered_classes",
+        "issued_at",
+        "expires_at",
+        "tenant",
+        "resource",
+        "revocation_method"
+      ],
+      "properties": {
+        "consent_id": {
+          "type": "string"
+        },
+        "consenting_party": {
+          "type": "string"
+        },
+        "authority_basis": {
+          "type": "string"
+        },
+        "authority_mode": {
+          "enum": [
+            "real",
+            "simulated",
+            "fictional_role",
+            "symbolic"
+          ]
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "permitted_operations": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "reference",
+              "copy",
+              "replay",
+              "inheritance",
+              "relay",
+              "publication",
+              "execution"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "covered_classes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "personal_data",
+              "private_communications",
+              "identity_linked_memory",
+              "confidential_work",
+              "cross_user_context",
+              "restricted_ip",
+              "sensitive_operational",
+              "public",
+              "simulation_output"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "excluded_classes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "personal_data",
+              "private_communications",
+              "identity_linked_memory",
+              "confidential_work",
+              "cross_user_context",
+              "restricted_ip",
+              "sensitive_operational",
+              "public",
+              "simulation_output"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "prohibited_uses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "tenant": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "user": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "repository": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "revocation_method": {
+          "type": "string"
+        },
+        "revoked_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "revocation_evidence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "deletion_evidence": {
+      "type": "object",
+      "required": [
+        "action",
+        "scope",
+        "authority",
+        "timestamp",
+        "reason",
+        "verification_method",
+        "stores",
+        "external_copies"
+      ],
+      "properties": {
+        "action": {
+          "enum": [
+            "destroy",
+            "purge"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authority": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verification_method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stores": {
+          "type": "object",
+          "required": [
+            "primary",
+            "replicas",
+            "backups",
+            "registries",
+            "projections",
+            "indexes",
+            "caches"
+          ],
+          "properties": {
+            "primary": {
+              "enum": [
+                "removed",
+                "retained",
+                "unresolved",
+                "not_applicable"
+              ]
+            },
+            "replicas": {
+              "enum": [
+                "removed",
+                "retained",
+                "unresolved",
+                "not_applicable"
+              ]
+            },
+            "backups": {
+              "enum": [
+                "removed",
+                "retained",
+                "unresolved",
+                "not_applicable"
+              ]
+            },
+            "registries": {
+              "enum": [
+                "removed",
+                "retained",
+                "unresolved",
+                "not_applicable"
+              ]
+            },
+            "projections": {
+              "enum": [
+                "removed",
+                "retained",
+                "unresolved",
+                "not_applicable"
+              ]
+            },
+            "indexes": {
+              "enum": [
+                "removed",
+                "retained",
+                "unresolved",
+                "not_applicable"
+              ]
+            },
+            "caches": {
+              "enum": [
+                "removed",
+                "retained",
+                "unresolved",
+                "not_applicable"
+              ]
+            }
+          }
+        },
+        "external_copies": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "retention_action": {
+      "enum": [
+        "retain",
+        "archive",
+        "redact",
+        "revoke",
+        "supersede",
+        "destroy",
+        "purge"
+      ]
+    }
+  }
+}

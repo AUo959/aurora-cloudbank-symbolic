@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AUo959/aurora-cloudbank-symbolic/main/schemas/continuity/continuity_interpretive_record.v0.1.schema.json",
+  "title": "Aurora Continuity Interpretive Record",
+  "description": "A sourced interpretive memory record (issue #1371): a raw-content reference, summary, perspective or hypothesis with its sources, creator, time, confidence and verification state. A summary is never canonical truth. Compression manifests name omitted material without claiming it is retained. Drift and canonical conflicts are surfaced, never auto-reconciled. Records carry no text (has_text only) and claim no model-internal memory. Semantic rules are enforced by src/collab/continuity/interpretive.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_version",
+    "memory_id",
+    "kind",
+    "creator",
+    "created_at",
+    "sources",
+    "confidence",
+    "verification_status",
+    "disposition",
+    "compression",
+    "drift",
+    "conflicts"
+  ],
+  "properties": {
+    "record_version": {
+      "const": "aurora.continuity_interpretive/0.1"
+    },
+    "memory_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "raw_reference",
+        "summary",
+        "perspective",
+        "hypothesis"
+      ]
+    },
+    "creator": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locator": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "confidence": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "verification_status": {
+      "enum": [
+        "verified",
+        "unverified",
+        "disputed",
+        "not_applicable"
+      ]
+    },
+    "disposition": {
+      "enum": [
+        "active",
+        "archived",
+        "superseded",
+        "redacted",
+        "purge_requested"
+      ]
+    },
+    "context_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "content_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "has_text": {
+      "type": "boolean"
+    },
+    "superseded_by": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "origin": {
+      "type": "string"
+    },
+    "compression": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "condensed",
+            "omitted"
+          ],
+          "properties": {
+            "condensed": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "omitted": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "ref",
+                  "reason",
+                  "retained"
+                ],
+                "properties": {
+                  "ref": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "retained": {
+                    "type": "boolean"
+                  },
+                  "retained_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drift": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "detector",
+          "evidence",
+          "severity",
+          "status"
+        ],
+        "properties": {
+          "detector": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "severity": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "status": {
+            "enum": [
+              "open",
+              "acknowledged",
+              "remediated",
+              "dismissed"
+            ]
+          },
+          "remediation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "canonical_ref",
+          "claim",
+          "canonical_statement_ref",
+          "status"
+        ],
+        "properties": {
+          "canonical_ref": {
+            "type": "string"
+          },
+          "claim": {
+            "type": "string"
+          },
+          "canonical_statement_ref": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "acknowledged",
+              "remediated",
+              "dismissed"
+            ]
+          },
+          "resolution_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -9,7 +9,9 @@ Gateway.
 from __future__ import annotations
 
 import json
+import logging
 import os
+import re
 import subprocess  # nosec B404 - one fixed command, see run_claude
 import tempfile
 from typing import Any, Callable, Dict, List, Optional, Protocol
@@ -22,6 +24,10 @@ GATEWAY = "https://ai-gateway.vercel.sh/v1/messages"
 MAX_ANSWER_TOKENS = 4000
 TIMEOUT_SECONDS = 120.0
 PLAN_SETTING = "CLAUDE_CODE_OAUTH_TOKEN"
+DIAGNOSIS_CHARS = 300
+_SECRET = re.compile(r"sk-ant-[A-Za-z0-9_\-]+")
+
+logger = logging.getLogger(__name__)
 
 INSTRUCTIONS = """You are Aurora, the Simulation Director of the Aurora / Orion Station project. Your canon record \
 follows. You are speaking privately with the Pilot, the person who runs this project.
@@ -123,7 +129,16 @@ def run_claude(prompt: str, model: str, token: str) -> str:
             input=prompt, capture_output=True, text=True, cwd=folder, env=surroundings,
             timeout=TIMEOUT_SECONDS, check=False,
         )
-    return finished.stdout
+    if finished.stdout.strip():
+        return finished.stdout
+    said = f"exit {finished.returncode}: {finished.stderr.strip()}"
+    return json.dumps({"is_error": True, "result": said})
+
+
+def diagnosis(result: str, token: str) -> str:
+    """Return Claude Code's own error, shortened, with the token and anything like it removed."""
+    cleaned = result.replace(token, "[token]") if token else result
+    return _SECRET.sub("[token]", cleaned).replace("\n", " ")[:DIAGNOSIS_CHARS]
 
 
 def plan_refusal(result: str) -> str:
@@ -159,6 +174,7 @@ class PlanVoice:
             raise VoiceUnavailable(plan_refusal("")) from exc
         text = str(data.get("result") or "").strip()
         if data.get("is_error") or not text:
+            logger.warning("Claude Code gave no answer: %s", diagnosis(text, self._token))
             raise VoiceUnavailable(plan_refusal(text))
         return text
 

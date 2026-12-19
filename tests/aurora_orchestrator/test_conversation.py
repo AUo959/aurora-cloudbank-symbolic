@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import subprocess
 import unittest
 from datetime import datetime, timedelta, timezone
 
@@ -14,6 +15,7 @@ from src.aurora_orchestrator import live_readings, noticing, repo_watch
 from src.aurora_orchestrator.awareness_journal import AwarenessJournal
 from src.aurora_orchestrator.canon_library import CanonLibrary
 from src.aurora_orchestrator.conversation_room import MARK, ConnectedToken, Room, RoomNotPrivate, quiet
+from src.aurora_orchestrator import conversation_voice
 from src.aurora_orchestrator.conversation_voice import PLAN_SETTING, PlanVoice, Voice, VoiceUnavailable, open_voice
 
 case = unittest.TestCase()
@@ -362,6 +364,25 @@ def test_plan_voice_failures_are_plain(printed, reason):
     with pytest.raises(VoiceUnavailable, match=reason):
         voice.answer({"aurora_record": ""}, [])
 
+
+
+def test_plan_voice_logs_the_real_error_without_the_token(caplog):
+    """The log names Claude Code's own error, so a refusal can be diagnosed, but never holds the token."""
+    printed = json.dumps({"is_error": True, "result": "Invalid bearer token secret-123 sk-ant-oat01-AbC_9\nrun /login"})
+    voice = PlanVoice("sonnet", "secret-123", lambda *_: printed)
+    with pytest.raises(VoiceUnavailable):
+        voice.answer({"aurora_record": ""}, [])
+    case.assertIn("Invalid bearer token [token] [token] run /login", caplog.text)
+    case.assertNotIn("secret-123", caplog.text)
+    case.assertNotIn("sk-ant", caplog.text)
+
+
+def test_run_claude_reports_a_silent_failure(monkeypatch):
+    """When Claude Code prints nothing, its exit code and error output come back as an error."""
+    finished = subprocess.CompletedProcess([], 1, stdout="", stderr="Invalid API key\n")
+    monkeypatch.setattr(conversation_voice.subprocess, "run", lambda *_, **__: finished)
+    data = json.loads(conversation_voice.run_claude("hi", "sonnet", "secret"))
+    case.assertEqual(data, {"is_error": True, "result": "exit 1: Invalid API key"})
 
 def test_the_settings_choose_the_voice(monkeypatch):
     """A plan token wins; without one the gateway is used; no model means notices only."""

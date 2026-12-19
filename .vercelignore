@@ -67,8 +67,8 @@ automation_audit_report.json
 # Demo and example files
 demo_*.js
 demo_*.cjs
-aurora_*.html
-index.html
+# index.html and aurora_dashboard.html are the site itself: scripts/build-web.js copies them
+# into build/. Ignoring them left build/ without an index page, so every path returned 404.
 
 # Configuration files not needed in production
 conftest.py

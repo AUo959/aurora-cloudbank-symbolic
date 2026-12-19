@@ -103,6 +103,8 @@
         "rationale",
         "evidence_source_refs"
       ],
+      "if": {"required": ["successor_grade"]},
+      "then": {"properties": {"relationship": {"const": "successor"}}},
       "properties": {
         "left_intent_key": {
           "type": "string",
@@ -125,6 +127,10 @@
             "orphaned",
             "uncertain"
           ]
+        },
+        "successor_grade": {
+          "description": "Optional source-backed grade for a supplied successor relationship.",
+          "enum": ["full", "partial", "uncertain"]
         },
         "rationale": {"type": "string", "minLength": 1},
         "evidence_source_refs": {

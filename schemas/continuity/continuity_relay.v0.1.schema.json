@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AUo959/aurora-cloudbank-symbolic/main/schemas/continuity/continuity_relay.v0.1.schema.json",
+  "title": "Aurora Continuity Relay Declarations and Discovery Entries",
+  "description": "Declarations for issue #1379. Direction, transport, activation and enabled state are independent. Phase 1 accepts manual activation with offline_transfer or store_and_forward transport only; validating a declaration or planning a transfer writes, contacts or schedules nothing, and a passing result is not transfer success. Trust, consent and authorization are references to issue #1380 and ORIONCORE docs/AURORA_CONTINUITY_PACKAGE_POLICY_v1.md. Semantic rules are enforced by src/collab/continuity/relay.py and relay_transfer.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "relay": {
+      "$ref": "#/$defs/relay"
+    },
+    "discovery_entry": {
+      "$ref": "#/$defs/discovery_entry"
+    }
+  },
+  "$defs": {
+    "reference": {
+      "type": "object",
+      "required": [
+        "ref"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "revoked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "required": [
+        "layer",
+        "execution_mode",
+        "evidence_authority",
+        "data_treatment"
+      ],
+      "properties": {
+        "layer": {
+          "enum": [
+            "L1",
+            "L2",
+            "L3"
+          ]
+        },
+        "execution_mode": {
+          "type": "string"
+        },
+        "evidence_authority": {
+          "type": "string"
+        },
+        "data_treatment": {
+          "type": "string"
+        }
+      }
+    },
+    "relay": {
+      "type": "object",
+      "required": [
+        "relay_id",
+        "relay_version",
+        "source",
+        "destinations",
+        "direction",
+        "transport",
+        "activation",
+        "enabled",
+        "semantics",
+        "approved_scopes",
+        "excluded_scopes",
+        "authentication",
+        "encryption",
+        "trust",
+        "consent",
+        "authorization",
+        "conflict_policy",
+        "lifecycle_state",
+        "revocation_status",
+        "audit_destination",
+        "interruption",
+        "side_effects",
+        "source_classification",
+        "destination_classification",
+        "source_tenant",
+        "destination_tenant",
+        "source_user",
+        "destination_user"
+      ],
+      "properties": {
+        "relay_id": {
+          "type": "string"
+        },
+        "relay_version": {
+          "const": "aurora.continuity_relay/0.1"
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "object_id",
+            "package_digest"
+          ],
+          "properties": {
+            "object_id": {
+              "type": "string"
+            },
+            "package_digest": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        "destinations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "direction": {
+          "enum": [
+            "bidirectional",
+            "pull",
+            "push"
+          ],
+          "description": "Transfer direction only. manual is an activation and offline_transfer a transport."
+        },
+        "transport": {
+          "enum": [
+            "direct",
+            "offline_transfer",
+            "store_and_forward"
+          ]
+        },
+        "activation": {
+          "enum": [
+            "event_requested",
+            "manual",
+            "scheduled"
+          ],
+          "description": "scheduled and event_requested are representable but refused in phase 1."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Must be false in phase 1."
+        },
+        "semantics": {
+          "enum": [
+            "copy",
+            "move",
+            "reference",
+            "synchronize"
+          ]
+        },
+        "approved_scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excluded_scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "authentication": {
+          "$ref": "#/$defs/reference"
+        },
+        "encryption": {
+          "$ref": "#/$defs/reference"
+        },
+        "trust": {
+          "$ref": "#/$defs/reference"
+        },
+        "consent": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/reference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "authorization": {
+          "$ref": "#/$defs/reference"
+        },
+        "conflict_policy": {
+          "enum": [
+            "reject",
+            "stage_for_review"
+          ]
+        },
+        "lifecycle_state": {
+          "enum": [
+            "approved",
+            "draft",
+            "proposed",
+            "retired",
+            "suspended"
+          ]
+        },
+        "revocation_status": {
+          "enum": [
+            "active",
+            "revoked"
+          ]
+        },
+        "audit_destination": {
+          "type": "string"
+        },
+        "interruption": {
+          "enum": [
+            "abort_without_change",
+            "resume_from_receipt"
+          ]
+        },
+        "side_effects": {
+          "type": "array"
+        },
+        "source_classification": {
+          "$ref": "#/$defs/classification"
+        },
+        "destination_classification": {
+          "$ref": "#/$defs/classification"
+        },
+        "source_tenant": {
+          "type": "string"
+        },
+        "destination_tenant": {
+          "type": "string"
+        },
+        "source_user": {
+          "type": "string"
+        },
+        "destination_user": {
+          "type": "string"
+        },
+        "requested_schedule": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Recorded only; never activated."
+        },
+        "requested_event": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Recorded only; never activated."
+        },
+        "source_system": {
+          "type": "string"
+        }
+      }
+    },
+    "discovery_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "object_id",
+        "display_name",
+        "version",
+        "integrity_ref"
+      ],
+      "description": "Minimum discovery metadata. Discovery never implies access, inheritance, import, relay, execution or publication.",
+      "properties": {
+        "object_id": {
+          "type": "string"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "lifecycle_state": {
+          "type": "string"
+        },
+        "steward_ref": {
+          "type": "string"
+        },
+        "package_ref": {
+          "type": "string"
+        },
+        "integrity_ref": {
+          "type": "string"
+        },
+        "compatibility_version": {
+          "type": "string"
+        },
+        "classification": {
+          "type": [
+            "object",
+            "string"
+          ]
+        },
+        "access_posture": {
+          "type": [
+            "object",
+            "string"
+          ]
+        }
+      }
+    }
+  }
+}

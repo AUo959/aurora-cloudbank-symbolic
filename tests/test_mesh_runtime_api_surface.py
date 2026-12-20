@@ -79,7 +79,8 @@ def test_mesh_runtime_api_surface(tmp_path: Path) -> None:
     status = client.get("/api/mesh/status").json()
     checks.assertEqual(status["mesh_status"], "operational")
     checks.assertEqual(status["total_agents"], 48)
-    checks.assertEqual(status["total_terminals"], 56)
+    # 42 crew + Aurora + 5 L1 relays + HALO + 6 L3 frameworks; the false 36th-human slot terminal is retired (#1454).
+    checks.assertEqual(status["total_terminals"], 55)
     agent_ids = {agent["agent_id"] for agent in status["agents"]}
     checks.assertIn(
         "aurora",
@@ -88,7 +89,7 @@ def test_mesh_runtime_api_surface(tmp_path: Path) -> None:
     )
 
     terminals = client.get("/api/mesh/terminals").json()
-    checks.assertEqual(terminals["total"], 56)
+    checks.assertEqual(terminals["total"], 55)
     carmen_terminal = client.get("/api/mesh/terminals/core_development.carmen.term")
     checks.assertEqual(carmen_terminal.status_code, 200)
     checks.assertEqual(carmen_terminal.json()["owner_agent_id"], "carmen_rivas")

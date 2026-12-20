@@ -29,7 +29,7 @@ def test_l1_terminal_registry_human_terminals_are_routable(tmp_path: Path) -> No
     terminals = runtime.list_terminals()
 
     human_terminals = [terminal for terminal in terminals if terminal["owner_class"] == "human_l1"]
-    checks.assertEqual(len(human_terminals), 41)
+    checks.assertEqual(len(human_terminals), 42)
     checks.assertTrue(all(terminal["routable"] for terminal in human_terminals))
     checks.assertTrue(all(terminal["mesh_route"]["channel_id"] for terminal in human_terminals))
 

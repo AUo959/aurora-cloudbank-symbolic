@@ -161,6 +161,7 @@ def _staff_record(group: str, index: int, raw: Mapping[str, Any]) -> EntityRecor
         source=_source("orion_staff_registry", STAFF_PATH, f"/{group}/{index}", raw),
         display_name=name,
         entity_nature=STAFF_GROUP_NATURE[group],
+        canonical_ref=raw.get("canon_entity_id"),
         layer=layer_from_signals(signals),
         residency_context=raw.get("division"),
         source_declared_type=raw.get("entity_type") or group,

@@ -45,3 +45,11 @@ def test_home_page_entity_total_matches_registry() -> None:
 def test_home_page_does_not_call_relays_l2() -> None:
     assert "L2 relay agents" not in HOME
     assert "L2 Relays" not in HOME
+    assert "L2 — Relay Agents" not in HOME
+
+
+def test_home_page_architecture_places_relays_at_l1_managing_l2() -> None:
+    """CanonRec canon/L1/station/RELAY_AGENTS.md: relays live at L1 and monitor and translate for L2."""
+    section = HOME[HOME.index('id="architecture"') : HOME.index('id="modules"')]
+    assert "relay agents live at L1" in section
+    assert "managing L2" in section

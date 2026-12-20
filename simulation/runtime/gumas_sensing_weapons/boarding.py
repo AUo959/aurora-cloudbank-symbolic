@@ -205,7 +205,12 @@ def _craft_intercept_draw(seed_u64: int, operation_id: str, macrostep_index: int
 def _craft_intercepted(
     operation: Mapping[str, Any], target: Mapping[str, Any], macrostep_index: int, seed_u64: int, source_sha256: str
 ) -> dict[str, Any] | None:
-    """Return the resolved operation if point defence intercepts the craft this step, else None."""
+    """Return the resolved operation if point defence intercepts the craft this step, else None.
+
+    An out-of-action defender fires no point defence.
+    """
+    if str(target.get("disposition") or "") in PROTECTED_DISPOSITIONS:
+        return None
     if not _point_defense_int(target, POINT_DEFENSE_FIELD):
         return None
     rate = _point_defense_int(target, POINT_DEFENSE_CRAFT_INTERCEPT_FIELD)

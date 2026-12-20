@@ -185,6 +185,14 @@ def test_craft_leg_needs_point_defense_and_a_stated_rate():
     CHECK.assertIsNone(boarding._craft_intercepted(operation, undefended, 5, 1, "src"))
 
 
+@pytest.mark.unit
+@pytest.mark.parametrize("disposition", ["destroyed", "disabled", "surrendered"])
+def test_out_of_action_defender_fires_no_point_defense(disposition):
+    physical = {"point_defense_q1000": 1000, "point_defense_craft_intercept_q1000_per_step": 1000}
+    target = {"disposition": disposition, "physical": physical}
+    CHECK.assertIsNone(boarding._craft_intercepted({"operation_id": "op"}, target, 5, 1, "src"))
+
+
 @needs_canonrec
 def test_scenario_without_point_defense_has_no_p3_fields():
     vessels = resolve_asymmetric_inputs(CANONREC_ROOT, _scenario(point_defense=False)).t0["vessels"]

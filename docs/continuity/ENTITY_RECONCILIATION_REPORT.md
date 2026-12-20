@@ -1,7 +1,7 @@
 # Entity and anchor reconciliation report (issue #1370, phase 1)
 
-Snapshot of `bin/reconcile_continuity_entities.py` run on `main` at `27d3b51`, 2026-12-19.
-Full machine-readable output: `entity_reconciliation_report__2026-12-19.json` in this folder.
+Snapshot of `bin/reconcile_continuity_entities.py`, re-run 2026-12-20 after the classification items below were
+resolved from canon. Full machine-readable output: `entity_reconciliation_report__2026-12-20.json` in this folder.
 The run was read-only: every source file had the same SHA-256 before and after (`sources_unchanged: true`).
 
 This report is a mapping, not canon. It promotes nothing, mints no `entity_id`, and changes no registry.
@@ -35,7 +35,6 @@ for review, not joins, because a name cannot establish identity.
 | `missing_identifier` | 6 | Staff entries with no ID or CanonRec key: Varya Lin, Dr. Amira Sato, Julian Markov, Leena Porter, Jiro Tanaka, Dr. Ren Feldman (all `LEGACY_SEED`). The terminal registry carries CanonRec keys for all six, pending link confirmation. |
 | `missing_provenance` | 3 | The three `staff_registry.json` entries (GitHub Copilot, Aurora System Coordinator, Dev Team Lead) cite no source. |
 | `orphaned_anchor` | 3 | `l1_unresolved_human_slot_terminal`, and the Nexus anchors `NEXUS-BOOTSTRAP-2025` and `T1-NEXUS-INIT-20250925`. |
-| `layer_signals_conflict` | 1 | HALO in the staff registry: ID `L2_HALO` and `triplex_role` LAYER_2, but `entity_type` L1_CONTINUITY_SYSTEM_ENTITY. Its layer stays `unknown` here; the terminal registry states L1. |
 | `unresolved_slot` | 1 | `UNRESOLVED_HUMAN_001` (36 declared, 35 reconstructed). Issue #1454 tracks this as a likely off-by-one. |
 | `quarantined_reference` | 1 | "Prof. Karl Sorensen": must not be instantiated; possible referent ORION.ENTITY.0010. |
 
@@ -50,10 +49,14 @@ No duplicate IDs, no conflicting CanonRec keys and no conflicting aliases were f
 | `resolve_canonical_ref` | 4 | No key and no name match. |
 | `resolve_slot_against_canonrec` | 1 | The unresolved human slot. |
 
-## Classification choices that need an owner ruling
+## Classification items resolved from canon (2026-12-20)
 
-- **Nature of L1 crew.** Sources say `human`; the record keeps that as the in-world nature. Whether in-world crew
-  should instead read `fictional` (the issue keeps both values) is a canon call, not a tool default.
-- **Nature of L3 frameworks.** Sources call them frameworks, not software or people; they stay `unknown`.
-- **Layer of Aurora.** The terminal registry states L2 for Aurora's terminal; Aurora spans all layers. The tool
-  records the source's statement and does not decide.
+These were listed as owner rulings in the first snapshot. Each has a source that settles it, so none needs one.
+
+| Item | Resolution | Source |
+| --- | --- | --- |
+| Nature of L1 crew | `human`. `entity_nature` records what the source states, and the sources state human. Whether a record is in-world is carried by its layer (L1 is Orion Station reality), not by its nature. `fictional` is for records a source itself labels fictional. | Staff and identity registries; `docs/architecture/LAYER_ARCHITECTURE.md` |
+| Nature of L3 frameworks | `software`. The source register describes each one as an engine or system (Axiomera: "Moral reasoning engine and ethical arbitration system"). | `simulation/CODEX_PHASE6_TECHNICAL_REGISTER.json` |
+| Layer of Aurora | `all_layers`. The terminal row now states `canon_layer: ALL` with `l1_station_layer: L1` (the L1 seat). The old L2 came from the 2026-02 entity registry row that canon supersedes. | CanonRec `canon/AURORA.md` (ORION.ENTITY.0048, `layer: ALL`) |
+| Layer of HALO | `L1`. The staff mirror's `L2_HALO` ID and LAYER_2 role are legacy naming. The `layer_signals_conflict` finding is cleared for HALO by the canon statement, which the record cites as evidence. | CanonRec `canon/AURORA.md` ("Relay agents and HALO live at L1") |
+| Unresolved human slot | Remains unresolved by design: canon records 35 reconstructable humans and one declared slot. A tool cannot fill it without inventing a person. | CanonRec `canon/L1/station/staging_2026-04/ORION__CANON__L1_ENTITY_REGISTRY__v2.0__2026-04-08.md` |

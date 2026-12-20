@@ -20,6 +20,7 @@ from .entities import (
     AliasKind,
     AliasRef,
     AnchorFields,
+    EntityLayer,
     EntityNature,
     EntityRecord,
     EvidenceRef,
@@ -37,8 +38,12 @@ STAFF_GROUP_NATURE = {
     "ai_core": EntityNature.SOFTWARE,
     "l2_relay_agents": EntityNature.SOFTWARE,
     "halo_system_entities": EntityNature.SOFTWARE,
-    "l3_framework_systems": EntityNature.UNKNOWN,
+    # simulation/CODEX_PHASE6_TECHNICAL_REGISTER.json describes each L3 framework as an engine or system
+    # (e.g. Axiomera: "Moral reasoning engine and ethical arbitration system"), so the source states software.
+    "l3_framework_systems": EntityNature.SOFTWARE,
 }
+# Canon statements that settle a layer the mirror's own fields disagree on, with the canon source.
+CANON_LAYER_STATEMENTS = {"L2_HALO": ("L1", "CanonRec:canon/AURORA.md", "Relay agents and HALO live at L1.")}
 TERMINAL_CLASS_NATURE = {
     "human_l1": EntityNature.HUMAN,
     "ai_core": EntityNature.SOFTWARE,
@@ -157,17 +162,22 @@ def _staff_record(group: str, index: int, raw: Mapping[str, Any]) -> EntityRecor
     """Map one staff registry entry."""
     signals = _signals(raw.get("entity_type"), raw.get("id"), raw.get("triplex_role"))
     name = raw.get("name")
+    layer, evidence = layer_from_signals(signals), _evidence(raw.get("source"), claim=raw.get("role", ""))
+    if raw.get("id") in CANON_LAYER_STATEMENTS:
+        canon_layer, canon_source, claim = CANON_LAYER_STATEMENTS[raw["id"]]
+        layer = EntityLayer(canon_layer)
+        evidence += _evidence(canon_source, claim=claim)
     return EntityRecord(
         source=_source("orion_staff_registry", STAFF_PATH, f"/{group}/{index}", raw),
         display_name=name,
         entity_nature=STAFF_GROUP_NATURE[group],
-        layer=layer_from_signals(signals),
+        layer=layer,
         residency_context=raw.get("division"),
         source_declared_type=raw.get("entity_type") or group,
         source_confidence=raw.get("identity_confidence"),
         identifiers=_staff_identifiers(raw),
         aliases=(AliasRef(alias=name, kind=AliasKind.DISPLAY),) if name else (),
-        evidence=tuple(_evidence(raw.get("source"), claim=raw.get("role", ""))),
+        evidence=tuple(evidence),
         layer_signals=tuple(signals),
     )
 

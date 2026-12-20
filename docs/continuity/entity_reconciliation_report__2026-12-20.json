@@ -544,7 +544,6 @@
   "counts": {
     "clusters": 104,
     "findings": {
-      "layer_signals_conflict": 1,
       "missing_identifier": 6,
       "missing_provenance": 3,
       "orphaned_anchor": 3,
@@ -607,15 +606,6 @@
       ],
       "severity": "warning",
       "subject": "Dr. Ren Feldman"
-    },
-    {
-      "code": "layer_signals_conflict",
-      "detail": "fields name different layers: ['L1', 'L2', 'L2']",
-      "record_keys": [
-        "orion_staff_registry:/halo_system_entities/0"
-      ],
-      "severity": "warning",
-      "subject": "HALO"
     },
     {
       "code": "unresolved_slot",
@@ -703,7 +693,7 @@
         {
           "path": "config/mesh/terminals/l1_terminal_registry.v1.json",
           "pointer": "/profiles/0",
-          "record_digest": "e9f1db3007cdb91094d7a39a626afd5f01e8d51a2ef1aeba0540a9d51150628b",
+          "record_digest": "71a279b8a33d8be05cbef54e12ca5014bbd26ec4711857d2a35d2b26d62885e3",
           "surface": "l1_terminal_registry"
         }
       ]
@@ -4438,6 +4428,12 @@
           "confidence": "",
           "path": "simulation/CODEX_PHASE6_TECHNICAL_REGISTER.json",
           "repository": ""
+        },
+        {
+          "claim": "Relay agents and HALO live at L1.",
+          "confidence": "",
+          "path": "CanonRec:canon/AURORA.md",
+          "repository": ""
         }
       ],
       "identifiers": [
@@ -4452,7 +4448,7 @@
           "value": "RELAY_006"
         }
       ],
-      "layer": "unknown",
+      "layer": "L1",
       "layer_signals": [
         "L1",
         "L2",
@@ -4490,7 +4486,7 @@
       "canonical_ref": null,
       "display_name": "Axiomera",
       "entity_id": null,
-      "entity_nature": "unknown",
+      "entity_nature": "software",
       "evidence": [
         {
           "claim": "Ethics Arbitration Framework",
@@ -4543,7 +4539,7 @@
       "canonical_ref": null,
       "display_name": "Glyphon",
       "entity_id": null,
-      "entity_nature": "unknown",
+      "entity_nature": "software",
       "evidence": [
         {
           "claim": "Drift Alignment Framework",
@@ -4596,7 +4592,7 @@
       "canonical_ref": null,
       "display_name": "Sentari",
       "entity_id": null,
-      "entity_nature": "unknown",
+      "entity_nature": "software",
       "evidence": [
         {
           "claim": "Resonance Stabilization Framework",
@@ -4649,7 +4645,7 @@
       "canonical_ref": null,
       "display_name": "Caelion",
       "entity_id": null,
-      "entity_nature": "unknown",
+      "entity_nature": "software",
       "evidence": [
         {
           "claim": "Anchor Propagation Framework",
@@ -4702,7 +4698,7 @@
       "canonical_ref": null,
       "display_name": "Velatrix",
       "entity_id": null,
-      "entity_nature": "unknown",
+      "entity_nature": "software",
       "evidence": [
         {
           "claim": "Continuity & Anti-Obfuscation Framework",
@@ -4755,7 +4751,7 @@
       "canonical_ref": null,
       "display_name": "Harmion",
       "entity_id": null,
-      "entity_nature": "unknown",
+      "entity_nature": "software",
       "evidence": [
         {
           "claim": "Symbolic Compression Framework",
@@ -5009,6 +5005,12 @@
         {
           "claim": "",
           "confidence": "",
+          "path": "CanonRec:canon/AURORA.md",
+          "repository": ""
+        },
+        {
+          "claim": "",
+          "confidence": "",
           "path": "reports/analysis/pat_terminal_salvage_scan__2026-06-14.md",
           "repository": ""
         },
@@ -5026,10 +5028,10 @@
         }
       ],
       "identifiers": [],
-      "layer": "L2",
+      "layer": "all_layers",
       "layer_signals": [
-        "L2",
-        "L2"
+        "ALL",
+        "L1"
       ],
       "lifecycle_status": null,
       "notes": [],
@@ -5039,7 +5041,7 @@
       "source": {
         "path": "config/mesh/terminals/l1_terminal_registry.v1.json",
         "pointer": "/profiles/0",
-        "record_digest": "e9f1db3007cdb91094d7a39a626afd5f01e8d51a2ef1aeba0540a9d51150628b",
+        "record_digest": "71a279b8a33d8be05cbef54e12ca5014bbd26ec4711857d2a35d2b26d62885e3",
         "surface": "l1_terminal_registry"
       },
       "source_confidence": null,
@@ -9154,7 +9156,7 @@
       "surface": "l1_character_identity"
     },
     {
-      "file_digest": "2027e05281d5fe9af28fd2cb692bea91844f4b8ba3fcec71719398ab22d9046b",
+      "file_digest": "45774143cea5e9bc72f94051eda7cf024aa526999efd4a38b19047c34e984674",
       "path": "config/mesh/terminals/l1_terminal_registry.v1.json",
       "surface": "l1_terminal_registry"
     },

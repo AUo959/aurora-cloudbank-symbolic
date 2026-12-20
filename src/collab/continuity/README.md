@@ -220,7 +220,8 @@ discovery never grants access.
 ## Commands that run (issue #1373, phase 2)
 
 Phase 1 (`src/aurora/core/command_grammar/contracts.py`) gave every supported catalog command a contract and a
-registry that runs nothing it has no handler for. `commands.py` registers the first handler and an admin-only route,
+registry that runs nothing it has no handler for. `commands.py` registers the first handler (importable without the
+HTTP layer) and `commands_api.py` adds an admin-only route,
 `POST /v1/continuity/commands` (`namespace`, `head`, string `inputs`, optional `dry_run`), that returns the
 registry's receipt unchanged.
 

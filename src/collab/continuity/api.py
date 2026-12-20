@@ -318,7 +318,7 @@ async def get_asset(asset_id: str, namespace: str, request: Request, user: User 
 
 
 # Checkpoint and restore routes (issue #1374, phase 6) share this router's prefix and guards.
-from .commands import commands_router  # noqa: E402
+from .commands_api import commands_router  # noqa: E402
 from .policy_api import policy_router  # noqa: E402
 from .restore_api import restore_router  # noqa: E402
 

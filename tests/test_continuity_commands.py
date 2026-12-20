@@ -3,6 +3,8 @@
 import json
 import os
 import secrets
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -179,3 +181,15 @@ def test_diagnow_handler_does_not_change_state(server):
     assert after == before
     assert ledger_check("asset_ledger", server.asset_ledger)["entries"] == 1
     assert [c["check"] for c in output["checks_ran"]] == ["asset_ledger", "policy_audit_outbox"]
+
+
+@pytest.mark.unit
+def test_handlers_import_without_the_http_layer():
+    """The handler module imports in a fresh process without loading the continuity HTTP API first."""
+    code = (
+        "import sys; from src.collab.continuity.commands import command_registry, diagnow_handler; "
+        "sys.exit(int('src.collab.continuity.api' in sys.modules))"
+    )
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr

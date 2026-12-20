@@ -26,12 +26,9 @@ DOCKER_LIMITS = {
     "stdin_open": True,
     "tty": False,
     "read_only": True,
-    # A read-only root still needs small writable scratch areas. noexec keeps
-    # them from becoming a place to stage binaries.
-    "tmpfs": {
-        "/sandbox": "rw,noexec,nosuid,size=64m",
-        "/tmp": "rw,noexec,nosuid,size=64m",
-    },
+    # A read-only root still needs one small writable scratch area; TMPDIR
+    # points there. noexec keeps it from becoming a place to stage binaries.
+    "tmpfs": {"/sandbox": "rw,noexec,nosuid,size=64m"},
 }
 
 PYTHON_IMAGE = os.getenv("PLAYGROUND_PYTHON_IMAGE", "python:3.11-slim")
@@ -95,7 +92,7 @@ class SandboxDockerRunner:
                 stdin_open=True,
                 tty=False,
                 remove=True,
-                environment={"PYTHONUNBUFFERED": "1"},
+                environment={"PYTHONUNBUFFERED": "1", "TMPDIR": "/sandbox"},
                 working_dir="/sandbox",
             )
             if command["input_data"]:

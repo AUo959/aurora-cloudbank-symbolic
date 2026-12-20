@@ -80,7 +80,7 @@ async def test_available_sandbox_uses_container(monkeypatch, language):
         stdin_open=True,
         tty=False,
         remove=True,
-        environment={"PYTHONUNBUFFERED": "1"},
+        environment={"PYTHONUNBUFFERED": "1", "TMPDIR": "/sandbox"},
         working_dir="/sandbox",
     )
     container.remove.assert_called_once_with(force=True)
@@ -105,5 +105,5 @@ def test_runner_reports_ready_with_client(monkeypatch):
 
 def test_container_limits_keep_root_read_only_with_scratch_space():
     assert sandbox.DOCKER_LIMITS["read_only"] is True
-    assert set(sandbox.DOCKER_LIMITS["tmpfs"]) == {"/sandbox", "/tmp"}
+    assert set(sandbox.DOCKER_LIMITS["tmpfs"]) == {"/sandbox"}
     assert all("noexec" in opts for opts in sandbox.DOCKER_LIMITS["tmpfs"].values())

@@ -8,7 +8,9 @@ Nothing a caller declares sets authority:
 - Only an admin can issue an authorization grant or a high-impact confirmation, and a
   confirmation must come from someone other than the actor it confirms.
 - A decision reads integrity from the stored checkpoint (its files are re-hashed), takes
-  the actor from the token, and appends a receipt whatever the outcome.
+  the actor from the token, and appends a receipt whatever the outcome. Content classes come
+  from the checkpoint manifest; a caller can add classes but never narrow them, and a
+  checkpoint that declares none is treated as holding every consent-requiring class.
 
 Every record is real authority by construction: simulated or symbolic authority cannot be
 created through this surface. Revocation appends a row; records are never edited.
@@ -16,10 +18,11 @@ created through this surface. Revocation appends a row; records are never edited
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, FrozenSet, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -29,11 +32,12 @@ from src.security.oauth2 import User, get_current_active_user
 from src.security.roles import Role
 
 from .api import NAMESPACE_PATTERN, READ_RATE_LIMIT, WRITE_RATE_LIMIT, require_write, tenant_for
-from .checkpoint import read_checkpoint
+from .checkpoint import MANIFEST_FILE, read_checkpoint
 from .ids import is_object_id, new_object_id, require_aware, utc_now
 from .package import canonical_digest
 from .policy import IntegrityStatus, PolicyState
 from .policy_decision import (
+    CONSENT_CLASSES,
     AuthorityMode,
     AuthorizationGrant,
     Confirmation,
@@ -166,13 +170,39 @@ class DecisionRequest(_Scoped):
 # -- helpers -----------------------------------------------------------------------
 
 
+def _declared_classes(manifest: Any) -> Optional[FrozenSet[ContentClass]]:
+    """Return the content classes a manifest declares, or None when it declares none or any unknown class."""
+    declared = manifest.get("content_classes") if isinstance(manifest, dict) else None
+    if not isinstance(declared, list) or not declared:
+        return None
+    try:
+        return frozenset(ContentClass(c) for c in declared)
+    except ValueError:
+        return None
+
+
 def _checkpoint_state(tenant: str, checkpoint_id: str) -> tuple:
-    """Return (revision digest, integrity status) for a stored checkpoint, re-hashing its files."""
-    loaded = read_checkpoint(checkpoint_dir(tenant, checkpoint_id))
-    if loaded is None:
+    """Return (revision, integrity, declared classes) for a stored checkpoint, re-hashing its files.
+
+    An unreadable manifest is a failed integrity check, not a server error, so the decision is still recorded.
+    """
+    directory = checkpoint_dir(tenant, checkpoint_id)
+    manifest_path = directory / MANIFEST_FILE
+    if not manifest_path.is_file():
         raise HTTPException(status_code=404, detail=NOT_FOUND)
-    verified = loaded["report"].passed
-    return canonical_digest(loaded["manifest"]), IntegrityStatus.VERIFIED if verified else IntegrityStatus.FAILED
+    try:
+        loaded = read_checkpoint(directory)
+    except (ValueError, OSError):
+        raw = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+        return raw, IntegrityStatus.FAILED, None
+    status = IntegrityStatus.VERIFIED if loaded["report"].passed else IntegrityStatus.FAILED
+    return canonical_digest(loaded["manifest"]), status, _declared_classes(loaded["manifest"])
+
+
+def effective_classes(requested: FrozenSet[ContentClass], declared: Optional[FrozenSet[ContentClass]]) -> FrozenSet:
+    """Return the classes to evaluate: the caller cannot narrow them, and undeclared content counts as sensitive."""
+    trusted = CONSENT_CLASSES if declared is None else declared
+    return frozenset(requested) | trusted
 
 
 def _lookup(kind: RecordKind, tenant: str, record_id: Optional[str]):
@@ -284,7 +314,8 @@ async def revoke_record(
 async def decide(payload: DecisionRequest, request: Request, user: User = Depends(require_write)):
     """Decide one operation for the caller and append the decision receipt."""
     tenant = tenant_for(user.username, payload.namespace)
-    revision, integrity = _checkpoint_state(tenant, payload.checkpoint_id)
+    revision, integrity, declared = _checkpoint_state(tenant, payload.checkpoint_id)
+    classes = effective_classes(frozenset(payload.content_classes), declared)
     op = OperationRequest(
         operation=payload.operation,
         actor=user.username,
@@ -293,7 +324,7 @@ async def decide(payload: DecisionRequest, request: Request, user: User = Depend
         revision=revision,
         purpose=payload.purpose,
         at=utc_now(),
-        content_classes=frozenset(payload.content_classes),
+        content_classes=classes,
         user=user.username,
     )
     decision = evaluate(
@@ -308,6 +339,9 @@ async def decide(payload: DecisionRequest, request: Request, user: User = Depend
         "checkpoint_id": payload.checkpoint_id,
         "revision": revision,
         "integrity_status": integrity.value,
+        "purpose": payload.purpose,
+        "content_classes": sorted(c.value for c in classes),
+        "classification_source": "caller_and_unclassified_default" if declared is None else "checkpoint_manifest",
         "evaluated_at": op.at.isoformat(),
         "records": {"grant": payload.grant_id, "consent": payload.consent_id, "confirmation": payload.confirmation_id},
         **decision.to_dict(),

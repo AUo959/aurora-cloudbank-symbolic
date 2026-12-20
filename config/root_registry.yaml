@@ -51,6 +51,7 @@ root_objects:
   - ".repohealth"
   - ".security"
   - ".security_config.json"
+  - ".sonarcloud.properties"
   - ".sprint_metrics"
   - ".vercelignore"
   - "activate_aurora.sh"

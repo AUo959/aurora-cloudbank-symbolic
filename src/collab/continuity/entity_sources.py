@@ -20,6 +20,7 @@ from .entities import (
     AliasKind,
     AliasRef,
     AnchorFields,
+    EntityLayer,
     EntityNature,
     EntityRecord,
     EvidenceRef,
@@ -37,7 +38,14 @@ STAFF_GROUP_NATURE = {
     "ai_core": EntityNature.SOFTWARE,
     "l1_relay_agents": EntityNature.SOFTWARE,
     "halo_system_entities": EntityNature.SOFTWARE,
-    "l3_framework_systems": EntityNature.UNKNOWN,
+    # simulation/CODEX_PHASE6_TECHNICAL_REGISTER.json describes each L3 framework as an engine or system
+    # (e.g. Axiomera: "Moral reasoning engine and ethical arbitration system"), so the source states software.
+    "l3_framework_systems": EntityNature.SOFTWARE,
+}
+# Canon statements that settle a layer the mirror's own fields disagree on (legacy L2_ ids), keyed by registry group.
+CANON_LAYER_STATEMENTS = {
+    "l1_relay_agents": ("L1", "CanonRec:canon/L1/station/RELAY_AGENTS.md", "Relay agents are L1 station systems."),
+    "halo_system_entities": ("L1", "CanonRec:canon/AURORA.md", "Relay agents and HALO live at L1."),
 }
 # Registry groups renamed after canon settled relay residency at L1 (CanonRec canon/L1/station/RELAY_AGENTS.md).
 # A registry still written with the old key loads under the current one.
@@ -161,18 +169,23 @@ def _staff_record(group: str, index: int, raw: Mapping[str, Any], key: Optional[
     """Map one staff registry entry; ``key`` is the JSON key it was read from when that differs from ``group``."""
     signals = _signals(raw.get("entity_type"), raw.get("id"), raw.get("triplex_role"))
     name = raw.get("name")
+    layer, evidence = layer_from_signals(signals), _evidence(raw.get("source"), claim=raw.get("role", ""))
+    if group in CANON_LAYER_STATEMENTS:
+        canon_layer, canon_source, claim = CANON_LAYER_STATEMENTS[group]
+        layer = EntityLayer(canon_layer)
+        evidence += _evidence(canon_source, claim=claim)
     return EntityRecord(
         source=_source("orion_staff_registry", STAFF_PATH, f"/{key or group}/{index}", raw),
         display_name=name,
         entity_nature=STAFF_GROUP_NATURE[group],
         canonical_ref=raw.get("canon_entity_id"),
-        layer=layer_from_signals(signals),
+        layer=layer,
         residency_context=raw.get("division"),
         source_declared_type=raw.get("entity_type") or group,
         source_confidence=raw.get("identity_confidence"),
         identifiers=_staff_identifiers(raw),
         aliases=(AliasRef(alias=name, kind=AliasKind.DISPLAY),) if name else (),
-        evidence=tuple(_evidence(raw.get("source"), claim=raw.get("role", ""))),
+        evidence=tuple(evidence),
         layer_signals=tuple(signals),
     )
 

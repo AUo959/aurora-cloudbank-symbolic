@@ -82,6 +82,7 @@
         "L2",
         "L3",
         "cross_layer_reference",
+        "all_layers",
         "unknown"
       ]
     },

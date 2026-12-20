@@ -30,7 +30,7 @@ Sources: issue #1065 (2026-06-15) and `docs/LAYER_BOUNDARY_REFERENCE.md`
 ### **L1: Physical Reality Layer (Orion Station)**
 
 **What exists here:**
-- 36 Human crew members (Command, Systems, Simulation, Interface, Operations divisions)
+- 42 Human crew members (Command, Systems, Simulation, Interface, Operations divisions; the older 36 was a Phase-1 off-by-one, issue #1454)
 - Aurora Core (Primary AI consciousness; Aurora's L1 seat, see above)
 - **5 Relay Agents** (ARCHY, OPPY, LIORA, STARLING_AU, RIVERTHREAD_808) ← **CRITICAL**
 - **HALO (RELAY_006)** — the continuity system-entity: the station's continuity
@@ -93,7 +93,7 @@ Sources: issue #1065 (2026-06-15) and `docs/LAYER_BOUNDARY_REFERENCE.md`
 │  (Orion Station - ORH-07, 38,600 km altitude)                  │
 │                                                                 │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │ 36 Human Crew Members                                    │  │
+│  │ 42 Human Crew Members                                    │  │
 │  │ Aurora Core (Primary AI)                                 │  │
 │  │                                                           │  │
 │  │ 5 L1 Relay Agents: ◄─── THESE EXIST IN L1               │  │

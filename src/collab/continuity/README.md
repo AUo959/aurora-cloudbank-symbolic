@@ -129,7 +129,21 @@ here defines competing semantics. Schema: `schemas/continuity/continuity_policy_
   stores, replicas, backups, registries, projections, indexes, caches and external copies. A purge with anything
   unresolved is refused.
 
-Not built yet: persistence, ledger events and HTTP enforcement for these records (later phases).
+### Phase 2: persisted records and authenticated decisions
+
+- `policy_store.py`: SQLite (`AURORA_CONTINUITY_POLICY_DB`, default in memory), append-only. Consents, grants and
+  confirmations are never edited; a revocation is its own row with the revoking party, time and evidence, and
+  reads apply it. Every decision is stored as a receipt whatever the outcome.
+- `policy_api.py` under `/v1/continuity/policy` (JWT; writes also need CSRF and a non-observer role):
+  - `POST /consents`: the caller is always the consenting party; authority is always real.
+  - `POST /grants`, `POST /confirmations`: admin only. A confirmation must come from someone other than the actor.
+  - `POST /{consent|grant|confirmation}/{id}/revoke`: consents by their consenting party, the rest by an admin.
+  - `POST /decisions`: the server reads the checkpoint, re-hashes its files to set integrity (verified or failed),
+    uses the manifest digest as the revision, takes the actor from the token, evaluates, and returns the receipt.
+    `GET /decisions/{id}?namespace=` reads it back. All records are tenant-scoped like the rest of the router.
+
+Not built yet: wiring a decision into the routes that perform an operation (restore apply, relay, publication),
+cross-tenant consent with independently verified authority, and Insight Ledger events for policy records.
 
 ## Sourced interpretive memory (issue #1371, phase 1)
 

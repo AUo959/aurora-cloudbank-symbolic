@@ -111,6 +111,9 @@ def _checkpoint_dir(ns: str, checkpoint_id: str) -> Path:
     return Path(candidate)
 
 
+checkpoint_dir = _checkpoint_dir
+
+
 def _restore_error(exc: Exception) -> HTTPException:
     """Map restore and checkpoint errors to HTTP errors without echoing internal detail."""
     if isinstance(exc, (RestoreError, CheckpointError)):

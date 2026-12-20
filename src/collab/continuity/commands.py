@@ -29,7 +29,7 @@ from typing import Any, Callable, Dict, Iterable, List, Mapping
 
 from src.aurora.core.command_grammar.contracts import CommandContractRegistry, Handler
 
-from .entity_sources import DEFAULT_LOADERS, Loader, SourceLoadError, SurfaceLoad
+from .entity_sources import DEFAULT_LOADERS, Loader, SurfaceLoad
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +87,7 @@ def _read_surface(loader: Loader, root: str) -> Dict[str, Any]:
     """Run one read-only loader; return its check and anchor paths, or the read failure."""
     try:
         load = loader(root)
-    except (SourceLoadError, OSError, ValueError) as exc:
+    except (OSError, ValueError) as exc:  # includes SourceLoadError (a ValueError)
         return {"check": {"check": loader.__name__, "passed": False, "error": type(exc).__name__}, "paths": []}
     paths = _anchor_paths(load)
     check = {"check": load.surface, "passed": True, "file_digest": load.file_digest, "anchors": len(paths)}

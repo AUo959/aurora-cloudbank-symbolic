@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 PHASE6_CONTRACT_ID = "GUMAS_SENSING_EW_TARGETING_WEAPONS_v1_0"
-PHASE6_VERSION = "1.3.0"
+PHASE6_VERSION = "1.4.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 CONTACT_MIN_Q1000 = 150
@@ -89,3 +89,16 @@ FIRE_HEAT_FIELD = "fire_heat_q1000_by_ship"
 FIRE_HEAT_CAPACITY_Q1000 = 1000
 FIRE_HEAT_PER_FULL_SALVO_Q1000 = 600
 FIRE_HEAT_DISSIPATION_Q1000 = 300
+
+# Amendment 2026-12-20 (fidelity packet P3: point defence and target profile).
+# Optional physical fields written by an opt-in asymmetric scenario. A ship
+# without them behaves exactly as before. Hit chance gains a signed size-tier
+# term; a point-defended target attrits boarding parties (suit leg always, at a
+# rate anchored on Dark Star; craft leg only at a scenario-stated rate). Point
+# defence never intercepts ship salvos here: canon scopes it to missiles and
+# fighter craft, and the salvo has no weapon-kind split (deferred to P4).
+TARGET_PROFILE_FIELD = "target_profile_adjust_q1000"
+TARGET_PROFILE_BOUND_Q1000 = 150
+POINT_DEFENSE_FIELD = "point_defense_q1000"
+POINT_DEFENSE_SUIT_ATTRITION_FIELD = "point_defense_suit_attrition_permille"
+POINT_DEFENSE_CRAFT_INTERCEPT_FIELD = "point_defense_craft_intercept_q1000_per_step"

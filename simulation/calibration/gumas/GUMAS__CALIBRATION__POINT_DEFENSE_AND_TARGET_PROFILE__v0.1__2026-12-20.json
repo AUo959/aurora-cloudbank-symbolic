@@ -1,0 +1,38 @@
+{
+  "schema": "aurora://simulation/gumas/point_defense_calibration/v0.1",
+  "artifact": "GUMAS point defence and target profile (fidelity packet P3)",
+  "version": "0.1",
+  "date": "2026-12-20",
+  "layer": "L2",
+  "status": "exploratory_scenario_local_calibration",
+  "authority_boundary": {
+    "point_defense_presence_authority": "CANON text: a bound vessel fit's CANON kit anchors, else the class record's CANON list fields named in presence_fields",
+    "interception_scope_authority": "Marshals Defensive_Capabilities (point defence intercepts missiles and fighter craft) and the Dark Star retcon (one point-defence contact disabled Talon Nine, a Sentinel suit in vacuum insertion)",
+    "target_profile_provenance": "SCENARIO_LOCAL_CALIBRATION",
+    "suit_leg_attrition_provenance": "INFERRED_FROM_CANON",
+    "craft_leg_interception_provenance": "UNKNOWN unless the scenario states a SCENARIO_ASSUMPTION",
+    "canon_promotion": false,
+    "combat_resolution_authority": false
+  },
+  "method": {
+    "summary": "Two mechanisms. A target's size tier (P2) adjusts the chance that a ship salvo hits it. A defender whose canon kit states point defence attrits boarding parties: the suit leg always, at a rate anchored on Dark Star; the craft leg only when the scenario states an assumed rate, because no source gives one.",
+    "target_profile_rule": "Signed q1000 added to Phase-6 hit chance, by the target's size tier. Escort is the zero point, matching P2. Bounded to +/-150 so contact quality (weight 500) and target mobility (weight 250) still dominate. A declared rule, not fitted to any battle length or outcome.",
+    "presence_rule": "Point defence is present only where CANON text states it. Ships without such text get status UNKNOWN and no point-defence effect; absence is never asserted.",
+    "salvo_rule": "Point defence does not intercept ship salvos in this version. Canon scopes it to missiles and fighter craft; the main armament of the classes that state point defence is plasma lances or plasma cannon, and the runtime salvo has no weapon-kind split. Deferred to P4 (per-mount weapon kinds).",
+    "suit_leg_rule": "On arrival through a collapsed shield, party strength is reduced by suit_leg_attrition_permille * point_defense_q1000 / 1000. Anchor: Dark Star, 48 suits crossed against a point-defended target and one was disabled (1/48 = 20.8 per mille, rounded to 21). A disabled suit is out of the assault, not killed.",
+    "craft_leg_rule": "Each macrostep a party is in flight toward a point-defended target, one deterministic draw against the stated per-step interception rate. An intercepted party is out of the operation. With no stated rate the craft leg is not attrited and the run records the rate as UNKNOWN.",
+    "rounding": "ROUND_HALF_EVEN throughout"
+  },
+  "presence_terms": ["point defense", "point defenses", "point-defense"],
+  "presence_fields": ["key_features", "canonical_capabilities", "primary_weapons"],
+  "present_q1000": 1000,
+  "suit_leg_attrition_permille": 21,
+  "target_profile_adjust_q1000": {
+    "light": -50,
+    "escort": 0,
+    "capital": 50,
+    "super_capital": 75,
+    "UNKNOWN": 0
+  },
+  "target_profile_bound_q1000": 150
+}

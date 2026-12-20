@@ -7,6 +7,12 @@ closes at a fixed speed relative to the target. On arrival it is repelled if
 the target's shields are up; otherwise it assaults, and a deterministic draw
 decides whether the command ship is seized. A seizure is handed to Phase 7 as
 a boarding effect; Phase 6 itself applies no damage.
+
+Amendment 2026-12-20 (P3). A target whose physical block carries point defence
+attrits the party: in flight, one draw per macrostep at a scenario-stated craft
+interception rate (none when no rate is stated); on arrival, the suit leg cuts
+party strength by the stated suit attrition. Targets without these fields are
+unaffected.
 """
 from __future__ import annotations
 
@@ -30,6 +36,9 @@ from .constants import (
     BOARDING_TARGET_ROLE,
     FIRE_CONTACT_THRESHOLD_Q1000,
     FIRE_ELIGIBLE_CLASSIFICATIONS,
+    POINT_DEFENSE_CRAFT_INTERCEPT_FIELD,
+    POINT_DEFENSE_FIELD,
+    POINT_DEFENSE_SUIT_ATTRITION_FIELD,
     PROTECTED_DISPOSITIONS,
 )
 
@@ -164,6 +173,54 @@ def _success_chance(operation: Mapping[str, Any], target: Mapping[str, Any]) -> 
     return max(low, min(high, chance))
 
 
+def _point_defense_int(target: Mapping[str, Any], field: str) -> int:
+    value = (target.get("physical") or {}).get(field, 0)
+    return 0 if isinstance(value, bool) or not isinstance(value, int) else max(0, min(1000, value))
+
+
+def _suit_leg(operation: Mapping[str, Any], target: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the party strength after point-defence suit-leg attrition; empty when the target has none."""
+    defense = _point_defense_int(target, POINT_DEFENSE_FIELD)
+    attrition = _point_defense_int(target, POINT_DEFENSE_SUIT_ATTRITION_FIELD)
+    if not defense or not attrition:
+        return {}
+    cut = round_half_even_fraction(attrition * defense, 1000)
+    strength = int(operation["party_strength_q1000"])
+    return {
+        "party_strength_q1000": strength - round_half_even_fraction(strength * cut, 1000),
+        "party_strength_before_point_defense_q1000": strength,
+        "suit_leg_point_defense_attrition_permille": cut,
+    }
+
+
+def _craft_intercept_draw(seed_u64: int, operation_id: str, macrostep_index: int, source_sha256: str) -> int:
+    material = (
+        "AURORA::GUMAS::PHASE6::BOARDING_POINT_DEFENSE::"
+        f"{int(seed_u64):016x}::{operation_id}::{int(macrostep_index)}::{source_sha256}"
+    )
+    digest = hashlib.sha256(material.encode("utf-8")).digest()
+    return int.from_bytes(digest[:8], "big", signed=False) * 1000 // (2**64)
+
+
+def _craft_intercepted(
+    operation: Mapping[str, Any], target: Mapping[str, Any], macrostep_index: int, seed_u64: int, source_sha256: str
+) -> dict[str, Any] | None:
+    """Return the resolved operation if point defence intercepts the craft this step, else None."""
+    if not _point_defense_int(target, POINT_DEFENSE_FIELD):
+        return None
+    rate = _point_defense_int(target, POINT_DEFENSE_CRAFT_INTERCEPT_FIELD)
+    if not rate:
+        return None
+    draw = _craft_intercept_draw(seed_u64, str(operation["operation_id"]), macrostep_index, source_sha256)
+    if draw >= rate:
+        return None
+    result = dict(operation)
+    result.update(
+        {"outcome": "intercepted_by_point_defense", "intercept_rate_q1000": rate, "intercept_draw_q1000": draw}
+    )
+    return result
+
+
 def _arrival(
     operation: Mapping[str, Any],
     target: Mapping[str, Any],
@@ -178,7 +235,8 @@ def _arrival(
     if int((target.get("physical") or {}).get("shield_current_milliunits") or 0) > 0:
         result["outcome"] = "repelled_by_shields"
         return result
-    chance = _success_chance(operation, target)
+    result.update(_suit_leg(operation, target))
+    chance = _success_chance(result, target)
     draw = _assault_draw(seed_u64, str(operation["operation_id"]), source_sha256)
     result.update({"success_chance_q1000": chance, "draw_q1000": draw})
     result["outcome"] = "command_seized" if draw < chance else "assault_failed"
@@ -196,11 +254,15 @@ def _advance(
     resolved: list[dict[str, Any]] = []
     for raw in state.get(BOARDING_OPERATIONS_FIELD, []) or []:
         operation = dict(raw)
+        target = vessels_by_id[str(operation["target_ship_id"])]
+        intercepted = _craft_intercepted(operation, target, int(state["macrostep_index"]), seed_u64, source_sha256)
+        if intercepted is not None:
+            resolved.append(intercepted)
+            continue
         operation["remaining_um"] = max(0, int(operation["remaining_um"]) - advance_um)
         if operation["remaining_um"] > 0:
             in_flight.append(operation)
             continue
-        target = vessels_by_id[str(operation["target_ship_id"])]
         resolved.append(_arrival(operation, target, seed_u64, source_sha256))
     return in_flight, resolved
 

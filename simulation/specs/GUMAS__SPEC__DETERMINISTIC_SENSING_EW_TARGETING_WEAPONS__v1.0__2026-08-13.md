@@ -387,6 +387,49 @@ Weapons are limited by heat as well as by magazines. The 2026-11-29 tempo study 
 
 All values are scenario-local calibration from the tempo study, not canon.
 
+## Point defence and target profile (amendment 2026-12-20, Phase-6 v1.4.0)
+
+Fidelity packet P3. Both mechanisms read optional fields in a ship's `physical` block. Only an opt-in asymmetric scenario with a `point_defense` calibration writes them (`gumas_asymmetric/point_defense.py`, `gumas-point-defense-v0.1`). A ship without them behaves exactly as under v1.3.0.
+
+| Field | Meaning | Source |
+| --- | --- | --- |
+| `target_profile_adjust_q1000` | Signed term added to hit chance, from the target's P2 size tier: light -50, escort 0, capital +50, super-capital +75, UNKNOWN 0. Bounded to +/-150; a value outside the bound fails closed. | SCENARIO_LOCAL_CALIBRATION |
+| `point_defense_q1000` | Point defence present (1000). Written only where CANON text states point defence: a bound vessel's CANON kit anchors, else the class record's CANON `key_features`, `canonical_capabilities` or `primary_weapons`. Other ships carry status UNKNOWN and no field. | DERIVED_FROM_CANON_TEXT |
+| `point_defense_suit_attrition_permille` | Suit-leg party-strength cut on arrival: 21. Anchor: Dark Star, where one of 48 Sentinel suits in vacuum insertion was disabled by point-defence contact (1/48 = 20.8). | INFERRED_FROM_CANON |
+| `point_defense_craft_intercept_q1000_per_step` | Per-macrostep interception chance against a boarding party in flight. No source gives one, so it is written only when the scenario states `craft_leg_assumption` with a basis. | SCENARIO_ASSUMPTION, else UNKNOWN |
+
+Hit chance becomes:
+
+```text
+hit_chance_q1000 = clamp(
+  50
+  + 500 * contact_quality_q1000 / 1000
+  + 200 * proximity_q1000 / 1000
+  + 200 * weapons_readiness_q1000 / 1000
+  - 250 * target_evasion_q1000 / 1000
+  + target_profile_adjust_q1000,
+  25,
+  975
+)
+```
+
+A weapon attempt records `target_profile_adjust_q1000` when it is non-zero.
+
+Boarding against a target with `point_defense_q1000 > 0`:
+
+1. **Craft leg.** Each macrostep a party is in flight, before it advances, one draw from `SHA256("AURORA::GUMAS::PHASE6::BOARDING_POINT_DEFENSE::" + seed_hex + "::" + operation_id + "::" + macrostep_index + "::" + phase6_source_sha256)` (first 8 bytes, scaled to q1000). A draw below the stated rate resolves the operation as `intercepted_by_point_defense`. With no stated rate there is no draw.
+2. **Suit leg.** On arrival through a collapsed shield, party strength is cut by `attrition * point_defense / 1000` per mille (ROUND_HALF_EVEN) before the assault chance is computed. The resolution records the strength before the cut and the cut applied.
+
+Point defence does not intercept ship salvos in this version. Canon scopes it to missiles and fighter craft (Marshals `Defensive_Capabilities`); the classes that state point defence carry plasma lances or plasma cannon as main armament; and the salvo has no weapon-kind split. Per-mount weapon kinds are P4.
+
+Sources: CanonRec `vessel_gu_001` specifications (CANON), `cls_vigilant` and `cls_sustainer` `canonical_capabilities` (CANON), Dark Star retcon v1.0 §2 and §3.2 (CANON), Marshals `Defensive_Capabilities.csv`. Every number other than presence is calibration, not canon.
+
+Acceptance tests added:
+
+19. a ship without `target_profile_adjust_q1000` gets the v1.3.0 hit chance, and a profile outside +/-150 fails closed;
+20. a target without `point_defense_q1000` never attrits a boarding party, and a point-defended target without a stated craft rate makes no craft-leg draw;
+21. the suit-leg cut is applied on arrival and recorded.
+
 ## Contact and weapon schemas
 
 Each committed contact contains at minimum:

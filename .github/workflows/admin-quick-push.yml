@@ -35,9 +35,12 @@ jobs:
           git config user.email "aurora-bot@users.noreply.github.com"
       
       - name: Merge branch to main
+        env:
+          SOURCE_BRANCH: ${{ inputs.branch }}
+          COMMIT_MESSAGE: ${{ inputs.commit_message }}
         run: |
-          git fetch origin ${{ inputs.branch }}
-          git merge origin/${{ inputs.branch }} --no-ff -m "${{ inputs.commit_message }}"
+          git fetch origin "refs/heads/${SOURCE_BRANCH}"
+          git merge "origin/${SOURCE_BRANCH}" --no-ff -m "${COMMIT_MESSAGE}"
       
       - name: Push to main
         run: |
@@ -47,6 +50,7 @@ jobs:
       
       - name: Delete source branch
         run: |
-          git push origin --delete ${{ inputs.branch }} || echo "Branch deletion skipped"
+          git push origin --delete "${SOURCE_BRANCH}" || echo "Branch deletion skipped"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_BRANCH: ${{ inputs.branch }}

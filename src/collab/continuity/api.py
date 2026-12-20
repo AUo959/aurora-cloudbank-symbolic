@@ -77,10 +77,15 @@ def set_registries(identity: ContinuityIdentityRegistry, assets: ContinuityAsset
     _Registries.assets = assets
 
 
+def tenant_for(username: str, namespace: str) -> str:
+    """Return the storage namespace a user's namespace maps to."""
+    digest = hashlib.sha256(username.encode("utf-8")).hexdigest()[:16]
+    return f"t{digest}-{namespace}"
+
+
 def tenant_namespace(user: User, namespace: str) -> str:
     """Return the storage namespace for a caller's namespace."""
-    digest = hashlib.sha256(user.username.encode("utf-8")).hexdigest()[:16]
-    return f"t{digest}-{namespace}"
+    return tenant_for(user.username, namespace)
 
 
 def require_write(
@@ -313,6 +318,8 @@ async def get_asset(asset_id: str, namespace: str, request: Request, user: User 
 
 
 # Checkpoint and restore routes (issue #1374, phase 6) share this router's prefix and guards.
+from .policy_api import policy_router  # noqa: E402
 from .restore_api import restore_router  # noqa: E402
 
 router.include_router(restore_router)
+router.include_router(policy_router)

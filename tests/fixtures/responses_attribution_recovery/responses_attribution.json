@@ -159,7 +159,8 @@
       ],
       "expect": {
         "status": "failed",
-        "tool_count": 0
+        "tool_count": 0,
+        "error": "tool_not_allowed"
       }
     },
     {
@@ -179,7 +180,8 @@
       ],
       "expect": {
         "status": "failed",
-        "tool_count": 0
+        "tool_count": 0,
+        "error": "section_not_allowed"
       }
     },
     {

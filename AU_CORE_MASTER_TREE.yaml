@@ -78,13 +78,13 @@ core_modules:
   - name: ORION_STATION_MODULE
     function: Named crew, station AI, five L1 relay agents, the HALO continuity system-entity, and L3 framework systems for Orion Station L1 simulation
     registry_version: 1.0.0-reconstructed
-    last_updated: 2026-04-08
+    last_updated: 2026-12-20
     registry_status: RECONSTRUCTED_FROM_REPO_CANON
-    declared_entities: 49
-    materialized_entities: 48
-    unresolved_gap: 1  # GAP-009: UNRESOLVED_HUMAN_001
+    human_staff: 42  # CanonRec L1 characters; the historical 36 was a Phase-1 off-by-one (#1454)
+    materialized_entities: 55
+    unresolved_gap: 0  # GAP-009 resolved 2026-12-20: UNRESOLVED_HUMAN_001 retired (#1454)
     ai_core: Aurora (AI_AURORA)
-    l2_relay_agents: [STARLING_AU, LIORA, OPPY, ARCHY, RIVERTHREAD_808]
+    l1_relay_agents: [STARLING_AU, LIORA, OPPY, ARCHY, RIVERTHREAD_808]
     halo_system_entity: HALO  # RELAY_006; continuity verifier, not a communication relay
     l3_framework_systems: [Axiomera, Glyphon, Sentari, Caelion, Velatrix, Harmion]
     drift_defense_pair: [HALO, Velatrix]  # HALO=Drift Anchor; Velatrix=Anti-Obfuscation

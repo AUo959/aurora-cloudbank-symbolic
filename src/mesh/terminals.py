@@ -82,6 +82,17 @@ class PatOverlay:
         return asdict(self)
 
 
+# Owner classes renamed after canon settled relay residency at L1 (CanonRec canon/L1/station/RELAY_AGENTS.md).
+# Profiles written with the old value still load; they are read as the current class.
+DEPRECATED_OWNER_CLASS_ALIASES: Dict[str, str] = {"l2_relay": "l1_relay"}
+
+
+def normalize_owner_class(owner_class: str) -> str:
+    """Return the current owner class for a possibly deprecated value."""
+
+    return DEPRECATED_OWNER_CLASS_ALIASES.get(owner_class, owner_class)
+
+
 @dataclass
 class PersonalTerminalProfile:
     """Terminal profile between CanonRec identity and CloudBank mesh routing."""
@@ -112,7 +123,7 @@ class PersonalTerminalProfile:
             terminal_id=str(payload["terminal_id"]),
             owner_agent_id=payload.get("owner_agent_id"),
             owner_display_name=str(payload.get("owner_display_name", "")),
-            owner_class=str(payload.get("owner_class", "")),
+            owner_class=normalize_owner_class(str(payload.get("owner_class", ""))),
             canon_entity_id=payload.get("canon_entity_id"),
             canon_preferred_name=str(payload.get("canon_preferred_name", "")),
             canon_layer=str(payload.get("canon_layer", "")),

@@ -1,0 +1,433 @@
+{
+  "schema_version": 1,
+  "purpose": "Pinned index of CanonRec L1 character records. tests/test_canon_l1_roster_coverage.py checks that every entry has a row in ORION_STATION_CANONICAL_STAFF_REGISTRY.json and a mesh agent.",
+  "authority": {
+    "repository": "AUo959/CanonRec",
+    "revision": "5aefbe8bde6cc8bfba0b39ef1d3bae5719031d41",
+    "source_dir": "canon/L1/characters"
+  },
+  "regenerate": "Rebuild from a CanonRec checkout at a newer revision when CanonRec admits, renames or retires an L1 character.",
+  "count": 42,
+  "characters": [
+    {
+      "entity_id": "ORION.ENTITY.0001",
+      "name": "Commander Alex Thorne",
+      "display_name": "Alex Thorne",
+      "role": "Station Commander",
+      "division": "Command & Ethics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0001__alex-thorne.md",
+      "git_blob_sha1": "ee57e2a4973ca4dc20b99dbd6efaa7aaabc36067"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0002",
+      "name": "Dr. Amina Velin",
+      "display_name": "Amina Velin",
+      "role": "Symbolic Systems Research Lead",
+      "division": "Simulation & Cognitive Systems",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0002__amina-velin.md",
+      "git_blob_sha1": "87cef34d08af20f63945734f07a4800e922a9762"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0003",
+      "name": "Dr. Amira Sato",
+      "display_name": "Amira Sato",
+      "role": "Chief Ethics Officer",
+      "division": "Command & Ethics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0003__amira-sato.md",
+      "git_blob_sha1": "54c3b6d0c80fe5b62578462165b8c4127e0b59aa"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0004",
+      "name": "Cadet Mira Chen",
+      "display_name": "Mira Chen",
+      "role": "Cadet / Trainee (Operations Track)",
+      "division": "Training",
+      "certainty": "CANON",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0004__mira-chen.md",
+      "git_blob_sha1": "e65c5d02ab1682a87c59a083f63a973971a8d01c"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0005",
+      "name": "Carmen Rivas",
+      "display_name": "Carmen Rivas",
+      "role": "Simulation Binding Specialist",
+      "division": "Simulation & Cognitive Systems",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0005__carmen-rivas.md",
+      "git_blob_sha1": "3279e2408e42ec5171fc5751bd1135370965b82a"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0006",
+      "name": "Chief Engineer Raj Patel",
+      "display_name": "Raj Patel",
+      "role": "Chief Engineer (Systems/DevOps)",
+      "division": "Operations & Engineering",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0006__raj-patel.md",
+      "git_blob_sha1": "2f882f18bbb75490ca502defa4ed0dbed0329667"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0007",
+      "name": "Chief Thomson",
+      "display_name": "Chief Thomson",
+      "role": "Commanding Officer, Repair Tender Beta (Mobile Maintenance Tender)",
+      "division": "Operations & Engineering",
+      "certainty": "CANON",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0007__chief-thomson.md",
+      "git_blob_sha1": "dc2594bdf59c0c1204b6ca5f04c9f2888c099bf4"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0008",
+      "name": "Lt. Commander Maya Shepard",
+      "display_name": "Maya Shepard",
+      "role": "Executive Officer (XO)",
+      "division": "Command & Ethics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0008__maya-shepard.md",
+      "git_blob_sha1": "cc30885c058286f10d12ba140070593b2bcc18c4"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0009",
+      "name": "Dante Kyros",
+      "display_name": "Dante Kyros",
+      "role": "UX Architect",
+      "division": "Interface & Aesthetics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0009__dante-kyros.md",
+      "git_blob_sha1": "979bd2dc5aef10135452de5fdb746122b48460ab"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0010",
+      "name": "Prof. Elena Sorensen",
+      "display_name": "Elena Sorensen",
+      "role": "Cognitive Ethicist (Narrative Ethics)",
+      "division": "Command & Ethics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0010__elena-sorensen.md",
+      "git_blob_sha1": "36e550373ed76676db20d672048082c5889320ac"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0011",
+      "name": "Dr. Elena Vasquez",
+      "display_name": "Elena Vasquez",
+      "role": "Flight Controller",
+      "division": "Operations",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0011__elena-vasquez.md",
+      "git_blob_sha1": "f9a630525d39e430031c346f88d372aad5c23744"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0012",
+      "name": "Dr. Elira Noor",
+      "display_name": "Elira Noor",
+      "role": "Lead Reflexivity Specialist (AI Ethics Architect)",
+      "division": "Command & Ethics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0012__elira-noor.md",
+      "git_blob_sha1": "ec1c9e8e26707fd73a29e18ec2b3d70e90319517"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0013",
+      "name": "Emily Roberts",
+      "display_name": "Emily Roberts",
+      "role": "LLM-Simulation Bridge Developer",
+      "division": "Simulation & Cognitive Systems",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0013__emily-roberts.md",
+      "git_blob_sha1": "9dcf96d7b278eef3f1e73a030a3b7ecbda479234"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0014",
+      "name": "Haneul Park",
+      "display_name": "Haneul Park",
+      "role": "Immersive Experience Theorist",
+      "division": "Interface & Aesthetics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0014__haneul-park.md",
+      "git_blob_sha1": "08155958b5671986a227f8353e14730b29f75aa3"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0015",
+      "name": "Lt. Hassan",
+      "display_name": "Lt. Hassan",
+      "role": "Commanding Officer, Logistics Alpha (Cargo Transport)",
+      "division": "Operations",
+      "certainty": "CANON",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0015__lt-hassan.md",
+      "git_blob_sha1": "e38c65e21901f31b5cf7d179b4f45826ccc3600c"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0016",
+      "name": "Helena Vu",
+      "display_name": "Helena Vu",
+      "role": "Cultural & HR Director",
+      "division": "Command & Ethics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0016__helena-vu.md",
+      "git_blob_sha1": "e653cd3a19b3582cf22a904e7a87a1ccda1abb20"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0017",
+      "name": "Ira Menon",
+      "display_name": "Ira Menon",
+      "role": "Compiler Engineer",
+      "division": "Systems & Infrastructure",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0017__ira-menon.md",
+      "git_blob_sha1": "f70e928c4c4637278191a5719f0017c53ed043b6"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0018",
+      "name": "Jessica Martinez",
+      "display_name": "Jessica Martinez",
+      "role": "Backend Architect",
+      "division": "Systems & Infrastructure",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0018__jessica-martinez.md",
+      "git_blob_sha1": "596b1dfeeb14cfc58bcaae96603368e22468cc25"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0019",
+      "name": "Jiro Tanaka",
+      "display_name": "Jiro Tanaka",
+      "role": "Chief Engineering Officer",
+      "division": "Operations & Engineering",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0019__jiro-tanaka.md",
+      "git_blob_sha1": "7b5aefee5dda898dd32648f28b15f76a05bff877"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0020",
+      "name": "Julian Markov",
+      "display_name": "Julian Markov",
+      "role": "Chief Security Officer",
+      "division": "Operations & Security",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0020__julian-markov.md",
+      "git_blob_sha1": "e42cb11c2d81dbddab032c039571a51964c6409b"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0021",
+      "name": "Juno Suresh",
+      "display_name": "Juno Suresh",
+      "role": "Symbolic Systems Artist",
+      "division": "Interface & Aesthetics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0021__juno-suresh.md",
+      "git_blob_sha1": "a31f4bc263fb5e174c7229a7a52e369670f8f4d9"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0022",
+      "name": "Kai Drev",
+      "display_name": "Kai Drev",
+      "role": "Interface Ecologist",
+      "division": "Interface & Aesthetics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0022__kai-drev.md",
+      "git_blob_sha1": "1468a0f072e6cb9a997252a3726cf9e2c147c213"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0023",
+      "name": "Keira Halden",
+      "display_name": "Keira Halden",
+      "role": "Lead Visual Concept Designer",
+      "division": "Interface & Aesthetics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0023__keira-halden.md",
+      "git_blob_sha1": "3390f51300ac1c43626b53ab94ad273dd37c396a"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0024",
+      "name": "Dr. Kieran Zhao",
+      "display_name": "Kieran Zhao",
+      "role": "Computational Optimization Lead",
+      "division": "Systems & Infrastructure",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0024__kieran-zhao.md",
+      "git_blob_sha1": "3d3ccbb33f3b2af77d6fba3521c012cf241ff9c9"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0025",
+      "name": "Leena Porter",
+      "display_name": "Leena Porter",
+      "role": "Bridge Operations Officer",
+      "division": "Operations",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0025__leena-porter.md",
+      "git_blob_sha1": "2ea976bbaf0deafe604fa44137aff9a676950132"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0026",
+      "name": "Marcus Chen",
+      "display_name": "Marcus Chen",
+      "role": "Performance Optimization Engineer",
+      "division": "Systems & Infrastructure",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0026__marcus-chen.md",
+      "git_blob_sha1": "90ed2dd8c80d1fab3678c0b4a9850a5dfa1db963"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0027",
+      "name": "Dr. Maren Koss",
+      "display_name": "Maren Koss",
+      "role": "Cognitive Drift Mapper",
+      "division": "Simulation & Cognitive Systems",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0027__maren-koss.md",
+      "git_blob_sha1": "aa7a0108f8df168c6153ae0d68a5a51088d4bf32"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0028",
+      "name": "Lt. Nakamura",
+      "display_name": "Lt. Nakamura",
+      "role": "Commanding Officer, Guardian Sentinel (Security Corvette)",
+      "division": "Operations & Security",
+      "certainty": "CANON",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0028__lt-nakamura.md",
+      "git_blob_sha1": "4a3759b783aef9cc2e91b0230f71ccf23cd5f37f"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0029",
+      "name": "Naomi Vell",
+      "display_name": "Naomi Vell",
+      "role": "Narrative Framework Engineer",
+      "division": "Interface & Aesthetics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0029__naomi-vell.md",
+      "git_blob_sha1": "558668efb60412c657a821deae84b3060028bca0"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0030",
+      "name": "Olivia Nguyen",
+      "display_name": "Olivia Nguyen",
+      "role": "QA & Continuity Auditor",
+      "division": "Operations & QA",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0030__olivia-nguyen.md",
+      "git_blob_sha1": "df50d2402dde55dd316cc6038e0944af118a2c0d"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0031",
+      "name": "Rei Vatra",
+      "display_name": "Rei Vatra",
+      "role": "Atmospheric Painter & Color Theorist",
+      "division": "Interface & Aesthetics",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0031__rei-vatra.md",
+      "git_blob_sha1": "5b622b977a68e51ca29b225dd6a510e09e7f0389"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0032",
+      "name": "Dr. Ren Feldman",
+      "display_name": "Ren Feldman",
+      "role": "Chief Medical Officer",
+      "division": "Medical",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0032__ren-feldman.md",
+      "git_blob_sha1": "76e5a0daeaca641fe51e0fc60159019f4b51b341"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0033",
+      "name": "Ren Okada",
+      "display_name": "Ren Okada",
+      "role": "Systems Portability Specialist",
+      "division": "Systems & Infrastructure",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0033__ren-okada.md",
+      "git_blob_sha1": "e5f6a907701eca92008d8061acfcf26a9e012fa1"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0034",
+      "name": "Ren Takahashi",
+      "display_name": "Ren Takahashi",
+      "role": "Psycho-Acoustic Systems Engineer, ORS-05 *Lacewing* (Sensor & Human-Factors Acoustics)",
+      "division": "Systems & Infrastructure",
+      "certainty": "CANON",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0034__ren-takahashi.md",
+      "git_blob_sha1": "c10de655d1c7fa2ef2642d4f68a36c2ff032f7fb"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0035",
+      "name": "Ryan Patel",
+      "display_name": "Ryan Patel",
+      "role": "Systems Integration Engineer",
+      "division": "Systems & Infrastructure",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0035__ryan-patel.md",
+      "git_blob_sha1": "cc25adc9da83980ce4d92ef4b1cd375f3673befe"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0036",
+      "name": "Samantha Gray",
+      "display_name": "Samantha Gray",
+      "role": "Senior Pilot, ORS-05 *Lacewing* (Training / Cultural Liaison Flight)",
+      "division": "Operations",
+      "certainty": "CANON",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0036__samantha-gray.md",
+      "git_blob_sha1": "69b758f8e941dd58406e6aa04bbfc2690c807e55"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0037",
+      "name": "Samantha Lee",
+      "display_name": "Samantha Lee",
+      "role": "Logging & Observability Engineer",
+      "division": "Operations & QA",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0037__samantha-lee.md",
+      "git_blob_sha1": "397a8b61272fa1fb3e21b3ba83ffb6f9bed24469"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0038",
+      "name": "Tariq El-Sayegh",
+      "display_name": "Tariq El-Sayegh",
+      "role": "Speculative Systems Theorist (Stress Testing)",
+      "division": "Operations & QA",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0038__tariq-el-sayegh.md",
+      "git_blob_sha1": "8c6b5d367f6702ecff50b72052bdb9fc83fe0269"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0039",
+      "name": "Tobias Qin",
+      "display_name": "Tobias Qin",
+      "role": "Code/Narrative Systems Engineer",
+      "division": "Simulation & Cognitive Systems",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0039__tobias-qin.md",
+      "git_blob_sha1": "1bf4ebaaeb7aed6b52d2e0773a1c3d85df921187"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0040",
+      "name": "Varya Lin",
+      "display_name": "Varya Lin",
+      "role": "Chief Science Officer",
+      "division": "Science & Simulation Oversight",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0040__varya-lin.md",
+      "git_blob_sha1": "b1e680de66ec4624b10d88b15b510fc585b6e453"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0041",
+      "name": "Vincent Kale",
+      "display_name": "Vincent Kale",
+      "role": "Layer Isolation Theorist",
+      "division": "Systems & Infrastructure",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0041__vincent-kale.md",
+      "git_blob_sha1": "42d26886009af9fcf10e6f5ff76be3520057c490"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0055",
+      "name": "Dr. Amelia Rivers",
+      "display_name": "Amelia Rivers",
+      "role": "AI Systems Specialist",
+      "division": "AI & Cognitive Systems",
+      "certainty": "CANON_PROMOTE",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0055__amelia-rivers.md",
+      "git_blob_sha1": "8dc3b020a4aba92ea9116fcaf819b1a40c36e10d"
+    }
+  ]
+}

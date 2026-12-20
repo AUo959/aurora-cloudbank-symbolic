@@ -220,9 +220,11 @@ async def apply_restore_route(payload: RestoreApply, request: Request, user: Use
 
     ns = tenant_namespace(user, payload.namespace)
     stage = _staged_for(ns, payload.stage_id)
-    policy_decision = require_allowed(
+    policy_decision, revision = require_allowed(
         ns, user.username, payload.namespace, payload.decision_id, Operation.COPY, stage.checkpoint_id
     )
+    if revision != stage.package.get("manifest_sha256"):
+        raise HTTPException(status_code=409, detail="Checkpoint changed since staging; stage it again")
     approval = RestoreApproval(payload.stage_id, payload.plan_sha256, user.username, payload.note)
     try:
         receipt = apply_restore(get_identity_registry(), get_asset_registry(), _journal(), stage, approval)

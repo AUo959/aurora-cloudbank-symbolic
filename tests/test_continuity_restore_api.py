@@ -1,5 +1,7 @@
 """HTTP tests for continuity checkpoints and restores (issue #1374, phase 6)."""
 
+import hashlib
+import json
 import os
 import secrets
 import tempfile
@@ -23,7 +25,7 @@ from src.collab.continuity.policy_api import set_policy_store  # noqa: E402
 from src.collab.continuity.policy_decision import CONSENT_CLASSES  # noqa: E402
 from src.collab.continuity.policy_store import PolicyStore  # noqa: E402
 from src.collab.continuity.restore import RestoreJournal, RestoreStatus  # noqa: E402
-from src.collab.continuity.restore_api import configure_restore_state  # noqa: E402
+from src.collab.continuity.restore_api import checkpoint_dir, configure_restore_state  # noqa: E402
 from src.middleware.fastapi_security import generate_csrf_token, limiter  # noqa: E402
 from src.security.oauth2 import OAuth2Handler, User  # noqa: E402
 
@@ -208,3 +210,25 @@ def test_apply_needs_a_current_allowing_decision(server):
     refused = server.post("/restores/apply", {**base, "decision_id": allowed})
     assert refused.status_code == 403
     assert "POL-D012" in refused.json()["detail"]["problems"]
+
+
+@pytest.mark.unit
+@pytest.mark.api
+@pytest.mark.security
+def test_apply_refuses_a_checkpoint_changed_after_staging(server):
+    """A decision for a newer, valid revision cannot authorize applying the plan staged from the older one."""
+    _, checkpoint_id = server.seeded_checkpoint()
+    server.wipe()
+    stage = server.post("/restores/stage", {"namespace": NS, "checkpoint_id": checkpoint_id}).json()
+    directory = checkpoint_dir(tenant_namespace(User(username="alice"), NS), checkpoint_id)
+    manifest_path = directory / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    entry = next(a for a in manifest["artifacts"] if a["path"].endswith("object.json"))
+    target = directory / entry["path"]
+    obj = json.loads(target.read_text(encoding="utf-8"))
+    obj["title"] = "Changed"
+    target.write_text(json.dumps(obj), encoding="utf-8")
+    entry["sha256"] = hashlib.sha256(target.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    refused = server.post("/restores/apply", server.apply_body(stage, checkpoint_id))
+    assert refused.status_code == 409, refused.text

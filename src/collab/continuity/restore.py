@@ -187,6 +187,8 @@ def load_package(directory: Path, namespace: str) -> Dict[str, Any]:
         aid: json.loads(_contained(root, paths[aid]).read_text(encoding="utf-8")) for aid, _, _, _ in ARTIFACT_LAYOUT
     }
     content["checkpoint_id"] = manifest["export_id"]
+    # The revision a policy decision names (policy_api uses the same digest), so apply can bind the two.
+    content["manifest_sha256"] = canonical_digest(manifest)
     return content
 
 

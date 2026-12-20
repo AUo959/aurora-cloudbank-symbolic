@@ -348,7 +348,7 @@ def evaluate_and_record(tenant: str, actor: str, payload: DecisionRequest, extra
 
 
 def require_allowed(tenant: str, actor: str, namespace: str, decision_id: str, operation: Operation, resource: str):
-    """Re-evaluate a stored decision at the moment of action; raise 403 unless it still allows this operation.
+    """Re-evaluate a stored decision now; raise 403 unless it still allows this operation. Return (id, revision).
 
     The stored decision names the records and scope; everything is checked again now (policy: "Revalidate consent,
     layer, and other permissions when the action runs"), and the re-evaluation is itself recorded.
@@ -371,7 +371,7 @@ def require_allowed(tenant: str, actor: str, namespace: str, decision_id: str, o
     if not body["allowed"]:
         codes = sorted({p["code"] for p in body["problems"]})
         raise HTTPException(status_code=403, detail={"decision_id": new_id, "problems": codes})
-    return new_id
+    return new_id, body["revision"]
 
 
 @policy_router.post("/decisions", status_code=201, responses=ERROR_RESPONSES)

@@ -44,6 +44,8 @@ from .constants import (
     PROTECTED_DISPOSITIONS,
     PROTECT_NETWORK_MULTIPLIER_Q1000,
     TACTICAL_INTENSITY_Q1000,
+    TARGET_PROFILE_BOUND_Q1000,
+    TARGET_PROFILE_FIELD,
 )
 
 
@@ -462,6 +464,19 @@ def _child_draw(
     )
 
 
+def _target_profile_q1000(target: Mapping[str, Any]) -> int:
+    """Signed P3 size-tier hit-chance term; 0 for a ship without one."""
+    value = (target.get("physical") or {}).get(TARGET_PROFILE_FIELD, 0)
+    if isinstance(value, bool) or not isinstance(value, int) or abs(value) > TARGET_PROFILE_BOUND_Q1000:
+        raise Phase6Error(f"{target['ship_id']}.{TARGET_PROFILE_FIELD} outside +/-{TARGET_PROFILE_BOUND_Q1000}")
+    return int(value)
+
+
+def _profile_record(target_profile: int) -> dict[str, int]:
+    """Attempt field for a non-zero target profile; empty otherwise, so unprofiled runs keep their schema."""
+    return {TARGET_PROFILE_FIELD: target_profile} if target_profile else {}
+
+
 def _selected_contact(
     shooter: Mapping[str, Any],
     contacts: Sequence[Mapping[str, Any]],
@@ -598,6 +613,7 @@ def step_phase6_state(
         target_nav = commands[str(target["fleet_id"])]["navigation"]
         if target_nav == "EVASIVE_VECTOR":
             target_evasion = _clamp(target_evasion + 150)
+        target_profile = _target_profile_q1000(target)
         hit_chance = _clamp(
             50
             + round_half_even_fraction(
@@ -605,7 +621,8 @@ def step_phase6_state(
             )
             + round_half_even_fraction(200 * proximity, 1000)
             + round_half_even_fraction(200 * weapons_readiness, 1000)
-            - round_half_even_fraction(250 * target_evasion, 1000),
+            - round_half_even_fraction(250 * target_evasion, 1000)
+            + target_profile,
             25,
             975,
         )
@@ -671,6 +688,7 @@ def step_phase6_state(
             "fired": True,
             "rejection_reason": None,
         }
+        attempt.update(_profile_record(target_profile))
         attempts.append(attempt)
         selections.append(
             {

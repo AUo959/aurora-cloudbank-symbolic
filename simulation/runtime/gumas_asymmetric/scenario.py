@@ -38,6 +38,7 @@ from .doctrine import (
 from .overlay import DRAFT_CERTAINTY, DraftOverlayResolver
 from .paths import repo_file
 from .scenario_errors import AsymmetricScenarioError
+from .point_defense import apply_point_defense, class_presence, craft_leg_assumption, load_point_defense_calibration
 from .size_tiers import apply_size_tiers, class_hull_type, load_size_calibration
 from .vessel_fits import apply_vessel_fits, check_unique_placement, pin_vessel_sources, resolver_bindings
 
@@ -205,6 +206,28 @@ def _apply_scenario_size_tiers(
     return apply_size_tiers(t0, class_hulls, fits_by_side, calibration)
 
 
+def _apply_scenario_point_defense(
+    t0: dict[str, Any],
+    scenario: Mapping[str, Any],
+    resolver: DraftOverlayResolver,
+    manifests: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Apply the scenario's opt-in point defence and target profiles (P3); return the T0 unchanged without them."""
+    spec = scenario.get("point_defense")
+    if not spec:
+        return t0
+    calibration = load_point_defense_calibration(str(spec["calibration"]))
+    presence: dict[str, dict[str, dict[str, Any]]] = {}
+    fits_by_side: dict[str, dict[str, Mapping[str, Any]]] = {}
+    for side_id, manifest in sorted(manifests.items()):
+        presence[side_id] = {
+            str(entry["class_id"]): class_presence(*resolver.class_record(str(entry["class_id"])), calibration)
+            for entry in manifest.get("roster", [])
+        }
+        fits_by_side[side_id] = {str(fit["vessel_id"]): fit for fit in manifest.get("vessel_fits", [])}
+    return apply_point_defense(t0, presence, fits_by_side, calibration, craft_leg_assumption(spec))
+
+
 def _pin_side_authorities(source_set: dict[str, Any], sides: Mapping[str, Any]) -> None:
     """Add each side's authority record to the pinned source set when it is not already there."""
     pinned_paths = {entry["path"] for entry in source_set["sources"]}
@@ -350,6 +373,7 @@ def resolve_asymmetric_inputs(
 
     t0 = _splice_t0(side_t0, manifests, (sides, calibration))
     t0 = _apply_scenario_size_tiers(t0, scenario, resolver, manifests)
+    t0 = _apply_scenario_point_defense(t0, scenario, resolver, manifests)
     initial_state = initialize_motion_state(t0)
     run_baseline = _run_baseline(baseline, scenario)
     run_context = initialize_run_context(t0, initial_state, run_baseline, authority_doctrine_by_side=bindings)

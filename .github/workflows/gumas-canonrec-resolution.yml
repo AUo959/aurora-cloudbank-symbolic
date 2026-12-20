@@ -8,7 +8,10 @@ on:
       - 'tests/test_canonrec_tactical_resolution.py'
       - 'tests/test_gumas_vessel_fit.py'
       - 'tests/test_gumas_size_tiers.py'
+      - 'tests/test_gumas_point_defense.py'
       - 'simulation/calibration/gumas/GUMAS__CALIBRATION__SIZE_TIER__*.json'
+      - 'simulation/calibration/gumas/GUMAS__CALIBRATION__POINT_DEFENSE_AND_TARGET_PROFILE__*.json'
+      - 'simulation/runtime/gumas_sensing_weapons/**'
       - 'simulation/runtime/gumas_asymmetric/**'
       - '.github/workflows/gumas-canonrec-resolution.yml'
   workflow_dispatch:
@@ -53,6 +56,12 @@ jobs:
           GUMAS_CANONREC_ROOT: canonrec
           PYTHONHASHSEED: '0'
         run: pytest --noconftest tests/test_gumas_size_tiers.py -q --no-header
+
+      - name: Run point-defence tests against pinned CanonRec
+        env:
+          GUMAS_CANONREC_ROOT: canonrec
+          PYTHONHASHSEED: '0'
+        run: pytest --noconftest tests/test_gumas_point_defense.py -q --no-header
 
       - name: Run real CanonRec control and substitution smoke
         run: |

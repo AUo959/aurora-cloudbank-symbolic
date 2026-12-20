@@ -1,0 +1,37 @@
+{
+  "schema": "aurora://simulation/gumas/asymmetric_scenario/v0.1",
+  "scenario_id": "SIM-L2-P17-POINT-DEFENSE-CONTROL-001",
+  "version": "0.1",
+  "evidence_grade": false,
+  "description": "Packet P3 comparison case on the frozen P17 geometry: the P2 size-tier control with the exploratory point-defence and target-profile calibration added. Compare against SIM-L2-P17-SIZE-TIER-CONTROL-001 (same fleets and tiers, no P3). Point-defence presence is read from canon text; the target profile and attrition values are scenario calibration, not canon. No craft-leg interception rate is stated, so the craft leg stays UNKNOWN.",
+  "base_scenario": {
+    "baseline_id": "SIM-L2-FR-P17-EQUAL-001",
+    "baseline_version": "1.2"
+  },
+  "sides": {
+    "loyalist": {
+      "label": "Union task force, class-only",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "doctrine": {
+        "source": "derived"
+      }
+    },
+    "rebel": {
+      "label": "Union task force, class-only",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "doctrine": {
+        "source": "derived"
+      }
+    }
+  },
+  "size_tiers": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__SIZE_TIER__v0.1__2026-12-19.json"
+  },
+  "point_defense": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__POINT_DEFENSE_AND_TARGET_PROFILE__v0.1__2026-12-20.json"
+  }
+}

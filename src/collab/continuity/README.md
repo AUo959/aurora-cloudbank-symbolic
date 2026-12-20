@@ -83,7 +83,7 @@ The restore journal is in-process; persisting it belongs with the HTTP API phase
 | --- | --- |
 | `POST /checkpoints` | Create a checkpoint; stored server-side under `AURORA_CONTINUITY_CHECKPOINT_DIR`, addressed by ID only |
 | `POST /restores/stage` | Validate and reconcile a stored checkpoint; returns `stage_id`, `plan_sha256`, report |
-| `POST /restores/apply` | Apply a staged plan; the caller must repeat `stage_id` and `plan_sha256` (the approval) |
+| `POST /restores/apply` | Apply a staged plan; the caller must repeat `stage_id` and `plan_sha256` (the approval) and name a `decision_id` that still allows a `copy` of that checkpoint when re-evaluated (#1380 phase 3) |
 | `POST /restores/{id}/rollback` | Withdraw that restore's additions |
 | `POST /restores/{id}/accept` | Accept the restored state as the baseline; rollback refused afterwards |
 
@@ -142,8 +142,18 @@ here defines competing semantics. Schema: `schemas/continuity/continuity_policy_
     uses the manifest digest as the revision, takes the actor from the token, evaluates, and returns the receipt.
     `GET /decisions/{id}?namespace=` reads it back. All records are tenant-scoped like the rest of the router.
 
-Not built yet: wiring a decision into the routes that perform an operation (restore apply, relay, publication),
-cross-tenant consent with independently verified authority, and Insight Ledger events for policy records.
+### Phase 3: decisions gate the operations that exist
+
+`POST /restores/apply` now needs a `decision_id`. A restore writes package content back into live records, so the
+policy treats it as a `copy`. `policy_api.require_allowed` loads the stored decision for the same tenant, operation
+and checkpoint, re-evaluates it now from its recorded grant, consent, confirmation, purpose and content classes
+(the policy's "revalidate when the action runs"), records the re-evaluation, and refuses with 403 and the problem
+codes unless it still allows. A revoked grant or consent, an expired confirmation, or a checkpoint whose files changed
+therefore stops a restore that was allowed earlier.
+
+Relay and publication have no live route yet (relay is offline planning only, #1379), so there is nothing to gate;
+they must call `require_allowed` when they are built. Still not built: cross-tenant consent and Insight Ledger events
+for policy records.
 
 ## Sourced interpretive memory (issue #1371, phase 1)
 

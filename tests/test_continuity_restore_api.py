@@ -1,8 +1,11 @@
 """HTTP tests for continuity checkpoints and restores (issue #1374, phase 6)."""
 
+import hashlib
+import json
 import os
 import secrets
 import tempfile
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -17,8 +20,12 @@ from modules.insight_ledger.ledger_core import InsightLedger  # noqa: E402
 from src.collab.continuity.api import router, set_registries, tenant_namespace  # noqa: E402
 from src.collab.continuity.assets import ContinuityAssetRegistry  # noqa: E402
 from src.collab.continuity.identity import ContinuityIdentityRegistry  # noqa: E402
+from src.collab.continuity.ids import utc_now  # noqa: E402
+from src.collab.continuity.policy_api import set_policy_store  # noqa: E402
+from src.collab.continuity.policy_decision import CONSENT_CLASSES  # noqa: E402
+from src.collab.continuity.policy_store import PolicyStore  # noqa: E402
 from src.collab.continuity.restore import RestoreJournal, RestoreStatus  # noqa: E402
-from src.collab.continuity.restore_api import configure_restore_state  # noqa: E402
+from src.collab.continuity.restore_api import checkpoint_dir, configure_restore_state  # noqa: E402
 from src.middleware.fastapi_security import generate_csrf_token, limiter  # noqa: E402
 from src.security.oauth2 import OAuth2Handler, User  # noqa: E402
 
@@ -37,6 +44,7 @@ class _Server:
         set_registries(self.identity, self.assets)
         self.journal_path = self.tmp / "journal.json"
         configure_restore_state(self.tmp / "checkpoints", RestoreJournal(path=self.journal_path))
+        set_policy_store(PolicyStore())
         app = FastAPI()
         app.state.limiter = limiter
         app.include_router(router)
@@ -58,6 +66,32 @@ class _Server:
         resp = self.post("/checkpoints", {"namespace": NS, "object_id": obj["object_id"]})
         assert resp.status_code == 201, resp.text
         return obj["object_id"], resp.json()["checkpoint_id"]
+
+    def allowed_decision(self, checkpoint_id, user="alice"):
+        """Record grant, consent and confirmation for a restore (a copy) and return an allowing decision ID."""
+        later = (utc_now() + timedelta(days=1)).isoformat()
+        scope = {"namespace": NS, "checkpoint_id": checkpoint_id}
+        ask = {**scope, "operation": "copy", "purpose": "restore after data loss"}
+        revision = self.post("/policy/decisions", ask, user=user).json()["revision"]
+        grant = {**scope, "actor": user, "operations": ["copy"], "valid_until": later}
+        consent = {**scope, "purpose": ask["purpose"], "permitted_operations": ["copy"], "expires_at": later}
+        consent.update({"covered_classes": sorted(c.value for c in CONSENT_CLASSES), "authority_basis": "owner"})
+        confirm = {**scope, "actor": user, "operation": "copy", "revision": revision, "expires_at": later}
+        ids = {
+            "grant_id": self.post("/policy/grants", grant, user="root", role="admin").json()["grant_id"],
+            "consent_id": self.post("/policy/consents", consent, user=user).json()["consent_id"],
+            "confirmation_id": self.post("/policy/confirmations", confirm, user="root", role="admin").json()[
+                "confirmation_id"
+            ],
+        }
+        decision = self.post("/policy/decisions", {**ask, **ids}, user=user).json()
+        assert decision["allowed"], decision
+        return decision["decision_id"]
+
+    def apply_body(self, stage, checkpoint_id):
+        """Return an apply request naming the staged plan and an allowing decision."""
+        body = {"namespace": NS, "stage_id": stage["stage_id"], "plan_sha256": stage["plan_sha256"]}
+        return {**body, "decision_id": self.allowed_decision(checkpoint_id)}
 
     def wipe(self):
         """Swap in empty registries, as after data loss."""
@@ -92,7 +126,7 @@ def test_stage_apply_rollback_round_trip(server):
     server.wipe()
     stage = server.post("/restores/stage", {"namespace": NS, "checkpoint_id": checkpoint_id}).json()
     assert len(stage["report"]["additions"]) == 2
-    body = {"namespace": NS, "stage_id": stage["stage_id"], "plan_sha256": stage["plan_sha256"]}
+    body = server.apply_body(stage, checkpoint_id)
     applied = server.post("/restores/apply", body)
     assert applied.status_code == 201, applied.text
     ns = tenant_namespace(User(username="alice", role="relay_operator"), NS)
@@ -110,7 +144,7 @@ def test_apply_needs_the_shown_plan_digest(server):
     _, checkpoint_id = server.seeded_checkpoint()
     server.wipe()
     stage = server.post("/restores/stage", {"namespace": NS, "checkpoint_id": checkpoint_id}).json()
-    body = {"namespace": NS, "stage_id": stage["stage_id"], "plan_sha256": "0" * 64}
+    body = {**server.apply_body(stage, checkpoint_id), "plan_sha256": "0" * 64}
     assert server.post("/restores/apply", body).status_code == 409
 
 
@@ -121,8 +155,7 @@ def test_accept_blocks_rollback(server):
     _, checkpoint_id = server.seeded_checkpoint()
     server.wipe()
     stage = server.post("/restores/stage", {"namespace": NS, "checkpoint_id": checkpoint_id}).json()
-    body = {"namespace": NS, "stage_id": stage["stage_id"], "plan_sha256": stage["plan_sha256"]}
-    restore_id = server.post("/restores/apply", body).json()["restore_id"]
+    restore_id = server.post("/restores/apply", server.apply_body(stage, checkpoint_id)).json()["restore_id"]
     assert server.post(f"/restores/{restore_id}/accept", {"namespace": NS}).status_code == 200
     assert server.post(f"/restores/{restore_id}/rollback", {"namespace": NS}).status_code == 409
 
@@ -137,7 +170,7 @@ def test_other_tenants_cannot_see_checkpoints_stages_or_restores(server):
         server.post("/restores/stage", {"namespace": NS, "checkpoint_id": checkpoint_id}, user="bob").status_code == 404
     )
     stage = server.post("/restores/stage", {"namespace": NS, "checkpoint_id": checkpoint_id}).json()
-    body = {"namespace": NS, "stage_id": stage["stage_id"], "plan_sha256": stage["plan_sha256"]}
+    body = server.apply_body(stage, checkpoint_id)
     assert server.post("/restores/apply", body, user="bob").status_code == 404
     restore_id = server.post("/restores/apply", body).json()["restore_id"]
     assert server.post(f"/restores/{restore_id}/rollback", {"namespace": NS}, user="bob").status_code == 404
@@ -151,3 +184,51 @@ def test_guards_and_input_validation(server):
     assert server.post("/restores/stage", body, csrf=False).status_code == 403
     assert server.post("/restores/stage", body, role="observer").status_code == 403
     assert server.post("/restores/stage", body).status_code == 422
+
+
+@pytest.mark.unit
+@pytest.mark.api
+@pytest.mark.security
+def test_apply_needs_a_current_allowing_decision(server):
+    """Refuse apply without a decision, with a denying one, or after the grant behind it is revoked."""
+    _, checkpoint_id = server.seeded_checkpoint()
+    server.wipe()
+    stage = server.post("/restores/stage", {"namespace": NS, "checkpoint_id": checkpoint_id}).json()
+    base = {"namespace": NS, "stage_id": stage["stage_id"], "plan_sha256": stage["plan_sha256"]}
+    assert server.post("/restores/apply", base).status_code == 422
+    ask = {"namespace": NS, "checkpoint_id": checkpoint_id, "operation": "copy", "purpose": "restore"}
+    denied = server.post("/policy/decisions", ask).json()["decision_id"]
+    assert server.post("/restores/apply", {**base, "decision_id": denied}).status_code == 403
+    allowed = server.allowed_decision(checkpoint_id)
+    token = OAuth2Handler.create_access_token({"sub": "alice", "role": "relay_operator"})
+    stored = server.client.get(
+        f"{BASE}/policy/decisions/{allowed}", params={"namespace": NS}, headers={"Authorization": f"Bearer {token}"}
+    ).json()
+    revoke = {"namespace": NS, "actor": "alice", "evidence": "access withdrawn"}
+    path = f"/policy/grant/{stored['records']['grant']}/revoke"
+    assert server.post(path, revoke, user="root", role="admin").status_code == 200
+    refused = server.post("/restores/apply", {**base, "decision_id": allowed})
+    assert refused.status_code == 403
+    assert "POL-D012" in refused.json()["detail"]["problems"]
+
+
+@pytest.mark.unit
+@pytest.mark.api
+@pytest.mark.security
+def test_apply_refuses_a_checkpoint_changed_after_staging(server):
+    """A decision for a newer, valid revision cannot authorize applying the plan staged from the older one."""
+    _, checkpoint_id = server.seeded_checkpoint()
+    server.wipe()
+    stage = server.post("/restores/stage", {"namespace": NS, "checkpoint_id": checkpoint_id}).json()
+    directory = checkpoint_dir(tenant_namespace(User(username="alice"), NS), checkpoint_id)
+    manifest_path = directory / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    entry = next(a for a in manifest["artifacts"] if a["path"].endswith("object.json"))
+    target = directory / entry["path"]
+    obj = json.loads(target.read_text(encoding="utf-8"))
+    obj["title"] = "Changed"
+    target.write_text(json.dumps(obj), encoding="utf-8")
+    entry["sha256"] = hashlib.sha256(target.read_bytes()).hexdigest()
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    refused = server.post("/restores/apply", server.apply_body(stage, checkpoint_id))
+    assert refused.status_code == 409, refused.text

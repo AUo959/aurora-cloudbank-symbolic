@@ -309,23 +309,20 @@ async def revoke_record(
     return {"record_id": record_id, "revoked_at": at.isoformat()}
 
 
-@policy_router.post("/decisions", status_code=201, responses=ERROR_RESPONSES)
-@limiter.limit(WRITE_RATE_LIMIT)
-async def decide(payload: DecisionRequest, request: Request, user: User = Depends(require_write)):
-    """Decide one operation for the caller and append the decision receipt."""
-    tenant = tenant_for(user.username, payload.namespace)
+def evaluate_and_record(tenant: str, actor: str, payload: DecisionRequest, extra: Optional[Dict[str, Any]] = None):
+    """Evaluate one operation from server-derived state, append the receipt, and return (decision_id, body)."""
     revision, integrity, declared = _checkpoint_state(tenant, payload.checkpoint_id)
     classes = effective_classes(frozenset(payload.content_classes), declared)
     op = OperationRequest(
         operation=payload.operation,
-        actor=user.username,
+        actor=actor,
         tenant=tenant,
         resource=payload.checkpoint_id,
         revision=revision,
         purpose=payload.purpose,
         at=utc_now(),
         content_classes=classes,
-        user=user.username,
+        user=actor,
     )
     decision = evaluate(
         op,
@@ -344,9 +341,44 @@ async def decide(payload: DecisionRequest, request: Request, user: User = Depend
         "classification_source": "caller_and_unclassified_default" if declared is None else "checkpoint_manifest",
         "evaluated_at": op.at.isoformat(),
         "records": {"grant": payload.grant_id, "consent": payload.consent_id, "confirmation": payload.confirmation_id},
+        **(extra or {}),
         **decision.to_dict(),
     }
-    decision_id = get_policy_store().record_decision(tenant, user.username, body)
+    return get_policy_store().record_decision(tenant, actor, body), body
+
+
+def require_allowed(tenant: str, actor: str, namespace: str, decision_id: str, operation: Operation, resource: str):
+    """Re-evaluate a stored decision now; raise 403 unless it still allows this operation. Return (id, revision).
+
+    The stored decision names the records and scope; everything is checked again now (policy: "Revalidate consent,
+    layer, and other permissions when the action runs"), and the re-evaluation is itself recorded.
+    """
+    stored = get_policy_store().decision(tenant, _record_id(decision_id))
+    if stored is None or stored.get("operation") != operation.value or stored.get("checkpoint_id") != resource:
+        raise HTTPException(status_code=403, detail="No policy decision for this operation and checkpoint")
+    records = stored.get("records") or {}
+    request = DecisionRequest(
+        namespace=namespace,
+        checkpoint_id=resource,
+        operation=operation,
+        purpose=stored["purpose"],
+        content_classes=[ContentClass(c) for c in stored.get("content_classes", [])],
+        grant_id=records.get("grant"),
+        consent_id=records.get("consent"),
+        confirmation_id=records.get("confirmation"),
+    )
+    new_id, body = evaluate_and_record(tenant, actor, request, {"reevaluates": decision_id})
+    if not body["allowed"]:
+        codes = sorted({p["code"] for p in body["problems"]})
+        raise HTTPException(status_code=403, detail={"decision_id": new_id, "problems": codes})
+    return new_id, body["revision"]
+
+
+@policy_router.post("/decisions", status_code=201, responses=ERROR_RESPONSES)
+@limiter.limit(WRITE_RATE_LIMIT)
+async def decide(payload: DecisionRequest, request: Request, user: User = Depends(require_write)):
+    """Decide one operation for the caller and append the decision receipt."""
+    decision_id, body = evaluate_and_record(tenant_for(user.username, payload.namespace), user.username, payload)
     logger.info("continuity policy decision recorded")
     return {"decision_id": decision_id, **body}
 

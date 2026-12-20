@@ -30,7 +30,7 @@ def test_home_page_human_staff_matches_registry() -> None:
 
 
 def test_home_page_relays_match_registry() -> None:
-    assert _stat("L1 Relays") == COUNTS["l2_relays"]
+    assert _stat("L1 Relays") == COUNTS["l1_relays"]
 
 
 def test_home_page_frameworks_match_registry() -> None:

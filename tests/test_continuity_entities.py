@@ -343,3 +343,25 @@ def test_live_repository_records_match_schema():
     for record in report["records"]:
         jsonschema.validate(record, SCHEMA)
     assert "duplicate_id" not in report["counts"]["findings"]
+
+
+@pytest.mark.unit
+def test_staff_relay_group_loads_under_current_and_legacy_keys(tmp_path):
+    """The relay group key is l1_relay_agents; a registry still using l2_relay_agents loads the same agents."""
+    relay = {"id": "L2_OPPY", "name": "OPPY", "entity_type": "L1_RELAY", "source": "p6.json"}
+    pointers = {}
+    for key in ("l1_relay_agents", "l2_relay_agents"):
+        root = tmp_path / key
+        root.mkdir()
+        (root / "ORION_STATION_CANONICAL_STAFF_REGISTRY.json").write_text(json.dumps({key: [relay]}), encoding="utf-8")
+        records = load_staff_registry(str(root)).records
+        assert [r.display_name for r in records] == ["OPPY"]
+        pointers[key] = records[0].source.pointer
+    assert pointers == {"l1_relay_agents": "/l1_relay_agents/0", "l2_relay_agents": "/l2_relay_agents/0"}
+
+
+@pytest.mark.unit
+def test_live_staff_registry_has_no_unresolved_human_slot():
+    """Issue #1454: the 36th human slot was a Phase-1 off-by-one, so the registry carries no such slot."""
+    loaded = load_staff_registry(str(REPO))
+    assert not [r for r in loaded.records if "unresolved_slot" in r.notes]

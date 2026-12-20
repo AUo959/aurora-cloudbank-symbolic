@@ -69,3 +69,32 @@ Issue #1454 may remain open for mechanical regeneration/cleanup of every legacy
 manifest surface if desired. That cleanup is not required to make the live
 runtime safe, because the INIT path now rejects the false missing-human claim
 and routes current-facing population semantics through the typed baseline.
+
+## Addendum — 2026-12-20 (#1454 closed)
+
+The cleanup this erratum left to #1454 is done:
+
+- `ORION_STATION_CANONICAL_STAFF_REGISTRY.json` no longer carries
+  `UNRESOLVED_HUMAN_001`; `unresolved_entries` is empty and `unresolved_gap` is 0.
+  The phase-6 declaration stays in `declared_counts` for provenance, marked
+  `historical_superseded`.
+- The matching unresolved human terminal (`l1.unresolved.term`) is gone from
+  `config/mesh/terminals/l1_terminal_registry.v1.json`.
+- `.aurora/ORION_STATION_CREW_MANIFEST.md` was regenerated from the corrected
+  registry.
+- `tests/test_staff_registry_counts.py` counts the typed records and fails when a
+  declared count, or the runtime baseline, diverges from them.
+
+The named-human count is now **42**, not 35. The 35 evidence-supported records
+named above were joined on 2026-12-19 by the seven CanonRec L1 characters the
+registry had omitted in error (ORION.ENTITY.0004, 0007, 0015, 0028, 0034, 0036,
+0055; CloudBank PR #1830). No new person was created to fill the retired slot:
+all 42 rows carry a CanonRec `canon_entity_id`. The runtime rule now reads:
+
+```text
+identified_human_records = 42
+missing_named_human_claim = false
+```
+
+The rest of this erratum stands: 36 remains a retired Phase-1 off-by-one, and the
+named-record count still says nothing about the station's total crew complement.

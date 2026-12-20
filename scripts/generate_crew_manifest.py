@@ -44,9 +44,13 @@ def _table(headers: List[str], rows: List[List[Any]]) -> List[str]:
 
 
 RELAY_NOTE = (
-    "L1-resident, operating at L2 \u2014 see `docs/architecture/LAYER_ARCHITECTURE.md`. The registry key "
-    "`l2_relay_agents` and the `L2_` IDs predate that residency correction and are kept because code reads them."
+    "L1-resident, operating at L2 \u2014 see `docs/architecture/LAYER_ARCHITECTURE.md` and CanonRec "
+    "`canon/L1/station/RELAY_AGENTS.md`. The `L2_` IDs predate that residency correction and are kept because "
+    "code reads them."
 )
+
+# Registry keys renamed after canon settled relay residency at L1; a registry written before the rename still renders.
+LEGACY_KEYS = {"l1_relay_agents": "l2_relay_agents"}
 
 # (heading, registry key, column headers, row fields, optional note under the heading)
 SECTIONS: List[Tuple[str, str, List[str], Tuple[str, ...], str]] = [
@@ -66,7 +70,7 @@ SECTIONS: List[Tuple[str, str, List[str], Tuple[str, ...], str]] = [
     ),
     (
         "L1 Relay Agents",
-        "l2_relay_agents",
+        "l1_relay_agents",
         ["ID", "Name", "Role", ENTITY_TYPE, "Residency"],
         ("id", "name", "role", "entity_type", "residency"),
         RELAY_NOTE,
@@ -107,12 +111,18 @@ def _header(meta: Dict[str, Any]) -> List[str]:
     ]
 
 
+def _group(registry: Dict[str, Any], key: str) -> List[Dict[str, Any]]:
+    if key not in registry and LEGACY_KEYS.get(key) in registry:
+        key = LEGACY_KEYS[key]
+    return registry.get(key, [])
+
+
 def _section(registry: Dict[str, Any], spec: Tuple[str, str, List[str], Tuple[str, ...], str]) -> List[str]:
     heading, key, headers, fields, note = spec
     lines = ["", f"## {heading}", ""]
     if note:
         lines += [note, ""]
-    rows = [[item.get(field) for field in fields] for item in registry.get(key, [])]
+    rows = [[item.get(field) for field in fields] for item in _group(registry, key)]
     return lines + _table(headers, rows)
 
 
@@ -130,7 +140,7 @@ def _unresolved(entries: List[Dict[str, Any]]) -> List[str]:
 
 
 def _totals(registry: Dict[str, Any]) -> List[str]:
-    counts = [len(registry.get(spec[1], [])) for spec in SECTIONS]
+    counts = [len(_group(registry, spec[1])) for spec in SECTIONS]
     humans, ai_core, relays, halo, frameworks = counts
     return [
         "",

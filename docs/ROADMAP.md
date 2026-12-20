@@ -207,7 +207,7 @@ activation or complete alignment.
 | GAP-006 | LAYER_BOUNDARY_REFERENCE not linked from QGIA | Low | ⏳ Pending | WS-005 |
 | GAP-007 | Agent registry + trust network are stubs only | High | ⏳ Pending | WS-002 |
 | GAP-008 | Orion registry vs QGIA agent namespace undefined | Medium | ✅ Resolved 2026-06-20 | — |
-| GAP-009 | UNRESOLVED_HUMAN_001: missing 36th Orion human | Low-Medium | ⏳ Pending | WS-003 |
+| GAP-009 | UNRESOLVED_HUMAN_001: missing 36th Orion human | Low-Medium | ✅ Resolved 2026-12-20 (#1454: Phase-1 off-by-one, slot retired) | — |
 | GAP-010 | Assert-before-read protocol violation by AI contributor | High | ✅ Mitigated 2026-06-22 — monitoring open | WS-010 |
 
 ---

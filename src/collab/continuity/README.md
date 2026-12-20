@@ -152,8 +152,22 @@ codes unless it still allows. A revoked grant or consent, an expired confirmatio
 therefore stops a restore that was allowed earlier.
 
 Relay and publication have no live route yet (relay is offline planning only, #1379), so there is nothing to gate;
-they must call `require_allowed` when they are built. Still not built: cross-tenant consent and Insight Ledger events
-for policy records.
+they must call `require_allowed` when they are built. Still not built: cross-tenant consent.
+
+### Phase 4: policy history in the Insight Ledger
+
+Every consent, grant, confirmation, revocation and decision receipt that `PolicyStore` appends is also written as an
+`AUDIT` entry in the Insight Ledger (`policy_ledger.py`, source `continuity_policy_store`, ledger directory
+`continuity_policy`). Each event is committed to an outbox table in the same SQLite transaction as its record, then
+published to the ledger in order. A ledger failure never undoes a stored record: the event stays pending and is retried
+on the next append or by `PolicyStore.publish_pending()`. Delivery is at least once (a ledger can fail after writing),
+so each event carries an `event_id` and `policy_events` returns it once. Entries carry the event, tenant, actor, time and IDs, plus a decision's
+operation, checkpoint, revision, outcome and problem codes. Free text (purpose, revocation evidence) stays in the
+store and is not copied into the ledger. `policy_events(ledger)` lists them oldest first.
+
+Ledger paging fix: `InsightLedger.query_history` counts `offset` in ledger lines but `limit` in matches, so a
+source-filtered page could skip or repeat entries once a ledger held more than one page. Asset replay and
+`policy_events` now read unfiltered pages and filter by source themselves.
 
 ## Sourced interpretive memory (issue #1371, phase 1)
 

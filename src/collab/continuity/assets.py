@@ -320,10 +320,12 @@ class ContinuityAssetRegistry:
         count = 0
         offset = 0
         while True:
-            page = self._ledger.query_history(AuditQuery(sources=[LEDGER_SOURCE], limit=LEDGER_PAGE, offset=offset))
+            # offset counts ledger lines and limit counts matches, so read unfiltered pages and filter here.
+            page = self._ledger.query_history(AuditQuery(limit=LEDGER_PAGE, offset=offset))
             for entry in page:
-                self._apply(entry.context or {})
-                count += 1
+                if entry.source == LEDGER_SOURCE:
+                    self._apply(entry.context or {})
+                    count += 1
             if len(page) < LEDGER_PAGE:
                 self._event_count = count
                 return count

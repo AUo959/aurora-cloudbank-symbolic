@@ -26,6 +26,9 @@ DOCKER_LIMITS = {
     "stdin_open": True,
     "tty": False,
     "read_only": True,
+    # A read-only root still needs one small writable scratch area; TMPDIR
+    # points there. noexec keeps it from becoming a place to stage binaries.
+    "tmpfs": {"/sandbox": "rw,noexec,nosuid,size=64m"},
 }
 
 PYTHON_IMAGE = os.getenv("PLAYGROUND_PYTHON_IMAGE", "python:3.11-slim")
@@ -44,6 +47,11 @@ class SandboxDockerRunner:
                 self.client = docker.from_env()
             except Exception:
                 logger.exception("Docker client unavailable; Playground execution disabled")
+
+    @property
+    def ready(self) -> bool:
+        """True only when an isolated Docker client exists to run submissions."""
+        return self.client is not None
 
     def _container_command(self, language: ExecutionLanguage, code: str, stdin: Optional[str]) -> Dict[str, str]:
         if language == ExecutionLanguage.python:
@@ -77,12 +85,14 @@ class SandboxDockerRunner:
                 command["entrypoint"],
                 mem_limit=DOCKER_LIMITS["mem_limit"],
                 network_disabled=DOCKER_LIMITS["network_disabled"],
+                read_only=DOCKER_LIMITS["read_only"],
+                tmpfs=DOCKER_LIMITS["tmpfs"],
                 cpu_period=DOCKER_LIMITS["cpu_period"],
                 cpu_quota=DOCKER_LIMITS["cpu_quota"],
                 stdin_open=True,
                 tty=False,
                 remove=True,
-                environment={"PYTHONUNBUFFERED": "1"},
+                environment={"PYTHONUNBUFFERED": "1", "TMPDIR": "/sandbox"},
                 working_dir="/sandbox",
             )
             if command["input_data"]:

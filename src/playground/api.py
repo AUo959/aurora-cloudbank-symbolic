@@ -178,7 +178,7 @@ async def healthcheck() -> PlaygroundHealth:
         "executor": "rq" if queue.queue else "inline",
         "backend_available": bool(queue.queue),
         "queue_name": "playground-executor",
-        "sandbox_ready": queue.runner is not None,
+        "sandbox_ready": bool(getattr(queue.runner, "ready", False)),
     }
     return PlaygroundHealth(
         sessions_backend=redis_status,

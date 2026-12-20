@@ -56,6 +56,7 @@ class EntityLayer(str, Enum):
     L2 = "L2"
     L3 = "L3"
     CROSS_LAYER_REFERENCE = "cross_layer_reference"
+    ALL_LAYERS = "all_layers"
     UNKNOWN = "unknown"
 
 
@@ -198,7 +199,9 @@ def _value(member: Optional[Enum]) -> Optional[str]:
 
 
 def layer_from_signals(signals: List[str]) -> EntityLayer:
-    """Return the single layer the signals agree on, else UNKNOWN."""
+    """Return ALL_LAYERS when a source says ALL, else the single layer the signals agree on, else UNKNOWN."""
+    if "ALL" in signals:
+        return EntityLayer.ALL_LAYERS
     distinct = {s for s in signals if s in {"L1", "L2", "L3"}}
     if len(distinct) == 1:
         return EntityLayer(distinct.pop())

@@ -26,11 +26,11 @@
       ],
       "canon_authority": "primary",
       "canon_entity_id": "ORION.ENTITY.0048",
-      "canon_layer": "L2",
+      "canon_layer": "ALL",
       "canon_preferred_name": "Aurora (AU) - Station Intelligence Core",
-      "canon_source": "CanonRec:canon/L1/station/operational_library_v2_2/ORION__ENTITY_REGISTRY__v1.0.md",
+      "canon_source": "CanonRec:canon/AURORA.md",
       "canon_type": "System Entity",
-      "l1_station_layer": "L2",
+      "l1_station_layer": "L1",
       "mesh_route": {
         "channel_id": "direct:aurora",
         "owner_agent_id": "aurora",
@@ -41,6 +41,7 @@
       "owner_class": "ai_core",
       "owner_display_name": "Aurora",
       "source_pointers": [
+        "CanonRec:canon/AURORA.md",
         "reports/analysis/pat_terminal_salvage_scan__2026-06-14.md",
         "CanonRec:canon/L1/station/operational_library_v2_2/ORION__ENTITY_REGISTRY__v1.0.md",
         "config/mesh/agents/aurora.json"

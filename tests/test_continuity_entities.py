@@ -50,10 +50,14 @@ def _staff():
             {"id": None, "name": "Varya Lin", "identity_confidence": "LEGACY_SEED", "source": "notes.md"},
             {"id": "SIM_002", "name": "Tobias Qin", "source": "simulation/P3.json"},
         ],
-        "ai_core": [{"id": "AI_AURORA", "name": "Aurora (AU)", "source": "simulation/P1.json"}],
+        "ai_core": [
+            {"id": "AI_AURORA", "name": "Aurora (AU)", "source": "simulation/P1.json"},
+            {"id": "L2_PROBE", "name": "Probe", "entity_type": "L2_SIM_AGENT", "source": "p6.json"},
+            {"id": "L2_WARDEN", "name": "Warden", "entity_type": "L1_CONTINUITY_SYSTEM_ENTITY", "source": "p6.json"},
+        ],
         "l2_relay_agents": [{"id": "L2_OPPY", "name": "OPPY", "entity_type": "L2_RELAY", "source": "p6.json"}],
         "halo_system_entities": [
-            {"id": "L2_HALO", "name": "HALO", "entity_type": "L1_CONTINUITY_SYSTEM_ENTITY", "source": "p6.json"}
+            {"id": "L2_HALO", "name": "HALO", "entity_type": "L1_CONTINUITY_SYSTEM_ENTITY", "source": "p6.json"},
         ],
         "l3_framework_systems": [{"id": "L3_AXIOMERA", "name": "Axiomera", "entity_type": "L3_FRAMEWORK"}],
         "unresolved_entries": [{"registry_slot": "UNRESOLVED_HUMAN_001", "entity_type": "HUMAN", "reason": "gap"}],
@@ -83,39 +87,47 @@ def _identity():
     }
 
 
+def profile(**kw):
+    """Return one terminal profile with defaults."""
+    base = {"aliases": [], "source_pointers": ["scan.md"], "owner_class": "human_l1", "station_context": {}}
+    base.update(kw)
+    return base
+
+
+def _crew_terminals():
+    """Return crew terminals with a layer disagreement and a shared handle."""
+    return [
+        profile(
+            owner_display_name="Tobias Qin",
+            canon_entity_id="ORION.ENTITY.0039",
+            canon_layer="L2",
+            l1_station_layer="L2",
+            terminal_id="t_tobias",
+            aliases=["l1.shared.term"],
+        ),
+        profile(
+            owner_display_name="Alex Thorne",
+            canon_entity_id="ORION.ENTITY.0001",
+            canon_layer="L1",
+            l1_station_layer="L1",
+            terminal_id="t_alex",
+            aliases=["l1.shared.term"],
+        ),
+        profile(
+            owner_display_name="Tobias Qin",
+            canon_entity_id="ORION.ENTITY.0039",
+            canon_layer="L1",
+            l1_station_layer="L1",
+            terminal_id="t_tobias_alt",
+        ),
+    ]
+
+
 def _terminals():
     """Return terminals with a layer disagreement, a shared handle and an unresolved slot."""
-
-    def profile(**kw):
-        base = {"aliases": [], "source_pointers": ["scan.md"], "owner_class": "human_l1", "station_context": {}}
-        base.update(kw)
-        return base
-
     return {
-        "profiles": [
-            profile(
-                owner_display_name="Tobias Qin",
-                canon_entity_id="ORION.ENTITY.0039",
-                canon_layer="L2",
-                l1_station_layer="L2",
-                terminal_id="t_tobias",
-                aliases=["l1.shared.term"],
-            ),
-            profile(
-                owner_display_name="Alex Thorne",
-                canon_entity_id="ORION.ENTITY.0001",
-                canon_layer="L1",
-                l1_station_layer="L1",
-                terminal_id="t_alex",
-                aliases=["l1.shared.term"],
-            ),
-            profile(
-                owner_display_name="Tobias Qin",
-                canon_entity_id="ORION.ENTITY.0039",
-                canon_layer="L1",
-                l1_station_layer="L1",
-                terminal_id="t_tobias_alt",
-            ),
+        "profiles": _crew_terminals()
+        + [
             profile(
                 owner_display_name="Axiomera",
                 canon_entity_id="ORION.ENTITY.0049",
@@ -129,6 +141,14 @@ def _terminals():
                 canon_layer="L2",
                 owner_class="l2_relay",
                 terminal_id="t_oppy",
+            ),
+            profile(
+                owner_display_name="Aurora",
+                canon_entity_id="ORION.ENTITY.0048",
+                canon_layer="ALL",
+                l1_station_layer="L1",
+                owner_class="ai_core",
+                terminal_id="t_aurora",
             ),
             profile(
                 owner_display_name="Unresolved slot",
@@ -235,16 +255,26 @@ def test_layer_only_from_agreeing_signals(signals, expected):
 def test_adapters_keep_layers_and_natures_distinct(fixture_repo):
     """L1, L2 and L3 records and human, software and unknown natures stay distinguishable."""
     staff = {r.display_name: r for r in load_staff_registry(str(fixture_repo)).records}
-    assert staff["OPPY"].layer is EntityLayer.L2
+    assert staff["Probe"].layer is EntityLayer.L2
+    assert staff["OPPY"].layer is EntityLayer.L1
     assert staff["Axiomera"].layer is EntityLayer.L3
-    assert staff["Axiomera"].entity_nature is EntityNature.UNKNOWN
+    assert staff["Axiomera"].entity_nature is EntityNature.SOFTWARE
     assert staff["Alex Thorne"].layer is EntityLayer.UNKNOWN
     assert staff["Alex Thorne"].entity_nature is EntityNature.HUMAN
     assert staff["Aurora (AU)"].entity_nature is EntityNature.SOFTWARE
-    assert staff["HALO"].layer is EntityLayer.UNKNOWN
+    assert staff["HALO"].layer is EntityLayer.L1
+    assert any(e.path == "CanonRec:canon/AURORA.md" for e in staff["HALO"].evidence)
+    assert staff["Warden"].layer is EntityLayer.UNKNOWN
     legacy = {r.display_name: r for r in load_legacy_staff(str(fixture_repo)).records}
     assert legacy["GitHub Copilot"].entity_nature is EntityNature.SOFTWARE
     assert legacy["Dev Lead"].lifecycle_status.value == "proposed"
+
+
+@pytest.mark.unit
+def test_aurora_spans_all_layers(fixture_repo):
+    """A source that says ALL (canon/AURORA.md) yields all_layers, not L1 or L2."""
+    terminals = {r.display_name: r for r in load_terminal_registry(str(fixture_repo)).records}
+    assert terminals["Aurora"].layer is EntityLayer.ALL_LAYERS
 
 
 @pytest.mark.unit
@@ -264,7 +294,8 @@ def test_report_finds_every_conflict_class(fixture_repo):
     assert {"t_slot", "NEXUS-1"} <= codes["orphaned_anchor"]
     assert "Varya Lin" in codes["missing_identifier"]
     assert "Axiomera" in codes["missing_provenance"]
-    assert "HALO" in codes["layer_signals_conflict"]
+    assert "Warden" in codes["layer_signals_conflict"]
+    assert not {"HALO", "OPPY"} & codes["layer_signals_conflict"]
     assert {"ORION.ENTITY.0039", "axiomera"} <= codes["layer_disagreement"]
     assert "Prof. Karl Sorensen" in codes["quarantined_reference"]
     assert codes["unresolved_slot"]

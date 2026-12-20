@@ -217,6 +217,25 @@ receipt records custody events with `transfer_performed: false`. `discovery_proj
 discovery metadata; `validate_registry_entry` refuses extra fields, secrets and permission claims, because
 discovery never grants access.
 
+## Commands that run (issue #1373, phase 2)
+
+Phase 1 (`src/aurora/core/command_grammar/contracts.py`) gave every supported catalog command a contract and a
+registry that runs nothing it has no handler for. `commands.py` registers the first handler (importable without the
+HTTP layer) and `commands_api.py` adds an admin-only route,
+`POST /v1/continuity/commands` (`namespace`, `head`, string `inputs`, optional `dry_run`), that returns the
+registry's receipt unchanged.
+
+- `DIAGNOW` with scope `continuity` verifies the hash chains of the asset ledger and the policy ledger and counts
+  policy audit events committed but not yet published. The receipt lists exactly those checks with what each
+  measured; any other scope runs nothing and is reported as `no_evidence`, not success.
+- Every other head answers honestly through its contract: `CMD-E001` unsupported, `CMD-E003` missing input,
+  `CMD-E002` missing permission (gated commands need `continuity:write`, which this route never grants), or
+  `CMD-E005` when a contract has no handler. No mutating, destructive or canonicalizing handler exists.
+- Only admins may call it, because ledger checks report counts across tenants.
+
+Still to do: handlers for `TAGTRACE` and the export and checkpoint requests, stored receipts, and gated commands
+bound to an allowed policy decision (#1380) once their effects are built.
+
 ## Symbolic presentation profile (issue #1372, phase 1)
 
 `presentation.py` validates presentation objects (schema

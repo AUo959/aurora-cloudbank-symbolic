@@ -180,7 +180,7 @@
         "Router prefix is /v1/continuity.",
         "api/aurora_api.py imports src.collab.continuity.api and includes the router."
       ],
-      "notes": "Continuity identity/alias registry and asset disposition routes (issue #1368 phase 3), plus checkpoint and staged-restore routes (issue #1374 phase 6, src/collab/continuity/restore_api.py, included into the same router); writes need JWT, CSRF token and a non-observer role; policy consent, grant, confirmation, revocation and decision routes (issue #1380 phase 2, src/collab/continuity/policy_api.py, included into the same router)."
+      "notes": "Continuity identity/alias registry and asset disposition routes (issue #1368 phase 3), plus checkpoint and staged-restore routes (issue #1374 phase 6, src/collab/continuity/restore_api.py, included into the same router); writes need JWT, CSRF token and a non-observer role; policy consent, grant, confirmation, revocation and decision routes (issue #1380 phase 2, src/collab/continuity/policy_api.py, included into the same router); admin-only command route POST /v1/continuity/commands running catalog commands through their contracts (issue #1373 phase 2, src/collab/continuity/commands_api.py, included into the same router)."
     },
     {
       "id": "subroutines",

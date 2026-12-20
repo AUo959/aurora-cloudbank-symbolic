@@ -176,6 +176,12 @@ class PolicyStore:
             )
         return 0
 
+    def pending_audit_count(self) -> int:
+        """Return how many audit events are committed but not yet published (read-only)."""
+        with self._lock:
+            row = self._conn.execute("SELECT COUNT(*) FROM policy_audit_outbox WHERE published_at IS NULL").fetchone()
+        return int(row[0])
+
     def publish_pending(self) -> int:
         """Retry publishing pending audit events; return how many are still pending."""
         with self._lock:

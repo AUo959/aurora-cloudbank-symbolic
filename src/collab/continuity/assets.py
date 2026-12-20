@@ -312,6 +312,11 @@ class ContinuityAssetRegistry:
         self._event_count = 0
         self.rebuild()
 
+    @property
+    def ledger(self) -> InsightLedger:
+        """Return the ledger holding this registry's events."""
+        return self._ledger
+
     # -- projection --------------------------------------------------------------
 
     def rebuild(self) -> int:

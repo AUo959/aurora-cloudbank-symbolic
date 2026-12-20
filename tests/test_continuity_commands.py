@@ -175,6 +175,7 @@ def test_diagnow_handler_does_not_change_state(server):
     before = (entries.read_bytes(), server.store.pending_audit_count())
     handler = diagnow_handler(lambda: {"asset_ledger": server.asset_ledger}, server.store.pending_audit_count)
     output = handler({"scope": "continuity"}, {})
-    assert (entries.read_bytes(), server.store.pending_audit_count()) == before
+    after = (entries.read_bytes(), server.store.pending_audit_count())
+    assert after == before
     assert ledger_check("asset_ledger", server.asset_ledger)["entries"] == 1
     assert [c["check"] for c in output["checks_ran"]] == ["asset_ledger", "policy_audit_outbox"]

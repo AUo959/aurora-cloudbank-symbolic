@@ -19,7 +19,7 @@ authenticated route that runs requests through that registry unchanged:
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable, Dict, List, Mapping
+from typing import Annotated, Any, Callable, Dict, List, Mapping
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -89,7 +89,7 @@ class CommandRun(BaseModel):
 
 @commands_router.post("", responses={403: {"description": "Caller is not an admin"}})
 @limiter.limit(WRITE_RATE_LIMIT)
-async def run_command(payload: CommandRun, request: Request, user: User = Depends(require_admin)):
+async def run_command(payload: CommandRun, request: Request, user: Annotated[User, Depends(require_admin)]):
     """Run one command through its contract and return the receipt."""
     tenant = tenant_for(user.username, payload.namespace)
     command = CommandRequest(

@@ -1,4 +1,6 @@
 # 🎖️ ORION STATION SENIOR STAFF MEETING
+
+> **Historical session log (2025-11-11).** Names, ranks and siting here predate CanonRec L1 canon and are quarantined, not canon. The canon Executive Officer is Lt. Commander Maya Shepard (`ORION.ENTITY.0008`). See `AUo959/CanonRec` `canon/L1/characters` and `ORION_STATION_CANONICAL_STAFF_REGISTRY.json`.
 **Meeting ID:** SSM-2025-11-11-001  
 **Date:** 2025-11-11  
 **Time:** 16:00 Station Time  
@@ -105,7 +107,7 @@
 **Total Fleet:** 11 vessels operational | Combat Ready: 2
 
 ### Station Infrastructure
-- **Location:** Earth-Moon L4 Lagrange Point
+- **Location:** Lagrange point (exact point unresolved; see `config/canon_provenance.json`, `orion_station_orbital_locus`)
 - **Crew:** 81 of 250 capacity
 - **Power Generation:** 1,420 MW (consumption: 998 MW / 70.4%)
 - **Life Support:** 98.7% efficiency
@@ -281,7 +283,7 @@ Quantum Forge Reactor output at 142% rated capacity (1,420 MW generated, 998 MW 
 Lt. Santos reports 98.7% efficiency across all life support systems. Atmosphere control, water reclamation, thermal management all nominal for 81 crew (32.4% of capacity).
 
 **Propulsion:**
-Lt. Cmdr. Reyes reports quantum drive and impulse engines in standby mode. Station maintaining stable L4 Lagrange position. No propulsion issues.
+Lt. Cmdr. Reyes reports quantum drive and impulse engines in standby mode. Station maintaining stable Lagrange-point station-keeping. No propulsion issues.
 
 **Structural Integrity:**
 Ensign Taylor's team monitoring hull integrity and inertial dampeners. Station structural integrity nominal. No stress fractures or anomalies detected.

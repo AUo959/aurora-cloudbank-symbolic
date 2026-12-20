@@ -78,7 +78,8 @@ def test_mesh_runtime_api_surface(tmp_path: Path) -> None:
 
     status = client.get("/api/mesh/status").json()
     checks.assertEqual(status["mesh_status"], "operational")
-    checks.assertEqual(status["total_agents"], 47)
+    checks.assertEqual(status["total_agents"], 48)
+    # 42 crew + Aurora + 5 L1 relays + HALO + 6 L3 frameworks; the false 36th-human slot terminal is retired (#1454).
     checks.assertEqual(status["total_terminals"], 55)
     agent_ids = {agent["agent_id"] for agent in status["agents"]}
     checks.assertIn(

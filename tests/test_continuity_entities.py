@@ -50,11 +50,14 @@ def _staff():
             {"id": None, "name": "Varya Lin", "identity_confidence": "LEGACY_SEED", "source": "notes.md"},
             {"id": "SIM_002", "name": "Tobias Qin", "source": "simulation/P3.json"},
         ],
-        "ai_core": [{"id": "AI_AURORA", "name": "Aurora (AU)", "source": "simulation/P1.json"}],
+        "ai_core": [
+            {"id": "AI_AURORA", "name": "Aurora (AU)", "source": "simulation/P1.json"},
+            {"id": "L2_PROBE", "name": "Probe", "entity_type": "L2_SIM_AGENT", "source": "p6.json"},
+            {"id": "L2_WARDEN", "name": "Warden", "entity_type": "L1_CONTINUITY_SYSTEM_ENTITY", "source": "p6.json"},
+        ],
         "l2_relay_agents": [{"id": "L2_OPPY", "name": "OPPY", "entity_type": "L2_RELAY", "source": "p6.json"}],
         "halo_system_entities": [
             {"id": "L2_HALO", "name": "HALO", "entity_type": "L1_CONTINUITY_SYSTEM_ENTITY", "source": "p6.json"},
-            {"id": "L2_WARDEN", "name": "Warden", "entity_type": "L1_CONTINUITY_SYSTEM_ENTITY", "source": "p6.json"},
         ],
         "l3_framework_systems": [{"id": "L3_AXIOMERA", "name": "Axiomera", "entity_type": "L3_FRAMEWORK"}],
         "unresolved_entries": [{"registry_slot": "UNRESOLVED_HUMAN_001", "entity_type": "HUMAN", "reason": "gap"}],
@@ -252,7 +255,8 @@ def test_layer_only_from_agreeing_signals(signals, expected):
 def test_adapters_keep_layers_and_natures_distinct(fixture_repo):
     """L1, L2 and L3 records and human, software and unknown natures stay distinguishable."""
     staff = {r.display_name: r for r in load_staff_registry(str(fixture_repo)).records}
-    assert staff["OPPY"].layer is EntityLayer.L2
+    assert staff["Probe"].layer is EntityLayer.L2
+    assert staff["OPPY"].layer is EntityLayer.L1
     assert staff["Axiomera"].layer is EntityLayer.L3
     assert staff["Axiomera"].entity_nature is EntityNature.SOFTWARE
     assert staff["Alex Thorne"].layer is EntityLayer.UNKNOWN
@@ -291,7 +295,7 @@ def test_report_finds_every_conflict_class(fixture_repo):
     assert "Varya Lin" in codes["missing_identifier"]
     assert "Axiomera" in codes["missing_provenance"]
     assert "Warden" in codes["layer_signals_conflict"]
-    assert "HALO" not in codes["layer_signals_conflict"]
+    assert not {"HALO", "OPPY"} & codes["layer_signals_conflict"]
     assert {"ORION.ENTITY.0039", "axiomera"} <= codes["layer_disagreement"]
     assert "Prof. Karl Sorensen" in codes["quarantined_reference"]
     assert codes["unresolved_slot"]
@@ -370,3 +374,25 @@ def test_live_repository_records_match_schema():
     for record in report["records"]:
         jsonschema.validate(record, SCHEMA)
     assert "duplicate_id" not in report["counts"]["findings"]
+
+
+@pytest.mark.unit
+def test_staff_relay_group_loads_under_current_and_legacy_keys(tmp_path):
+    """The relay group key is l1_relay_agents; a registry still using l2_relay_agents loads the same agents."""
+    relay = {"id": "L2_OPPY", "name": "OPPY", "entity_type": "L1_RELAY", "source": "p6.json"}
+    pointers = {}
+    for key in ("l1_relay_agents", "l2_relay_agents"):
+        root = tmp_path / key
+        root.mkdir()
+        (root / "ORION_STATION_CANONICAL_STAFF_REGISTRY.json").write_text(json.dumps({key: [relay]}), encoding="utf-8")
+        records = load_staff_registry(str(root)).records
+        assert [r.display_name for r in records] == ["OPPY"]
+        pointers[key] = records[0].source.pointer
+    assert pointers == {"l1_relay_agents": "/l1_relay_agents/0", "l2_relay_agents": "/l2_relay_agents/0"}
+
+
+@pytest.mark.unit
+def test_live_staff_registry_has_no_unresolved_human_slot():
+    """Issue #1454: the 36th human slot was a Phase-1 off-by-one, so the registry carries no such slot."""
+    loaded = load_staff_registry(str(REPO))
+    assert not [r for r in loaded.records if "unresolved_slot" in r.notes]

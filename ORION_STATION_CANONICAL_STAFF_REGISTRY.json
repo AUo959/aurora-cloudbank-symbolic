@@ -3,7 +3,7 @@
     "registry_name": "ORION_STATION_CANONICAL_STAFF_REGISTRY",
     "registry_version": "1.0.0-reconstructed",
     "registry_status": "RECONSTRUCTED_FROM_REPO_CANON",
-    "last_updated": "2026-04-08",
+    "last_updated": "2026-12-20",
     "repository": "AUo959/aurora-cloudbank-symbolic",
     "intended_location": "repo_root/ORION_STATION_CANONICAL_STAFF_REGISTRY.json",
     "purpose": "Machine-readable canonical staff registry for Orion Station L1 simulation and linked L2/L3 systems.",
@@ -11,7 +11,10 @@
       "This file reconstructs the missing SSOT object referenced elsewhere in the repo.",
       "It preserves known conflicts instead of inventing missing identities or IDs.",
       "The historical phase 6 source grouped HALO with six relays; current canon distinguishes five relay agents and HALO as the RELAY_006 continuity system-entity.",
-      "Source priority: codex phase technical registers, then canonical validator and legacy operational initialization artifacts."
+      "Source priority: codex phase technical registers, then canonical validator and legacy operational initialization artifacts.",
+      "2026-12-19: added the seven CanonRec L1 characters omitted in error (ORION.ENTITY.0004, ORION.ENTITY.0007, ORION.ENTITY.0015, ORION.ENTITY.0028, ORION.ENTITY.0034, ORION.ENTITY.0036, ORION.ENTITY.0055) per the owner's ruling, and gave every human row its CanonRec canon_entity_id. config/canon_l1_character_index.json pins the CanonRec revision these were checked against.",
+      "2026-12-20: renamed the relay group key l2_relay_agents to l1_relay_agents (and the materialized count l2_relays to l1_relays) to match canon's L1 relay residency (CanonRec canon/L1/station/RELAY_AGENTS.md). The L2_ relay IDs are kept because code reads them; readers still accept the old key.",
+      "2026-12-20: retired UNRESOLVED_HUMAN_001 per issue #1454 and docs/canon/AURORA__CANON_ERRATA__ORION_NAMED_HUMAN_COUNT__v1.0__2026-08-08.md. The phase-6 36-human declaration was a Phase-1 off-by-one, not a missing person; the named roster is the 42 CanonRec L1 characters in human_staff."
     ],
     "related_files": {
       "legacy_generic_registry": "staff_registry.json",
@@ -27,7 +30,8 @@
     },
     "compatibility_notes": [
       "Scripts already referencing ORION_STATION_CANONICAL_STAFF_REGISTRY.json should now resolve against this file at repo root.",
-      "The pre-existing staff_registry.json is retained as a legacy/generic registry and is not treated as canonical Orion Station SSOT."
+      "The pre-existing staff_registry.json is retained as a legacy/generic registry and is not treated as canonical Orion Station SSOT.",
+      "The relay group key was l2_relay_agents until 2026-12-20. src/collab/continuity/entity_sources.py and scripts/generate_crew_manifest.py fall back to the old key for registries written before the rename."
     ]
   },
   "source_priority": [
@@ -48,21 +52,23 @@
       "ai_core": 1,
       "l2_relays": 6,
       "l3_frameworks": 6,
-      "total_entities": 49
+      "total_entities": 49,
+      "status": "historical_superseded: the 36-human value is a Phase-1 off-by-one retired per issue #1454; l2_relays counted HALO with the five relay agents before the HALO reconciliation"
     },
     "materialized_in_this_registry": {
-      "humans": 35,
+      "humans": 42,
       "ai_core": 1,
-      "l2_relays": 5,
+      "l1_relays": 5,
       "halo_system_entities": 1,
       "l3_frameworks": 6,
-      "total_entities": 48
+      "total_entities": 55
     },
-    "unresolved_gap": 1
+    "unresolved_gap": 0
   },
   "human_staff": [
     {
       "id": "CMD_001",
+      "canon_entity_id": "ORION.ENTITY.0001",
       "name": "Alex Thorne",
       "role": "Commander, Orion Station",
       "division": "Command & Ethics",
@@ -71,6 +77,7 @@
     },
     {
       "id": "CMD_002",
+      "canon_entity_id": "ORION.ENTITY.0008",
       "name": "Maya Shepard",
       "role": "Executive Officer",
       "division": "Command & Ethics",
@@ -79,6 +86,7 @@
     },
     {
       "id": "ETH_002",
+      "canon_entity_id": "ORION.ENTITY.0012",
       "name": "Dr. Elira Noor",
       "role": "Lead Reflexivity Specialist",
       "division": "Command & Ethics",
@@ -87,6 +95,7 @@
     },
     {
       "id": "ETH_003",
+      "canon_entity_id": "ORION.ENTITY.0010",
       "name": "Prof. Elena Sorensen",
       "role": "Cognitive Ethicist",
       "division": "Command & Ethics (Advisor)",
@@ -95,6 +104,7 @@
     },
     {
       "id": "HR_001",
+      "canon_entity_id": "ORION.ENTITY.0016",
       "name": "Helena Vu",
       "role": "Cultural & HR Director",
       "division": "Command & Ethics",
@@ -103,6 +113,7 @@
     },
     {
       "id": null,
+      "canon_entity_id": "ORION.ENTITY.0040",
       "name": "Varya Lin",
       "role": "Chief Science Officer",
       "division": "Legacy Core / seed staff",
@@ -111,6 +122,7 @@
     },
     {
       "id": null,
+      "canon_entity_id": "ORION.ENTITY.0003",
       "name": "Dr. Amira Sato",
       "role": "Chief Ethics Officer",
       "division": "Legacy Core / seed staff",
@@ -119,6 +131,7 @@
     },
     {
       "id": null,
+      "canon_entity_id": "ORION.ENTITY.0020",
       "name": "Julian Markov",
       "role": "Chief Security Officer",
       "division": "Legacy Core / seed staff",
@@ -127,6 +140,7 @@
     },
     {
       "id": null,
+      "canon_entity_id": "ORION.ENTITY.0025",
       "name": "Leena Porter",
       "role": "Bridge Operations Officer",
       "division": "Legacy Core / seed staff",
@@ -135,6 +149,7 @@
     },
     {
       "id": null,
+      "canon_entity_id": "ORION.ENTITY.0019",
       "name": "Jiro Tanaka",
       "role": "Chief Engineering Officer",
       "division": "Legacy Core / seed staff",
@@ -143,6 +158,7 @@
     },
     {
       "id": null,
+      "canon_entity_id": "ORION.ENTITY.0032",
       "name": "Dr. Ren Feldman",
       "role": "Chief Medical Officer",
       "division": "Legacy Core / seed staff",
@@ -151,6 +167,7 @@
     },
     {
       "id": "OPS_002",
+      "canon_entity_id": "ORION.ENTITY.0006",
       "name": "Raj Patel",
       "role": "Chief Engineer / Systems Engineer",
       "division": "Legacy Operational seed staff",
@@ -159,6 +176,7 @@
     },
     {
       "id": "OPS_001",
+      "canon_entity_id": "ORION.ENTITY.0011",
       "name": "Dr. Elena Vasquez",
       "role": "Flight Controller",
       "division": "Legacy Operational seed staff",
@@ -167,6 +185,7 @@
     },
     {
       "id": "SYS_001",
+      "canon_entity_id": "ORION.ENTITY.0026",
       "name": "Marcus Chen",
       "role": "Performance Optimization Engineer",
       "division": "Systems & Infrastructure",
@@ -175,6 +194,7 @@
     },
     {
       "id": "SYS_002",
+      "canon_entity_id": "ORION.ENTITY.0018",
       "name": "Jessica Martinez",
       "role": "Backend Architect",
       "division": "Systems & Infrastructure",
@@ -183,6 +203,7 @@
     },
     {
       "id": "SYS_003",
+      "canon_entity_id": "ORION.ENTITY.0035",
       "name": "Ryan Patel",
       "role": "Systems Integration Engineer",
       "division": "Systems & Infrastructure",
@@ -191,6 +212,7 @@
     },
     {
       "id": "SYS_004",
+      "canon_entity_id": "ORION.ENTITY.0033",
       "name": "Ren Okada",
       "role": "Systems Portability Specialist",
       "division": "Systems & Infrastructure",
@@ -199,6 +221,7 @@
     },
     {
       "id": "SYS_005",
+      "canon_entity_id": "ORION.ENTITY.0024",
       "name": "Dr. Kieran Zhao",
       "role": "Computational Optimization Lead",
       "division": "Systems & Infrastructure",
@@ -207,6 +230,7 @@
     },
     {
       "id": "SYS_006",
+      "canon_entity_id": "ORION.ENTITY.0017",
       "name": "Ira Menon",
       "role": "Compiler Engineer",
       "division": "Systems & Infrastructure",
@@ -215,6 +239,7 @@
     },
     {
       "id": "SYS_007",
+      "canon_entity_id": "ORION.ENTITY.0041",
       "name": "Vincent Kale",
       "role": "Layer Isolation Theorist",
       "division": "Systems & Infrastructure",
@@ -223,6 +248,7 @@
     },
     {
       "id": "SIM_001",
+      "canon_entity_id": "ORION.ENTITY.0002",
       "name": "Dr. Amina Velin",
       "role": "Symbolic Systems Research Lead",
       "division": "Simulation & Cognitive Systems",
@@ -231,6 +257,7 @@
     },
     {
       "id": "SIM_002",
+      "canon_entity_id": "ORION.ENTITY.0039",
       "name": "Tobias Qin",
       "role": "Code/Narrative Systems Engineer",
       "division": "Simulation & Cognitive Systems",
@@ -239,6 +266,7 @@
     },
     {
       "id": "SIM_003",
+      "canon_entity_id": "ORION.ENTITY.0013",
       "name": "Emily Roberts",
       "role": "LLM-Simulation Bridge Developer",
       "division": "Simulation & Cognitive Systems",
@@ -247,6 +275,7 @@
     },
     {
       "id": "SIM_004",
+      "canon_entity_id": "ORION.ENTITY.0005",
       "name": "Carmen Rivas",
       "role": "Simulation Binding Specialist",
       "division": "Simulation & Cognitive Systems",
@@ -255,6 +284,7 @@
     },
     {
       "id": "SIM_005",
+      "canon_entity_id": "ORION.ENTITY.0027",
       "name": "Maren Koss",
       "role": "Cognitive Drift Mapper",
       "division": "Simulation & Cognitive Systems",
@@ -263,6 +293,7 @@
     },
     {
       "id": "UX_001",
+      "canon_entity_id": "ORION.ENTITY.0009",
       "name": "Dante Kyros",
       "role": "UX Architect",
       "division": "Interface & Aesthetics",
@@ -271,6 +302,7 @@
     },
     {
       "id": "UX_002",
+      "canon_entity_id": "ORION.ENTITY.0029",
       "name": "Naomi Vell",
       "role": "Narrative Framework Engineer",
       "division": "Interface & Aesthetics",
@@ -279,6 +311,7 @@
     },
     {
       "id": "UX_003",
+      "canon_entity_id": "ORION.ENTITY.0022",
       "name": "Kai Drev",
       "role": "Interface Ecologist",
       "division": "Interface & Aesthetics",
@@ -287,6 +320,7 @@
     },
     {
       "id": "UX_004",
+      "canon_entity_id": "ORION.ENTITY.0014",
       "name": "Haneul Park",
       "role": "Immersive Experience Theorist",
       "division": "Interface & Aesthetics",
@@ -295,6 +329,7 @@
     },
     {
       "id": "UX_005",
+      "canon_entity_id": "ORION.ENTITY.0021",
       "name": "Juno Suresh",
       "role": "Symbolic Systems Artist",
       "division": "Interface & Aesthetics",
@@ -303,6 +338,7 @@
     },
     {
       "id": "UX_006",
+      "canon_entity_id": "ORION.ENTITY.0023",
       "name": "Keira Halden",
       "role": "Lead Visual Concept Designer",
       "division": "Interface & Aesthetics",
@@ -311,6 +347,7 @@
     },
     {
       "id": "UX_007",
+      "canon_entity_id": "ORION.ENTITY.0031",
       "name": "Rei Vatra",
       "role": "Atmospheric Painter & Color Theorist",
       "division": "Interface & Aesthetics",
@@ -319,6 +356,7 @@
     },
     {
       "id": "QA_001",
+      "canon_entity_id": "ORION.ENTITY.0030",
       "name": "Olivia Nguyen",
       "role": "QA and Continuity Auditor",
       "division": "Operations & Quality Assurance",
@@ -327,6 +365,7 @@
     },
     {
       "id": "QA_002",
+      "canon_entity_id": "ORION.ENTITY.0037",
       "name": "Samantha Lee",
       "role": "Logging & Observability Engineer",
       "division": "Operations & Quality Assurance",
@@ -335,29 +374,98 @@
     },
     {
       "id": "QA_003",
+      "canon_entity_id": "ORION.ENTITY.0038",
       "name": "Tariq El-Sayegh",
       "role": "Speculative Systems Theorist",
       "division": "Operations & Quality Assurance",
       "identity_confidence": "HIGH",
       "source": "simulation/CODEX_PHASE5_TECHNICAL_REGISTER.json"
+    },
+    {
+      "id": null,
+      "canon_entity_id": "ORION.ENTITY.0004",
+      "name": "Mira Chen",
+      "role": "Cadet / Trainee (Operations Track)",
+      "division": "Training",
+      "identity_confidence": "HIGH",
+      "source": "AUo959/CanonRec@5aefbe8 canon/L1/characters/ORION.ENTITY.0004__mira-chen.md"
+    },
+    {
+      "id": null,
+      "canon_entity_id": "ORION.ENTITY.0007",
+      "name": "Chief Thomson",
+      "role": "Commanding Officer, Repair Tender Beta (Mobile Maintenance Tender)",
+      "division": "Operations & Engineering",
+      "identity_confidence": "HIGH",
+      "source": "AUo959/CanonRec@5aefbe8 canon/L1/characters/ORION.ENTITY.0007__chief-thomson.md"
+    },
+    {
+      "id": null,
+      "canon_entity_id": "ORION.ENTITY.0015",
+      "name": "Lt. Hassan",
+      "role": "Commanding Officer, Logistics Alpha (Cargo Transport)",
+      "division": "Operations",
+      "identity_confidence": "HIGH",
+      "source": "AUo959/CanonRec@5aefbe8 canon/L1/characters/ORION.ENTITY.0015__lt-hassan.md"
+    },
+    {
+      "id": null,
+      "canon_entity_id": "ORION.ENTITY.0028",
+      "name": "Lt. Nakamura",
+      "role": "Commanding Officer, Guardian Sentinel (Security Corvette)",
+      "division": "Operations & Security",
+      "identity_confidence": "HIGH",
+      "source": "AUo959/CanonRec@5aefbe8 canon/L1/characters/ORION.ENTITY.0028__lt-nakamura.md"
+    },
+    {
+      "id": null,
+      "canon_entity_id": "ORION.ENTITY.0034",
+      "name": "Ren Takahashi",
+      "role": "Psycho-Acoustic Systems Engineer, ORS-05 Lacewing (Sensor & Human-Factors Acoustics)",
+      "division": "Systems & Infrastructure",
+      "identity_confidence": "HIGH",
+      "source": "AUo959/CanonRec@5aefbe8 canon/L1/characters/ORION.ENTITY.0034__ren-takahashi.md"
+    },
+    {
+      "id": null,
+      "canon_entity_id": "ORION.ENTITY.0036",
+      "name": "Samantha Gray",
+      "role": "Senior Pilot, ORS-05 Lacewing (Training / Cultural Liaison Flight)",
+      "division": "Operations",
+      "identity_confidence": "HIGH",
+      "source": "AUo959/CanonRec@5aefbe8 canon/L1/characters/ORION.ENTITY.0036__samantha-gray.md"
+    },
+    {
+      "id": null,
+      "canon_entity_id": "ORION.ENTITY.0055",
+      "name": "Dr. Amelia Rivers",
+      "role": "AI Systems Specialist",
+      "division": "AI & Cognitive Systems",
+      "identity_confidence": "HIGH",
+      "source": "AUo959/CanonRec@5aefbe8 canon/L1/characters/ORION.ENTITY.0055__amelia-rivers.md"
     }
   ],
   "ai_core": [
     {
       "id": "AI_AURORA",
       "name": "Aurora (AU)",
-      "role": "Station Intelligence Core",
+      "role": "Simulation Director",
+      "layer": "ALL",
+      "l1_seat": "technical_nodes.aurora_core (Station Intelligence Core)",
       "division": "Command & Ethics (AI Core)",
       "identity_confidence": "HIGH",
-      "source": "simulation/CODEX_PHASE1_TECHNICAL_REGISTER.json"
+      "source": "simulation/CODEX_PHASE1_TECHNICAL_REGISTER.json",
+      "canon_entity_id": "ORION.ENTITY.0048",
+      "canon_source": "AUo959/CanonRec canon/AURORA.md (recorded 2026-12-11)"
     }
   ],
-  "l2_relay_agents": [
+  "l1_relay_agents": [
     {
       "id": "L2_ARCHY",
       "name": "ARCHY",
       "role": "Architectural Coordination Relay",
-      "entity_type": "L2_RELAY",
+      "entity_type": "L1_RELAY",
+      "residency": "L1 (operates at L2)",
       "identity_confidence": "HIGH",
       "source": "simulation/CODEX_PHASE6_TECHNICAL_REGISTER.json"
     },
@@ -365,7 +473,8 @@
       "id": "L2_OPPY",
       "name": "OPPY",
       "role": "Operational Flight & Data Relay",
-      "entity_type": "L2_RELAY",
+      "entity_type": "L1_RELAY",
+      "residency": "L1 (operates at L2)",
       "identity_confidence": "HIGH",
       "source": "simulation/CODEX_PHASE6_TECHNICAL_REGISTER.json"
     },
@@ -373,7 +482,8 @@
       "id": "L2_LIORA",
       "name": "LIORA",
       "role": "Communications & Interface Relay",
-      "entity_type": "L2_RELAY",
+      "entity_type": "L1_RELAY",
+      "residency": "L1 (operates at L2)",
       "identity_confidence": "HIGH",
       "source": "simulation/CODEX_PHASE6_TECHNICAL_REGISTER.json"
     },
@@ -381,7 +491,8 @@
       "id": "L2_STARLING",
       "name": "STARLING_AU",
       "role": "Continuity & Reflection Dispatcher",
-      "entity_type": "L2_RELAY",
+      "entity_type": "L1_RELAY",
+      "residency": "L1 (operates at L2)",
       "identity_confidence": "HIGH",
       "source": "simulation/CODEX_PHASE6_TECHNICAL_REGISTER.json"
     },
@@ -389,7 +500,8 @@
       "id": "L2_RIVERTHREAD",
       "name": "RIVERTHREAD_808",
       "role": "Logistics & Memory Relay",
-      "entity_type": "L2_RELAY",
+      "entity_type": "L1_RELAY",
+      "residency": "L1 (operates at L2)",
       "identity_confidence": "HIGH",
       "source": "simulation/CODEX_PHASE6_TECHNICAL_REGISTER.json"
     }
@@ -457,17 +569,5 @@
       "source": "simulation/CODEX_PHASE6_TECHNICAL_REGISTER.json"
     }
   ],
-  "unresolved_entries": [
-    {
-      "registry_slot": "UNRESOLVED_HUMAN_001",
-      "entity_type": "HUMAN",
-      "reason": "Repo canon sources declare 36 human staff, but only 35 distinct human identities could be reconstructed from current machine-readable phase registers plus legacy seed references without inventing data.",
-      "candidate_conflicts": [
-        "Phase and roster documents disagree on total human count.",
-        "Several core staff appear in prose/validator layers without machine-readable IDs.",
-        "Sorensen naming lineage and shorthand-ID usage drift across later cross-node docs."
-      ],
-      "status": "PENDING_RECONCILIATION"
-    }
-  ]
+  "unresolved_entries": []
 }

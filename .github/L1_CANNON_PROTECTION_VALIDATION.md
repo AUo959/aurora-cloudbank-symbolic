@@ -106,7 +106,7 @@ docs/AURORA_CONSCIOUSNESS_AGENT.md
 **Fleet Composition:**
 - **Shuttles (3):**
   - SHUTTLE_01_AURORA "Aurora Prime" (Command Shuttle)
-    - Crew: Commander Aurora, COPILOT_AI
+    - Crew: AU, COPILOT_AI
     - Location: ORION_STATION_BAY_1
     - Capabilities: deep_space_nav, command_control, ethics_enforcement
   

@@ -898,7 +898,7 @@ def test_population_baseline_rejects_boolean_system_entity_count(tmp_path: Path)
 def test_false_missing_human_claim_is_not_active():
     runtime = OrionL1Runtime()
 
-    assert runtime.population.identified_human_records == 35
+    assert runtime.population.identified_human_records == 42
     assert runtime.population.missing_named_human_claim is False
     assert runtime.population.historical_aggregate_claims[
         "declared_humans_36"

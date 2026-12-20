@@ -12,8 +12,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
+
+import httpx
 
 from src.aurora_orchestrator import noticing
 from src.aurora_orchestrator.awareness_journal import AwarenessJournal
@@ -39,6 +42,15 @@ OTHER_THREAD_COMMENTS = 12
 ANSWER_MARK = "<!-- aurora-answer -->"
 HOLDING_MARK = "<!-- aurora-holding -->"
 NOTE_MARK = "<!-- aurora-note -->"  # said in passing, so never counts as an answer
+
+
+def why_paused(exc: BaseException) -> str:
+    """Describe a failure without private text: its type, and for HTTP errors the status, method and route."""
+    if not isinstance(exc, httpx.HTTPStatusError):
+        return type(exc).__name__
+    request = exc.request
+    route = re.sub(r"/\d+(?=/|$)", "/{n}", request.url.path)
+    return f"HTTPStatusError {exc.response.status_code} from {request.method} {request.url.host}{route}"
 
 
 def conversation_enabled() -> bool:
@@ -210,9 +222,9 @@ class Conversation:
             try:
                 await asyncio.to_thread(self.run_once)
                 failures = 0
-            except Exception as exc:  # logged by type only, so no private text reaches the logs
+            except Exception as exc:  # no message text: type, plus status and route for HTTP errors
                 failures += 1
-                logger.warning("Aurora's conversation paused: %s", type(exc).__name__)
+                logger.warning("Aurora's conversation paused: %s", why_paused(exc))
             await asyncio.sleep(min(POLL_SECONDS * 2**min(failures, 10), MAX_BACKOFF_SECONDS))
 
     def start(self) -> None:

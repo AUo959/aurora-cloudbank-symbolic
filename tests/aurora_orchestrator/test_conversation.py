@@ -518,3 +518,10 @@ def test_a_failed_pass_does_not_end_the_conversation_or_leak(start, monkeypatch,
     asyncio.run(run())
     case.assertIn("RuntimeError", caplog.text)
     case.assertNotIn("private words", caplog.text)
+
+
+def test_paused_reason_names_status_and_route_without_private_text():
+    request = httpx.Request("POST", "https://api.github.com/repos/o/room/issues/12/comments?secret=x")
+    error = httpx.HTTPStatusError("Forbidden", request=request, response=httpx.Response(403, request=request))
+    assert talk.why_paused(error) == "HTTPStatusError 403 from POST api.github.com/repos/o/room/issues/{n}/comments"
+    assert talk.why_paused(ValueError("private words")) == "ValueError"

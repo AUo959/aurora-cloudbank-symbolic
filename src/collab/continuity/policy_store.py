@@ -15,12 +15,17 @@ import threading
 from dataclasses import asdict, replace
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, Mapping, Optional, Tuple, Union
+from typing import Any, Callable, Dict, Mapping, Optional, Tuple, Union
 
 from .ids import new_object_id, parse_timestamp, require_aware, utc_now
 from .policy_decision import AuthorityMode, AuthorizationGrant, Confirmation, ConsentRecord, ContentClass, Operation
 
 PolicyRecord = Union[ConsentRecord, AuthorizationGrant, Confirmation]
+AuditSink = Callable[[Dict[str, Any]], None]
+
+RECORD_ADDED_EVENT = "policy.record_added"
+RECORD_REVOKED_EVENT = "policy.record_revoked"
+DECISION_RECORDED_EVENT = "policy.decision_recorded"
 
 
 class RecordKind(str, Enum):
@@ -98,26 +103,59 @@ def decode_record(kind: RecordKind, data: Mapping[str, Any]) -> PolicyRecord:
     return RECORD_TYPES[kind](**{name: _decode_value(name, value) for name, value in data.items()})
 
 
+def _event(name: str, tenant: str, actor: str, at: str, **fields: Any) -> Dict[str, Any]:
+    """Return an audit event; free text (purpose, evidence) stays in the store, not the event."""
+    return {"event": name, "tenant": tenant, "actor": actor, "at": at, **fields}
+
+
+def decision_summary(body: Mapping[str, Any]) -> Dict[str, Any]:
+    """Return the audit fields of a decision receipt: what was decided, on what, and why it was denied."""
+    return {
+        "operation": body.get("operation"),
+        "checkpoint_id": body.get("checkpoint_id"),
+        "revision": body.get("revision"),
+        "allowed": bool(body.get("allowed")),
+        "problem_codes": sorted({p["code"] for p in body.get("problems", [])}),
+        "reevaluates": body.get("reevaluates"),
+    }
+
+
 class PolicyStore:
     """SQLite-backed, append-only policy records (database path or ``:memory:``)."""
 
-    def __init__(self, database: str = ":memory:") -> None:
-        """Open the database and create tables."""
+    def __init__(self, database: str = ":memory:", audit: Optional[AuditSink] = None) -> None:
+        """Open the database and create tables; ``audit`` receives one event per append, inside its transaction."""
         self._lock = threading.Lock()
+        self._audit = audit
         self._conn = sqlite3.connect(database, check_same_thread=False, isolation_level=None)
         for statement in _SCHEMA:
             self._conn.execute(statement)
+
+    def _append(self, statement: str, params: Tuple[Any, ...], event: Dict[str, Any]) -> None:
+        """Insert one row and pass its event to the audit sink; a sink failure rolls the row back."""
+        self._conn.execute("BEGIN")
+        try:
+            self._conn.execute(statement, params)
+            if self._audit is not None:
+                self._audit(event)
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
+        self._conn.execute("COMMIT")
 
     def add(self, kind: RecordKind, tenant: str, issued_by: str, record: PolicyRecord) -> str:
         """Store a record and return its ID (the record's own ID when it has one)."""
         id_field = ID_FIELDS[kind]
         record_id = getattr(record, id_field) if id_field else new_object_id()
         body = json.dumps(encode_record(record), sort_keys=True)
+        at = utc_now().isoformat()
+        event = _event(RECORD_ADDED_EVENT, tenant, issued_by, at, kind=kind.value, record_id=record_id)
         with self._lock:
             try:
-                self._conn.execute(
+                self._append(
                     "INSERT INTO policy_records VALUES (?, ?, ?, ?, ?, ?)",
-                    (record_id, kind.value, tenant, issued_by, body, utc_now().isoformat()),
+                    (record_id, kind.value, tenant, issued_by, body, at),
+                    event,
                 )
             except sqlite3.IntegrityError as exc:
                 raise PolicyStoreError("record ID already used") from exc
@@ -153,10 +191,14 @@ class PolicyStore:
         with self._lock:
             if self._row(kind, tenant, record_id) is None:
                 raise PolicyStoreError("unknown record")
+            event = _event(
+                RECORD_REVOKED_EVENT, tenant, revoked_by, at.isoformat(), kind=kind.value, record_id=record_id
+            )
             try:
-                self._conn.execute(
+                self._append(
                     "INSERT INTO policy_revocations VALUES (?, ?, ?, ?)",
                     (record_id, revoked_by, at.isoformat(), evidence),
+                    event,
                 )
             except sqlite3.IntegrityError as exc:
                 raise PolicyStoreError("record already revoked") from exc
@@ -165,10 +207,13 @@ class PolicyStore:
     def record_decision(self, tenant: str, actor: str, body: Mapping[str, Any]) -> str:
         """Append a decision receipt and return its ID."""
         decision_id = new_object_id()
+        at = utc_now().isoformat()
+        event = _event(DECISION_RECORDED_EVENT, tenant, actor, at, decision_id=decision_id, **decision_summary(body))
         with self._lock:
-            self._conn.execute(
+            self._append(
                 "INSERT INTO policy_decisions VALUES (?, ?, ?, ?, ?)",
-                (decision_id, tenant, actor, json.dumps(body, sort_keys=True), utc_now().isoformat()),
+                (decision_id, tenant, actor, json.dumps(body, sort_keys=True), at),
+                event,
             )
         return decision_id
 

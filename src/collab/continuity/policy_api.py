@@ -54,6 +54,7 @@ logger = logging.getLogger(__name__)
 
 policy_router = APIRouter(prefix="/policy")
 POLICY_DB_ENV = "AURORA_CONTINUITY_POLICY_DB"
+POLICY_LEDGER_DIR = "continuity_policy"
 NOT_FOUND = "Not found"
 ERROR_RESPONSES: Dict[int | str, Dict[str, Any]] = {
     403: {"description": "Caller may not issue or revoke this record"},
@@ -70,9 +71,14 @@ class _Store:
 
 
 def get_policy_store() -> PolicyStore:
-    """Return the shared store (database from AURORA_CONTINUITY_POLICY_DB, default in memory)."""
+    """Return the shared store (AURORA_CONTINUITY_POLICY_DB, default in memory), mirrored to the Insight Ledger."""
     if _Store.store is None:
-        _Store.store = PolicyStore(os.environ.get(POLICY_DB_ENV, ":memory:"))
+        from modules.insight_ledger.ledger_core import InsightLedger
+
+        from .policy_ledger import ledger_sink
+
+        audit = ledger_sink(InsightLedger(storage_path=POLICY_LEDGER_DIR))
+        _Store.store = PolicyStore(os.environ.get(POLICY_DB_ENV, ":memory:"), audit=audit)
     return _Store.store
 
 

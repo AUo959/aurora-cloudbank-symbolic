@@ -10,6 +10,7 @@ treats as revoked from that moment on.
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 import threading
 from dataclasses import asdict, replace
@@ -19,6 +20,8 @@ from typing import Any, Callable, Dict, Mapping, Optional, Tuple, Union
 
 from .ids import new_object_id, parse_timestamp, require_aware, utc_now
 from .policy_decision import AuthorityMode, AuthorizationGrant, Confirmation, ConsentRecord, ContentClass, Operation
+
+logger = logging.getLogger(__name__)
 
 PolicyRecord = Union[ConsentRecord, AuthorizationGrant, Confirmation]
 AuditSink = Callable[[Dict[str, Any]], None]
@@ -56,6 +59,8 @@ _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS policy_decisions ("
     " decision_id TEXT PRIMARY KEY, tenant TEXT NOT NULL, actor TEXT NOT NULL,"
     " body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS policy_audit_outbox ("
+    " seq INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT NOT NULL, published_at TEXT)",
 )
 
 
@@ -124,7 +129,7 @@ class PolicyStore:
     """SQLite-backed, append-only policy records (database path or ``:memory:``)."""
 
     def __init__(self, database: str = ":memory:", audit: Optional[AuditSink] = None) -> None:
-        """Open the database and create tables; ``audit`` receives one event per append, inside its transaction."""
+        """Open the database and create tables; ``audit`` receives each append's event, at least once, in order."""
         self._lock = threading.Lock()
         self._audit = audit
         self._conn = sqlite3.connect(database, check_same_thread=False, isolation_level=None)
@@ -132,16 +137,49 @@ class PolicyStore:
             self._conn.execute(statement)
 
     def _append(self, statement: str, params: Tuple[Any, ...], event: Dict[str, Any]) -> None:
-        """Insert one row and pass its event to the audit sink; a sink failure rolls the row back."""
+        """Insert one row and its audit event in one transaction, then publish pending events.
+
+        The outbox row commits with the record, so an audit event is never lost and never describes a row that
+        was rolled back. Publishing happens after commit; a sink failure leaves the event pending for the next
+        append or ``publish_pending``. A sink that failed after writing may receive the event again, so events
+        carry an ``event_id`` for readers to de-duplicate.
+        """
         self._conn.execute("BEGIN")
         try:
             self._conn.execute(statement, params)
             if self._audit is not None:
-                self._audit(event)
+                outbox_event = {**event, "event_id": new_object_id()}
+                self._conn.execute(
+                    "INSERT INTO policy_audit_outbox (event) VALUES (?)", (json.dumps(outbox_event, sort_keys=True),)
+                )
         except BaseException:
             self._conn.execute("ROLLBACK")
             raise
         self._conn.execute("COMMIT")
+        self._publish_pending()
+
+    def _publish_pending(self) -> int:
+        """Send unpublished outbox events to the sink in order; stop at the first failure. Return how many remain."""
+        if self._audit is None:
+            return 0
+        rows = self._conn.execute(
+            "SELECT seq, event FROM policy_audit_outbox WHERE published_at IS NULL ORDER BY seq"
+        ).fetchall()
+        for index, (seq, event) in enumerate(rows):
+            try:
+                self._audit(json.loads(event))
+            except Exception:  # noqa: BLE001 - the record is committed; the event stays pending
+                logger.warning("continuity policy audit publish failed; %d event(s) pending", len(rows) - index)
+                return len(rows) - index
+            self._conn.execute(
+                "UPDATE policy_audit_outbox SET published_at = ? WHERE seq = ?", (utc_now().isoformat(), seq)
+            )
+        return 0
+
+    def publish_pending(self) -> int:
+        """Retry publishing pending audit events; return how many are still pending."""
+        with self._lock:
+            return self._publish_pending()
 
     def add(self, kind: RecordKind, tenant: str, issued_by: str, record: PolicyRecord) -> str:
         """Store a record and return its ID (the record's own ID when it has one)."""

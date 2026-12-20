@@ -158,8 +158,10 @@ they must call `require_allowed` when they are built. Still not built: cross-ten
 
 Every consent, grant, confirmation, revocation and decision receipt that `PolicyStore` appends is also written as an
 `AUDIT` entry in the Insight Ledger (`policy_ledger.py`, source `continuity_policy_store`, ledger directory
-`continuity_policy`). The ledger write happens inside the store's SQLite transaction, so a failed ledger write rolls
-the record back and the two never disagree. Entries carry the event, tenant, actor, time and IDs, plus a decision's
+`continuity_policy`). Each event is committed to an outbox table in the same SQLite transaction as its record, then
+published to the ledger in order. A ledger failure never undoes a stored record: the event stays pending and is retried
+on the next append or by `PolicyStore.publish_pending()`. Delivery is at least once (a ledger can fail after writing),
+so each event carries an `event_id` and `policy_events` returns it once. Entries carry the event, tenant, actor, time and IDs, plus a decision's
 operation, checkpoint, revision, outcome and problem codes. Free text (purpose, revocation evidence) stays in the
 store and is not copied into the ledger. `policy_events(ledger)` lists them oldest first.
 

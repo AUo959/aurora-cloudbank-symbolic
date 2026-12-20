@@ -23,6 +23,7 @@ from src.collab.continuity.policy_store import (
     RECORD_ADDED_EVENT,
     RECORD_REVOKED_EVENT,
     PolicyStore,
+    PolicyStoreError,
     RecordKind,
 )
 
@@ -118,8 +119,8 @@ def test_free_text_stays_out_of_the_ledger(ledger):
 
 
 @pytest.mark.unit
-def test_a_failed_ledger_write_rolls_the_record_back(ledger):
-    """When the audit sink fails, the record is not stored and can be added once the sink works."""
+def test_a_failed_ledger_write_keeps_the_record_and_retries_the_event(ledger):
+    """A ledger failure never undoes a stored record; the event stays pending and is published on retry, in order."""
     sink = ledger_sink(ledger)
     state = {"fail": True}
 
@@ -130,13 +131,44 @@ def test_a_failed_ledger_write_rolls_the_record_back(ledger):
 
     store = PolicyStore(audit=flaky)
     consent = _consent()
-    with pytest.raises(OSError):
-        store.add(RecordKind.CONSENT, TENANT, "olivia", consent)
-    assert store.get(RecordKind.CONSENT, TENANT, consent.consent_id) is None
+    assert store.add(RecordKind.CONSENT, TENANT, "olivia", consent) == consent.consent_id
+    store.record_decision(TENANT, "olivia", _denied_body())
+    assert store.get(RecordKind.CONSENT, TENANT, consent.consent_id) is not None
+    assert policy_events(ledger) == []
+    assert store.publish_pending() == 2
 
     state["fail"] = False
-    assert store.add(RecordKind.CONSENT, TENANT, "olivia", consent) == consent.consent_id
-    assert store.get(RecordKind.CONSENT, TENANT, consent.consent_id) is not None
+    assert store.publish_pending() == 0
+    assert [e["event"] for e in policy_events(ledger)] == [RECORD_ADDED_EVENT, DECISION_RECORDED_EVENT]
+
+
+@pytest.mark.unit
+def test_a_sink_that_writes_then_fails_is_read_back_once(ledger):
+    """An event the ledger stored before failing is retried, and readers see it once by event_id."""
+    sink = ledger_sink(ledger)
+    state = {"fail": True}
+
+    def writes_then_fails(event):
+        sink(event)
+        if state["fail"]:
+            raise OSError("index write failed")
+
+    store = PolicyStore(audit=writes_then_fails)
+    store.record_decision(TENANT, "olivia", _denied_body())
+    state["fail"] = False
+    assert store.publish_pending() == 0
+    assert len([e for e in ledger.query_history() if e.source == LEDGER_SOURCE]) == 2
+    assert len(policy_events(ledger)) == 1
+
+
+@pytest.mark.unit
+def test_a_failed_insert_publishes_nothing(ledger):
+    """A rejected record (duplicate ID) leaves no audit event."""
+    store = PolicyStore(audit=ledger_sink(ledger))
+    consent = _consent()
+    store.add(RecordKind.CONSENT, TENANT, "olivia", consent)
+    with pytest.raises(PolicyStoreError):
+        store.add(RecordKind.CONSENT, TENANT, "olivia", consent)
     assert len(policy_events(ledger)) == 1
 
 

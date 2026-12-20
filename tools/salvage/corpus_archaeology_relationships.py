@@ -51,6 +51,8 @@ def build_relationship(
         "rationale": raw["rationale"],
         "evidence_source_refs": refs,
     }
+    if "successor_grade" in raw:
+        material["successor_grade"] = raw["successor_grade"]
     return {"relationship_id": make_id("relationship", material), **material}
 
 

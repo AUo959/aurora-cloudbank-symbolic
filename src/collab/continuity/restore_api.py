@@ -32,9 +32,9 @@ from .api import (
     HANDLED_ERRORS,
     NAMESPACE_PATTERN,
     WRITE_RATE_LIMIT,
-    http_error,
     get_asset_registry,
     get_identity_registry,
+    http_error,
     require_write,
     tenant_namespace,
 )
@@ -56,6 +56,7 @@ logger = logging.getLogger(__name__)
 restore_router = APIRouter()
 NOT_FOUND = "Not found"
 ERROR_RESPONSES: Dict[int | str, Dict[str, Any]] = {
+    403: {"description": "No current policy decision allows this restore"},
     404: {"description": "Unknown checkpoint, plan, or restore for this tenant"},
     409: {"description": "Package or plan rejected"},
     422: {"description": "Invalid identifier"},
@@ -151,6 +152,7 @@ class RestoreApply(BaseModel):
     namespace: str = Field(min_length=1, max_length=40, pattern=NAMESPACE_PATTERN)
     stage_id: str = Field(min_length=36, max_length=36)
     plan_sha256: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
+    decision_id: str = Field(min_length=36, max_length=36)
     note: str = Field(default="", max_length=2000)
 
 
@@ -208,9 +210,19 @@ def _staged_for(ns: str, stage_id: str) -> StagedRestore:
 @restore_router.post("/restores/apply", status_code=201, responses=ERROR_RESPONSES)
 @limiter.limit(WRITE_RATE_LIMIT)
 async def apply_restore_route(payload: RestoreApply, request: Request, user: User = Depends(require_write)):
-    """Apply a staged plan; the request is the approval and must repeat the plan digest."""
+    """Apply a staged plan; the request is the approval, repeats the plan digest and names a policy decision.
+
+    Restoring writes a package's content back into live records, so it is a ``copy`` under the continuity policy:
+    the named decision is re-evaluated now (grant, consent, confirmation, integrity) and must still allow it.
+    """
+    from .policy_api import require_allowed
+    from .policy_decision import Operation
+
     ns = tenant_namespace(user, payload.namespace)
     stage = _staged_for(ns, payload.stage_id)
+    policy_decision = require_allowed(
+        ns, user.username, payload.namespace, payload.decision_id, Operation.COPY, stage.checkpoint_id
+    )
     approval = RestoreApproval(payload.stage_id, payload.plan_sha256, user.username, payload.note)
     try:
         receipt = apply_restore(get_identity_registry(), get_asset_registry(), _journal(), stage, approval)
@@ -219,7 +231,7 @@ async def apply_restore_route(payload: RestoreApply, request: Request, user: Use
     with _State.lock:
         _State.staged.pop(payload.stage_id, None)
     logger.info("continuity restore applied")
-    return _public_receipt(receipt, payload.namespace)
+    return {**_public_receipt(receipt, payload.namespace), "policy_decision_id": policy_decision}
 
 
 def _owned_restore(ns: str, restore_id: str) -> None:

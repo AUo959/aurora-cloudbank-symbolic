@@ -17,9 +17,18 @@ for _name in ("CSRF_SECRET_KEY", "JWT_SECRET_KEY", "WS_AUTH_SECRET"):
     os.environ.setdefault(_name, secrets.token_urlsafe(32))
 
 from modules.insight_ledger.ledger_core import InsightLedger  # noqa: E402
+from src.collab.continuity import commands as commands_module  # noqa: E402
 from src.collab.continuity.api import router, set_registries  # noqa: E402
 from src.collab.continuity.assets import AssetSpec, AssetType, ContinuityAssetRegistry  # noqa: E402
-from src.collab.continuity.commands import diagnow_handler, ledger_check  # noqa: E402
+from src.collab.continuity.commands import REPO_ROOT, diagnow_handler, ledger_check, tagtrace_handler  # noqa: E402
+from src.collab.continuity.entities import AnchorFields  # noqa: E402
+from src.collab.continuity.entity_sources import OrphanAnchor  # noqa: E402
+from src.collab.continuity.entity_sources import (  # noqa: E402
+    DEFAULT_LOADERS,
+    SourceLoadError,
+    SurfaceLoad,
+    file_digest,
+)
 from src.collab.continuity.identity import ContinuityIdentityRegistry  # noqa: E402
 from src.collab.continuity.policy_api import set_policy_store  # noqa: E402
 from src.collab.continuity.policy_ledger import ledger_sink  # noqa: E402
@@ -142,7 +151,7 @@ def test_unknown_scope_runs_nothing_and_is_not_success(server):
     [
         ("NOTACOMMAND", {}, {}, "refused", "CMD-E001"),
         ("DIAGNOW", {}, {}, "refused", "CMD-E003"),
-        ("TAGTRACE", {"scope": "continuity"}, {}, "not_executed", "CMD-E005"),
+        ("EXPORTTHREAD", {"object_id": "x", "scope": "s"}, {}, "refused", "CMD-E002"),
         ("RESETCORE", {}, {}, "refused", "CMD-E002"),
     ],
 )
@@ -193,3 +202,69 @@ def test_handlers_import_without_the_http_layer():
     root = Path(__file__).resolve().parents[1]
     result = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_tagtrace_lists_anchor_paths_from_every_surface(server):
+    """TAGTRACE reads each registry surface and counts the anchor paths it lists."""
+    receipt = server.run("TAGTRACE", {"scope": "anchors"}).json()
+    assert receipt["status"] == "completed"
+    checks = receipt["checks_ran"]
+    assert len(checks) == len(DEFAULT_LOADERS)
+    assert all(c["passed"] for c in checks)
+    assert receipt["result"]["total"] == sum(c["anchors"] for c in checks)
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_tagtrace_paths_carry_pointers_and_unchanged_digests(server):
+    """Each path names its pointer and either an entity or an orphan reason; source files are unchanged."""
+    receipt = server.run("TAGTRACE", {"scope": "anchors"}).json()
+    listed = receipt["result"]["anchor_paths"]
+    assert all(p["pointer"].startswith("/") for p in listed)
+    assert all(p["canonical_ref"] or p["orphan"] for p in listed)
+    paths = {p["surface"]: p["path"] for p in listed}
+    digests = {c["check"]: c["file_digest"] for c in receipt["checks_ran"] if c["check"] in paths}
+    assert digests == {surface: file_digest(REPO_ROOT, path) for surface, path in paths.items()}
+
+
+def _fake_surface(root):
+    """Return a surface with one orphaned anchor."""
+    load = SurfaceLoad("fake_surface", "fake.json", "digest")
+    load.orphan_anchors.append(OrphanAnchor("fake_surface", "/anchors/0", AnchorFields(anchor_code="A1"), "no entity"))
+    return load
+
+
+def _broken_surface(root):
+    """Fail like an unreadable registry."""
+    raise SourceLoadError("unreadable")
+
+
+@pytest.mark.unit
+def test_tagtrace_reports_an_unreadable_surface_as_a_failed_check():
+    """A surface that cannot be read fails its check; the others are still read."""
+    output = tagtrace_handler(root="/nonexistent", loaders=(_broken_surface, _fake_surface))({"scope": "anchors"}, {})
+    assert output["checks_ran"][0] == {"check": "_broken_surface", "passed": False, "error": "SourceLoadError"}
+    assert output["checks_ran"][1]["passed"] is True
+    assert output["result"]["orphaned"] == 1
+    assert output["result"]["anchor_paths"][0]["orphan"] == "no entity"
+
+
+@pytest.mark.unit
+def test_tagtrace_truncates_long_listings(monkeypatch):
+    """Listings beyond the cap are cut and marked truncated, with the full total kept."""
+    monkeypatch.setattr(commands_module, "MAX_ANCHOR_PATHS", 1)
+    output = tagtrace_handler(loaders=(_fake_surface, _fake_surface))({"scope": "anchors"}, {})
+    assert output["result"]["total"] == 2
+    assert len(output["result"]["anchor_paths"]) == 1
+    assert output["result"]["truncated"] is True
+
+
+@pytest.mark.unit
+def test_tagtrace_other_scope_runs_nothing():
+    """A scope TAGTRACE does not cover reads nothing."""
+    assert tagtrace_handler(loaders=(_broken_surface,))({"scope": "everything"}, {}) == {
+        "result": None,
+        "checks_ran": [],
+    }

@@ -52,8 +52,8 @@
   "author": "Aurora CloudBank Development Team",
   "license": "MIT",
   "devDependencies": {
-    "@babel/core": "^8.1.5",
-    "@babel/preset-env": "^8.1.5",
+    "@babel/core": "^7.29.21",
+    "@babel/preset-env": "^7.29.20",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",

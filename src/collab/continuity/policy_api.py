@@ -68,6 +68,7 @@ class _Store:
     """Lazily created process-wide store; tests may replace it."""
 
     store: Optional[PolicyStore] = None
+    ledger: Any = None
 
 
 def get_policy_store() -> PolicyStore:
@@ -77,14 +78,21 @@ def get_policy_store() -> PolicyStore:
 
         from .policy_ledger import ledger_sink
 
-        audit = ledger_sink(InsightLedger(storage_path=POLICY_LEDGER_DIR))
-        _Store.store = PolicyStore(os.environ.get(POLICY_DB_ENV, ":memory:"), audit=audit)
+        _Store.ledger = InsightLedger(storage_path=POLICY_LEDGER_DIR)
+        _Store.store = PolicyStore(os.environ.get(POLICY_DB_ENV, ":memory:"), audit=ledger_sink(_Store.ledger))
     return _Store.store
 
 
-def set_policy_store(store: PolicyStore) -> None:
-    """Install a store (for tests and embedding applications)."""
+def get_policy_ledger() -> Any:
+    """Return the Insight Ledger the default store publishes to, or None when a store was installed without one."""
+    get_policy_store()
+    return _Store.ledger
+
+
+def set_policy_store(store: PolicyStore, ledger: Any = None) -> None:
+    """Install a store and the ledger its audit sink writes to, if any (for tests and embedding applications)."""
     _Store.store = store
+    _Store.ledger = ledger
 
 
 def require_admin(user: User = Depends(require_write)) -> User:

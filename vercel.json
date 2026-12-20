@@ -5,12 +5,6 @@
     "framework": null,
     "installCommand": "npm ci",
     "devCommand": "npm run dev",
-    "rewrites": [
-        {
-            "source": "/api/:path*",
-            "destination": "https://aurora-backend.example.com/api/:path*"
-        }
-    ],
     "headers": [
         {
             "source": "/(.*)",
@@ -31,7 +25,6 @@
         }
     ],
     "env": {
-        "NEXT_PUBLIC_API_BASE_URL": "https://aurora-backend.example.com",
         "NODE_ENV": "production"
     },
     "regions": [

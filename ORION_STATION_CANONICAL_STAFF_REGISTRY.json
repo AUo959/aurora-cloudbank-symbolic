@@ -3,7 +3,7 @@
     "registry_name": "ORION_STATION_CANONICAL_STAFF_REGISTRY",
     "registry_version": "1.0.0-reconstructed",
     "registry_status": "RECONSTRUCTED_FROM_REPO_CANON",
-    "last_updated": "2026-12-19",
+    "last_updated": "2026-12-20",
     "repository": "AUo959/aurora-cloudbank-symbolic",
     "intended_location": "repo_root/ORION_STATION_CANONICAL_STAFF_REGISTRY.json",
     "purpose": "Machine-readable canonical staff registry for Orion Station L1 simulation and linked L2/L3 systems.",
@@ -12,7 +12,9 @@
       "It preserves known conflicts instead of inventing missing identities or IDs.",
       "The historical phase 6 source grouped HALO with six relays; current canon distinguishes five relay agents and HALO as the RELAY_006 continuity system-entity.",
       "Source priority: codex phase technical registers, then canonical validator and legacy operational initialization artifacts.",
-      "2026-12-19: added the seven CanonRec L1 characters omitted in error (ORION.ENTITY.0004, ORION.ENTITY.0007, ORION.ENTITY.0015, ORION.ENTITY.0028, ORION.ENTITY.0034, ORION.ENTITY.0036, ORION.ENTITY.0055) per the owner's ruling, and gave every human row its CanonRec canon_entity_id. config/canon_l1_character_index.json pins the CanonRec revision these were checked against."
+      "2026-12-19: added the seven CanonRec L1 characters omitted in error (ORION.ENTITY.0004, ORION.ENTITY.0007, ORION.ENTITY.0015, ORION.ENTITY.0028, ORION.ENTITY.0034, ORION.ENTITY.0036, ORION.ENTITY.0055) per the owner's ruling, and gave every human row its CanonRec canon_entity_id. config/canon_l1_character_index.json pins the CanonRec revision these were checked against.",
+      "2026-12-20: renamed the relay group key l2_relay_agents to l1_relay_agents (and the materialized count l2_relays to l1_relays) to match canon's L1 relay residency (CanonRec canon/L1/station/RELAY_AGENTS.md). The L2_ relay IDs are kept because code reads them; readers still accept the old key.",
+      "2026-12-20: retired UNRESOLVED_HUMAN_001 per issue #1454 and docs/canon/AURORA__CANON_ERRATA__ORION_NAMED_HUMAN_COUNT__v1.0__2026-08-08.md. The phase-6 36-human declaration was a Phase-1 off-by-one, not a missing person; the named roster is the 42 CanonRec L1 characters in human_staff."
     ],
     "related_files": {
       "legacy_generic_registry": "staff_registry.json",
@@ -28,7 +30,8 @@
     },
     "compatibility_notes": [
       "Scripts already referencing ORION_STATION_CANONICAL_STAFF_REGISTRY.json should now resolve against this file at repo root.",
-      "The pre-existing staff_registry.json is retained as a legacy/generic registry and is not treated as canonical Orion Station SSOT."
+      "The pre-existing staff_registry.json is retained as a legacy/generic registry and is not treated as canonical Orion Station SSOT.",
+      "The relay group key was l2_relay_agents until 2026-12-20. src/collab/continuity/entity_sources.py and scripts/generate_crew_manifest.py fall back to the old key for registries written before the rename."
     ]
   },
   "source_priority": [
@@ -49,17 +52,18 @@
       "ai_core": 1,
       "l2_relays": 6,
       "l3_frameworks": 6,
-      "total_entities": 49
+      "total_entities": 49,
+      "status": "historical_superseded: the 36-human value is a Phase-1 off-by-one retired per issue #1454; l2_relays counted HALO with the five relay agents before the HALO reconciliation"
     },
     "materialized_in_this_registry": {
       "humans": 42,
       "ai_core": 1,
-      "l2_relays": 5,
+      "l1_relays": 5,
       "halo_system_entities": 1,
       "l3_frameworks": 6,
       "total_entities": 55
     },
-    "unresolved_gap": 1
+    "unresolved_gap": 0
   },
   "human_staff": [
     {
@@ -455,7 +459,7 @@
       "canon_source": "AUo959/CanonRec canon/AURORA.md (recorded 2026-12-11)"
     }
   ],
-  "l2_relay_agents": [
+  "l1_relay_agents": [
     {
       "id": "L2_ARCHY",
       "name": "ARCHY",
@@ -565,17 +569,5 @@
       "source": "simulation/CODEX_PHASE6_TECHNICAL_REGISTER.json"
     }
   ],
-  "unresolved_entries": [
-    {
-      "registry_slot": "UNRESOLVED_HUMAN_001",
-      "entity_type": "HUMAN",
-      "reason": "Repo canon sources declare 36 human staff, but only 35 distinct human identities could be reconstructed from current machine-readable phase registers plus legacy seed references without inventing data.",
-      "candidate_conflicts": [
-        "Phase and roster documents disagree on total human count.",
-        "Several core staff appear in prose/validator layers without machine-readable IDs.",
-        "Sorensen naming lineage and shorthand-ID usage drift across later cross-node docs."
-      ],
-      "status": "PENDING_RECONCILIATION"
-    }
-  ]
+  "unresolved_entries": []
 }

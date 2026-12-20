@@ -35,15 +35,19 @@ LAYER_PREFIXES = {"L1_": "L1", "L2_": "L2", "L3_": "L3", "LAYER_1": "L1", "LAYER
 STAFF_GROUP_NATURE = {
     "human_staff": EntityNature.HUMAN,
     "ai_core": EntityNature.SOFTWARE,
-    "l2_relay_agents": EntityNature.SOFTWARE,
+    "l1_relay_agents": EntityNature.SOFTWARE,
     "halo_system_entities": EntityNature.SOFTWARE,
     "l3_framework_systems": EntityNature.UNKNOWN,
 }
+# Registry groups renamed after canon settled relay residency at L1 (CanonRec canon/L1/station/RELAY_AGENTS.md).
+# A registry still written with the old key loads under the current one.
+LEGACY_STAFF_GROUP_KEYS = {"l1_relay_agents": "l2_relay_agents"}
 TERMINAL_CLASS_NATURE = {
     "human_l1": EntityNature.HUMAN,
     "ai_core": EntityNature.SOFTWARE,
     "continuity_system": EntityNature.SOFTWARE,
-    "l2_relay": EntityNature.SOFTWARE,
+    "l1_relay": EntityNature.SOFTWARE,
+    "l2_relay": EntityNature.SOFTWARE,  # deprecated alias of l1_relay
 }
 LEGACY_TYPE_NATURE = {"AI_AGENT": EntityNature.SOFTWARE, "HUMAN_OPERATOR": EntityNature.HUMAN}
 LEGACY_STATUS_LIFECYCLE = {"ACTIVE": LifecycleStatus.ACTIVE, "PENDING_ONBOARD": LifecycleStatus.PROPOSED}
@@ -153,12 +157,12 @@ def _staff_identifiers(raw: Mapping[str, Any]) -> Tuple[Identifier, ...]:
     return tuple(ids)
 
 
-def _staff_record(group: str, index: int, raw: Mapping[str, Any]) -> EntityRecord:
-    """Map one staff registry entry."""
+def _staff_record(group: str, index: int, raw: Mapping[str, Any], key: Optional[str] = None) -> EntityRecord:
+    """Map one staff registry entry; ``key`` is the JSON key it was read from when that differs from ``group``."""
     signals = _signals(raw.get("entity_type"), raw.get("id"), raw.get("triplex_role"))
     name = raw.get("name")
     return EntityRecord(
-        source=_source("orion_staff_registry", STAFF_PATH, f"/{group}/{index}", raw),
+        source=_source("orion_staff_registry", STAFF_PATH, f"/{key or group}/{index}", raw),
         display_name=name,
         entity_nature=STAFF_GROUP_NATURE[group],
         canonical_ref=raw.get("canon_entity_id"),
@@ -190,8 +194,11 @@ def load_staff_registry(root: str) -> SurfaceLoad:
     data = _read_json(root, STAFF_PATH)
     load = SurfaceLoad("orion_staff_registry", STAFF_PATH, file_digest(root, STAFF_PATH))
     for group in STAFF_GROUP_NATURE:
-        for index, raw in enumerate(data.get(group) or []):
-            load.records.append(_staff_record(group, index, raw))
+        key = group
+        if group not in data and LEGACY_STAFF_GROUP_KEYS.get(group) in data:
+            key = LEGACY_STAFF_GROUP_KEYS[group]
+        for index, raw in enumerate(data.get(key) or []):
+            load.records.append(_staff_record(group, index, raw, key))
     for index, raw in enumerate(data.get("unresolved_entries") or []):
         load.records.append(_staff_unresolved(index, raw))
     return load

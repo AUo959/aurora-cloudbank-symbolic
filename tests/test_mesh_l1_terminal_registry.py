@@ -44,14 +44,18 @@ def test_l1_terminal_registry_ai_core_terminal(tmp_path: Path) -> None:
     checks.assertEqual(aurora["terminal_type"], "aurora")
 
 
-def test_l1_terminal_registry_l2_relay_terminals(tmp_path: Path) -> None:
+def test_l1_terminal_registry_l1_relay_terminals(tmp_path: Path) -> None:
+    """Relay agents live at L1 (CanonRec canon/L1/station/RELAY_AGENTS.md)."""
     checks = unittest.TestCase()
     runtime = MeshRuntime(copy_mesh_project(tmp_path))
     terminals = runtime.list_terminals()
 
-    l2_relays = [terminal for terminal in terminals if terminal["owner_class"] == "l2_relay"]
-    checks.assertGreaterEqual(
-        {terminal["owner_display_name"] for terminal in l2_relays},
+    l1_relays = [terminal for terminal in terminals if terminal["owner_class"] == "l1_relay"]
+    checks.assertTrue(all(terminal["canon_layer"] == "L1" for terminal in l1_relays))
+    checks.assertTrue(all(terminal["l1_station_layer"] == "L1" for terminal in l1_relays))
+    checks.assertFalse([terminal for terminal in terminals if terminal["owner_class"] == "l2_relay"])
+    checks.assertEqual(
+        {terminal["owner_display_name"] for terminal in l1_relays},
         {
             "ARCHY",
             "LIORA",
@@ -60,7 +64,7 @@ def test_l1_terminal_registry_l2_relay_terminals(tmp_path: Path) -> None:
             "STARLING_AU",
         },
     )
-    checks.assertNotIn("HALO", {terminal["owner_display_name"] for terminal in l2_relays})
+    checks.assertNotIn("HALO", {terminal["owner_display_name"] for terminal in l1_relays})
 
 
 def test_l1_terminal_registry_halo_continuity_system(tmp_path: Path) -> None:
@@ -89,11 +93,25 @@ def test_l1_terminal_registry_l3_frameworks_are_not_routable(tmp_path: Path) -> 
     checks.assertFalse(any(terminal["routable"] for terminal in l3_frameworks))
 
 
-def test_l1_terminal_registry_unresolved_terminal(tmp_path: Path) -> None:
+def test_l1_terminal_registry_has_no_false_human_slot(tmp_path: Path) -> None:
+    """Issue #1454: the 36th human slot was a Phase-1 off-by-one, not a missing person."""
     checks = unittest.TestCase()
     runtime = MeshRuntime(copy_mesh_project(tmp_path))
 
-    unresolved = runtime.get_terminal("l1.unresolved.term")
-    checks.assertEqual(unresolved["owner_class"], "unresolved")
-    checks.assertIsNone(unresolved["owner_agent_id"])
-    checks.assertFalse(unresolved["routable"])
+    with checks.assertRaises(ValueError):
+        runtime.get_terminal("l1.unresolved.term")
+    unresolved_humans = [
+        terminal
+        for terminal in runtime.list_terminals()
+        if terminal["owner_class"] == "unresolved" and terminal["canon_type"] == "Human"
+    ]
+    checks.assertEqual(unresolved_humans, [])
+
+
+def test_l1_terminal_registry_reads_deprecated_l2_relay_owner_class() -> None:
+    from src.mesh.terminals import PersonalTerminalProfile
+
+    profile = PersonalTerminalProfile.from_dict(
+        {"terminal_id": "legacy_relay", "owner_class": "l2_relay", "terminal_namespace": "legacy.relay.term"}
+    )
+    assert profile.owner_class == "l1_relay"

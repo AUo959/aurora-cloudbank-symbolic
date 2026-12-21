@@ -1,0 +1,48 @@
+{
+  "schema": "aurora://simulation/gumas/asymmetric_scenario/v0.1",
+  "scenario_id": "SIM-L2-P17-JUDICATOR-PRIME-LOGISTICS-001",
+  "version": "0.1",
+  "evidence_grade": false,
+  "description": "Packet P6 comparison case: the P3 Judicator Prime point-defence scenario with resupply, repair and air screen. Which ships resupply, repair or screen comes from CANON text (Reliant's fleet resupply, Palisade's repair drones and fighters, Judicator Prime's tactical interceptors); every rate, range and effect size is scenario calibration. Compare against SIM-L2-P17-JUDICATOR-PRIME-POINT-DEFENSE-001.",
+  "base_scenario": {
+    "baseline_id": "SIM-L2-FR-P17-EQUAL-001",
+    "baseline_version": "1.2"
+  },
+  "sides": {
+    "loyalist": {
+      "label": "Union task force with Judicator Prime",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "vessel_bindings": [
+        {
+          "class_id": "CLASS-JUDICATOR-01",
+          "instance": 1,
+          "vessel_id": "vessel_gu_001",
+          "source_path": "canon/L2/entities/mobile_assets/vessel_gu_001.json"
+        }
+      ],
+      "doctrine": {
+        "source": "derived"
+      }
+    },
+    "rebel": {
+      "label": "Union task force, class-only",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "doctrine": {
+        "source": "derived"
+      }
+    }
+  },
+  "size_tiers": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__SIZE_TIER__v0.1__2026-12-19.json"
+  },
+  "point_defense": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__POINT_DEFENSE_AND_TARGET_PROFILE__v0.1__2026-12-20.json"
+  },
+  "logistics": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__LOGISTICS__v0.1__2026-12-21.json"
+  }
+}

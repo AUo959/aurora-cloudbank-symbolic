@@ -1,7 +1,7 @@
 """Scenario-local constants for deterministic Phase-7 damage resolution."""
 
 PHASE7_CONTRACT_ID = "GUMAS_DAMAGE_DISPOSITION_v1_0"
-PHASE7_VERSION = "1.2.0"
+PHASE7_VERSION = "1.3.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 ARMOR_ABSORPTION_EFFICIENCY_Q1000 = 850
@@ -42,3 +42,8 @@ SHIELD_REGEN_ENERGY_COST_Q1000 = 1
 SHIELD_REGEN_EXCLUDED_DISPOSITIONS = frozenset(
     {"destroyed", "disabled", "surrendered", "noncombatant", "protected"}
 )
+
+# Amendment 2026-12-21c (fidelity packet P6): armor repair by ships whose
+# physical block carries repair_drones (written only where CANON text states
+# repair drones). Rate and range are scenario calibration on the repairer.
+REPAIR_DRONES_FIELD = "repair_drones"

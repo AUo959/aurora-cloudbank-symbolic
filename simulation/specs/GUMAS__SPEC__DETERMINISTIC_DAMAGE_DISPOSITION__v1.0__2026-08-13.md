@@ -222,6 +222,14 @@ It gains `min(capacity - current, max(1, round_half_even(capacity * 15 / 1000)))
 
 Each regeneration is recorded in `shield_regeneration` on the damage ledger and the step receipt, as `ship_id`, shield before, amount, shield after and energy cost. These values are scenario-local calibration, not canon.
 
+## Armor repair (amendment 2026-12-21c, Phase-7 v1.3.0)
+
+Fidelity packet P6. A ship whose `physical` block carries `repair_drones` (written by the opt-in `logistics` scenario calibration only where CANON text states repair drones: Palisade's "Autonomous repair drones", Sustainer's and Vigilant's repair-drone capacity) restores armor after damage and shield regeneration. Every friendly ship in action within the repairer's `range_m`, the repairer included, that was not hit this step regains `armor_permille_per_step` of its armor capacity (ROUND_HALF_EVEN), up to the capacity. A ship in reach of several repairers is repaired once, at the highest rate. Hull is never repaired in battle, and damage states are not changed. Calibration: 5 per mille per step, 2,000 km.
+
+The damage ledger and the receipt carry `armor_repair` only when some ship was repaired, so runs without repairers keep their receipts.
+
+Acceptance test added: a ship hit this step, out of range, or on the other side is not repaired, and repair never exceeds armor capacity.
+
 ## Effect validation
 
 Each Phase-6 effect descriptor must contain:

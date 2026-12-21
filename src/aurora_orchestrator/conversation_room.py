@@ -8,6 +8,7 @@ repository is private.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import time
@@ -25,6 +26,8 @@ TOKEN_MARGIN_SECONDS = 120
 PAGE = 100
 MAX_PAGES = 10
 TIMEOUT_SECONDS = 20.0
+
+logger = logging.getLogger(__name__)
 
 
 class RoomNotPrivate(RuntimeError):
@@ -66,6 +69,8 @@ class ConnectedToken:
             response.raise_for_status()
             data = response.json()
             self._current, self._expires = data["token"], data["expiresAt"] / 1000
+            # Each new token counts against Vercel Connect's allowance, so its lifetime sets the request rate.
+            logger.info("Aurora's GitHub token lasts %d minutes", max(0, self._expires - time.time()) // 60)
         return self._current
 
 

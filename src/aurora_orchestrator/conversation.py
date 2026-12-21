@@ -29,6 +29,10 @@ logger = logging.getLogger(__name__)
 
 POLL_SECONDS = 30
 MAX_BACKOFF_SECONDS = 900
+# A refused-for-rate (429) request waits at least this long, or as long as Retry-After asks, up to the cap:
+# retrying every few minutes only spends more of an allowance that is already gone.
+RATE_LIMITED_SECONDS = 3600
+MAX_RATE_LIMITED_SECONDS = 6 * 3600
 MAX_NOTICES_PER_DAY = 3
 # A starting value, not a fixed limit: the Pilot chose 10 on 2026-12-14, to be raised if real usage shows there is room.
 # Change it with AURORA_CONVERSATION_DAILY_ANSWERS; no code change is needed.
@@ -51,6 +55,16 @@ def why_paused(exc: BaseException) -> str:
     request = exc.request
     route = re.sub(r"/\d+(?=/|$)", "/{n}", request.url.path)
     return f"HTTPStatusError {exc.response.status_code} from {request.method} {request.url.host}{route}"
+
+
+def wait_after(exc: BaseException, failures: int) -> float:
+    """Return how long to wait after a failure: longer each time, and long when rate-limited."""
+    backoff = min(POLL_SECONDS * 2 ** min(failures, 10), MAX_BACKOFF_SECONDS)
+    if not (isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429):
+        return backoff
+    asked = exc.response.headers.get("retry-after", "").strip()
+    wait = float(asked) if asked.isdigit() else RATE_LIMITED_SECONDS
+    return min(max(wait, backoff), MAX_RATE_LIMITED_SECONDS)
 
 
 def conversation_enabled() -> bool:
@@ -219,13 +233,15 @@ class Conversation:
         """Keep the conversation going, waiting longer after each failure."""
         failures = 0
         while True:
+            wait: float = POLL_SECONDS
             try:
                 await asyncio.to_thread(self.run_once)
                 failures = 0
             except Exception as exc:  # no message text: type, plus status and route for HTTP errors
                 failures += 1
-                logger.warning("Aurora's conversation paused: %s", why_paused(exc))
-            await asyncio.sleep(min(POLL_SECONDS * 2**min(failures, 10), MAX_BACKOFF_SECONDS))
+                wait = wait_after(exc, failures)
+                logger.warning("Aurora's conversation paused for %d s: %s", wait, why_paused(exc))
+            await asyncio.sleep(wait)
 
     def start(self) -> None:
         """Begin the conversation in the background."""

@@ -74,8 +74,14 @@ and AI Gateway with its own Vercel identity. To turn it on, with the owner's app
    `vercel ai-gateway budgets set project aurora-home --amount <dollars>`.
 4. Add the settings and deploy a new version.
 
-Vercel Connect includes 500 token requests a month on Hobby. Aurora uses about
-one an hour.
+Vercel Connect includes 500 token requests a month on Hobby. Aurora needs at
+least one an hour, about 740 a month, so Hobby alone cannot carry a full month
+of conversation. Each new GitHub token is one request, and the log
+line "Aurora's GitHub token lasts N minutes" shows how often one is needed.
+When Connect answers 429 (allowance or rate limit used up), Aurora waits an hour,
+or as long as `Retry-After` asks, before trying again, instead of spending more
+requests every few minutes. That happened from 2026-12-15 to at least 2026-12-21:
+the conversation stayed paused while every attempt was refused.
 
 ## What it costs
 

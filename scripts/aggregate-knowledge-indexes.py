@@ -108,12 +108,19 @@ def detect_drift(old_index: dict | None, new_index: dict) -> list[str]:
 
 
 def strip_volatile_aggregation_metadata(index: dict) -> dict:
-    """Return a comparable copy without timestamps that should not trigger commits."""
+    """Return a comparable copy without fields that should not trigger commits.
+
+    drift_notes describe the change from the previous run, so they differ
+    between a run that found changes and the next no-op run even when the
+    documents are identical. Without dropping them, every no-op run after a
+    real change rewrote the file and failed the "index is current" check.
+    """
     comparable = json.loads(json.dumps(index))
     comparable.pop("generated_at", None)
 
-    source_metadata = comparable.get("aggregation_metadata", {}).get("sources", {})
-    for metadata in source_metadata.values():
+    aggregation_metadata = comparable.get("aggregation_metadata", {})
+    aggregation_metadata.pop("drift_notes", None)
+    for metadata in aggregation_metadata.get("sources", {}).values():
         metadata.pop("generated_at", None)
 
     return comparable

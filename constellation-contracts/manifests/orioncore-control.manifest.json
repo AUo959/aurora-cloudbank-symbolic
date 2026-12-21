@@ -1,0 +1,49 @@
+{
+  "constellation_version": "1.1.0-alpha",
+  "node": {
+    "designation": "ORIONCORE-CONTROL",
+    "symbolic_tag": "s.tag::orioncore.control",
+    "repo": "Aurora_ORIONCORE_Directory_Main",
+    "role": "spoke",
+    "stack": [
+      "python",
+      "markdown",
+      "json"
+    ],
+    "description": "Root control plane — repo registration, routing policy, audit posture, GUMAS simulation runtime and workspace tooling"
+  },
+  "upstream": [
+    "s.tag::constellation.prime"
+  ],
+  "downstream": [],
+  "governance": {
+    "charter": "Picard_Delta_3",
+    "l3_modules": [
+      "Axiomera",
+      "Velatrix",
+      "Glyphon",
+      "Caelion",
+      "Harmion"
+    ],
+    "ethics_protocol": true
+  },
+  "contracts": {
+    "published": [
+      "constellation-health",
+      "repo-registry"
+    ],
+    "consumed": [
+      "constellation-event",
+      "constellation-health"
+    ]
+  },
+  "health": {
+    "last_sync": null,
+    "status": "initializing"
+  },
+  "meta": {
+    "created": "2026-12-21T00:00:00-05:00",
+    "created_by": "connectivity pass landing (ORIONCORE #349)",
+    "proposal_ref": "Aurora Constellation Architecture Proposal v1.0.0"
+  }
+}

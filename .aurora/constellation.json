@@ -15,7 +15,8 @@
     "s.tag::qgia.corpus",
     "s.tag::qgia.spine",
     "s.tag::zipwiz.engine",
-    "s.tag::sentinel.coordinator"
+    "s.tag::sentinel.coordinator",
+    "s.tag::orioncore.control"
   ],
   "governance": {
     "charter": "Picard_Delta_3",

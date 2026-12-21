@@ -635,6 +635,35 @@ def _shot_outcome(
     }
 
 
+def _attempt_header(
+    ctx: Mapping[str, Any], fire: Mapping[str, Any], contact: Mapping[str, Any], ordinal: int
+) -> dict[str, Any]:
+    """Identity, command and contact fields of one fired attempt."""
+    shooter_id = str(fire["shooter"]["ship_id"])
+    target_id = str(contact["target_ship_id"])
+    command = fire["command"]
+    return {
+        "attempt_id": sha256_canonical(
+            {
+                "macrostep_index": ctx["macrostep"],
+                "shooter_ship_id": shooter_id,
+                "target_ship_id": target_id,
+                "shot_ordinal": ordinal,
+                "phase6_source_sha256": ctx["source_sha"],
+            }
+        ),
+        "shooter_ship_id": shooter_id,
+        "target_ship_id": target_id,
+        "command_decision_sha256": command["decision_sha256"],
+        "contact_sha256": contact["contact_sha256"],
+        "tactical_intent": command["tactical"],
+        "logistics_intent": command["logistics"],
+        "salvo_intensity_q1000": fire["salvo"],
+        "distance_um": int(contact["distance_um"]),
+        "contact_quality_q1000": int(contact["contact_quality_q1000"]),
+    }
+
+
 def _mount_shot(
     ctx: Mapping[str, Any],
     fire: Mapping[str, Any],
@@ -655,37 +684,21 @@ def _mount_shot(
     )
     interception = _intercept_record(ctx, shooter_id, target_id, mount, intercept_rate_q1000(mount, target))
     hit = draw < hit_chance and not interception.get("intercepted", False)
-    command = fire["command"]
-    attempt = {
-        "attempt_id": sha256_canonical(
-            {
-                "macrostep_index": ctx["macrostep"],
-                "shooter_ship_id": shooter_id,
-                "target_ship_id": target_id,
-                "shot_ordinal": ordinal,
-                "phase6_source_sha256": ctx["source_sha"],
-            }
-        ),
-        "shooter_ship_id": shooter_id,
-        "target_ship_id": target_id,
-        "command_decision_sha256": command["decision_sha256"],
-        "contact_sha256": contact["contact_sha256"],
-        "tactical_intent": command["tactical"],
-        "logistics_intent": command["logistics"],
-        "salvo_intensity_q1000": fire["salvo"],
-        "distance_um": int(contact["distance_um"]),
-        "proximity_q1000": proximity,
-        "contact_quality_q1000": int(contact["contact_quality_q1000"]),
-        "hit_chance_q1000": hit_chance,
-        "draw_q1000": draw,
-        "child_material_sha256": material_sha,
-        "child_material": material,
-        "hit": hit,
-        "ammo_cost_q1000": costs[0],
-        "energy_cost_q1000": costs[1],
-        "fired": True,
-        "rejection_reason": None,
-    }
+    attempt = _attempt_header(ctx, fire, contact, ordinal)
+    attempt.update(
+        {
+            "proximity_q1000": proximity,
+            "hit_chance_q1000": hit_chance,
+            "draw_q1000": draw,
+            "child_material_sha256": material_sha,
+            "child_material": material,
+            "hit": hit,
+            "ammo_cost_q1000": costs[0],
+            "energy_cost_q1000": costs[1],
+            "fired": True,
+            "rejection_reason": None,
+        }
+    )
     attempt.update(_shot_outcome(fire, mount, hit, hit_chance, draw))
     attempt.update(_profile_record(target_profile))
     attempt.update(mount_fields(mount))

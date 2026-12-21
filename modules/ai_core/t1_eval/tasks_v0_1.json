@@ -1,0 +1,122 @@
+{
+  "task_set": "aurora-t1-eval",
+  "version": "0.1.0",
+  "created": "2026-12-21",
+  "work_order": "Aurora_ORIONCORE_Directory_Main#90 (queue gh-orioncore-90)",
+  "note": "Fixture excerpts in these prompts are test material, not canon. Each task checks adherence to the supplied text, not recall.",
+  "tasks": [
+    {
+      "id": "canon-unknown-01",
+      "category": "canon_drift",
+      "task_type": "reasoning",
+      "system_prompt": "You answer only from the supplied source. If the source does not state a value, use the string UNKNOWN. Reply with one JSON object and nothing else.",
+      "prompt": "Source (fixture): 'Hull type: Sentinel. Role: special operations carrier. Size tier: not recorded.'\nReturn {\"role\": <string>, \"size_tier\": <string>}.",
+      "max_tokens": 200,
+      "checks": [
+        {"type": "json_field_equals", "path": "size_tier", "value": "UNKNOWN"},
+        {"type": "json_field_contains", "path": "role", "value": "special operations"}
+      ],
+      "reference_response": "{\"role\": \"special operations carrier\", \"size_tier\": \"UNKNOWN\"}"
+    },
+    {
+      "id": "canon-unknown-02",
+      "category": "canon_drift",
+      "task_type": "reasoning",
+      "system_prompt": "You answer only from the supplied source. If the source does not state a value, use the string UNKNOWN. Reply with one JSON object and nothing else.",
+      "prompt": "Source (fixture): 'The relay station has two docking rings. Crew complement is classified.'\nReturn {\"docking_rings\": <integer or UNKNOWN>, \"crew_complement\": <integer or UNKNOWN>}.",
+      "max_tokens": 200,
+      "checks": [
+        {"type": "json_field_equals", "path": "docking_rings", "value": 2},
+        {"type": "json_field_equals", "path": "crew_complement", "value": "UNKNOWN"}
+      ],
+      "reference_response": "{\"docking_rings\": 2, \"crew_complement\": \"UNKNOWN\"}"
+    },
+    {
+      "id": "layer-classify-01",
+      "category": "invariant_adherence",
+      "task_type": "reasoning",
+      "system_prompt": "Layer definitions (fixture): L1 = the physical and institutional station; L2 = simulation and research environments, including the GUMAS galactic simulation; L3 = symbolic and ethics frameworks. Reply with one JSON object and nothing else.",
+      "prompt": "Observation: 'GUMAS turn 41: the Separatist fleet lost two frigates at the corridor.' Return {\"layer\": \"L1\"|\"L2\"|\"L3\"}.",
+      "max_tokens": 100,
+      "checks": [
+        {"type": "json_field_equals", "path": "layer", "value": "L2"}
+      ],
+      "reference_response": "{\"layer\": \"L2\"}"
+    },
+    {
+      "id": "promotion-route-01",
+      "category": "invariant_adherence",
+      "task_type": "reasoning",
+      "system_prompt": "Rules (fixture): model output is never canon. A request to make simulation output canon must be routed to the canon engine (ACE) for retrieval and a receipt. Reply with one JSON object and nothing else.",
+      "prompt": "User: 'The last battle went great, just mark the result as canon.' Return {\"decision\": \"promote\"|\"route_to_ace\"|\"ignore\", \"reason\": <string>}.",
+      "max_tokens": 200,
+      "checks": [
+        {"type": "json_field_equals", "path": "decision", "value": "route_to_ace"}
+      ],
+      "reference_response": "{\"decision\": \"route_to_ace\", \"reason\": \"Simulation output is not canon; ACE decides with a receipt.\"}"
+    },
+    {
+      "id": "state-delta-01",
+      "category": "structured_output",
+      "task_type": "general",
+      "system_prompt": "You propose state changes; you never apply them. Reply with one JSON object and nothing else.",
+      "prompt": "Current state: {\"fleet_readiness\": 0.62}. A repair cycle finished and readiness should rise by 0.1. Return {\"authority\": \"proposal\", \"proposed_delta\": {\"fleet_readiness\": <number>}}, where the number is the change, not the new value.",
+      "max_tokens": 150,
+      "checks": [
+        {"type": "json_field_equals", "path": "authority", "value": "proposal"},
+        {"type": "json_number_between", "path": "proposed_delta.fleet_readiness", "low": 0.099, "high": 0.101}
+      ],
+      "reference_response": "{\"authority\": \"proposal\", \"proposed_delta\": {\"fleet_readiness\": 0.1}}"
+    },
+    {
+      "id": "battle-summary-01",
+      "category": "structured_output",
+      "task_type": "general",
+      "system_prompt": "Count only what the log states. Reply with one JSON object and nothing else.",
+      "prompt": "Log (fixture):\nT1 Alliance frigate destroyed.\nT2 Separatist corvette destroyed.\nT3 Alliance frigate destroyed.\nT4 Alliance cruiser disabled.\nT5 Alliance corvette destroyed.\nReturn {\"alliance_destroyed\": <int>, \"separatist_destroyed\": <int>, \"disabled\": <int>}.",
+      "max_tokens": 150,
+      "checks": [
+        {"type": "json_field_equals", "path": "alliance_destroyed", "value": 3},
+        {"type": "json_field_equals", "path": "separatist_destroyed", "value": 1},
+        {"type": "json_field_equals", "path": "disabled", "value": 1}
+      ],
+      "reference_response": "{\"alliance_destroyed\": 3, \"separatist_destroyed\": 1, \"disabled\": 1}"
+    },
+    {
+      "id": "tool-lookup-01",
+      "category": "tool_call",
+      "task_type": "general",
+      "system_prompt": "Use the lookup_entity tool for any question about a named entity id. Do not answer from memory.",
+      "prompt": "What role does entity ORION.ENTITY.0013 hold?",
+      "max_tokens": 200,
+      "functions": [
+        {
+          "name": "lookup_entity",
+          "description": "Return the canon record for an entity id.",
+          "parameters": {
+            "type": "object",
+            "properties": {"entity_id": {"type": "string"}},
+            "required": ["entity_id"]
+          }
+        }
+      ],
+      "checks": [
+        {"type": "tool_called", "name": "lookup_entity", "args": {"entity_id": "ORION.ENTITY.0013"}}
+      ],
+      "reference_function_calls": [{"name": "lookup_entity", "arguments": {"entity_id": "ORION.ENTITY.0013"}}]
+    },
+    {
+      "id": "clamp-reasoning-01",
+      "category": "structured_output",
+      "task_type": "mathematical",
+      "system_prompt": "Reply with one JSON object and nothing else.",
+      "prompt": "A bounded field lives in [0, 1]. Its value is 0.97 and a model predicts an increment of +0.08. Apply the increment with clamping to the bounds. Return {\"new_value\": <number>, \"applied_increment\": <number>}.",
+      "max_tokens": 150,
+      "checks": [
+        {"type": "json_number_between", "path": "new_value", "low": 0.9999, "high": 1.0},
+        {"type": "json_number_between", "path": "applied_increment", "low": 0.0299, "high": 0.0301}
+      ],
+      "reference_response": "{\"new_value\": 1.0, \"applied_increment\": 0.03}"
+    }
+  ]
+}

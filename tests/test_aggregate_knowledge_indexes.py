@@ -127,3 +127,33 @@ def test_spoke_cache_preserves_existing_file_for_timestamp_only_changes(tmp_path
     cache_file.write_text(json.dumps(old_index, indent=2), encoding="utf-8")
 
     assert module.preserve_existing_noop_cache(str(cache_file), new_index) == old_index
+
+
+def test_noop_run_after_a_real_change_keeps_the_existing_aggregate():
+    """A run that finds no change must not rewrite drift notes left by the last real change."""
+    module = load_aggregator_module()
+    documents = [{"id": "qgia-library:alpha", "checksum": "abc123"}]
+    previous = {
+        "generated_at": "2026-09-06T15:35:03+00:00",
+        "aggregation_metadata": {
+            "sources": {"qgia-knowledge-library": {"generated_at": "2026-09-06T15:00:00+00:00"}},
+            "total_documents": 1,
+            "drift_notes": ["Added 1 documents: qgia-library:alpha"],
+        },
+        "documents": documents,
+    }
+    current = {
+        "generated_at": "2026-12-21T03:38:26+00:00",
+        "aggregation_metadata": {
+            "sources": {"qgia-knowledge-library": {"generated_at": "2026-12-21T03:00:00+00:00"}},
+            "total_documents": 1,
+            "drift_notes": ["No content drift detected"],
+        },
+        "documents": documents,
+    }
+
+    assert module.preserve_existing_noop_aggregate(previous, current) is previous
+
+    changed = json.loads(json.dumps(current))
+    changed["documents"] = [{"id": "qgia-library:alpha", "checksum": "def456"}]
+    assert module.preserve_existing_noop_aggregate(previous, changed) is changed

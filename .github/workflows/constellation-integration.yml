@@ -266,7 +266,7 @@ jobs:
 
           # Every declared node must be a routable source_node. The reverse is
           # deliberately NOT enforced: the enum may reserve a designation before
-          # its node exists (ORIONCORE-CONTROL does), and removing a published
+          # its node exists, and removing a published
           # enum value is a breaking contract change. See #1562, #1563.
           enum = set(json.load(open('constellation-contracts/schemas/constellation-event.schema.json'))['properties']['source_node']['enum'])
           for tag, (path, doc) in sorted(nodes.items()):

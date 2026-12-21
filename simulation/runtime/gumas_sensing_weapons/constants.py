@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 PHASE6_CONTRACT_ID = "GUMAS_SENSING_EW_TARGETING_WEAPONS_v1_0"
-PHASE6_VERSION = "1.5.0"
+PHASE6_VERSION = "1.6.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 CONTACT_MIN_Q1000 = 150
@@ -114,3 +114,17 @@ WEAPON_MOUNTS_MAX = 12
 WEAPON_MOUNT_FIRE_MODES = frozenset({"massed", "split"})
 WEAPON_KINDS = frozenset({"directed_energy", "kinetic", "guided", "UNKNOWN"})
 POINT_DEFENSE_MISSILE_INTERCEPT_FIELD = "point_defense_missile_intercept_q1000"
+
+# Amendment 2026-12-21b (fidelity packet P5: boarding missions). A ship whose
+# physical block carries embarked Sentinel detachments commits them as a
+# mission instead of the single opportunistic launch: PREPARE, SUPPRESS,
+# INSERT (craft leg, then suit leg), then SECURE or ABORT, then RECOVER, after
+# which survivors rejoin the reserve. Mission parameters come from the
+# scenario calibration on each carrying ship; nothing here is canon.
+EMBARKED_DETACHMENTS_FIELD = "embarked_detachments"
+BOARDING_MISSION_PARAMETERS_FIELD = "boarding_mission"
+RECOVERY_LATTICE_FIELD = "recovery_lattice"
+BOARDING_MISSIONS_FIELD = "boarding_missions"
+DETACHMENTS_AVAILABLE_FIELD = "embarked_detachments_available"
+PRIMARY_TARGETS_FIELD = "phase6_primary_targets"
+MISSION_RESTRICTED_STATES = frozenset({"INSERT"})

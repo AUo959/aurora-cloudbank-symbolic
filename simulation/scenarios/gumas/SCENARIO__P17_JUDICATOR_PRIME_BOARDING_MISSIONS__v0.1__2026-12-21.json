@@ -1,0 +1,70 @@
+{
+  "schema": "aurora://simulation/gumas/asymmetric_scenario/v0.1",
+  "scenario_id": "SIM-L2-P17-JUDICATOR-PRIME-BOARDING-MISSIONS-001",
+  "version": "0.1",
+  "evidence_grade": false,
+  "description": "Packet P5 comparison case: the P3 Judicator Prime point-defence scenario with boarding missions. Judicator Prime carries five 12-person Sentinel detachments and each loyalist Sentinel-class hull one, all as scenario assumptions: the CANON Dark Star commitment of four from Judicator Prime, one more held for the reserve floor, and one per hull built for rapid Sentinel deployment. The rebel side states no Sentinel strength, so it commits no missions. Compare against SIM-L2-P17-JUDICATOR-PRIME-POINT-DEFENSE-001.",
+  "base_scenario": {
+    "baseline_id": "SIM-L2-FR-P17-EQUAL-001",
+    "baseline_version": "1.2"
+  },
+  "sides": {
+    "loyalist": {
+      "label": "Union task force with Judicator Prime",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "vessel_bindings": [
+        {
+          "class_id": "CLASS-JUDICATOR-01",
+          "instance": 1,
+          "vessel_id": "vessel_gu_001",
+          "source_path": "canon/L2/entities/mobile_assets/vessel_gu_001.json"
+        }
+      ],
+      "doctrine": {
+        "source": "derived"
+      }
+    },
+    "rebel": {
+      "label": "Union task force, class-only",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "doctrine": {
+        "source": "derived"
+      }
+    }
+  },
+  "size_tiers": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__SIZE_TIER__v0.1__2026-12-19.json"
+  },
+  "point_defense": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__POINT_DEFENSE_AND_TARGET_PROFILE__v0.1__2026-12-20.json"
+  },
+  "boarding_missions": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__BOARDING_MISSIONS__v0.1__2026-12-21.json",
+    "embarked_forces": {
+      "loyalist": [
+        {
+          "class_id": "CLASS-JUDICATOR-01",
+          "instance": 1,
+          "detachments": 5,
+          "basis": "SCENARIO_ASSUMPTION: Dark Star (CANON) committed 48 Sentinels in four 12-person detachments from Judicator Prime; one more detachment is assumed so the reserve floor of one can hold. Total wing strength is UNKNOWN in every source."
+        },
+        {
+          "class_id": "CLASS-SENTINEL-01",
+          "instance": 1,
+          "detachments": 1,
+          "basis": "SCENARIO_ASSUMPTION: cls_sentinel's CANON role is rapid Sentinel deployment; its strength is UNKNOWN (the recovered '40 specialized operatives' profile is unconverted, attribution disputed), so one 12-person detachment is assumed."
+        },
+        {
+          "class_id": "CLASS-SENTINEL-01",
+          "instance": 2,
+          "detachments": 1,
+          "basis": "SCENARIO_ASSUMPTION: cls_sentinel's CANON role is rapid Sentinel deployment; its strength is UNKNOWN (the recovered '40 specialized operatives' profile is unconverted, attribution disputed), so one 12-person detachment is assumed."
+        }
+      ]
+    }
+  }
+}

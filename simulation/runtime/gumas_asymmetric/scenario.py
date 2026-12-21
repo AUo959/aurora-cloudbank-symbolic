@@ -38,6 +38,13 @@ from .doctrine import (
 from .overlay import DRAFT_CERTAINTY, DraftOverlayResolver
 from .paths import repo_file
 from .scenario_errors import AsymmetricScenarioError
+from .boarding_missions import (
+    apply_boarding_missions,
+    class_lattice,
+    embarked_forces,
+    load_boarding_mission_calibration,
+    mission_assumptions,
+)
 from .point_defense import apply_point_defense, class_presence, craft_leg_assumption, load_point_defense_calibration
 from .size_tiers import apply_size_tiers, class_hull_type, load_size_calibration
 from .weapon_mounts import apply_weapon_mounts, class_weapons, load_weapon_mount_calibration, mount_spec
@@ -251,6 +258,30 @@ def _apply_scenario_weapon_mounts(
     return apply_weapon_mounts(t0, weapons, fits_by_side, calibration, mount_spec(spec))
 
 
+def _apply_scenario_boarding_missions(
+    t0: dict[str, Any],
+    scenario: Mapping[str, Any],
+    resolver: DraftOverlayResolver,
+    manifests: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Apply the scenario's opt-in embarked forces and mission parameters (P5); return the T0 unchanged without them."""
+    spec = scenario.get("boarding_missions")
+    if not spec:
+        return t0
+    calibration = load_boarding_mission_calibration(str(spec["calibration"]))
+    lattice: dict[str, dict[str, bool]] = {}
+    fits_by_side: dict[str, dict[str, Mapping[str, Any]]] = {}
+    for side_id, manifest in sorted(manifests.items()):
+        lattice[side_id] = {
+            str(entry["class_id"]): class_lattice(*resolver.class_record(str(entry["class_id"])), calibration)
+            for entry in manifest.get("roster", [])
+        }
+        fits_by_side[side_id] = {str(fit["vessel_id"]): fit for fit in manifest.get("vessel_fits", [])}
+    return apply_boarding_missions(
+        t0, lattice, fits_by_side, calibration, embarked_forces(spec), mission_assumptions(spec)
+    )
+
+
 def _pin_side_authorities(source_set: dict[str, Any], sides: Mapping[str, Any]) -> None:
     """Add each side's authority record to the pinned source set when it is not already there."""
     pinned_paths = {entry["path"] for entry in source_set["sources"]}
@@ -398,6 +429,7 @@ def resolve_asymmetric_inputs(
     t0 = _apply_scenario_size_tiers(t0, scenario, resolver, manifests)
     t0 = _apply_scenario_point_defense(t0, scenario, resolver, manifests)
     t0 = _apply_scenario_weapon_mounts(t0, scenario, resolver, manifests)
+    t0 = _apply_scenario_boarding_missions(t0, scenario, resolver, manifests)
     initial_state = initialize_motion_state(t0)
     run_baseline = _run_baseline(baseline, scenario)
     run_context = initialize_run_context(t0, initial_state, run_baseline, authority_doctrine_by_side=bindings)

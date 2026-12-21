@@ -21,6 +21,7 @@ from simulation.runtime.gumas_command_policy.policy import (
 )
 
 from .boarding import step_boarding
+from .missions import fired_on_by, mission_mode, restricted_objectives, step_missions
 from .mounts import (
     intercept_draw,
     intercept_rate_q1000,
@@ -41,6 +42,8 @@ from .constants import (
     DECEPTION_IDENTITY_MULTIPLIER_Q1000,
     DECEPTION_TRACK_MULTIPLIER_Q1000,
     EW_MODES,
+    BOARDING_MISSIONS_FIELD,
+    DETACHMENTS_AVAILABLE_FIELD,
     FIRE_HEAT_FIELD,
     FIRE_CONTACT_THRESHOLD_Q1000,
     FIRE_ELIGIBLE_CLASSIFICATIONS,
@@ -49,6 +52,7 @@ from .constants import (
     PASSIVE_TRACK_BONUS_Q1000,
     PHASE6_CONTRACT_ID,
     PHASE6_VERSION,
+    PRIMARY_TARGETS_FIELD,
     PROTECTED_DISPOSITIONS,
     PROTECT_NETWORK_MULTIPLIER_Q1000,
     TACTICAL_INTENSITY_Q1000,
@@ -81,7 +85,7 @@ def _hash_without_field(value: Mapping[str, Any], field: str) -> str:
 
 def _source_identity() -> dict[str, Any]:
     directory = Path(__file__).resolve().parent
-    names = ("boarding.py", "constants.py", "kernel.py", "mounts.py", "thermal.py")
+    names = ("boarding.py", "constants.py", "kernel.py", "missions.py", "mounts.py", "thermal.py")
     modules: dict[str, str] = {}
     bundle = hashlib.sha256()
     for name in names:
@@ -508,14 +512,17 @@ def _ranked_contacts(
     contacts: Sequence[Mapping[str, Any]],
     vessels_by_id: Mapping[str, Mapping[str, Any]],
     tactical: str,
+    blocked: frozenset[str] = frozenset(),
 ) -> list[tuple[int, Mapping[str, Any]]]:
-    """Eligible contacts for a shooter, best first (score, then target id)."""
+    """Eligible contacts for a shooter, best first (score, then target id); ``blocked`` targets are skipped."""
     if tactical == "HOLD_FIRE":
         return []
     weapon_range_um = int(shooter["physical"]["effective_weapon_range_m"]) * 1_000_000
     eligible = []
     for contact in contacts:
         target = vessels_by_id[contact["target_ship_id"]]
+        if str(target["ship_id"]) in blocked:
+            continue
         if not _fire_eligible(shooter, contact, target, tactical, weapon_range_um):
             continue
         score = _target_score(contact, target, weapon_range_um)
@@ -703,6 +710,8 @@ def _mount_shot(
     attempt.update(_profile_record(target_profile))
     attempt.update(mount_fields(mount))
     attempt.update(interception)
+    if target_id in fire.get("self_defence_targets", ()):
+        attempt["self_defence"] = True
     return attempt, _shot_effect(ctx, attempt)
 
 
@@ -744,7 +753,9 @@ def _shooter_step(ctx: Mapping[str, Any], shooter_id: str) -> dict[str, Any]:
     tactical = command["tactical"]
     if str(shooter.get("disposition") or "") in PROTECTED_DISPOSITIONS:
         return {"selection": _selection(shooter_id, None, "shooter_not_combat_capable")}
-    ranked = _ranked_contacts(shooter, ctx["contacts"], ctx["vessels_by_id"], tactical)
+    restricted = ctx["restricted"].get(str(shooter["side_id"]), frozenset())
+    self_defence = frozenset(obj for obj in restricted if fired_on_by(ctx["state"], obj) == shooter_id)
+    ranked = _ranked_contacts(shooter, ctx["contacts"], ctx["vessels_by_id"], tactical, restricted - self_defence)
     if not ranked:
         reason = "hold_fire" if tactical == "HOLD_FIRE" else "no_eligible_target"
         return {"selection": _selection(shooter_id, None, reason)}
@@ -768,12 +779,56 @@ def _shooter_step(ctx: Mapping[str, Any], shooter_id: str) -> dict[str, Any]:
         "readiness": readiness,
         "ammo_cost": ammo_cost,
         "energy_cost": energy_cost,
+        "self_defence_targets": self_defence,
     }
     outcome = _fire_mounts(ctx, fire, ranked)
     resources["ammunition"] = int(resources["ammunition"]) - ammo_cost
     resources["energy"] = int(resources["energy"]) - energy_cost
     outcome["heat_added"] = salvo_heat_q1000(salvo)
     return outcome
+
+
+def _boarding_step(
+    state: Mapping[str, Any],
+    vessels_by_id: Mapping[str, Mapping[str, Any]],
+    contacts: Sequence[Mapping[str, Any]],
+    tactical_by_fleet: Mapping[str, str],
+    draw_keys: tuple[int, str],
+    selections: Sequence[Mapping[str, Any]],
+) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
+    """Boarding for this step: P5 missions when any ship carries detachments, else the v1.2.0 launches."""
+    seed_u64, source_sha = draw_keys
+    if not mission_mode(list(vessels_by_id.values())):
+        boarding, effects = step_boarding(state, vessels_by_id, contacts, tactical_by_fleet, seed_u64, source_sha)
+        fields = {
+            BOARDING_OPERATIONS_FIELD: boarding["in_flight"],
+            BOARDING_COMMITTED_FIELD: boarding["committed_ship_ids"],
+        }
+        return boarding, effects, fields
+    missions = step_missions(state, vessels_by_id, contacts, tactical_by_fleet, seed_u64, source_sha)
+    boarding = {
+        "launches": [],
+        "resolutions": [],
+        "in_flight": [],
+        "committed_ship_ids": [],
+        "missions": {key: missions[key] for key in ("committed", "completed", "refusals", "available", "draw_used")},
+        "mission_states": [
+            {"mission_id": m["mission_id"], "state": m["state"], "objective_ship_id": m["objective_ship_id"]}
+            for m in missions["missions"]
+        ],
+    }
+    fields = {
+        BOARDING_OPERATIONS_FIELD: [],
+        BOARDING_COMMITTED_FIELD: [],
+        BOARDING_MISSIONS_FIELD: missions["missions"],
+        DETACHMENTS_AVAILABLE_FIELD: missions["available"],
+        PRIMARY_TARGETS_FIELD: {
+            str(item["shooter_ship_id"]): str(item["selected_target_ship_id"])
+            for item in selections
+            if item.get("reason") == "selected"
+        },
+    }
+    return boarding, missions["effects"], fields
 
 
 def step_phase6_state(
@@ -811,6 +866,8 @@ def step_phase6_state(
         "macrostep": int(state["macrostep_index"]),
         "source_sha": source_sha,
         "state_sha256": str(state["state_sha256"]),
+        "state": state,
+        "restricted": restricted_objectives(state),
     }
     for shooter_id in sorted(vessels_by_id):
         outcome = _shooter_step(ctx, shooter_id)
@@ -820,19 +877,18 @@ def step_phase6_state(
         if "heat_added" in outcome:
             heat_added[shooter_id] = outcome["heat_added"]
 
-    boarding, boarding_effects = step_boarding(
+    boarding, boarding_effects, boarding_fields = _boarding_step(
         state,
         vessels_by_id,
         contacts,
         {fleet: commands[fleet]["tactical"] for fleet in commands},
-        seed_u64,
-        source_sha,
+        (seed_u64, source_sha),
+        selections,
     )
     next_state["vessels"] = [
         next_vessels[ship_id] for ship_id in sorted(next_vessels)
     ]
-    next_state[BOARDING_OPERATIONS_FIELD] = boarding["in_flight"]
-    next_state[BOARDING_COMMITTED_FIELD] = boarding["committed_ship_ids"]
+    next_state.update(boarding_fields)
     next_state[FIRE_HEAT_FIELD] = next_heat_by_ship(heat, heat_added, list(next_vessels))
     next_state["phase6_source_identity"] = source_identity
     next_state["last_observation_state_sha256"] = observation[
@@ -888,7 +944,8 @@ def step_phase6_state(
         "boarding_effect_descriptors": boarding_effects,
         "deterministic_child_draw_used": any(
             item.get("fired") for item in attempts
-        ) or any("draw_q1000" in item for item in boarding["resolutions"]),
+        ) or any("draw_q1000" in item for item in boarding["resolutions"])
+        or bool(boarding.get("missions", {}).get("draw_used")),
         "ambient_rng_used": False,
         "floating_authority_used": False,
         "damage_applied": False,

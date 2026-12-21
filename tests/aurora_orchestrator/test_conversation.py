@@ -525,3 +525,32 @@ def test_paused_reason_names_status_and_route_without_private_text():
     error = httpx.HTTPStatusError("Forbidden", request=request, response=httpx.Response(403, request=request))
     assert talk.why_paused(error) == "HTTPStatusError 403 from POST api.github.com/repos/o/room/issues/{n}/comments"
     assert talk.why_paused(ValueError("private words")) == "ValueError"
+
+
+def _refused(status, headers=None):
+    """Build an HTTP error from Vercel Connect with *status*."""
+    request = httpx.Request("POST", "https://api.vercel.com/v1/connect/token/github%2Faurora")
+    response = httpx.Response(status, headers=headers, request=request)
+    return httpx.HTTPStatusError("x", request=request, response=response)
+
+
+def test_rate_limits_wait_long_and_honour_retry_after():
+    """A 429 waits an hour or what Retry-After asks (capped); other failures keep the short backoff."""
+    case.assertEqual(talk.wait_after(_refused(403), 1), 60)
+    case.assertEqual(talk.wait_after(ValueError("x"), 20), talk.MAX_BACKOFF_SECONDS)
+    case.assertEqual(talk.wait_after(_refused(429), 1), talk.RATE_LIMITED_SECONDS)
+    case.assertEqual(talk.wait_after(_refused(429, {"Retry-After": "7200"}), 1), 7200)
+    case.assertEqual(talk.wait_after(_refused(429, {"Retry-After": "999999"}), 1), talk.MAX_RATE_LIMITED_SECONDS)
+
+
+def test_connected_token_logs_its_lifetime_not_its_value(tmp_path, monkeypatch, caplog):
+    """The token's lifetime is logged once per new token, so the request rate can be read from the logs."""
+    identity = tmp_path / "identity"
+    identity.write_text("oidc\n", encoding="utf-8")
+    monkeypatch.setenv("VERCEL_OIDC_TOKEN_FILE", str(identity))
+    expires = (datetime.now(timezone.utc) + timedelta(minutes=61)).timestamp() * 1000
+    token = ConnectedToken("github/aurora", REPO, gateway(200, {"token": "secret-t", "expiresAt": expires}, []))
+    with caplog.at_level("INFO"):
+        token()
+    case.assertIn("lasts 60 minutes", caplog.text)
+    case.assertNotIn("secret-t", caplog.text)

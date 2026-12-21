@@ -228,12 +228,16 @@ registry's receipt unchanged.
 - `DIAGNOW` with scope `continuity` verifies the hash chains of the asset ledger and the policy ledger and counts
   policy audit events committed but not yet published. The receipt lists exactly those checks with what each
   measured; any other scope runs nothing and is reported as `no_evidence`, not success.
+- `TAGTRACE` with scope `anchors` reads the five registry surfaces the #1370 reconciler reads and lists every anchor
+  each states (symbolic tag, anchor code, terminal ID) with its source pointer and either the entity it is attached
+  to or the reason it is orphaned. Each surface is a check carrying its file digest; an unreadable surface fails its
+  check instead of looking empty. Listings stop at 500 paths and say so (`truncated`, with the full `total`).
 - Every other head answers honestly through its contract: `CMD-E001` unsupported, `CMD-E003` missing input,
   `CMD-E002` missing permission (gated commands need `continuity:write`, which this route never grants), or
   `CMD-E005` when a contract has no handler. No mutating, destructive or canonicalizing handler exists.
 - Only admins may call it, because ledger checks report counts across tenants.
 
-Still to do: handlers for `TAGTRACE` and the export and checkpoint requests, stored receipts, and gated commands
+Still to do: handlers for the export and checkpoint requests, stored receipts, and gated commands
 bound to an allowed policy decision (#1380) once their effects are built.
 
 ## Symbolic presentation profile (issue #1372, phase 1)

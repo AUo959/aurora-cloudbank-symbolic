@@ -509,6 +509,22 @@ Acceptance tests added:
 31. the objective is skipped in target selection during INSERT except by a ship it fired on;
 32. the same inputs give byte-identical mission records.
 
+## Resupply and air screen (amendment 2026-12-21c, Phase-6 v1.7.0)
+
+Fidelity packet P6. Both read optional `physical` fields that only an opt-in asymmetric scenario with a `logistics` calibration writes (`gumas_asymmetric/logistics.py`, `gumas-logistics-v0.1`), and only where CANON text states the function: a bound vessel's CANON kit anchors, else the class record's CANON `role`, `key_features` or `canonical_capabilities`. Ships without the fields behave exactly as under v1.6.0, and a step with no resupply adds no receipt field.
+
+| Field | Written where canon states | Effect | Calibration |
+| --- | --- | --- | --- |
+| `air_screen` | "fighters" or "tactical interceptors" (Palisade's role, Judicator Prime's support craft) | A target with a friendly screening ship in action within `range_m`, itself included, adds `hit_chance_adjust_q1000` to the hit chance. Screens don't stack; the strongest applies. The attempt records `air_screen_adjust_q1000` when non-zero. | -40, 1,000 km; bounded to +/-150 |
+| `resupply` | "resupply" or "replenishment" (Reliant's and Sustainer's roles) | After fire, each supplier in action gives up to `rate_q1000_per_step` in total, neediest friendly ship first (lowest of ammunition and energy, then ship id), to friendly ships in action within `range_m`, never itself. Ammunition is refilled before energy, neither above 1000, and each unit costs the supplier one unit of `supply`. The receipt lists `resupply_transfers`. | 50 per step, 2,000 km |
+
+The hit chance becomes the v1.4.0 formula plus `air_screen_adjust_q1000`, clamped to 25..975 as before.
+
+Acceptance tests added:
+
+33. a target with no friendly screen in range, or whose screening ship is out of action, gets the v1.6.0 hit chance;
+34. resupply goes neediest first, never exceeds 1000 or the supplier's supply, and spends supply one for one.
+
 ## Contact and weapon schemas
 
 Each committed contact contains at minimum:

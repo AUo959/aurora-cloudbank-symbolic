@@ -21,6 +21,7 @@ from simulation.runtime.gumas_command_policy.policy import (
 )
 
 from .boarding import step_boarding
+from .logistics import screen_adjust_q1000, step_resupply
 from .missions import fired_on_by, mission_mode, restricted_objectives, step_missions
 from .mounts import (
     intercept_draw,
@@ -44,6 +45,7 @@ from .constants import (
     EW_MODES,
     BOARDING_MISSIONS_FIELD,
     DETACHMENTS_AVAILABLE_FIELD,
+    AIR_SCREEN_FIELD_RECORD,
     FIRE_HEAT_FIELD,
     FIRE_CONTACT_THRESHOLD_Q1000,
     FIRE_ELIGIBLE_CLASSIFICATIONS,
@@ -85,7 +87,7 @@ def _hash_without_field(value: Mapping[str, Any], field: str) -> str:
 
 def _source_identity() -> dict[str, Any]:
     directory = Path(__file__).resolve().parent
-    names = ("boarding.py", "constants.py", "kernel.py", "missions.py", "mounts.py", "thermal.py")
+    names = ("boarding.py", "constants.py", "kernel.py", "logistics.py", "missions.py", "mounts.py", "thermal.py")
     modules: dict[str, str] = {}
     bundle = hashlib.sha256()
     for name in names:
@@ -537,8 +539,9 @@ def _hit_chance(
     target: Mapping[str, Any],
     commands: Mapping[str, Mapping[str, Any]],
     weapons_readiness: int,
+    screen_q1000: int = 0,
 ) -> tuple[int, int, int]:
-    """Return (hit chance, proximity, target profile) for one shot."""
+    """Return (hit chance, proximity, target profile) for one shot; ``screen_q1000`` is the P6 air-screen term."""
     weapon_range_um = int(shooter["physical"]["effective_weapon_range_m"]) * 1_000_000
     proximity = _weapon_proximity(int(contact["distance_um"]), weapon_range_um)
     target_evasion = _capability_q1000(target, "mobility")
@@ -551,7 +554,8 @@ def _hit_chance(
         + round_half_even_fraction(200 * proximity, 1000)
         + round_half_even_fraction(200 * weapons_readiness, 1000)
         - round_half_even_fraction(250 * target_evasion, 1000)
-        + target_profile,
+        + target_profile
+        + screen_q1000,
         25,
         975,
     )
@@ -682,8 +686,9 @@ def _mount_shot(
     shooter_id = str(fire["shooter"]["ship_id"])
     target_id = str(contact["target_ship_id"])
     target = ctx["vessels_by_id"][target_id]
+    screen = screen_adjust_q1000(target, ctx["vessels_by_id"])
     hit_chance, proximity, target_profile = _hit_chance(
-        fire["shooter"], contact, target, ctx["commands"], fire["readiness"]
+        fire["shooter"], contact, target, ctx["commands"], fire["readiness"], screen
     )
     ordinal = int(mount["ordinal"])
     draw, material_sha, material = _child_draw(
@@ -710,6 +715,8 @@ def _mount_shot(
     attempt.update(_profile_record(target_profile))
     attempt.update(mount_fields(mount))
     attempt.update(interception)
+    if screen:
+        attempt[AIR_SCREEN_FIELD_RECORD] = screen
     if target_id in fire.get("self_defence_targets", ()):
         attempt["self_defence"] = True
     return attempt, _shot_effect(ctx, attempt)
@@ -889,6 +896,7 @@ def step_phase6_state(
         next_vessels[ship_id] for ship_id in sorted(next_vessels)
     ]
     next_state.update(boarding_fields)
+    resupply = step_resupply(next_vessels)
     next_state[FIRE_HEAT_FIELD] = next_heat_by_ship(heat, heat_added, list(next_vessels))
     next_state["phase6_source_identity"] = source_identity
     next_state["last_observation_state_sha256"] = observation[
@@ -942,6 +950,7 @@ def step_phase6_state(
         "effect_descriptors": fire_control["effect_descriptors"],
         "boarding": boarding,
         "boarding_effect_descriptors": boarding_effects,
+        **({"resupply_transfers": resupply} if resupply else {}),
         "deterministic_child_draw_used": any(
             item.get("fired") for item in attempts
         ) or any("draw_q1000" in item for item in boarding["resolutions"])

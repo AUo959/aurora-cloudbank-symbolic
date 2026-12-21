@@ -1,0 +1,35 @@
+{
+  "schema": "aurora://simulation/gumas/logistics_calibration/v0.1",
+  "artifact": "GUMAS resupply, repair and air screen (fidelity packet P6)",
+  "version": "0.1",
+  "date": "2026-12-21",
+  "layer": "L2",
+  "status": "exploratory_scenario_local_calibration",
+  "authority_boundary": {
+    "presence_authority": "CANON text: a bound vessel fit's CANON kit anchors, else the class record's CANON role, key_features or canonical_capabilities",
+    "rates_and_ranges_provenance": "SCENARIO_LOCAL_CALIBRATION; no source gives a transfer rate, repair rate, screen effect or range",
+    "canon_promotion": false,
+    "combat_resolution_authority": false
+  },
+  "method": {
+    "resupply_rule": "Phase 6, after fire. Each supplier that is in action and still has supply gives up to rate_q1000_per_step in total, neediest friendly ship first (lowest of ammunition and energy, then ship id), to friendly ships in action within range_m, never itself. Each unit given costs the supplier one unit of supply. Ammunition and energy never exceed 1000.",
+    "repair_rule": "Phase 7, after damage and shield regeneration. Each repairer that is in action restores armor_permille_per_step of armor capacity on every friendly ship in action within range_m, itself included, that was not hit this step, up to its armor capacity. Hull is never repaired in battle. A ship in reach of several repairers is repaired once.",
+    "air_screen_rule": "Phase 6 hit chance. A target with a friendly screening ship in action within range_m, itself included, takes hit_chance_adjust_q1000 (bounded to +/-150). Several screens do not stack.",
+    "rounding": "ROUND_HALF_EVEN throughout"
+  },
+  "text_fields": ["role", "key_features", "canonical_capabilities"],
+  "functions": {
+    "resupply": {
+      "terms": ["resupply", "replenishment"],
+      "fields": {"rate_q1000_per_step": 50, "range_m": 2000000}
+    },
+    "repair_drones": {
+      "terms": ["repair drones", "repair drone"],
+      "fields": {"armor_permille_per_step": 5, "range_m": 2000000}
+    },
+    "air_screen": {
+      "terms": ["fighters", "tactical interceptors"],
+      "fields": {"hit_chance_adjust_q1000": -40, "range_m": 1000000}
+    }
+  }
+}

@@ -430,6 +430,48 @@ Acceptance tests added:
 20. a target without `point_defense_q1000` never attrits a boarding party, and a point-defended target without a stated craft rate makes no craft-leg draw;
 21. the suit-leg cut is applied on arrival and recorded.
 
+## Multiple weapon mounts (amendment 2026-12-21, Phase-6 v1.5.0)
+
+Fidelity packet P4. A ship whose `physical` block carries `weapon_mounts` fires one attempt per mount instead of one blended salvo. Only an opt-in asymmetric scenario with a `weapon_mounts` calibration writes the block (`gumas_asymmetric/weapon_mounts.py`, `gumas-weapon-mounts-v0.1`). A ship without it fires exactly as under v1.4.0: one attempt, shot ordinal 0, no mount fields.
+
+```json
+"weapon_mounts": {
+  "fire_mode": "massed | split",
+  "mounts": [
+    {"ordinal": 1, "mount_id": "<ship_id>.M01", "weapon_kind": "directed_energy | kinetic | guided | UNKNOWN", "firepower_share_permille": 167}
+  ]
+}
+```
+
+Mounts are 1 to 12, ordinals run 1..N in order, shares are positive integers summing to 1000. Anything else fails closed.
+
+| Input | Source |
+| --- | --- |
+| Weapon kind | CANON text: a bound vessel's CANON kit anchors, else the class record's CANON `primary_weapons`, `key_features` or `canonical_capabilities`. Defensive text (anti-missile cells, point defence, countermeasures) names no weapon. No weapon text gives kind `UNKNOWN`. |
+| Mount count | A count stated before the weapon term in the same CANON text (Judicator Prime: "Six primary plasma-lance installations"). Otherwise the scenario calibration by P2 size tier: light 1, escort 2, capital 4, super-capital 6, UNKNOWN 1, at least one per stated kind. |
+| Firepower share | Equal shares (SCENARIO_LOCAL_CALIBRATION). Judicator Prime's axial/arc output split is in a MIXED block and is not read. |
+| `point_defense_missile_intercept_q1000` | Interception chance of a guided mount's shot by a point-defended target. Written only when the scenario states `missile_intercept_assumption` with a basis (SCENARIO_ASSUMPTION), else UNKNOWN and no draw. |
+
+Firing:
+
+1. The ship's eligibility, target score, salvo, ammunition, energy, heat and fire block are computed once, exactly as before. A blocked ship records one rejected attempt and spends nothing.
+2. Targets: `massed` gives every mount the best eligible contact; `split` gives mount *i* the (*i* mod *N*)-th ranked eligible contact. The selection records the primary target and, for a mounted ship, `mount_target_ship_ids`.
+3. Each mount draws with `shot_ordinal = ordinal`, so mounts never share a draw and an unmounted ship keeps ordinal 0.
+4. Base effect per mount is `firepower * salvo * readiness * share / 10^9` (ROUND_HALF_EVEN), so the mounts' base effects sum to the unmounted base effect up to rounding.
+5. Ammunition and energy are split by share with largest-remainder rounding, so per-attempt costs sum exactly to the ship's cost.
+6. A guided mount against a target with `point_defense_q1000` and `point_defense_missile_intercept_q1000` first draws from `SHA256("AURORA::GUMAS::PHASE6::INTERCEPT::" + seed_hex + "::" + macrostep + "::" + shooter + "::" + target + "::" + ordinal + "::" + phase6_source_sha256)`. A draw below `rate * presence / 1000` intercepts the shot: `hit` is false and nothing is delivered. Directed-energy, kinetic and UNKNOWN mounts are never intercepted.
+
+A mounted attempt records `mount_id`, `weapon_kind` and `firepower_share_permille`, plus `intercept_chance_q1000`, `intercept_draw_q1000`, `intercept_material` and `intercepted` when an interception draw was made. Weapon attempts sort by shooter, target, then mount id.
+
+In the pinned CanonRec no ship's CANON text names a guided weapon, so the interception path is inert in every current scenario. It is exercised by unit tests only.
+
+Acceptance tests added:
+
+22. a ship without `weapon_mounts` produces the v1.4.0 attempts, selections and effects (verified over 120 macrosteps of the P3 control scenario with the source hash held fixed);
+23. mounted attempts' costs sum exactly to the ship's cost and their base effects to the unmounted base effect;
+24. `split` spreads mounts over the ranked targets and `massed` concentrates them;
+25. only guided mounts against a point-defended target with a stated rate make an interception draw.
+
 ## Contact and weapon schemas
 
 Each committed contact contains at minimum:

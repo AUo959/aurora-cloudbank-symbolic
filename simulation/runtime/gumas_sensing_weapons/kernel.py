@@ -21,6 +21,14 @@ from simulation.runtime.gumas_command_policy.policy import (
 )
 
 from .boarding import step_boarding
+from .mounts import (
+    intercept_draw,
+    intercept_rate_q1000,
+    mount_fields,
+    mount_targets,
+    ship_mounts,
+    split_cost,
+)
 from .thermal import fire_block_reason, heat_by_ship, next_heat_by_ship, salvo_heat_q1000
 from .constants import (
     ACTIVE_JAM_TRACK_MULTIPLIER_Q1000,
@@ -73,7 +81,7 @@ def _hash_without_field(value: Mapping[str, Any], field: str) -> str:
 
 def _source_identity() -> dict[str, Any]:
     directory = Path(__file__).resolve().parent
-    names = ("boarding.py", "constants.py", "kernel.py", "thermal.py")
+    names = ("boarding.py", "constants.py", "kernel.py", "mounts.py", "thermal.py")
     modules: dict[str, str] = {}
     bundle = hashlib.sha256()
     for name in names:
@@ -477,36 +485,295 @@ def _profile_record(target_profile: int) -> dict[str, int]:
     return {TARGET_PROFILE_FIELD: target_profile} if target_profile else {}
 
 
-def _selected_contact(
+def _fire_eligible(
+    shooter: Mapping[str, Any],
+    contact: Mapping[str, Any],
+    target: Mapping[str, Any],
+    tactical: str,
+    weapon_range_um: int,
+) -> bool:
+    if contact["observer_ship_id"] != shooter["ship_id"]:
+        return False
+    if str(target.get("disposition") or "") in PROTECTED_DISPOSITIONS:
+        return False
+    if contact["classification"] not in FIRE_ELIGIBLE_CLASSIFICATIONS[tactical]:
+        return False
+    if int(contact["contact_quality_q1000"]) < FIRE_CONTACT_THRESHOLD_Q1000[tactical]:
+        return False
+    return int(contact["distance_um"]) <= weapon_range_um
+
+
+def _ranked_contacts(
     shooter: Mapping[str, Any],
     contacts: Sequence[Mapping[str, Any]],
     vessels_by_id: Mapping[str, Mapping[str, Any]],
     tactical: str,
-) -> tuple[Mapping[str, Any] | None, int | None]:
+) -> list[tuple[int, Mapping[str, Any]]]:
+    """Eligible contacts for a shooter, best first (score, then target id)."""
     if tactical == "HOLD_FIRE":
-        return None, None
-    threshold = FIRE_CONTACT_THRESHOLD_Q1000[tactical]
+        return []
     weapon_range_um = int(shooter["physical"]["effective_weapon_range_m"]) * 1_000_000
     eligible = []
     for contact in contacts:
-        if contact["observer_ship_id"] != shooter["ship_id"]:
-            continue
         target = vessels_by_id[contact["target_ship_id"]]
-        if str(target.get("disposition") or "") in PROTECTED_DISPOSITIONS:
-            continue
-        if contact["classification"] not in FIRE_ELIGIBLE_CLASSIFICATIONS[tactical]:
-            continue
-        if int(contact["contact_quality_q1000"]) < threshold:
-            continue
-        if int(contact["distance_um"]) > weapon_range_um:
+        if not _fire_eligible(shooter, contact, target, tactical, weapon_range_um):
             continue
         score = _target_score(contact, target, weapon_range_um)
         eligible.append((score, str(target["ship_id"]), contact))
-    if not eligible:
-        return None, None
     eligible.sort(key=lambda item: (-item[0], item[1]))
-    score, _, contact = eligible[0]
-    return contact, score
+    return [(score, contact) for score, _, contact in eligible]
+
+
+def _hit_chance(
+    shooter: Mapping[str, Any],
+    contact: Mapping[str, Any],
+    target: Mapping[str, Any],
+    commands: Mapping[str, Mapping[str, Any]],
+    weapons_readiness: int,
+) -> tuple[int, int, int]:
+    """Return (hit chance, proximity, target profile) for one shot."""
+    weapon_range_um = int(shooter["physical"]["effective_weapon_range_m"]) * 1_000_000
+    proximity = _weapon_proximity(int(contact["distance_um"]), weapon_range_um)
+    target_evasion = _capability_q1000(target, "mobility")
+    if commands[str(target["fleet_id"])]["navigation"] == "EVASIVE_VECTOR":
+        target_evasion = _clamp(target_evasion + 150)
+    target_profile = _target_profile_q1000(target)
+    hit_chance = _clamp(
+        50
+        + round_half_even_fraction(500 * int(contact["contact_quality_q1000"]), 1000)
+        + round_half_even_fraction(200 * proximity, 1000)
+        + round_half_even_fraction(200 * weapons_readiness, 1000)
+        - round_half_even_fraction(250 * target_evasion, 1000)
+        + target_profile,
+        25,
+        975,
+    )
+    return hit_chance, proximity, target_profile
+
+
+def _selection(shooter_id: str, target_id: str | None, reason: str, score: int | None = None) -> dict[str, Any]:
+    record: dict[str, Any] = {
+        "shooter_ship_id": shooter_id,
+        "selected_target_ship_id": target_id,
+        "reason": reason,
+    }
+    if score is not None:
+        record["target_score"] = score
+    return record
+
+
+def _rejected_attempt(macrostep: int, shooter_id: str, target_id: str, reason: str) -> dict[str, Any]:
+    return {
+        "attempt_id": sha256_canonical(
+            {
+                "macrostep_index": macrostep,
+                "shooter": shooter_id,
+                "target": target_id,
+                "ordinal": 0,
+                "rejected": reason,
+            }
+        ),
+        "shooter_ship_id": shooter_id,
+        "target_ship_id": target_id,
+        "fired": False,
+        "rejection_reason": reason,
+    }
+
+
+def _intercept_record(
+    ctx: Mapping[str, Any], shooter_id: str, target_id: str, mount: Mapping[str, Any], rate: int
+) -> dict[str, Any]:
+    """Interception draw fields for a guided mount; empty when no rate applies."""
+    if rate <= 0:
+        return {}
+    draw, material = intercept_draw(
+        ctx["seed_u64"], ctx["macrostep"], shooter_id, target_id, int(mount["ordinal"]), ctx["source_sha"]
+    )
+    return {
+        "intercept_chance_q1000": rate,
+        "intercept_draw_q1000": draw,
+        "intercept_material": material,
+        "intercepted": draw < rate,
+    }
+
+
+def _shot_effect(ctx: Mapping[str, Any], attempt: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Effect descriptor for a shot that delivered damage; None otherwise."""
+    delivered = int(attempt["delivered_effect_milliunits"])
+    if delivered <= 0:
+        return None
+    return {
+        "effect_id": sha256_canonical(
+            {"attempt_id": attempt["attempt_id"], "delivered_effect_milliunits": delivered}
+        ),
+        "attempt_id": attempt["attempt_id"],
+        "source_ship_id": attempt["shooter_ship_id"],
+        "target_ship_id": attempt["target_ship_id"],
+        "delivered_effect_milliunits": delivered,
+        "impact_quality_q1000": attempt["impact_quality_q1000"],
+        "source_state_sha256": ctx["state_sha256"],
+    }
+
+
+def _shot_outcome(
+    fire: Mapping[str, Any], mount: Mapping[str, Any], hit: bool, hit_chance: int, draw: int
+) -> dict[str, int]:
+    """Base, impact and delivered effect of one mount's shot."""
+    base_effect = round_half_even_fraction(
+        int(fire["shooter"]["physical"]["firepower_milliunits"])
+        * fire["salvo"]
+        * fire["readiness"]
+        * int(mount["firepower_share_permille"]),
+        1_000_000_000,
+    )
+    impact_quality = _clamp(500 + round_half_even_fraction(hit_chance - draw, 2), 250, 1000) if hit else 0
+    delivered = round_half_even_fraction(base_effect * impact_quality, 1000) if hit else 0
+    return {
+        "base_effect_milliunits": base_effect,
+        "impact_quality_q1000": impact_quality,
+        "delivered_effect_milliunits": delivered,
+    }
+
+
+def _attempt_header(
+    ctx: Mapping[str, Any], fire: Mapping[str, Any], contact: Mapping[str, Any], ordinal: int
+) -> dict[str, Any]:
+    """Identity, command and contact fields of one fired attempt."""
+    shooter_id = str(fire["shooter"]["ship_id"])
+    target_id = str(contact["target_ship_id"])
+    command = fire["command"]
+    return {
+        "attempt_id": sha256_canonical(
+            {
+                "macrostep_index": ctx["macrostep"],
+                "shooter_ship_id": shooter_id,
+                "target_ship_id": target_id,
+                "shot_ordinal": ordinal,
+                "phase6_source_sha256": ctx["source_sha"],
+            }
+        ),
+        "shooter_ship_id": shooter_id,
+        "target_ship_id": target_id,
+        "command_decision_sha256": command["decision_sha256"],
+        "contact_sha256": contact["contact_sha256"],
+        "tactical_intent": command["tactical"],
+        "logistics_intent": command["logistics"],
+        "salvo_intensity_q1000": fire["salvo"],
+        "distance_um": int(contact["distance_um"]),
+        "contact_quality_q1000": int(contact["contact_quality_q1000"]),
+    }
+
+
+def _mount_shot(
+    ctx: Mapping[str, Any],
+    fire: Mapping[str, Any],
+    mount: Mapping[str, Any],
+    contact: Mapping[str, Any],
+    costs: tuple[int, int],
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Resolve one mount's shot; return the attempt and its effect, if any."""
+    shooter_id = str(fire["shooter"]["ship_id"])
+    target_id = str(contact["target_ship_id"])
+    target = ctx["vessels_by_id"][target_id]
+    hit_chance, proximity, target_profile = _hit_chance(
+        fire["shooter"], contact, target, ctx["commands"], fire["readiness"]
+    )
+    ordinal = int(mount["ordinal"])
+    draw, material_sha, material = _child_draw(
+        ctx["seed_u64"], ctx["macrostep"], shooter_id, target_id, ordinal, ctx["source_sha"]
+    )
+    interception = _intercept_record(ctx, shooter_id, target_id, mount, intercept_rate_q1000(mount, target))
+    hit = draw < hit_chance and not interception.get("intercepted", False)
+    attempt = _attempt_header(ctx, fire, contact, ordinal)
+    attempt.update(
+        {
+            "proximity_q1000": proximity,
+            "hit_chance_q1000": hit_chance,
+            "draw_q1000": draw,
+            "child_material_sha256": material_sha,
+            "child_material": material,
+            "hit": hit,
+            "ammo_cost_q1000": costs[0],
+            "energy_cost_q1000": costs[1],
+            "fired": True,
+            "rejection_reason": None,
+        }
+    )
+    attempt.update(_shot_outcome(fire, mount, hit, hit_chance, draw))
+    attempt.update(_profile_record(target_profile))
+    attempt.update(mount_fields(mount))
+    attempt.update(interception)
+    return attempt, _shot_effect(ctx, attempt)
+
+
+def _salvo_and_costs(command: Mapping[str, Any]) -> tuple[int, int, int]:
+    salvo = round_half_even_fraction(
+        TACTICAL_INTENSITY_Q1000[command["tactical"]] * LOGISTICS_EXPENDITURE_Q1000[command["logistics"]], 1000
+    )
+    ammo_cost = max(1, round_half_even_fraction(12 * salvo, 1000)) if salvo else 0
+    energy_cost = max(1, round_half_even_fraction(8 * salvo, 1000)) if salvo else 0
+    return salvo, ammo_cost, energy_cost
+
+
+def _fire_mounts(
+    ctx: Mapping[str, Any], fire: Mapping[str, Any], ranked: Sequence[tuple[int, Mapping[str, Any]]]
+) -> dict[str, Any]:
+    """Fire every mount of a cleared shooter and charge the ship once."""
+    fire_mode, mounts = ship_mounts(fire["shooter"])
+    targets = mount_targets(fire_mode, ranked, len(mounts))
+    ammo_parts = split_cost(fire["ammo_cost"], mounts)
+    energy_parts = split_cost(fire["energy_cost"], mounts)
+    attempts, effects = [], []
+    for index, mount in enumerate(mounts):
+        attempt, effect = _mount_shot(ctx, fire, mount, targets[index][1], (ammo_parts[index], energy_parts[index]))
+        attempts.append(attempt)
+        if effect is not None:
+            effects.append(effect)
+    shooter_id = str(fire["shooter"]["ship_id"])
+    score, primary = ranked[0]
+    selection = _selection(shooter_id, str(primary["target_ship_id"]), "selected", score)
+    if mounts[0]["mount_id"] is not None:
+        selection["mount_target_ship_ids"] = [str(item[1]["target_ship_id"]) for item in targets]
+    return {"attempts": attempts, "effects": effects, "selection": selection}
+
+
+def _shooter_step(ctx: Mapping[str, Any], shooter_id: str) -> dict[str, Any]:
+    """Resolve one shooter's step: its selection, attempts, effects and heat."""
+    shooter = ctx["vessels_by_id"][shooter_id]
+    command = ctx["commands"][str(shooter["fleet_id"])]
+    tactical = command["tactical"]
+    if str(shooter.get("disposition") or "") in PROTECTED_DISPOSITIONS:
+        return {"selection": _selection(shooter_id, None, "shooter_not_combat_capable")}
+    ranked = _ranked_contacts(shooter, ctx["contacts"], ctx["vessels_by_id"], tactical)
+    if not ranked:
+        reason = "hold_fire" if tactical == "HOLD_FIRE" else "no_eligible_target"
+        return {"selection": _selection(shooter_id, None, reason)}
+    score, contact = ranked[0]
+    target_id = str(contact["target_ship_id"])
+    salvo, ammo_cost, energy_cost = _salvo_and_costs(command)
+    readiness = _require_q1000(
+        shooter.get("readiness_q1000", {}).get("weapons"), f"{shooter_id}.readiness.weapons"
+    )
+    resources = ctx["next_vessels"][shooter_id]["resources_q1000"]
+    block_reason = fire_block_reason(resources, ammo_cost, energy_cost, ctx["heat"].get(shooter_id, 0), salvo)
+    if block_reason is not None:
+        return {
+            "attempts": [_rejected_attempt(ctx["macrostep"], shooter_id, target_id, block_reason)],
+            "selection": _selection(shooter_id, target_id, block_reason, score),
+        }
+    fire = {
+        "shooter": shooter,
+        "command": command,
+        "salvo": salvo,
+        "readiness": readiness,
+        "ammo_cost": ammo_cost,
+        "energy_cost": energy_cost,
+    }
+    outcome = _fire_mounts(ctx, fire, ranked)
+    resources["ammunition"] = int(resources["ammunition"]) - ammo_cost
+    resources["energy"] = int(resources["energy"]) - energy_cost
+    outcome["heat_added"] = salvo_heat_q1000(salvo)
+    return outcome
 
 
 def step_phase6_state(
@@ -534,186 +801,24 @@ def step_phase6_state(
     heat = heat_by_ship(state)
     heat_added: dict[str, int] = {}
 
+    ctx = {
+        "vessels_by_id": vessels_by_id,
+        "next_vessels": next_vessels,
+        "commands": commands,
+        "contacts": contacts,
+        "heat": heat,
+        "seed_u64": seed_u64,
+        "macrostep": int(state["macrostep_index"]),
+        "source_sha": source_sha,
+        "state_sha256": str(state["state_sha256"]),
+    }
     for shooter_id in sorted(vessels_by_id):
-        shooter = vessels_by_id[shooter_id]
-        fleet_id = str(shooter["fleet_id"])
-        command = commands[fleet_id]
-        tactical = command["tactical"]
-        if str(shooter.get("disposition") or "") in PROTECTED_DISPOSITIONS:
-            selections.append(
-                {
-                    "shooter_ship_id": shooter_id,
-                    "selected_target_ship_id": None,
-                    "reason": "shooter_not_combat_capable",
-                }
-            )
-            continue
-        contact, score = _selected_contact(
-            shooter, contacts, vessels_by_id, tactical
-        )
-        if contact is None:
-            reason = "hold_fire" if tactical == "HOLD_FIRE" else "no_eligible_target"
-            selections.append(
-                {
-                    "shooter_ship_id": shooter_id,
-                    "selected_target_ship_id": None,
-                    "reason": reason,
-                }
-            )
-            continue
-        target_id = str(contact["target_ship_id"])
-        target = vessels_by_id[target_id]
-        weapon_range_um = int(shooter["physical"]["effective_weapon_range_m"]) * 1_000_000
-        proximity = _weapon_proximity(int(contact["distance_um"]), weapon_range_um)
-        tactical_intensity = TACTICAL_INTENSITY_Q1000[tactical]
-        logistics = LOGISTICS_EXPENDITURE_Q1000[command["logistics"]]
-        salvo = round_half_even_fraction(tactical_intensity * logistics, 1000)
-        weapons_readiness = _require_q1000(
-            shooter.get("readiness_q1000", {}).get("weapons"),
-            f"{shooter_id}.readiness.weapons",
-        )
-        resources = next_vessels[shooter_id]["resources_q1000"]
-        ammo_cost = (
-            max(1, round_half_even_fraction(12 * salvo, 1000)) if salvo else 0
-        )
-        energy_cost = (
-            max(1, round_half_even_fraction(8 * salvo, 1000)) if salvo else 0
-        )
-        block_reason = fire_block_reason(
-            resources, ammo_cost, energy_cost, heat.get(shooter_id, 0), salvo
-        )
-        if block_reason is not None:
-            attempts.append(
-                {
-                    "attempt_id": sha256_canonical(
-                        {
-                            "macrostep_index": state["macrostep_index"],
-                            "shooter": shooter_id,
-                            "target": target_id,
-                            "ordinal": 0,
-                            "rejected": block_reason,
-                        }
-                    ),
-                    "shooter_ship_id": shooter_id,
-                    "target_ship_id": target_id,
-                    "fired": False,
-                    "rejection_reason": block_reason,
-                }
-            )
-            selections.append(
-                {
-                    "shooter_ship_id": shooter_id,
-                    "selected_target_ship_id": target_id,
-                    "target_score": score,
-                    "reason": block_reason,
-                }
-            )
-            continue
-        target_evasion = _capability_q1000(target, "mobility")
-        target_nav = commands[str(target["fleet_id"])]["navigation"]
-        if target_nav == "EVASIVE_VECTOR":
-            target_evasion = _clamp(target_evasion + 150)
-        target_profile = _target_profile_q1000(target)
-        hit_chance = _clamp(
-            50
-            + round_half_even_fraction(
-                500 * int(contact["contact_quality_q1000"]), 1000
-            )
-            + round_half_even_fraction(200 * proximity, 1000)
-            + round_half_even_fraction(200 * weapons_readiness, 1000)
-            - round_half_even_fraction(250 * target_evasion, 1000)
-            + target_profile,
-            25,
-            975,
-        )
-        draw, material_sha, material = _child_draw(
-            seed_u64,
-            int(state["macrostep_index"]),
-            shooter_id,
-            target_id,
-            0,
-            source_sha,
-        )
-        hit = draw < hit_chance
-        base_effect = round_half_even_fraction(
-            int(shooter["physical"]["firepower_milliunits"])
-            * salvo
-            * weapons_readiness,
-            1_000_000,
-        )
-        impact_quality = 0
-        delivered = 0
-        if hit:
-            impact_quality = _clamp(
-                500 + round_half_even_fraction(hit_chance - draw, 2),
-                250,
-                1000,
-            )
-            delivered = round_half_even_fraction(
-                base_effect * impact_quality, 1000
-            )
-        resources["ammunition"] = int(resources["ammunition"]) - ammo_cost
-        resources["energy"] = int(resources["energy"]) - energy_cost
-        heat_added[shooter_id] = salvo_heat_q1000(salvo)
-        attempt = {
-            "attempt_id": sha256_canonical(
-                {
-                    "macrostep_index": int(state["macrostep_index"]),
-                    "shooter_ship_id": shooter_id,
-                    "target_ship_id": target_id,
-                    "shot_ordinal": 0,
-                    "phase6_source_sha256": source_sha,
-                }
-            ),
-            "shooter_ship_id": shooter_id,
-            "target_ship_id": target_id,
-            "command_decision_sha256": command["decision_sha256"],
-            "contact_sha256": contact["contact_sha256"],
-            "tactical_intent": tactical,
-            "logistics_intent": command["logistics"],
-            "salvo_intensity_q1000": salvo,
-            "distance_um": int(contact["distance_um"]),
-            "proximity_q1000": proximity,
-            "contact_quality_q1000": int(contact["contact_quality_q1000"]),
-            "hit_chance_q1000": hit_chance,
-            "draw_q1000": draw,
-            "child_material_sha256": material_sha,
-            "child_material": material,
-            "hit": hit,
-            "base_effect_milliunits": base_effect,
-            "impact_quality_q1000": impact_quality,
-            "delivered_effect_milliunits": delivered,
-            "ammo_cost_q1000": ammo_cost,
-            "energy_cost_q1000": energy_cost,
-            "fired": True,
-            "rejection_reason": None,
-        }
-        attempt.update(_profile_record(target_profile))
-        attempts.append(attempt)
-        selections.append(
-            {
-                "shooter_ship_id": shooter_id,
-                "selected_target_ship_id": target_id,
-                "target_score": score,
-                "reason": "selected",
-            }
-        )
-        if delivered > 0:
-            effect = {
-                "effect_id": sha256_canonical(
-                    {
-                        "attempt_id": attempt["attempt_id"],
-                        "delivered_effect_milliunits": delivered,
-                    }
-                ),
-                "attempt_id": attempt["attempt_id"],
-                "source_ship_id": shooter_id,
-                "target_ship_id": target_id,
-                "delivered_effect_milliunits": delivered,
-                "impact_quality_q1000": impact_quality,
-                "source_state_sha256": str(state["state_sha256"]),
-            }
-            effects.append(effect)
+        outcome = _shooter_step(ctx, shooter_id)
+        selections.append(outcome["selection"])
+        attempts.extend(outcome.get("attempts", []))
+        effects.extend(outcome.get("effects", []))
+        if "heat_added" in outcome:
+            heat_added[shooter_id] = outcome["heat_added"]
 
     boarding, boarding_effects = step_boarding(
         state,
@@ -750,6 +855,7 @@ def step_phase6_state(
             key=lambda item: (
                 item["shooter_ship_id"],
                 item.get("target_ship_id") or "",
+                item.get("mount_id") or "",
             ),
         ),
         "effect_descriptors": sorted(effects, key=lambda item: item["effect_id"]),

@@ -68,6 +68,16 @@ class TaskSet(BaseModel):
     tasks: List[EvalTask] = Field(min_length=1)
 
 
+def _validate_task(task: EvalTask) -> None:
+    """Refuse a task with an unknown check type or a reference answer that fails its checks."""
+    unknown = [c.get("type") for c in task.checks if c.get("type") not in CHECKS]
+    if unknown:
+        raise ValueError(f"{task.id}: unknown check types {unknown}")
+    results = run_checks(task.checks, task.reference_response, task.reference_function_calls)
+    if not all(r["passed"] for r in results):
+        raise ValueError(f"{task.id}: reference answer fails its own checks")
+
+
 def load_tasks(path: Path = TASKS_PATH) -> TaskSet:
     """Load a task set and verify ids are unique, check types exist, and references pass."""
     task_set = TaskSet.model_validate_json(Path(path).read_text(encoding="utf-8"))
@@ -75,12 +85,7 @@ def load_tasks(path: Path = TASKS_PATH) -> TaskSet:
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate task ids in task set")
     for task in task_set.tasks:
-        unknown = [c.get("type") for c in task.checks if c.get("type") not in CHECKS]
-        if unknown:
-            raise ValueError(f"{task.id}: unknown check types {unknown}")
-        results = run_checks(task.checks, task.reference_response, task.reference_function_calls)
-        if not all(r["passed"] for r in results):
-            raise ValueError(f"{task.id}: reference answer fails its own checks")
+        _validate_task(task)
     return task_set
 
 
@@ -164,18 +169,23 @@ def _worst_case_call(task: EvalTask, prices: Dict[str, Optional[float]], floor: 
     return in_cost + effective_max_tokens(task, floor) / 1000 * (prices["output"] or 0.0)
 
 
-def _check_run_allowed(models: List[AIModel], allow_spend: bool, max_usd: float, prices_table: Dict) -> None:
-    """Refuse a live run that lacks explicit spend approval, a cap, or known prices."""
-    if not allow_spend:
-        raise PermissionError("Live T1 eval is billed; pass allow_spend=True only with the owner's spend approval")
-    if max_usd <= 0:
-        raise ValueError("max_usd must be positive")
+def _check_models_runnable(models: List[AIModel], prices_table: Dict) -> None:
+    """Refuse models with an UNKNOWN output price or that the catalog does not route."""
     unknown = [m.value for m in models if prices_table.get(m.value) is None]
     if unknown:
         raise ValueError(f"Output price UNKNOWN for {unknown}; supply output_prices before a live run")
     blocked = [m.value for m in models if not UnifiedAIInterface.CAPABILITIES[m].routable]
     if blocked:
         raise ValueError(f"Models not routable in the catalog: {blocked}")
+
+
+def _check_run_allowed(models: List[AIModel], allow_spend: bool, max_usd: float, prices_table: Dict) -> None:
+    """Refuse a live run that lacks explicit spend approval, a cap, or known prices."""
+    if not allow_spend:
+        raise PermissionError("Live T1 eval is billed; pass allow_spend=True only with the owner's spend approval")
+    if max_usd <= 0:
+        raise ValueError("max_usd must be positive")
+    _check_models_runnable(models, prices_table)
 
 
 async def run(
@@ -221,28 +231,63 @@ def _score_record(task: EvalTask, record: Dict[str, Any]) -> bool:
     return all(r["passed"] for r in results)
 
 
+def _total_cost(rows: List[Dict[str, Any]], output_prices: Dict) -> Optional[float]:
+    """Sum billed cost over rows, or None when any price is UNKNOWN."""
+    costs = [record_cost(r["record"], output_prices) for r in rows]
+    if any(c is None for c in costs):
+        return None
+    return sum(costs)
+
+
+def _by_category(rows: List[Dict[str, Any]]) -> Dict[str, str]:
+    """Return passed/total per category."""
+    tally: Dict[str, List[int]] = {}
+    for r in rows:
+        counts = tally.setdefault(r["category"], [0, 0])
+        counts[0] += int(r["passed"])
+        counts[1] += 1
+    return {k: f"{v[0]}/{v[1]}" for k, v in sorted(tally.items())}
+
+
+def _round_or_none(value: Optional[float], digits: int = 6) -> Optional[float]:
+    """Round a value that may be UNKNOWN."""
+    return None if value is None else round(value, digits)
+
+
+def _ratio(numerator: float, denominator: float, digits: int) -> float:
+    """Divide, returning 0.0 for an empty denominator."""
+    return round(numerator / denominator, digits) if denominator else 0.0
+
+
+def _per_success(cost: Optional[float], passed: int) -> Optional[float]:
+    """Cost per passing task, or None when cost is UNKNOWN or nothing passed."""
+    if cost is None or not passed:
+        return None
+    return cost / passed
+
+
+def _failed(rows: List[Dict[str, Any]]) -> List[str]:
+    """Sorted ids of failing tasks."""
+    return sorted(r["task_id"] for r in rows if not r["passed"])
+
+
 def _summarize(model: str, rows: List[Dict[str, Any]], output_prices: Dict) -> Dict[str, Any]:
     """Aggregate one model's scored rows."""
-    passed = sum(1 for r in rows if r["passed"])
-    costs = [record_cost(r["record"], output_prices) for r in rows]
-    cost = None if any(c is None for c in costs) else sum(costs)
-    by_category: Dict[str, List[int]] = {}
-    for r in rows:
-        tally = by_category.setdefault(r["category"], [0, 0])
-        tally[0] += int(r["passed"])
-        tally[1] += 1
+    passed = len(rows) - len(_failed(rows))
+    cost = _total_cost(rows, output_prices)
+    per_success = _per_success(cost, passed)
     return {
         "model": model,
         "tasks": len(rows),
         "passed": passed,
-        "pass_rate": round(passed / len(rows), 4) if rows else 0.0,
-        "by_category": {k: f"{v[0]}/{v[1]}" for k, v in sorted(by_category.items())},
-        "failed_tasks": sorted(r["task_id"] for r in rows if not r["passed"]),
+        "pass_rate": _ratio(passed, len(rows), 4),
+        "by_category": _by_category(rows),
+        "failed_tasks": _failed(rows),
         "input_tokens": sum(r["record"]["input_tokens"] for r in rows),
         "output_tokens": sum(r["record"]["output_tokens"] for r in rows),
-        "mean_latency_ms": round(sum(r["record"]["latency_ms"] for r in rows) / len(rows), 1) if rows else 0.0,
-        "cost_usd": None if cost is None else round(cost, 6),
-        "cost_per_success_usd": None if cost is None or not passed else round(cost / passed, 6),
+        "mean_latency_ms": _ratio(sum(r["record"]["latency_ms"] for r in rows), len(rows), 1),
+        "cost_usd": _round_or_none(cost),
+        "cost_per_success_usd": _round_or_none(per_success),
     }
 
 

@@ -1,0 +1,110 @@
+"""Append-only store for continuity command receipts and checkpoint requests (issue #1373, phase 4).
+
+Every receipt the commands route returns is kept, so a request ID can be looked up
+later by the tenant that made it. ``LOCKMEM`` records a checkpoint request here: a
+read-consistent list of an object's assets (ID, revision, disposition) at one ledger
+position, with its digest. Nothing is frozen and no checkpoint is captured; the
+request is evidence of what existed when it was made. Rows are never edited.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+import threading
+from typing import Any, Dict, List, Mapping, Optional
+
+from .ids import new_object_id, utc_now
+
+_SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS command_receipts ("
+    " request_id TEXT PRIMARY KEY, tenant TEXT NOT NULL, actor TEXT NOT NULL,"
+    " command_id TEXT, status TEXT NOT NULL, body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS checkpoint_requests ("
+    " checkpoint_request_id TEXT PRIMARY KEY, tenant TEXT NOT NULL, actor TEXT NOT NULL,"
+    " object_id TEXT NOT NULL, snapshot_digest TEXT NOT NULL, body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
+)
+
+
+class CommandStoreError(ValueError):
+    """A receipt is malformed or was already stored."""
+
+
+def snapshot_digest(snapshot: Mapping[str, Any]) -> str:
+    """Return the SHA-256 of a snapshot's canonical JSON."""
+    return hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+class CommandStore:
+    """SQLite-backed, append-only command receipts and checkpoint requests (database path or ``:memory:``)."""
+
+    def __init__(self, database: str = ":memory:") -> None:
+        """Open the database and create tables."""
+        self._lock = threading.Lock()
+        self._conn = sqlite3.connect(database, check_same_thread=False, isolation_level=None)
+        for statement in _SCHEMA:
+            self._conn.execute(statement)
+
+    def record_receipt(self, receipt: Mapping[str, Any]) -> None:
+        """Store one receipt under its request ID and tenant; a request ID is stored once."""
+        request_id, tenant = receipt.get("request_id"), receipt.get("tenant")
+        if not request_id or not tenant:
+            raise CommandStoreError("receipt needs request_id and tenant")
+        row = (
+            request_id,
+            tenant,
+            str(receipt.get("actor") or ""),
+            receipt.get("command_id"),
+            str(receipt.get("status") or ""),
+            json.dumps(receipt, sort_keys=True, default=str),
+            utc_now().isoformat(),
+        )
+        with self._lock:
+            try:
+                self._conn.execute("INSERT INTO command_receipts VALUES (?, ?, ?, ?, ?, ?, ?)", row)
+            except sqlite3.IntegrityError as exc:
+                raise CommandStoreError("receipt already stored") from exc
+
+    def receipt(self, tenant: str, request_id: str) -> Optional[Dict[str, Any]]:
+        """Return a tenant's stored receipt, or None."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT body FROM command_receipts WHERE request_id = ? AND tenant = ?", (request_id, tenant)
+            ).fetchone()
+        return None if row is None else json.loads(row[0])
+
+    def record_checkpoint_request(
+        self, tenant: str, actor: str, object_id: str, snapshot: Mapping[str, Any]
+    ) -> Dict[str, Any]:
+        """Append a checkpoint request for an object's snapshot and return it."""
+        request = {
+            "checkpoint_request_id": new_object_id(),
+            "object_id": object_id,
+            "snapshot": dict(snapshot),
+            "snapshot_digest": snapshot_digest(snapshot),
+            "requested_by": actor,
+            "requested_at": utc_now().isoformat(),
+            "status": "recorded",
+        }
+        row = (
+            request["checkpoint_request_id"],
+            tenant,
+            actor,
+            object_id,
+            request["snapshot_digest"],
+            json.dumps(request, sort_keys=True),
+            request["requested_at"],
+        )
+        with self._lock:
+            self._conn.execute("INSERT INTO checkpoint_requests VALUES (?, ?, ?, ?, ?, ?, ?)", row)
+        return request
+
+    def checkpoint_requests(self, tenant: str, object_id: str) -> List[Dict[str, Any]]:
+        """Return a tenant's checkpoint requests for one object, oldest first."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT body FROM checkpoint_requests WHERE tenant = ? AND object_id = ? ORDER BY recorded_at, rowid",
+                (tenant, object_id),
+            ).fetchall()
+        return [json.loads(body) for (body,) in rows]

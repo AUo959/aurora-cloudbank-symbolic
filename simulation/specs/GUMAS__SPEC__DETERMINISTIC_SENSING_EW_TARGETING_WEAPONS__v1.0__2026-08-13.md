@@ -472,6 +472,43 @@ Acceptance tests added:
 24. `split` spreads mounts over the ranked targets and `massed` concentrates them;
 25. only guided mounts against a point-defended target with a stated rate make an interception draw.
 
+## Boarding missions (amendment 2026-12-21b, Phase-6 v1.6.0)
+
+Fidelity packet P5, after the coordinated-boarding design in the 2026-11-30 class/kit audit (deliverable 4). Only an opt-in asymmetric scenario with a `boarding_missions` calibration writes the inputs (`gumas_asymmetric/boarding_missions.py`, `gumas-boarding-missions-v0.1`). When no ship carries `embarked_detachments`, boarding runs exactly as under v1.5.0 (amendment 2026-11-29b launches). When any ship does, the missions below replace those launches for the whole run.
+
+Inputs on a carrying ship's `physical` block:
+
+| Field | Meaning | Source |
+| --- | --- | --- |
+| `embarked_detachments` | 12-person Sentinel detachments aboard. Required, no default; a side with no stated strength commits nothing, and the run identity lists it. | SCENARIO_ASSUMPTION with a basis |
+| `boarding_mission` | Mission parameters: detachments per mission, reserve floor, party strength by detachments, suppress limit, survival window, shield regeneration, recovery steps (with and without a lattice), loss rates, insertion speed. | SCENARIO_LOCAL_CALIBRATION; insertion speed may be a SCENARIO_ASSUMPTION |
+| `recovery_lattice` | 1 where CANON text states a recovery lattice (Judicator Prime's kit). | DERIVED_FROM_CANON_TEXT |
+
+Lifecycle, at most one transition per mission per macrostep, after fire:
+
+1. **Commit (HELD to PREPARE).** A carrier that is in action, not holding fire and not already on a mission commits when it holds a weapons-quality contact on the enemy command node within its weapon reach, no mission of its side is already on that objective, the insertion estimate (`distance / insertion speed`) fits `survival_window_steps`, and `min(detachments_per_mission, carrier's uncommitted, side's uncommitted - reserve_floor)` is at least 1. Otherwise a refusal is recorded (`reserve_floor` or `insertion_exceeds_survival_window`).
+2. **PREPARE** lasts one step.
+3. **SUPPRESS** until the objective's shield fraction is at or below the launch threshold (500) and the insertion fits the shields' regeneration window (`(500 - shield) / regen` steps). Abort after `suppress_limit_steps`, or if the objective is out of action.
+4. **INSERT.** The craft close at the insertion speed. Each step, in order: abort if the objective is out of action; abort (`shields_recovered`, not a repel) if its shields are above the threshold; point defence may intercept the craft (P3 craft leg, all detachments lost). On contact the P3 suit leg cuts party strength, then one draw from `SHA256("AURORA::GUMAS::PHASE6::MISSION_ASSAULT::" + seed_hex + "::" + mission_id + "::" + phase6_source_sha256)` against the v1.2.0 success chance: SECURE (`command_seized`, handed to Phase 7 as a boarding effect) or ABORT (`assault_failed`).
+5. **SECURE / ABORT** move to **RECOVER** for `recover_steps`, or `recover_steps_with_lattice` when the carrier has a lattice.
+6. When RECOVER ends, survivors (detachments minus the loss rate for the outcome, ROUND_HALF_EVEN) rejoin the carrier's reserve and can be committed again. If the carrier is out of action they are lost with it.
+
+Fire restriction: while a mission is in INSERT, its side's ships skip the objective in target selection. A ship that the objective made its primary target in the previous step (state field `phase6_primary_targets`) may still fire on it; the attempt records `self_defence: true`. The design's split between hull fire and weapons fire is not modelled, because Phase 7 has no system targeting, so self-defence fire is ordinary fire.
+
+State fields in mission mode: `boarding_missions` (active missions with their state history), `embarked_detachments_available`, `phase6_primary_targets`. The receipt's `boarding.missions` lists commits, completed missions (with outcome, survivors, rejoined and lost detachments), refusals, the reserve, and whether a mission draw was made; `boarding.mission_states` gives each active mission's state.
+
+With the default insertion speed (8 km/s, amendment 2026-11-29b) and regeneration (15/1000 per step), a crossing longer than about 2,640 km is refused. In the Judicator Prime scenario the fleets fight at about 3,100 km, so every commit is refused. That is a finding about the calibration, not a defect: a scenario can state a faster insertion as an assumption.
+
+Acceptance tests added:
+
+26. no ship with `embarked_detachments` produces the v1.5.0 attempts, selections, effects and boarding (verified over 100 macrosteps with the source hash held fixed);
+27. a commit that would breach the reserve floor, or whose insertion exceeds the survival window, is refused and recorded;
+28. missions pass through PREPARE, SUPPRESS, INSERT, SECURE or ABORT, RECOVER in order, and survivors rejoin;
+29. shields recovering before contact abort the mission rather than repel it;
+30. a recovery lattice shortens RECOVER;
+31. the objective is skipped in target selection during INSERT except by a ship it fired on;
+32. the same inputs give byte-identical mission records.
+
 ## Contact and weapon schemas
 
 Each committed contact contains at minimum:

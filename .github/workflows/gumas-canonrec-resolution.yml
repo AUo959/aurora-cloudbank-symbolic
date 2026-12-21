@@ -12,6 +12,8 @@ on:
       - 'tests/test_gumas_weapon_mounts.py'
       - 'tests/test_gumas_boarding_missions.py'
       - 'tests/test_gumas_logistics.py'
+      - 'tests/test_gumas_propellant.py'
+      - 'simulation/runtime/gumas_movement_geometry/**'
       - 'simulation/calibration/gumas/GUMAS__CALIBRATION__SIZE_TIER__*.json'
       - 'simulation/calibration/gumas/GUMAS__CALIBRATION__POINT_DEFENSE_AND_TARGET_PROFILE__*.json'
       - 'simulation/calibration/gumas/GUMAS__CALIBRATION__WEAPON_MOUNTS__*.json'
@@ -87,6 +89,12 @@ jobs:
           GUMAS_CANONREC_ROOT: canonrec
           PYTHONHASHSEED: '0'
         run: pytest --noconftest tests/test_gumas_logistics.py -q --no-header
+
+      - name: Run propellant tests against pinned CanonRec
+        env:
+          GUMAS_CANONREC_ROOT: canonrec
+          PYTHONHASHSEED: '0'
+        run: pytest --noconftest tests/test_gumas_propellant.py -q --no-header
 
       - name: Run real CanonRec control and substitution smoke
         run: |

@@ -12,6 +12,7 @@ on:
       - 'simulation/canon_snapshots/canonrec/CANONREC__SOURCE_SET__GUMAS_RUN0_PHASE2__v1.0__2026-08-12.json'
       - 'simulation/baselines/gumas/GUMAS__BASELINE__FLASH_REBELLION_PLANETOID_EQUAL_FLEETS__v1.2__2026-08-11.json'
       - 'tests/test_gumas_movement_geometry.py'
+      - 'tests/test_gumas_propellant.py'
       - '.github/workflows/gumas-movement-geometry.yml'
   workflow_dispatch:
 
@@ -43,7 +44,7 @@ jobs:
 
       - name: Run deterministic movement/geometry tests
         run: >-
-          pytest --noconftest tests/test_gumas_movement_geometry.py
+          pytest --noconftest tests/test_gumas_movement_geometry.py tests/test_gumas_propellant.py
           -q --no-header
 
       - name: Run real-source movement/geometry smoke

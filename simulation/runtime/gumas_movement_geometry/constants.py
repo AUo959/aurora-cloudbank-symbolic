@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 MOVEMENT_CONTRACT_ID = "GUMAS_MOVEMENT_GEOMETRY_v1_0"
-MOVEMENT_VERSION = "1.1.0"
+MOVEMENT_VERSION = "1.2.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 Q12 = 1_000_000_000_000
@@ -105,3 +105,10 @@ ENGINEERING_PROPULSION_CAP_Q1000 = {
     "PRIORITIZE_PROPULSION": 1000,
     "DAMAGE_CONTROL_SURGE": 500,
 }
+
+# Amendment 2026-12-21d (Phase-5 v1.2.0): optional delta-v budget. A vessel
+# whose physical block carries DELTA_V_BUDGET_FIELD spends delta-v as it
+# thrusts and coasts once the budget is gone. Vessels without it are
+# unchanged.
+DELTA_V_BUDGET_FIELD = "delta_v_budget_um_s"
+DELTA_V_SPENT_FIELD = "delta_v_spent_um_s"

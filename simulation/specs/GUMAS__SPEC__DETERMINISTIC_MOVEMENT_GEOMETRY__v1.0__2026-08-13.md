@@ -202,6 +202,19 @@ This magnitude is then clamped again to `[0, max_accel_um_s2]` as a physical inv
 
 The tables above are `SCENARIO_LOCAL` movement-policy coefficients. They are not CanonRec facts. Their bytes must be included in the movement-kernel source identity.
 
+### Delta-v budget (amendment 2026-12-21d, Phase-5 v1.2.0)
+
+Before this amendment, thrust cost nothing, so a fleet ordered to `WITHDRAW_VECTOR` could burn at full throttle for the whole run.
+
+A vessel whose `physical` block carries `delta_v_budget_um_s` now pays for thrust from that budget. Vessels without the field behave exactly as under v1.1.0, and their state and receipt fields are unchanged.
+
+- The vessel carries `delta_v_spent_um_s`, absent until it first spends and treated as 0.
+- Before each thrust sample, the acceleration cap becomes `min(max_accel_um_s2, remaining × 1000 / SUBSTEP_MS)` (integer division), where `remaining = max(0, budget − spent)`. So no substep can draw more than what is left, and an empty budget gives zero thrust: the vessel coasts under gravity.
+- After each substep, the vessel is charged `round_half_even((|thrust0| + |thrust1|) × SUBSTEP_MS / (2 × 1000))` µm/s, the trapezoid of the two thrust samples the velocity-Verlet step used. A collision substep is charged `|thrust0|` over the fraction before contact. Spent is capped at the budget.
+- The per-vessel receipt adds `delta_v_spent_um_s` and `delta_v_remaining_um_s` for budgeted vessels only.
+
+CanonRec leaves the fuel model open (Judicator Prime propulsion spec: "Exact thrust technology, acceleration, inertial management, and fuel model remain open"), so no class carries a canon budget. Budgets come only from an asymmetric scenario's `propellant` block (`gumas_asymmetric/propellant.py`, `gumas-propellant-v0.1`), as a `SCENARIO_ASSUMPTION` with a required basis and no default. Command policy is not told about remaining delta-v; a ship that runs dry still receives orders and coasts.
+
 ## 10. Navigation guidance vectors
 
 Guidance recomputes at each 100-ms substep from committed state.
@@ -395,6 +408,8 @@ Phase 5 cannot pass without all of the following.
 15. **No hidden enemy truth:** `EVASIVE_VECTOR` fails closed without a motion reference.
 16. **No RNG / no binary-float authority:** static/runtime checks and receipts confirm both.
 17. **Full-suite regression:** repository-wide tests pass on the accepted implementation head.
+18. **Unbudgeted identity (amendment 2026-12-21d):** a vessel without `delta_v_budget_um_s` gets the v1.1.0 thrust, state and receipt fields.
+19. **Budget bound:** a budgeted vessel never spends beyond its budget, coasts once it is empty, and a budget larger than its spend changes nothing but the ledger.
 
 ## 19. Phase boundary
 

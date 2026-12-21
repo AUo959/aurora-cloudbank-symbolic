@@ -1,0 +1,49 @@
+{
+  "schema": "aurora://simulation/gumas/asymmetric_scenario/v0.1",
+  "scenario_id": "SIM-L2-P17-JUDICATOR-PRIME-PROPELLANT-001",
+  "version": "0.1",
+  "evidence_grade": false,
+  "description": "Propellant comparison case: the P3 Judicator Prime point-defence scenario with a delta-v budget on every ship. CanonRec leaves the fuel model open, so the budget is a scenario assumption, not canon. Compare against SIM-L2-P17-JUDICATOR-PRIME-POINT-DEFENSE-001.",
+  "base_scenario": {
+    "baseline_id": "SIM-L2-FR-P17-EQUAL-001",
+    "baseline_version": "1.2"
+  },
+  "sides": {
+    "loyalist": {
+      "label": "Union task force with Judicator Prime",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "vessel_bindings": [
+        {
+          "class_id": "CLASS-JUDICATOR-01",
+          "instance": 1,
+          "vessel_id": "vessel_gu_001",
+          "source_path": "canon/L2/entities/mobile_assets/vessel_gu_001.json"
+        }
+      ],
+      "doctrine": {
+        "source": "derived"
+      }
+    },
+    "rebel": {
+      "label": "Union task force, class-only",
+      "authority_id": "org_galactic_union",
+      "allegiance": "galactic_union",
+      "composition": "control",
+      "doctrine": {
+        "source": "derived"
+      }
+    }
+  },
+  "size_tiers": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__SIZE_TIER__v0.1__2026-12-19.json"
+  },
+  "point_defense": {
+    "calibration": "simulation/calibration/gumas/GUMAS__CALIBRATION__POINT_DEFENSE_AND_TARGET_PROFILE__v0.1__2026-12-20.json"
+  },
+  "propellant": {
+    "delta_v_budget_m_s": 5000,
+    "basis": "No source gives a delta-v budget (Judicator Prime propulsion spec: fuel model open). Set just below the 5,639 m/s median that ships spent in SIM-L2-P17-JUDICATOR-PRIME-POINT-DEFENSE-001 with no budget (measured 2026-12-21), so that about half the ships run dry during the battle. A sensitivity case, not an estimate."
+  }
+}

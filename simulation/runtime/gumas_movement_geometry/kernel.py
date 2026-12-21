@@ -11,6 +11,8 @@ from .constants import (
     ADVANTAGE_APPROACH_SPEED_CAP_UM_S,
     ADVANTAGE_GUIDANCE_TIME_CONSTANT_S,
     CANONICAL_JSON_PROFILE,
+    DELTA_V_BUDGET_FIELD,
+    DELTA_V_SPENT_FIELD,
     ENGINEERING_PROPULSION_CAP_Q1000,
     MACROSTEP_MS,
     MAX_RUN_DURATION_MS,
@@ -307,6 +309,7 @@ def thrust_acceleration_um_s2(
     if max_accel < 0:
         raise MovementError("negative vessel acceleration cap")
     throttle = applied_throttle_q1000(order)
+    max_accel = min(max_accel, _propellant_accel_cap_um_s2(vessel, max_accel))
     # Wrecks and disabled hulls coast under gravity only; surviving hulls
     # thrust in proportion to propulsion readiness.
     if str(vessel.get("disposition") or "") in UNPOWERED_DISPOSITIONS:
@@ -330,6 +333,33 @@ def thrust_acceleration_um_s2(
         return _velocity_error_thrust(subtract(desired, vessel["velocity_um_s"]), magnitude, max_accel), throttle
     vector = scale_q12(direction, magnitude)
     return clamp_vector_magnitude(vector, max_accel), throttle
+
+
+def _propellant_accel_cap_um_s2(vessel: Mapping[str, Any], max_accel: int) -> int:
+    """The largest acceleration that one substep can pay for from the remaining delta-v budget."""
+    budget = vessel["physical"].get(DELTA_V_BUDGET_FIELD)
+    if budget is None:
+        return max_accel
+    remaining = max(0, int(budget) - int(vessel.get(DELTA_V_SPENT_FIELD, 0)))
+    return remaining * 1000 // SUBSTEP_MS
+
+
+def _spend_delta_v(vessel: dict[str, Any], thrusts: Sequence[Sequence[int]], fraction_q12: int = Q12) -> None:
+    """Charge the delta-v of one substep (trapezoid over its thrust samples) to a budgeted vessel."""
+    budget = vessel["physical"].get(DELTA_V_BUDGET_FIELD)
+    if budget is None:
+        return
+    total = sum(norm_nearest(vec3(thrust)) for thrust in thrusts)
+    spend = round_half_even_fraction(total * SUBSTEP_MS * fraction_q12, 1000 * len(thrusts) * Q12)
+    vessel[DELTA_V_SPENT_FIELD] = min(int(budget), int(vessel.get(DELTA_V_SPENT_FIELD, 0)) + spend)
+
+
+def _propellant_summary(vessel: Mapping[str, Any]) -> dict[str, int]:
+    budget = vessel["physical"].get(DELTA_V_BUDGET_FIELD)
+    if budget is None:
+        return {}
+    spent = int(vessel.get(DELTA_V_SPENT_FIELD, 0))
+    return {DELTA_V_SPENT_FIELD: spent, "delta_v_remaining_um_s": int(budget) - spent}
 
 
 BOUNDED_GUIDANCE_INTENTS = frozenset({"EVASIVE_VECTOR", "POSITION_FOR_ADVANTAGE"})
@@ -435,6 +465,7 @@ def _advance_vessel(
             "final_thrust_um_s2": [0, 0, 0],
             "collision": "already_in_contact",
             "boundary_crossing": None,
+            **_propellant_summary(current),
         }
         return current, summary
 
@@ -479,6 +510,7 @@ def _advance_vessel(
                 "phase_mid_turn_q12": phase_mid,
             }
             last_thrust = thrust0
+            _spend_delta_v(current, (thrust0,), contact_t)
             break
 
         if boundary_crossing is None:
@@ -509,6 +541,7 @@ def _advance_vessel(
         position = predicted_position
         velocity = next_velocity
         last_thrust = thrust1
+        _spend_delta_v(current, (thrust0, thrust1))
         current["position_um"] = list(position)
         current["velocity_um_s"] = list(velocity)
 
@@ -525,6 +558,7 @@ def _advance_vessel(
         "final_thrust_um_s2": list(last_thrust),
         "collision": collision,
         "boundary_crossing": boundary_crossing,
+        **_propellant_summary(current),
     }
     return current, summary
 

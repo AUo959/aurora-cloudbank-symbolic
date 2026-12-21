@@ -13,12 +13,13 @@ from .models import AgentManifest
 # to per-request construction inside generate_reply so the module stays importable.
 _MESH_CLIENT = None
 try:
-    import httpx
     from openai import OpenAI as _OpenAI
+    from openai import Timeout as _Timeout
 
+    # openai 3.x runs on httpx2 and rejects an old-httpx `httpx.Timeout`.
     _MESH_CLIENT = _OpenAI(
         api_key=os.environ.get("OPENAI_API_KEY", ""),
-        timeout=httpx.Timeout(connect=5.0, read=60.0, write=10.0, pool=60.0),
+        timeout=_Timeout(connect=5.0, read=60.0, write=10.0, pool=60.0),
         max_retries=2,
     )
 except Exception:
@@ -63,13 +64,12 @@ class OpenAILiveAdapter:
             client = _MESH_CLIENT
         else:
             try:
-                import httpx
-                from openai import OpenAI
+                from openai import OpenAI, Timeout
             except ImportError as exc:
                 raise LiveAdapterUnavailable("openai package is not installed") from exc
             client = OpenAI(
                 api_key=self.api_key,
-                timeout=httpx.Timeout(connect=5.0, read=60.0, write=10.0, pool=60.0),
+                timeout=Timeout(connect=5.0, read=60.0, write=10.0, pool=60.0),
                 max_retries=2,
             )
         model = manifest.model_profile.get("model", self.model)

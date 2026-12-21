@@ -380,10 +380,13 @@ class UnifiedAIInterface:
 
         # Try OpenAI
         try:
-            import httpx
             import openai
 
-            _TIMEOUT = httpx.Timeout(connect=5.0, read=60.0, write=10.0, pool=60.0)
+            # Same trap as the Anthropic client above: openai 3.x builds its client
+            # on httpx2 and rejects an old-httpx `httpx.Timeout` with a TypeError,
+            # which the broad except below turned into a silent "client not
+            # initialized". `openai.Timeout` is the SDK's own re-export.
+            _TIMEOUT = openai.Timeout(connect=5.0, read=60.0, write=10.0, pool=60.0)
             _MAX_RETRIES = 2
 
             self.openai_client = openai.AsyncOpenAI(

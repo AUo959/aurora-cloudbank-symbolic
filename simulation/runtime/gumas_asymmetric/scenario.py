@@ -46,6 +46,7 @@ from .boarding_missions import (
     mission_assumptions,
 )
 from .logistics import apply_logistics, class_texts, load_logistics_calibration
+from .propellant import apply_propellant
 from .point_defense import apply_point_defense, class_presence, craft_leg_assumption, load_point_defense_calibration
 from .size_tiers import apply_size_tiers, class_hull_type, load_size_calibration
 from .weapon_mounts import apply_weapon_mounts, class_weapons, load_weapon_mount_calibration, mount_spec
@@ -305,6 +306,12 @@ def _apply_scenario_logistics(
     return apply_logistics(t0, texts, fits_by_side, calibration)
 
 
+def _apply_scenario_propellant(t0: dict[str, Any], scenario: Mapping[str, Any]) -> dict[str, Any]:
+    """Apply the scenario's stated delta-v budgets; return the T0 unchanged without them."""
+    spec = scenario.get("propellant")
+    return apply_propellant(t0, spec) if spec else t0
+
+
 def _pin_side_authorities(source_set: dict[str, Any], sides: Mapping[str, Any]) -> None:
     """Add each side's authority record to the pinned source set when it is not already there."""
     pinned_paths = {entry["path"] for entry in source_set["sources"]}
@@ -454,6 +461,7 @@ def resolve_asymmetric_inputs(
     t0 = _apply_scenario_weapon_mounts(t0, scenario, resolver, manifests)
     t0 = _apply_scenario_boarding_missions(t0, scenario, resolver, manifests)
     t0 = _apply_scenario_logistics(t0, scenario, resolver, manifests)
+    t0 = _apply_scenario_propellant(t0, scenario)
     initial_state = initialize_motion_state(t0)
     run_baseline = _run_baseline(baseline, scenario)
     run_context = initialize_run_context(t0, initial_state, run_baseline, authority_doctrine_by_side=bindings)

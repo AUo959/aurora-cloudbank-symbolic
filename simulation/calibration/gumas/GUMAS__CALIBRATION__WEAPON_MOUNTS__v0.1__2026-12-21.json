@@ -1,0 +1,60 @@
+{
+  "schema": "aurora://simulation/gumas/weapon_mount_calibration/v0.1",
+  "artifact": "GUMAS multiple weapon mounts (fidelity packet P4)",
+  "version": "0.1",
+  "date": "2026-12-21",
+  "layer": "L2",
+  "status": "exploratory_scenario_local_calibration",
+  "authority_boundary": {
+    "weapon_kind_authority": "CANON text: a bound vessel fit's CANON kit anchors, else the class record's CANON list fields named in weapon_text_fields",
+    "mount_count_authority": "CANON text where it states a count before the weapon (for example Judicator Prime's 'Six primary plasma-lance installations'); otherwise SCENARIO_LOCAL_CALIBRATION by the ship's P2 size tier",
+    "firepower_share_provenance": "SCENARIO_LOCAL_CALIBRATION: equal shares. Judicator Prime's axial/arc output split is in a MIXED block and is not read",
+    "missile_interception_provenance": "UNKNOWN unless the scenario states a SCENARIO_ASSUMPTION",
+    "canon_promotion": false,
+    "combat_resolution_authority": false
+  },
+  "method": {
+    "summary": "A ship fires one Phase-6 attempt per mount instead of one blended salvo. Each mount fires its share of the salvo and is charged its share of the cost, so expected effect, ammunition, energy and heat are unchanged; only the spread and the target spread change.",
+    "kind_rule": "A text that names a weapon term gives that term's kinds. Texts naming an excluded term (anti-missile cells, point defence, countermeasures) are defensive and give none. A ship whose canon text names no weapon gets mounts of kind UNKNOWN; no kind is guessed.",
+    "count_rule": "A count word or number before the weapon term in the same text is a CANON count. Without one, the count is mounts_by_size_tier for the ship's P2 tier, at least one mount per stated kind. Some kinds counted and some not: counted kinds keep their count and each other kind gets one mount (MIXED).",
+    "fire_mode_rule": "massed: every mount engages the best eligible target. split: mount i engages the (i mod N)-th ranked eligible target. Ranking is the unchanged Phase-6 target score.",
+    "interception_rule": "Only guided mounts can be intercepted, and only by a point-defended target (P3) when the scenario states missile_intercept_assumption. The draw is separate from the hit draw. Canon scopes point defence to missiles and fighter craft, so directed-energy and kinetic mounts are never intercepted.",
+    "rounding": "ROUND_HALF_EVEN throughout; costs split by largest remainder so they sum exactly"
+  },
+  "weapon_text_fields": ["primary_weapons", "key_features", "canonical_capabilities"],
+  "weapon_terms": [
+    {"term": "plasma lance", "kinds": ["directed_energy"]},
+    {"term": "plasma lances", "kinds": ["directed_energy"]},
+    {"term": "lances", "kinds": ["directed_energy"]},
+    {"term": "plasma cannon", "kinds": ["directed_energy"]},
+    {"term": "plasma cannons", "kinds": ["directed_energy"]},
+    {"term": "plasma projectors", "kinds": ["directed_energy"]},
+    {"term": "ion cannon", "kinds": ["directed_energy"]},
+    {"term": "ion cannons", "kinds": ["directed_energy"]},
+    {"term": "pulse cannons", "kinds": ["directed_energy"]},
+    {"term": "rail cannon", "kinds": ["kinetic"]},
+    {"term": "rail cannons", "kinds": ["kinetic"]},
+    {"term": "railgun", "kinds": ["kinetic"]},
+    {"term": "railguns", "kinds": ["kinetic"]},
+    {"term": "mass driver", "kinds": ["kinetic"]},
+    {"term": "mass drivers", "kinds": ["kinetic"]},
+    {"term": "energy projectile weapons", "kinds": ["directed_energy", "kinetic"]},
+    {"term": "missile", "kinds": ["guided"]},
+    {"term": "missiles", "kinds": ["guided"]},
+    {"term": "torpedo", "kinds": ["guided"]},
+    {"term": "torpedoes", "kinds": ["guided"]}
+  ],
+  "exclude_terms": ["anti missile", "anti-missile", "point defense", "point defenses", "point-defense", "countermeasures"],
+  "count_words": {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12
+  },
+  "mounts_by_size_tier": {
+    "light": 1,
+    "escort": 2,
+    "capital": 4,
+    "super_capital": 6,
+    "UNKNOWN": 1
+  },
+  "max_mounts": 12
+}

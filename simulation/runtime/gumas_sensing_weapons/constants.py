@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 PHASE6_CONTRACT_ID = "GUMAS_SENSING_EW_TARGETING_WEAPONS_v1_0"
-PHASE6_VERSION = "1.4.0"
+PHASE6_VERSION = "1.5.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 CONTACT_MIN_Q1000 = 150
@@ -102,3 +102,15 @@ TARGET_PROFILE_BOUND_Q1000 = 150
 POINT_DEFENSE_FIELD = "point_defense_q1000"
 POINT_DEFENSE_SUIT_ATTRITION_FIELD = "point_defense_suit_attrition_permille"
 POINT_DEFENSE_CRAFT_INTERCEPT_FIELD = "point_defense_craft_intercept_q1000_per_step"
+
+# Amendment 2026-12-21 (fidelity packet P4: multiple mounts). A ship whose T0
+# record names weapon mounts fires one attempt per mount, each with its share
+# of the salvo and of its cost; heat and the salvo itself are unchanged. Fire
+# mode "split" spreads mounts down the ranked eligible targets, "massed" puts
+# them all on the best one. Only guided mounts can be intercepted, and only by a
+# point-defended target carrying a scenario-stated missile interception rate.
+WEAPON_MOUNTS_FIELD = "weapon_mounts"
+WEAPON_MOUNTS_MAX = 12
+WEAPON_MOUNT_FIRE_MODES = frozenset({"massed", "split"})
+WEAPON_KINDS = frozenset({"directed_energy", "kinetic", "guided", "UNKNOWN"})
+POINT_DEFENSE_MISSILE_INTERCEPT_FIELD = "point_defense_missile_intercept_q1000"

@@ -53,7 +53,7 @@
     "_staleness_warning": "The fields below are read directly from .aurora/SIMULATION_STATE.json, which has gone stale twice. See known_issue below before treating these as live values.",
     "vector_state": "QEM-SN1-ACTIVE::BASELINE_V1",
     "lockpoint": "SN1_LOCKPOINT_20250406T1432Z",
-    "state_last_updated": "2026-12-12",
+    "state_last_updated": "2026-12-21",
     "current_phase_per_state_file": "Active development. No single phase label is recorded.",
     "known_issue": "SIMULATION_STATE.json went stale twice (GAP-010, issue #1083): 98 days to 2026-07-13 and 152 days to 2026-12-12. It is historical project state, not L1 genesis authority. Read its state_review section first: null or UNKNOWN there means no current source was found.",
     "source": ".aurora/SIMULATION_STATE.json"

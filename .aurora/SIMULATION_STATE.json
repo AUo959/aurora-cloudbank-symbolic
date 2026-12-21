@@ -3,7 +3,7 @@
   "title": "Aurora CloudBank Orion Station - Canonical Simulation State",
   "description": "Complete quantum-symbolic station infrastructure with dark matter memory architecture. Simulation IS the system.",
   "version": "2.0.0-QUANTUM-CANONICAL",
-  "last_updated": "2026-12-12T16:21:42Z",
+  "last_updated": "2026-12-21T12:11:09Z",
   "simulation": {
     "name": "Aurora CloudBank Orion Station Operations",
     "status": "UNKNOWN",
@@ -284,7 +284,7 @@
     "designation": "ORH-07"
   },
   "command_structure": {
-    "source": "CanonRec canon/L1/characters at 8e850e0",
+    "source": "CanonRec canon/L1/characters at 2309e99",
     "authority_note": "Commander Thorne commands the station under Aurora's arbitration (CanonRec canon/AURORA.md).",
     "station_commander": {
       "name": "Commander Alex Thorne",
@@ -1040,9 +1040,9 @@
     }
   ],
   "state_review": {
-    "reviewed_at": "2026-12-12T16:21:42Z",
+    "reviewed_at": "2026-12-21T12:11:09Z",
     "standing": "Historical project state. Not L1 genesis authority (config/l1_runtime_baseline.json). CanonRec wins on any conflict.",
-    "canonrec_commit": "8e850e0f7a1ce10f1837a3fce97dbcdb14cfce36",
+    "canonrec_commit": "2309e99a6aaada07069cc2d6c72e86e75f417944",
     "unknown_means": "null or UNKNOWN: no current source was found. It does not mean zero, absent or failed.",
     "corrections": [
       {
@@ -1122,30 +1122,285 @@
     "definitions_reconciled_commit": "8e850e0f7a1ce10f1837a3fce97dbcdb14cfce36",
     "open_canon_findings": [],
     "merged_since_last_review": {
-      "since": "2026-12-12T03:46:59Z",
+      "since": "2026-12-12T16:21:42Z",
       "pull_requests": [
         {
-          "number": 1790,
-          "title": "chore(simulation): bring the station state up to date against canon",
+          "number": 1624,
+          "title": "fix(playground): refuse execution without isolated sandbox",
           "merged": "2026-12-12"
         },
         {
-          "number": 1794,
-          "title": "ci(secret-scan): allowlist Actions secret references in curl -u",
+          "number": 1796,
+          "title": "fix(vsa): make bind() and superpose() work (#623)",
           "merged": "2026-12-12"
         },
         {
-          "number": 1791,
-          "title": "fix(monitoring): stop detect_drift mutating calibrated baselines (#567)",
-          "merged": "2026-12-12"
+          "number": 1797,
+          "title": "fix(setup): repair or replace an unusable .venv (#465)",
+          "merged": "2026-12-13"
         },
         {
-          "number": 1793,
-          "title": "ci(simulation): propose a weekly station state refresh for approval",
-          "merged": "2026-12-12"
+          "number": 1798,
+          "title": "docs(modules): resolve inventory B7, unwired modules audit",
+          "merged": "2026-12-13"
+        },
+        {
+          "number": 1800,
+          "title": "feat(continuity): identity, alias registry and ledger-backed asset dispositions (#1368 phases 0-2)",
+          "merged": "2026-12-13"
+        },
+        {
+          "number": 1799,
+          "title": "feat(aurora): let Aurora talk with the Pilot and speak up, switched off",
+          "merged": "2026-12-13"
+        },
+        {
+          "number": 1803,
+          "title": "feat(continuity): package manifest schema, validator and read-only CLI (#1374 phase 1)",
+          "merged": "2026-12-13"
+        },
+        {
+          "number": 1801,
+          "title": "feat(aurora): keep Aurora's observations apart by layer and read GUMAS runs as L2",
+          "merged": "2026-12-13"
+        },
+        {
+          "number": 1804,
+          "title": "feat(continuity): capsule v2.1 continuity block and authenticated API (#1368 phase 3)",
+          "merged": "2026-12-13"
+        },
+        {
+          "number": 1776,
+          "title": "docs: recover Aurora plug-in handoff map",
+          "merged": "2026-12-13"
+        },
+        {
+          "number": 1805,
+          "title": "feat(continuity): checkpoints, staged restore, approved mutation, rollback (#1374 phases 2-5)",
+          "merged": "2026-12-13"
+        },
+        {
+          "number": 1806,
+          "title": "feat(continuity): checkpoint and restore HTTP routes, persisted journal (#1374 phase 6)",
+          "merged": "2026-12-13"
+        },
+        {
+          "number": 1754,
+          "title": "aurora(queue): record gate escalation surfacing",
+          "merged": "2026-12-13"
+        },
+        {
+          "number": 1809,
+          "title": "fix(queue): auto-merge weekly gate-escalation bumps when green",
+          "merged": "2026-12-13"
+        },
+        {
+          "number": 1808,
+          "title": "feat(aurora): let Aurora answer through the Pilot's own Claude plan",
+          "merged": "2026-12-14"
+        },
+        {
+          "number": 1807,
+          "title": "fix(ci): clear the failing SonarCloud gate and collaboration job on main",
+          "merged": "2026-12-14"
+        },
+        {
+          "number": 1816,
+          "title": "feat(aurora): start Aurora's answer cap at 10 a day, to be reviewed against usage",
+          "merged": "2026-12-19"
+        },
+        {
+          "number": 1817,
+          "title": "fix(aurora): log Claude Code's own error when an answer fails, never the token",
+          "merged": "2026-12-19"
+        },
+        {
+          "number": 1810,
+          "title": "aurora(queue): record gate escalation surfacing",
+          "merged": "2026-12-19"
+        },
+        {
+          "number": 1818,
+          "title": "fix: Vercel home page 404, flaky SRB smoke test, weekly report pile-up",
+          "merged": "2026-12-19"
+        },
+        {
+          "number": 1819,
+          "title": "feat(continuity): canonical entity record schema and read-only reconciliation (#1370 phase 1)",
+          "merged": "2026-12-19"
+        },
+        {
+          "number": 1824,
+          "title": "feat(continuity): trust/consent policy mapping (#1380) and sourced interpretive memory (#1371), phase 1",
+          "merged": "2026-12-19"
+        },
+        {
+          "number": 1825,
+          "title": "feat(continuity): replay and selective-inheritance declaration validators (#1378 phase 1)",
+          "merged": "2026-12-19"
+        },
+        {
+          "number": 1826,
+          "title": "feat(continuity): relay declarations and offline transfer planning (#1379 phase 1)",
+          "merged": "2026-12-19"
+        },
+        {
+          "number": 1823,
+          "title": "feat(gumas): opt-in size tiers from canon hull type (P2)",
+          "merged": "2026-12-19"
+        },
+        {
+          "number": 1827,
+          "title": "feat(commands): typed operation contracts over the command catalog (#1373 phase 1)",
+          "merged": "2026-12-19"
+        },
+        {
+          "number": 1828,
+          "title": "feat(continuity): replaceable symbolic presentation profile (#1372 phase 1)",
+          "merged": "2026-12-19"
+        },
+        {
+          "number": 1829,
+          "title": "deps: clear the 3 high npm audit findings",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1830,
+          "title": "fix(canon): add the 7 missing CanonRec L1 characters and fix canon drift",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1832,
+          "title": "fix(web): home page Orion Station counts match the staff registry",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1833,
+          "title": "chore(aurora-home): pin canon to CanonRec a8fbba1 to match ORIONCORE registry",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1834,
+          "title": "deps: resolve Babel peer conflicts and patch nested minimatch",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1835,
+          "title": "fix(canon): L1 relay retag, relay registry key rename, retire false 36th staff slot",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1837,
+          "title": "fix(home): relays live at L1 and manage L2 in the architecture section",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1838,
+          "title": "fix(continuity): resolve entity classification items from canon (#1370)",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1839,
+          "title": "fix(aurora-home): log status and route when Aurora's conversation pauses",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1831,
+          "title": "fix(web): honest public site copy; fix(ci): admin-quick-push script injection",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1840,
+          "title": "feat(continuity): persisted consent, grants, confirmations and authenticated decisions (#1380 phase 2)",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1841,
+          "title": "feat(gumas): point defence and target profile (P3, Phase-6 v1.4.0)",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1781,
+          "title": "Preserve evidence-backed corpus successor grades",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1778,
+          "title": "docs(governance): phase in SHADOWFAX as a stillness review pilot",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1777,
+          "title": "test: recover offline Responses attribution replay",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1842,
+          "title": "feat(continuity): restore apply requires a re-evaluated policy decision (#1380 phase 3)",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1843,
+          "title": "feat(continuity): mirror policy records and decisions to the Insight Ledger (#1380 phase 4)",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1844,
+          "title": "feat(continuity): first live command, DIAGNOW, behind an admin route (#1373 phase 2)",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1846,
+          "title": "fix(playground): read-only sandbox root and honest readiness",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1847,
+          "title": "ci(sonar): declare Automatic Analysis scope in .sonarcloud.properties",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1848,
+          "title": "ci: enforce the root declaration gate in CI Check",
+          "merged": "2026-12-20"
+        },
+        {
+          "number": 1845,
+          "title": "feat(continuity): TAGTRACE lists anchor paths from the registry surfaces (#1373 phase 3)",
+          "merged": "2026-12-21"
+        },
+        {
+          "number": 1850,
+          "title": "fix(aurora-home): wait out Vercel Connect 429s and log token lifetime",
+          "merged": "2026-12-21"
+        },
+        {
+          "number": 1851,
+          "title": "feat(constellation): register ORIONCORE-CONTROL as a node",
+          "merged": "2026-12-21"
+        },
+        {
+          "number": 1852,
+          "title": "feat(gumas): multiple weapon mounts (P4, Phase-6 v1.5.0)",
+          "merged": "2026-12-21"
+        },
+        {
+          "number": 1854,
+          "title": "feat(gumas): boarding missions (P5, Phase-6 v1.6.0)",
+          "merged": "2026-12-21"
+        },
+        {
+          "number": 1855,
+          "title": "GUMAS P6: resupply, armor repair and carrier screen",
+          "merged": "2026-12-21"
+        },
+        {
+          "number": 1856,
+          "title": "GUMAS: opt-in delta-v budgets (Phase 5 v1.2.0)",
+          "merged": "2026-12-21"
         }
       ],
-      "dependency_updates": 0
+      "dependency_updates": 13
     }
   },
   "historical_snapshot": {

@@ -12,6 +12,10 @@ Ethics Compliance), this provides a complete executive subroutine suite.
 """
 
 from typing import Dict, Any, Optional, List, Awaitable, Callable
+from collections import deque
+from collections.abc import Mapping
+import importlib
+import statistics
 import logging
 from datetime import datetime, UTC
 from dataclasses import dataclass
@@ -22,6 +26,54 @@ import re
 from src.core.logging_security import safe_str
 
 logger = logging.getLogger(__name__)
+
+AUTH_KEYS = ("auth", "authorization", "Authorization")
+_BEARER = re.compile(r"^Bearer [A-Za-z0-9\-._~+/]{16,}={0,2}$")
+TRAVERSAL_PATTERN = re.compile(r"\.\./|\.\.\\\\|%2e%2e[/%]", re.IGNORECASE)
+_SELF_INVERSE = frozenset({"H", "X", "Y", "Z", "CNOT", "CZ", "SWAP"})
+_GATE_ALIASES = {"CX": "CNOT"}
+_INVERSE_PAIRS = {"S": "SDG", "SDG": "S", "T": "TDG", "TDG": "T"}
+
+
+def _credential_is_well_formed(value: Any) -> bool:
+    """A bearer token string, or a mapping with a non-empty token of that form."""
+    if isinstance(value, Mapping):
+        value = value.get("token")
+        if isinstance(value, str) and not value.startswith("Bearer "):
+            value = f"Bearer {value}"
+    return isinstance(value, str) and bool(_BEARER.match(value.strip()))
+
+
+def _gate_key(gate: Any) -> tuple[str, tuple[Any, ...]]:
+    if isinstance(gate, Mapping):
+        qubits = gate.get("qubits", gate.get("targets", ()))
+        if not isinstance(qubits, (list, tuple)):
+            qubits = (qubits,)
+        name = str(gate.get("name", gate.get("gate", ""))).upper()
+        return _GATE_ALIASES.get(name, name), tuple(qubits)
+    name = str(gate).upper()
+    return _GATE_ALIASES.get(name, name), ()
+
+
+def _cancels(first: Any, second: Any) -> bool:
+    name_a, qubits_a = _gate_key(first)
+    name_b, qubits_b = _gate_key(second)
+    if qubits_a != qubits_b:
+        return False
+    if isinstance(first, Mapping) and first.get("params"):
+        return False
+    return (name_a == name_b and name_a in _SELF_INVERSE) or _INVERSE_PAIRS.get(name_a) == name_b
+
+
+def cancel_adjacent_inverses(gates: list[Any]) -> list[Any]:
+    """Remove adjacent gate pairs that cancel (H H, X X, CNOT CNOT, S SDG, T TDG) on the same qubits."""
+    out: list[Any] = []
+    for gate in gates:
+        if out and _cancels(out[-1], gate):
+            out.pop()
+        else:
+            out.append(gate)
+    return out
 
 
 # ==============================================================================
@@ -68,6 +120,8 @@ class AnomalyDetectionEngine:
             "lookback_window_hours": 24
         }
         self._anomalies_detected = 0
+        # R1-R10 P3-5: per-metric rolling windows of observed values.
+        self._samples: dict[str, deque] = {}
 
     async def detect_anomalies(
         self,
@@ -78,8 +132,9 @@ class AnomalyDetectionEngine:
         """Detect anomalies in metric values"""
         try:
             # Get historical baseline
-            baseline = await self._get_baseline(metric_name)
-            if not baseline:
+            baseline = await self._get_baseline(metric_name, context)
+            self._record_sample(metric_name, current_value)
+            if not baseline or baseline["std"] <= 0:
                 return None
             
             # Calculate deviation
@@ -105,6 +160,7 @@ class AnomalyDetectionEngine:
                         "current_value": current_value,
                         "baseline_mean": baseline["mean"],
                         "baseline_std": baseline["std"],
+                        "baseline_source": baseline.get("source", "unknown"),
                         "deviation_score": deviation
                     }
                 )
@@ -130,15 +186,51 @@ class AnomalyDetectionEngine:
             logger.error("Anomaly detection failed: %s", safe_str(e))
             return None
 
-    async def _get_baseline(self, metric_name: str) -> Optional[Dict[str, float]]:
-        """Get baseline statistics for metric"""
-        # Simplified baseline calculation
-        # In production, use historical data from insight_ledger
-        return {
-            "mean": 50.0,
-            "std": 10.0,
-            "count": 1000
-        }
+    async def _get_baseline(
+        self,
+        metric_name: str,
+        context: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
+        """Per-metric baseline: ledger, then caller context, then recent samples, then the configured default."""
+        ledger_baseline = self._ledger_baseline(metric_name)
+        if ledger_baseline:
+            return ledger_baseline
+        context = context or {}
+        if "baseline" in context and context.get("std_dev"):
+            return {
+                "mean": float(context["baseline"]),
+                "std": float(context["std_dev"]),
+                "count": int(context.get("count", 0)),
+                "source": "context",
+            }
+        samples = self._samples.get(metric_name)
+        min_samples = int(self.config.get("min_baseline_samples", 30))
+        if samples and len(samples) >= min_samples:
+            return {
+                "mean": statistics.fmean(samples),
+                "std": statistics.pstdev(samples),
+                "count": len(samples),
+                "source": "rolling_window",
+            }
+        default = self.config.get("default_baseline", {"mean": 50.0, "std": 10.0})
+        return {"mean": float(default["mean"]), "std": float(default["std"]), "count": 0, "source": "configured_default"}
+
+    def _ledger_baseline(self, metric_name: str) -> dict[str, Any] | None:
+        getter = getattr(self.insight_ledger, "get_metric_baseline", None)
+        if not callable(getter):
+            return None
+        try:
+            found = getter(metric_name)
+        except Exception as e:  # noqa: BLE001 - the ledger is optional; fall back to other sources
+            logger.debug("Ledger baseline unavailable for %s: %s", safe_str(metric_name), safe_str(e))
+            return None
+        if not found or "mean" not in found or "std" not in found:
+            return None
+        return {"mean": float(found["mean"]), "std": float(found["std"]), "count": int(found.get("count", 0)), "source": "insight_ledger"}
+
+    def _record_sample(self, metric_name: str, value: float) -> None:
+        window = int(self.config.get("baseline_window_size", 500))
+        self._samples.setdefault(metric_name, deque(maxlen=window)).append(float(value))
 
     def get_detection_stats(self) -> Dict[str, Any]:
         """Get anomaly detection statistics"""
@@ -223,11 +315,15 @@ class IntegrationValidator:
         
         return results
 
-    async def _check_module_health(self, module: str) -> Dict[str, Any]:
-        """Check individual module health"""
-        # Simplified health check
-        # In production, call actual health endpoints
-        return {"status": "ok", "module": module}
+    async def _check_module_health(self, module: str) -> dict[str, Any]:
+        """Check that the module imports; report the error type when it does not."""
+        # R1-R10 P3-7: the old check reported "ok" for every module.
+        import_path = module if "." in module else f"modules.{module}"
+        try:
+            importlib.import_module(import_path)
+        except Exception as e:  # noqa: BLE001 - any import failure is an integration failure
+            return {"status": "error", "module": module, "error": f"{type(e).__name__}: {safe_str(e)}"}
+        return {"status": "ok", "module": module, "import_path": import_path}
 
     def get_validation_stats(self) -> Dict[str, Any]:
         """Get validation statistics"""
@@ -362,22 +458,32 @@ class QuantumCircuitOptimizer:
         """Optimize quantum circuit"""
         self._circuits_optimized += 1
         
-        original_gate_count = circuit.get("gate_count", 0)
-        
-        # Simplified optimization
-        # In production, implement actual circuit optimization algorithms
+        gates = circuit.get("gates")
+        original_gate_count = len(gates) if isinstance(gates, list) else circuit.get("gate_count", 0)
+
+        # R1-R10 P3-6: cancel adjacent inverse gates on the same qubits; with
+        # no gate list there is nothing to optimize, so the count is unchanged.
         optimized_circuit = circuit.copy()
-        optimized_gate_count = int(original_gate_count * 0.7)  # 30% reduction
-        
+        optimized_gate_count = original_gate_count
+        if isinstance(gates, list):
+            optimized_gates = cancel_adjacent_inverses(gates)
+            optimized_circuit["gates"] = optimized_gates
+            optimized_circuit["gate_count"] = len(optimized_gates)
+            optimized_gate_count = len(optimized_gates)
+
         self._gates_saved += (original_gate_count - optimized_gate_count)
-        
+        reduction = (
+            100.0 * (original_gate_count - optimized_gate_count) / original_gate_count
+            if original_gate_count else 0.0
+        )
+
         result = {
             "original_circuit": circuit,
             "optimized_circuit": optimized_circuit,
             "gate_count_before": original_gate_count,
             "gate_count_after": optimized_gate_count,
-            "reduction_percent": 30.0,
-            "estimated_fidelity_improvement": 0.05
+            "reduction_percent": round(reduction, 2),
+            "optimization": "adjacent_inverse_cancellation" if isinstance(gates, list) else "none",
         }
         
         logger.info(
@@ -504,10 +610,15 @@ class SecurityThreatDetector:
         data_str = json.dumps(data).lower()
         return any(pattern in data_str for pattern in dangerous_patterns)
 
-    def _detect_unauthorized_access(self, data: Dict[str, Any]) -> bool:
-        """Detect unauthorized access patterns"""
-        # Simplified detection
-        return False
+    def _detect_unauthorized_access(self, data: dict[str, Any]) -> bool:
+        """Flag a malformed credential or a path traversal in the scanned request."""
+        # R1-R10 P3-4: the old check always returned False. The scanned data is
+        # caller content, so a missing credential is not itself a threat; a
+        # credential that is present must be well formed.
+        for key in AUTH_KEYS:
+            if key in data and not _credential_is_well_formed(data[key]):
+                return True
+        return bool(TRAVERSAL_PATTERN.search(json.dumps(data, default=str)))
 
     def get_threat_stats(self) -> Dict[str, Any]:
         """Get threat detection statistics"""

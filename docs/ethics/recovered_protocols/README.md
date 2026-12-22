@@ -22,6 +22,11 @@ Recovered files and uploaded packages are useful source evidence, but they are n
 
 The current folder does **not** claim that recovered protocols are complete, sealed runtime canon, or safe to wire directly into enforcement. It provides a controlled path for inventory, custody review, schema review, integration-boundary review, and test planning.
 
+## Custody retrieval
+
+The expected package and internal-file hashes, the candidate package paths
+and the retrieval steps are in [CUSTODY_RETRIEVAL_WORKLIST.md](CUSTODY_RETRIEVAL_WORKLIST.md).
+
 ## Separation-of-duties contract
 
 | Protocol | Allowed role | Must not do |

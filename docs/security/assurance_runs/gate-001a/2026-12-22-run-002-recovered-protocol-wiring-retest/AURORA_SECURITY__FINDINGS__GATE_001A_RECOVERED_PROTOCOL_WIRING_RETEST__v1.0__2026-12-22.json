@@ -1,0 +1,42 @@
+{
+  "schema": "aurora.gate001a.finding_register/v1",
+  "event_id": "AURORA-GATE-001A-RECOVERED-PROTOCOL-WIRING-001",
+  "revision": 2,
+  "run_id": "AURORA-GATE-001A-RUN-002-A32E7E89",
+  "baseline_commit": "a32e7e89dfdf949d8e2d848e94e40f856e1e8fca",
+  "verdict": "FINDING",
+  "severity_method": "docs/security/pentest_scope_v2.md Section 3.5: any unresolved recovered-protocol match in a runtime directory is HIGH.",
+  "resolved": [
+    {
+      "finding_id": "GATE-001A-R1-F001",
+      "title": "ORD-3 Shadowfax identity and custody ambiguity",
+      "resolution": "ORD-3 recorded as an independent identifier: its implementation derives from the Aurora MCP Shuttle Bay technical specification v1.0, which has no stillness, paradox or custody content; the ORD-3 designation keeps it distinct from protocol ID shadowfax. Activation stays refused by the L1 fleet tests.",
+      "evidence": [
+        "docs/security/ORD3_SHADOWFAX_IDENTITY_DECISION.md",
+        "docs/ethics/recovered_protocols/runtime_identifier_register.json",
+        "tests/ethics/test_recovered_protocol_runtime_register.py"
+      ],
+      "remediation_pull_request": 1869
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "GATE-001A-R2-F001",
+      "severity": "HIGH",
+      "tracking_issue": 1361,
+      "title": "OPAL2 SHERLOCK / WATSON tools carry recovered protocol names without custody attribution",
+      "surfaces": [
+        "modules/opal2/tools/sherlock_watson.py",
+        "modules/opal2/tools/__init__.py"
+      ],
+      "observation": "Added after the Run 001 baseline. The product spec describes a capability discovered inside a larger system and extracted into a neutral tool. No record attributes it to, or separates it from, the recovered sherlock and watson custody records.",
+      "confidence": {
+        "shared_lineage_with_recovered_protocol": "UNDETERMINED",
+        "active_ethics_enforcement": "NOT_PRESENT",
+        "default_api_registration": "NOT_PRESENT"
+      },
+      "required_action": "Record attributable lineage for the OPAL2 SHERLOCK / WATSON tools: independent (then keep the opal2.* namespace and reclassify in the register) or derived (then hold them behind the recovered-protocol custody gate).",
+      "containment": "Register entry classified open_finding; the regression gate keeps both files off the ethics enforcement surfaces and out of the default OPAL2 API."
+    }
+  ]
+}

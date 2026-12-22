@@ -35,8 +35,10 @@ The configuration regression test requires the arbitration section to
 contain only detection and arbitration requirements. The L1 fleet tests
 continue to verify that ORD-3 is observable and barred from routine or
 advisory-order activation. These checks address the configuration binding
-and activation boundary. The Gate-001A event revision remains pending the
-remaining lineage and runtime-surface reconciliation. Verification of the
+and activation boundary. Gate-001A revision 2 ran against the remediation
+commit and resolved the ORD-3 finding; it records the OPAL2 SHERLOCK / WATSON
+lineage as the open finding.
+[Revision 2 report](assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__REPORT__GATE_001A_RECOVERED_PROTOCOL_WIRING_RETEST__v1.0__2026-12-22.md) Verification of the
 external engagement requires Gate-001B evidence.
 [Gate-001 verification](recovered_protocol_wiring_verification.md)
 

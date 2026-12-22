@@ -1,0 +1,83 @@
+{
+  "schema": "aurora.gate001a.register_reconciliation/v1",
+  "baseline_commit": "a32e7e89dfdf949d8e2d848e94e40f856e1e8fca",
+  "register": "docs/ethics/recovered_protocols/runtime_identifier_register.json",
+  "files": [
+    {
+      "path": "config/examples/SSMT_v3_0_EASY_WINS_REPORT_20250924_051240.json",
+      "observed_matching_lines": 6,
+      "registered_matching_lines": 6,
+      "classification": "inert_reference",
+      "reconciled": true
+    },
+    {
+      "path": "config/examples/gitwiz_optimization_report.json",
+      "observed_matching_lines": 1,
+      "registered_matching_lines": 1,
+      "classification": "inert_reference",
+      "reconciled": true
+    },
+    {
+      "path": "config/l1_fleet_authority_receipt.json",
+      "observed_matching_lines": 1,
+      "registered_matching_lines": 1,
+      "classification": "independent_identifier",
+      "reconciled": true
+    },
+    {
+      "path": "modules/opal2/tools/__init__.py",
+      "observed_matching_lines": 13,
+      "registered_matching_lines": 13,
+      "classification": "open_finding",
+      "reconciled": true
+    },
+    {
+      "path": "modules/opal2/tools/sherlock_watson.py",
+      "observed_matching_lines": 69,
+      "registered_matching_lines": 69,
+      "classification": "open_finding",
+      "reconciled": true
+    },
+    {
+      "path": "modules/ord/__init__.py",
+      "observed_matching_lines": 1,
+      "registered_matching_lines": 1,
+      "classification": "independent_identifier",
+      "reconciled": true
+    },
+    {
+      "path": "modules/ord/ord_policy_engine.py",
+      "observed_matching_lines": 4,
+      "registered_matching_lines": 4,
+      "classification": "independent_identifier",
+      "reconciled": true
+    },
+    {
+      "path": "src/entities/fleet/__init__.py",
+      "observed_matching_lines": 4,
+      "registered_matching_lines": 4,
+      "classification": "independent_identifier",
+      "reconciled": true
+    },
+    {
+      "path": "src/entities/fleet/registry_drones.py",
+      "observed_matching_lines": 17,
+      "registered_matching_lines": 17,
+      "classification": "independent_identifier",
+      "reconciled": true
+    },
+    {
+      "path": "src/entities/fleet_entities.py",
+      "observed_matching_lines": 4,
+      "registered_matching_lines": 4,
+      "classification": "independent_identifier",
+      "reconciled": true
+    }
+  ],
+  "matching_lines_by_classification": {
+    "inert_reference": 7,
+    "independent_identifier": 31,
+    "open_finding": 82
+  },
+  "all_reconciled": true
+}

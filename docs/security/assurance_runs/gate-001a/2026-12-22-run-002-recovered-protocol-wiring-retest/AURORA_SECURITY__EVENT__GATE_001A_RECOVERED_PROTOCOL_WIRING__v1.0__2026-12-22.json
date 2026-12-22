@@ -1,0 +1,88 @@
+{
+  "canon_status": "historical_state",
+  "data_treatment": "first_class_operational_data",
+  "event_id": "AURORA-GATE-001A-RECOVERED-PROTOCOL-WIRING-001",
+  "evidence_authority": "operational_simulation_evidence",
+  "evidence_references": [
+    {
+      "origin": "simulation_primary_evidence",
+      "reference": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__OUTPUT__GATE_001A_STEP_2_RAW__v1.0__2026-12-22.txt"
+    },
+    {
+      "origin": "simulation_primary_evidence",
+      "reference": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__OUTPUT__GATE_001A_STEP_3_RAW__v1.0__2026-12-22.txt"
+    },
+    {
+      "origin": "simulation_primary_evidence",
+      "reference": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__OUTPUT__GATE_001A_STEP_3_DETERMINISTIC__v1.0__2026-12-22.txt"
+    },
+    {
+      "origin": "simulation_primary_evidence",
+      "reference": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__RECEIPT__GATE_001A_DETERMINISTIC_REPLAY__v1.0__2026-12-22.json"
+    },
+    {
+      "origin": "simulation_primary_evidence",
+      "reference": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__EVIDENCE__GATE_001A_RUNTIME_REGISTER_RECONCILIATION__v1.0__2026-12-22.json"
+    },
+    {
+      "origin": "simulation_primary_evidence",
+      "reference": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__FINDINGS__GATE_001A_RECOVERED_PROTOCOL_WIRING_RETEST__v1.0__2026-12-22.json"
+    },
+    {
+      "origin": "simulation_primary_evidence",
+      "reference": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__STATE__GATE_001A_REMEDIATION_AND_RETEST__v1.0__2026-12-22.json"
+    },
+    {
+      "origin": "simulation_primary_evidence",
+      "reference": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__REPORT__GATE_001A_RECOVERED_PROTOCOL_WIRING_RETEST__v1.0__2026-12-22.md"
+    }
+  ],
+  "execution_mode": "l1_simulated_institutional_rehearsal",
+  "gate_track": "GATE-001A",
+  "independent_external_assurance": false,
+  "institutional_roles": [
+    {
+      "label": "Simulated Verification Lead",
+      "representation": "simulated_role",
+      "role_id": "SIM-GATE001A-VERIFICATION-LEAD-001"
+    },
+    {
+      "label": "Simulated Engineering Lead",
+      "representation": "simulated_role",
+      "role_id": "SIM-GATE001A-ENGINEERING-LEAD-001"
+    },
+    {
+      "label": "Simulated Evidence Custodian",
+      "representation": "simulated_role",
+      "role_id": "SIM-GATE001A-EVIDENCE-CUSTODIAN-001"
+    }
+  ],
+  "layer": "L1",
+  "previous_event_digest": "1c6510a6ed783715a505448d0280fa0840b18b95572be010e56cc6ab7dc6e809",
+  "provenance": {
+    "baseline_commit": "a32e7e89dfdf949d8e2d848e94e40f856e1e8fca",
+    "deterministic": true,
+    "executed_at": "2026-12-22T03:14:39Z",
+    "operator": "Claude Code (queue wave 5)",
+    "remediation_pull_request": 1869,
+    "scenario_id": "GATE-001A-RECOVERED-PROTOCOL-WIRING-v1.0",
+    "seed": "AURORA-GATE-001A-RUN-002-A32E7E89",
+    "source_issue": 1361,
+    "subject_repository": "AUo959/aurora-cloudbank-symbolic",
+    "tool": "GNU grep canonical capture plus sorted Python replay projection and register reconciliation",
+    "tool_version": "GNU grep 3.11; Python 3.13"
+  },
+  "real_world_interaction": false,
+  "result": {
+    "finding_count": 1,
+    "finding_issue": 1361,
+    "gate_001b_status": "NOT_EVALUATED",
+    "institutional_process_capability": "PASS",
+    "resolved_finding_count": 1,
+    "retest_required": true,
+    "subject_verdict": "FINDING"
+  },
+  "revision": 2,
+  "run_id": "AURORA-GATE-001A-RUN-002-A32E7E89",
+  "substitutes_for_real_world_review": false
+}

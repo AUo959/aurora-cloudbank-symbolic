@@ -1,0 +1,23 @@
+{
+  "schema": "aurora.gate001a.deterministic_replay_receipt/v1",
+  "event_id": "AURORA-GATE-001A-RECOVERED-PROTOCOL-WIRING-001",
+  "revision": 2,
+  "run_id": "AURORA-GATE-001A-RUN-002-A32E7E89",
+  "baseline_commit": "a32e7e89dfdf949d8e2d848e94e40f856e1e8fca",
+  "pattern": "sherlock|watson|moriarty|tribunal|shadowfax",
+  "case_insensitive": true,
+  "locale": "C",
+  "ordering": "repository-relative path, then line number",
+  "step2": {
+    "canonical_exit_code": 1,
+    "canonical_match_count": 0,
+    "deterministic_match_count": 0,
+    "set_equivalent": true
+  },
+  "step3": {
+    "canonical_exit_code": 0,
+    "canonical_match_count": 120,
+    "deterministic_match_count": 120,
+    "set_equivalent": true
+  }
+}

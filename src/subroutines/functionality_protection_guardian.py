@@ -281,7 +281,8 @@ class FunctionalityProtectionGuardian:
                     
             # Test analysis
             test_results = self._analyze_test_results(file_path)
-            metrics[FeatureMetric.TEST_PASS_RATE] = test_results.get("pass_rate", 0.0)
+            if test_results.get("pass_rate") is not None:
+                metrics[FeatureMetric.TEST_PASS_RATE] = test_results["pass_rate"]
             
             # Documentation analysis
             doc_coverage = self._analyze_documentation_coverage(content)
@@ -309,57 +310,53 @@ class FunctionalityProtectionGuardian:
                 timestamp=datetime.now(UTC)
             )
             
-    def _analyze_test_results(self, file_path: str) -> Dict[str, Any]:
-        """Analyze test results for the given file"""
-        test_results = {"pass_rate": 0.0, "total_tests": 0, "passing_tests": 0}
-        
-        # Look for corresponding test file
+    def _analyze_test_results(self, file_path: str) -> dict[str, Any]:
+        """Count tests for the file; pass rate stays None without a recorded run."""
+        # R1-R10 P3-1: the old code assumed every counted test passed, which
+        # gave superiority comparisons a false 1.0 baseline. No run result is
+        # read here, so the pass rate is unknown and left out of comparisons.
+        test_results: dict[str, Any] = {
+            "pass_rate": None,
+            "total_tests": 0,
+            "passing_tests": None,
+            "source": "no_test_file",
+        }
         test_patterns = [
             f"tests/test_{Path(file_path).stem}.py",
-            f"test_{Path(file_path).stem}.py", 
-            f"{Path(file_path).parent}/tests/test_{Path(file_path).stem}.py"
+            f"test_{Path(file_path).stem}.py",
+            f"{Path(file_path).parent}/tests/test_{Path(file_path).stem}.py",
         ]
-        
         for test_file in test_patterns:
-            if Path(test_file).exists():
-                # Try to extract test count from file
-                try:
-                    with open(test_file, 'r') as f:
-                        test_content = f.read()
-                        
-                    # Count test functions
-                    test_functions = len(re.findall(r'def test_\w+', test_content))
-                    test_results["total_tests"] = test_functions
-                    
-                    # If recent pytest results available, use them
-                    # This is a placeholder - in practice, integrate with CI/CD
-                    test_results["passing_tests"] = test_functions  # Assume all pass for now
-                    test_results["pass_rate"] = 1.0 if test_functions > 0 else 0.0
-                    
-                except Exception as e:
-                    logger.warning(f"Failed to analyze test file {test_file}: {e}")
-                break
-                
+            if not Path(test_file).exists():
+                continue
+            try:
+                test_content = Path(test_file).read_text(encoding="utf-8")
+                test_results["total_tests"] = len(re.findall(r"def test_\w+", test_content))
+                test_results["source"] = "static_count_no_run_result"
+            except (OSError, UnicodeDecodeError) as e:
+                logger.warning(f"Failed to analyze test file {test_file}: {e}")
+            break
         return test_results
-        
+
     def _analyze_documentation_coverage(self, content: str) -> float:
-        """Calculate documentation coverage score"""
+        """Share of the module, classes and functions that carry a docstring."""
+        # R1-R10 P3-9: count real docstrings from the AST, not every
+        # triple-quoted string in the file.
         try:
-            # Count docstrings vs functions/classes
-            docstring_count = len(re.findall(r'""".*?"""', content, re.DOTALL))
-            function_count = len(re.findall(r'def \w+', content))
-            class_count = len(re.findall(r'class \w+', content))
-            
-            total_items = function_count + class_count
-            if total_items == 0:
-                return 1.0  # No items to document
-                
-            # Rough documentation coverage
-            return min(1.0, docstring_count / total_items)
-            
-        except Exception:
+            tree = ast.parse(content)
+        except SyntaxError:
             return 0.0
-            
+        nodes = [tree] + [
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+        ]
+        items = len(nodes) - 1
+        if items == 0:
+            return 1.0
+        documented = sum(1 for node in nodes[1:] if ast.get_docstring(node, clean=False) is not None)
+        return min(1.0, documented / items)
+
     def _extract_version(self, content: str) -> str:
         """Extract version information from file content"""
         # Look for version patterns

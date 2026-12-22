@@ -13,6 +13,8 @@ Tracks provenance, system awareness, audit trails, and metric integrity.
 Integrates with Aurora's observability, registry, and audit systems.
 """
 
+import hashlib
+import json
 from typing import Dict, Any, Optional
 import logging
 from datetime import datetime, UTC
@@ -209,10 +211,13 @@ class RealitySimMonitor:
                 logger.error("Missing provenance for simulation: %s", sim_id)
                 return False
 
-            # Verify input data matches provenance
-            if 'input_hash' in provenance_info:
-                # Could compute hash of input_data and compare
-                pass
+            # R1-R10 P3-2: verify the input data against its recorded hash.
+            expected = provenance_info.get('input_hash')
+            if expected is not None:
+                actual = input_data_digest(input_data)
+                if str(expected).removeprefix('sha256:') != actual:
+                    logger.error("Input hash mismatch for simulation: %s", sim_id)
+                    return False
 
             return True
         except Exception as e:
@@ -378,11 +383,18 @@ class RealitySimMonitor:
         }
 
 
+def input_data_digest(input_data: Any) -> str:
+    """SHA-256 of the input data as canonical JSON (sorted keys, no spaces)."""
+    canonical = json.dumps(input_data, sort_keys=True, separators=(',', ':'), default=str)
+    return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+
+
 # Mock implementations for graceful degradation
 class MockRegistry:
     """Mock registry when Synergy Dashboard unavailable"""
     def get_provenance(self, sim_id: str) -> Dict[str, Any]:
-        return {'inputs': True, 'model': True, 'mock': True}
+        # R1-R10 P3-3: same shape as the real registry's provenance record.
+        return {'inputs': {'hash': 'mock'}, 'model': {'name': 'mock'}, 'mock': True}
 
     def update_knowledge_base(self, sim_id: str, data: Dict[str, Any]):
         logger.debug("Mock knowledge base update for: %s", sim_id)

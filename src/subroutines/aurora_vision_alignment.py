@@ -380,6 +380,28 @@ class VisionAlignmentManager:
         except Exception as e:
             logger.warning("Failed to record audit for %s: %s", alignment_record.computation_id, str(e))
 
+    @staticmethod
+    def _review_health(total: int, low_fidelity: int, no_collaboration: int) -> tuple[list[str], str]:
+        """Recommendations and overall health for one review window."""
+        if total == 0:
+            # R1-R10 P3-8: an empty window is not evidence of health.
+            return ["No computations recorded in review window"], 'warning'
+        recommendations: list[str] = []
+        overall_health = 'healthy'
+        if low_fidelity > total * 0.2:  # >20% low fidelity
+            recommendations.append("CRITICAL: >20% of computations below fidelity threshold")
+            overall_health = 'critical'
+        elif low_fidelity > 0:
+            recommendations.append(f"WARNING: {low_fidelity} low-fidelity cases detected")
+            overall_health = 'warning'
+        if no_collaboration > total * 0.3:  # >30% no collaboration
+            recommendations.append("WARNING: >30% of computations lack crew interaction")
+            if overall_health != 'critical':
+                overall_health = 'warning'
+        if not recommendations:
+            recommendations.append("All computations aligned with vision statement")
+        return recommendations, overall_health
+
     def periodic_alignment_review(
         self,
         last_review: Optional[datetime] = None
@@ -438,25 +460,10 @@ class VisionAlignmentManager:
                 collaboration_gaps.append(comp_id)
                 alignment_gaps.append(f"{comp_id}: No crew interaction")
         
-        # Generate recommendations
-        recommendations = []
-        overall_health = 'healthy'
-        
-        if len(low_fidelity_cases) > len(findings) * 0.2:  # >20% low fidelity
-            recommendations.append("CRITICAL: >20% of computations below fidelity threshold")
-            overall_health = 'critical'
-        elif len(low_fidelity_cases) > 0:
-            recommendations.append(f"WARNING: {len(low_fidelity_cases)} low-fidelity cases detected")
-            overall_health = 'warning'
-        
-        if len(collaboration_gaps) > len(findings) * 0.3:  # >30% no collaboration
-            recommendations.append("WARNING: >30% of computations lack crew interaction")
-            if overall_health != 'critical':
-                overall_health = 'warning'
-        
-        if not recommendations:
-            recommendations.append("All computations aligned with vision statement")
-        
+        recommendations, overall_health = self._review_health(
+            len(findings), len(low_fidelity_cases), len(collaboration_gaps)
+        )
+
         # Record critical gaps in audit log
         for gap in alignment_gaps:
             self.audit_log.record(f"Alignment gap detected: {gap}", severity='critical')

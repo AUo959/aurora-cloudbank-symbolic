@@ -601,7 +601,8 @@ class TestTestResultsAnalysis:
     def test_analyze_test_results_no_tests(self, guardian, temp_dir):
         """Test analysis when no test file exists"""
         results = guardian._analyze_test_results("/nonexistent/module.py")
-        assert results["pass_rate"] == 0.0
+        # R1-R10 P3-1: with no recorded run, the pass rate is unknown (None).
+        assert results["pass_rate"] is None
         assert results["total_tests"] == 0
 
     def test_analyze_test_results_with_tests(self, guardian, temp_dir):

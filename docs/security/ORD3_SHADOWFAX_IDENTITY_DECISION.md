@@ -39,3 +39,49 @@ and activation boundary. The Gate-001A event revision remains pending the
 remaining lineage and runtime-surface reconciliation. Verification of the
 external engagement requires Gate-001B evidence.
 [Gate-001 verification](recovered_protocol_wiring_verification.md)
+
+## Lineage evidence (2026-12-22)
+
+The ORD-3 implementation traces to the Aurora MCP Shuttle Bay technical
+specification v1.0, dated 2025-11-29, archived in ORIONCORE at
+`archives/recovered_prototypes/aurora_new_11_9/02_DOCUMENTATION/Technical_Proposals/AURORA_MCP_SHUTTLE_BAY_TECHNICAL_SPEC_v1.0.md`
+(git blob `e82d1a7c`, SHA-256 `96f9514d…dd12d`). That specification defines
+the ORD drone set (ORD-1 Gamma Swarm, ORD-2 Delta Scout, ORD-3 Shadowfax,
+ORD-4 Wisp) as MCP response-validation infrastructure. It gives ORD-3 the
+function "post-flight inspection", the AI pilot Aurora Lucent, and
+capabilities for response integrity, drift, contamination, data-type and
+size checks. The CloudBank code matches that design: `DroneType.SHADOWFAX`
+is `"ORD-3 Shadowfax"`, it is assigned to post-flight inspection, and
+`get_shadowfax_lucent()` binds the Lucent sub-core.
+
+The specification and its companion proposal contain no stillness, paradox,
+custody or recovered-protocol content, and they cite no SHADOWFAX bundle.
+The recovered `shadowfax` protocol record describes stillness, supervisory
+review and paradox escalation, and its archive
+`SRB_SHADOWFAX_Stillness_v1.0.zip` predates the specification.
+
+Decision: ORD-3 is an independent identifier. Its implementation derives
+from the Shuttle Bay design, not from the recovered protocol, and the `ORD-3`
+designation keeps it distinct from protocol ID `shadowfax`. This rests on the
+design record and the code, not on the shared name. It does not approve or
+wire the recovered protocol. The protocol custody blockers (internal file
+attribution and hash) remain open, and ORD-3 physical activation stays
+refused by the L1 fleet tests until the fleet admission path changes on its
+own terms.
+
+## Runtime name regression gate
+
+Every file in `src/`, `modules/`, `api/` and `config/` that contains a
+recovered protocol name is listed in the
+[runtime identifier register](../ethics/recovered_protocols/runtime_identifier_register.json)
+with its exact count of matching lines, its classification and the record it
+relies on. ORD-3 entries are classed as independent identifiers bound to the
+lineage evidence above, and cite the L1 fleet tests that refuse activation. The OPAL2 SHERLOCK / WATSON tools
+were added after the Run 001 baseline and are recorded as an open finding,
+because no record attributes them to or separates them from the recovered
+sherlock and watson custody records. The register approves no wiring.
+[`tests/ethics/test_recovered_protocol_runtime_register.py`](../../tests/ethics/test_recovered_protocol_runtime_register.py)
+fails on any new, removed or changed match until a reviewer updates the
+register, keeps the Step 2 enforcement surfaces at zero matches, and keeps the
+SHADOWFAX custody bundle out of the repository cleanup script.
+

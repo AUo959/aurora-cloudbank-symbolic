@@ -39,3 +39,20 @@ and activation boundary. The Gate-001A event revision remains pending the
 remaining lineage and runtime-surface reconciliation. Verification of the
 external engagement requires Gate-001B evidence.
 [Gate-001 verification](recovered_protocol_wiring_verification.md)
+
+## Runtime name regression gate
+
+Every file in `src/`, `modules/`, `api/` and `config/` that contains a
+recovered protocol name is listed in the
+[runtime identifier register](../ethics/recovered_protocols/runtime_identifier_register.json)
+with its exact count of matching lines, its classification and the record it
+relies on. ORD-3 entries are classed as quarantined pending lineage and cite
+the L1 fleet tests that refuse activation. The OPAL2 SHERLOCK / WATSON tools
+were added after the Run 001 baseline and are recorded as an open finding,
+because no record attributes them to or separates them from the recovered
+sherlock and watson custody records. The register approves no wiring.
+[`tests/ethics/test_recovered_protocol_runtime_register.py`](../../tests/ethics/test_recovered_protocol_runtime_register.py)
+fails on any new, removed or changed match until a reviewer updates the
+register, keeps the Step 2 enforcement surfaces at zero matches, and keeps the
+SHADOWFAX custody bundle out of the repository cleanup script.
+

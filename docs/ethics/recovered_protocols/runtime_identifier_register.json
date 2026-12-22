@@ -1,0 +1,106 @@
+{
+  "register_id": "AURORA_ETHICS__REGISTER__RECOVERED_PROTOCOL_RUNTIME_IDENTIFIERS",
+  "version": "1.0",
+  "updated": "2026-12-22",
+  "tracking_issue": 1361,
+  "scan": {
+    "procedure": "docs/security/recovered_protocol_wiring_verification.md (Step 3)",
+    "pattern": "sherlock|watson|moriarty|tribunal|shadowfax",
+    "case_insensitive": true,
+    "roots": ["src", "modules", "api", "config"],
+    "extensions": [".py", ".json", ".yaml", ".toml"],
+    "count_unit": "matching lines per file"
+  },
+  "classifications": {
+    "quarantined_pending_lineage": "A runtime identity whose lineage to a recovered protocol is undetermined. It stays observable, and every activation path is refused by a named enforcement test until custody and promotion gates pass.",
+    "open_finding": "A runtime surface named like a recovered protocol whose relationship to the custody record is not yet attributed. It is recorded so the gate catches any change, and it is listed as a finding in the Gate-001A retest.",
+    "inert_reference": "A data file that only lists a recovered-protocol archive or name. No runtime loader consumes it as protocol content."
+  },
+  "rules": [
+    "Every matching file in the scan roots must have an entry here with the exact matching-line count.",
+    "No entry may be classified as approved for runtime enforcement; this register approves no wiring.",
+    "A new match, a removed file or a changed count fails the regression gate until a reviewer updates this register.",
+    "Names alone never establish lineage; each entry cites the record it relies on."
+  ],
+  "entries": [
+    {
+      "path": "src/entities/fleet/registry_drones.py",
+      "matching_lines": 17,
+      "identity": "ORD-3 (fleet audit drone, display name Shadowfax)",
+      "classification": "quarantined_pending_lineage",
+      "provenance": ["config/l1_fleet_authority_receipt.json", "simulation/fleet/ORD_SERIES.json", "docs/security/ORD3_SHADOWFAX_IDENTITY_DECISION.md"],
+      "enforcement_tests": ["tests/test_l1_fleet_runtime.py::test_shadowfax_is_observable_but_never_routine_activated", "tests/test_l1_fleet_runtime.py::test_shadowfax_policy_cannot_be_promoted_to_physical_flight"]
+    },
+    {
+      "path": "src/entities/fleet/__init__.py",
+      "matching_lines": 4,
+      "identity": "ORD-3 accessor re-exports",
+      "classification": "quarantined_pending_lineage",
+      "provenance": ["src/entities/fleet/registry_drones.py"],
+      "enforcement_tests": ["tests/test_l1_fleet_runtime.py::test_shadowfax_is_observable_but_never_routine_activated"]
+    },
+    {
+      "path": "src/entities/fleet_entities.py",
+      "matching_lines": 4,
+      "identity": "ORD-3 accessor re-exports",
+      "classification": "quarantined_pending_lineage",
+      "provenance": ["src/entities/fleet/registry_drones.py"],
+      "enforcement_tests": ["tests/test_l1_fleet_runtime.py::test_shadowfax_is_observable_but_never_routine_activated"]
+    },
+    {
+      "path": "modules/ord/__init__.py",
+      "matching_lines": 1,
+      "identity": "ORD-3 description in the ORD package docstring",
+      "classification": "quarantined_pending_lineage",
+      "provenance": ["docs/security/ORD3_SHADOWFAX_IDENTITY_DECISION.md"],
+      "enforcement_tests": ["tests/test_l1_fleet_runtime.py::test_shadowfax_policy_cannot_be_promoted_to_physical_flight"]
+    },
+    {
+      "path": "modules/ord/ord_policy_engine.py",
+      "matching_lines": 4,
+      "identity": "ORD-3 post-flight inspection role in advisory dispatch orders",
+      "classification": "quarantined_pending_lineage",
+      "provenance": ["docs/security/ORD3_SHADOWFAX_IDENTITY_DECISION.md"],
+      "enforcement_tests": ["tests/test_l1_fleet_runtime.py::test_shadowfax_policy_cannot_be_promoted_to_physical_flight"]
+    },
+    {
+      "path": "config/l1_fleet_authority_receipt.json",
+      "matching_lines": 1,
+      "identity": "ORD-3 display name in the L1 fleet authority receipt",
+      "classification": "quarantined_pending_lineage",
+      "provenance": ["simulation/fleet/ORD_SERIES.json"],
+      "enforcement_tests": ["tests/test_l1_fleet_runtime.py::test_shadowfax_is_observable_but_never_routine_activated"]
+    },
+    {
+      "path": "modules/opal2/tools/sherlock_watson.py",
+      "matching_lines": 69,
+      "identity": "OPAL2 SHERLOCK / WATSON evidence tools (opal2.sherlock.casefile, opal2.watson.brief, opal2.sherlock-watson.verify)",
+      "classification": "open_finding",
+      "provenance": ["docs/architecture/OPAL2__PRODUCT_SPEC__SHERLOCK_WATSON__v1.0__2026-08-07.md", "docs/architecture/OPAL2_FOUNDRY_ARCHITECTURE.md"],
+      "note": "Added after the Gate-001A Run 001 baseline. The product spec describes a capability discovered inside a larger system and extracted into a neutral tool, and it bars Aurora ethics labels from the contract. No record attributes it to, or separates it from, the recovered sherlock and watson custody records. It is not an ethics enforcement surface and is not registered in the default OPAL2 API.",
+      "enforcement_tests": ["tests/ethics/test_recovered_protocol_runtime_register.py::test_opal2_sherlock_watson_stays_off_ethics_surfaces"]
+    },
+    {
+      "path": "modules/opal2/tools/__init__.py",
+      "matching_lines": 13,
+      "identity": "OPAL2 SHERLOCK / WATSON re-exports",
+      "classification": "open_finding",
+      "provenance": ["modules/opal2/tools/sherlock_watson.py"],
+      "enforcement_tests": ["tests/ethics/test_recovered_protocol_runtime_register.py::test_opal2_sherlock_watson_stays_off_ethics_surfaces"]
+    },
+    {
+      "path": "config/examples/SSMT_v3_0_EASY_WINS_REPORT_20250924_051240.json",
+      "matching_lines": 6,
+      "identity": "Archived repository-hygiene report that lists the SHADOWFAX bundle filename",
+      "classification": "inert_reference",
+      "provenance": [".repohealth/artifacts_manifest.json"]
+    },
+    {
+      "path": "config/examples/gitwiz_optimization_report.json",
+      "matching_lines": 1,
+      "identity": "Archived optimization report that lists the SHADOWFAX bundle filename",
+      "classification": "inert_reference",
+      "provenance": [".repohealth/artifacts_manifest.json"]
+    }
+  ]
+}

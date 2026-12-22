@@ -34,7 +34,6 @@ class LargeBinaryAnalyzer:
             "./venv_opal2/",
             
             # Large ZIP archives (likely temporary or backup files)
-            "./SRB_SHADOWFAX_Stillness_v1.0.zip",  # 7.3MB
             "./CASK_Assets.zip",  # 482KB
             
             # Large JSON reports (can be regenerated)
@@ -49,6 +48,10 @@ class LargeBinaryAnalyzer:
             # Essential project archives
             "./Aurora_CloudBank_Repo_Seed_v1.zip",
             "./aurora_symbolic_system_scaffold.zip",
+            # Custody material for the recovered SHADOWFAX protocol (#1361):
+            # its hash must be verified against the custody manifest, so it
+            # is never a cleanup candidate.
+            "./SRB_SHADOWFAX_Stillness_v1.0.zip",
             
             # Core documentation
             "./docs/operational/guides/CASK_ Culturally Aware Simulation Knowledge Core.pdf",
@@ -67,13 +70,6 @@ class LargeBinaryAnalyzer:
             print(f"   📁 ./venv_opal2/ - {venv_size:.1f}MB (Virtual environment - can be recreated)")
             estimated_savings += venv_size
             self.safe_to_remove.append("./venv_opal2/")
-        
-        # Check large ZIP file
-        if os.path.exists("./SRB_SHADOWFAX_Stillness_v1.0.zip"):
-            zip_size = self._get_file_size("./SRB_SHADOWFAX_Stillness_v1.0.zip")  
-            print(f"   📦 ./SRB_SHADOWFAX_Stillness_v1.0.zip - {zip_size:.1f}MB (Large archive)")
-            estimated_savings += zip_size
-            self.safe_to_remove.append("./SRB_SHADOWFAX_Stillness_v1.0.zip")
         
         # Check large audit report
         if os.path.exists("./REPOSITORY_AUDIT_REPORT.json"):
@@ -151,13 +147,6 @@ if [ -d "./venv_opal2" ]; then
     echo "   Removing venv_opal2/ (81MB)"
     rm -rf ./venv_opal2
     echo "   ✅ venv_opal2 removed"
-fi
-
-# Remove large ZIP archive
-if [ -f "./SRB_SHADOWFAX_Stillness_v1.0.zip" ]; then
-    echo "   Moving large ZIP to backup..."
-    mv "./SRB_SHADOWFAX_Stillness_v1.0.zip" .cleanup_backup/
-    echo "   ✅ Large ZIP moved to backup"
 fi
 
 # Remove large audit report (can be regenerated)

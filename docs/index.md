@@ -143,6 +143,7 @@ and `DOCUMENT_PACKAGE_ONLY`; links here do not implement runtime activation.
 | [specs/RIVERCYCLE__SPEC__PHASE1_PASSIVE_DIAGNOSTICS__v1.0__2026-12-22.md](specs/RIVERCYCLE__SPEC__PHASE1_PASSIVE_DIAGNOSTICS__v1.0__2026-12-22.md) | RiverCycle Phase 1 passive diagnostics: telemetry types, versioned formulas, schema and on/off determinism results |
 | [architecture/RIVERCYCLE__REPORT__RIVERTHREAD_LINEAGE_RECONCILIATION__v1.0__2026-12-22.md](architecture/RIVERCYCLE__REPORT__RIVERTHREAD_LINEAGE_RECONCILIATION__v1.0__2026-12-22.md) | RiverThread, RIVERTHREAD_808, RiverCycle and Narrative River ownership boundaries and legacy classification (#1528) |
 | [architecture/RIVERCYCLE__ADR__NATIVE_LEARNER_FOUNDATION_RECONCILIATION__v1.0__2026-12-22.md](architecture/RIVERCYCLE__ADR__NATIVE_LEARNER_FOUNDATION_RECONCILIATION__v1.0__2026-12-22.md) | Native learner foundation (#1468) reconciled to the root Aurora State Model; RiverCycle read-only evaluation interface |
+| [specs/GUMAS__SPEC__PRESSURE_RECOVERY_DYNAMICS__v0.1__2026-12-22.md](specs/GUMAS__SPEC__PRESSURE_RECOVERY_DYNAMICS__v0.1__2026-12-22.md) | GUMAS pressure and recovery dynamics (#1469): source matrix, outcome-forcing risks, agency invariants, scenario fixtures and follow-up PRs |
 
 ## Operations
 

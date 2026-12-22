@@ -1,0 +1,127 @@
+{
+  "fixture_set_id": "gumas.pressure_recovery.scenarios",
+  "version": "0.1.0",
+  "authority": "synthetic_fixture",
+  "canon_status": "not_canon",
+  "sources": {
+    "canon_gumas_state_model": {"repository": "CanonRec", "path": "canon/L1/station/operational_library_v2_2/L2_GUMAS_ENGINE__API_REFERENCE__v1.1__NAMING_INTEGRATED__2026-02-09.md", "revision": "c597209", "kind": "canon"},
+    "canon_drift_log_dsi": {"repository": "CanonRec", "path": "DRIFT_LOG.md", "revision": "c597209", "kind": "design"},
+    "root_mechanics": {"repository": "Aurora_ORIONCORE_Directory_Main", "path": "tools/mech_gov_001.py", "revision": "25649ea", "kind": "design"},
+    "fixture_author": {"repository": "aurora-cloudbank-symbolic", "path": "tests/fixtures/gumas_pressure_recovery/scenarios.v0.1.json", "revision": null, "kind": "hypothesis"}
+  },
+  "scenarios": [
+    {
+      "fixture_id": "prd-crisis-adaptation-001",
+      "scenario_class": "crisis_adaptation",
+      "seed": 101,
+      "turns": 60,
+      "factions": ["FIXTURE_FACTION_A", "FIXTURE_FACTION_B"],
+      "initial_conditions": [
+        {"variable": "factions.FIXTURE_FACTION_A.population_stability", "value": 0.62, "source": "fixture_author"},
+        {"variable": "factions.FIXTURE_FACTION_A.economic_strength", "value": 0.55, "source": "fixture_author"},
+        {"variable": "leaders.FIXTURE_LEADER_A.institutional_control", "value": 0.70, "source": "fixture_author"}
+      ],
+      "scheduled_events": [
+        {"turn": 5, "event_type": "economic_shock", "severity": 0.6, "target": "FIXTURE_FACTION_A", "source": "fixture_author"}
+      ],
+      "mechanics": ["MECH-SOC-001", "MECH-SOC-003", "MECH-GOV-001", "MECH-ECO-001"],
+      "measures": ["pressure.index", "dsi", "recovery.turns_to_pre_shock_band", "decision.mix"],
+      "invariants": ["INV-SRC-1", "INV-AG-1", "INV-AG-2", "INV-AG-3", "INV-DET-1", "INV-Q-1"],
+      "unknown_inputs": []
+    },
+    {
+      "fixture_id": "prd-successful-recovery-001",
+      "scenario_class": "successful_recovery",
+      "seed": 202,
+      "turns": 120,
+      "factions": ["FIXTURE_FACTION_A", "FIXTURE_FACTION_B"],
+      "initial_conditions": [
+        {"variable": "factions.FIXTURE_FACTION_A.population_stability", "value": 0.35, "source": "fixture_author"},
+        {"variable": "conflicts.FIXTURE_CONFLICT_AB.phase", "value": "escalated", "source": "fixture_author"},
+        {"variable": "conflicts.FIXTURE_CONFLICT_AB.mediation_available", "value": true, "source": "fixture_author"}
+      ],
+      "scheduled_events": [
+        {"turn": 20, "event_type": "mediation_offer", "severity": 0.4, "target": "FIXTURE_CONFLICT_AB", "source": "fixture_author"}
+      ],
+      "mechanics": ["MECH-REB-004", "MECH-DIP-002", "MECH-DIP-003", "MECH-SOC-005"],
+      "measures": ["pressure.index", "recovery.turns_to_pre_shock_band", "conflict.phase_path", "treaty.breach_count"],
+      "invariants": ["INV-SRC-1", "INV-AG-1", "INV-AG-2", "INV-AG-3", "INV-DET-1", "INV-REC-1"],
+      "unknown_inputs": []
+    },
+    {
+      "fixture_id": "prd-partial-recovery-001",
+      "scenario_class": "partial_recovery",
+      "seed": 303,
+      "turns": 120,
+      "factions": ["FIXTURE_FACTION_A"],
+      "initial_conditions": [
+        {"variable": "factions.FIXTURE_FACTION_A.population_stability", "value": 0.40, "source": "fixture_author"},
+        {"variable": "factions.FIXTURE_FACTION_A.economic_strength", "value": 0.30, "source": "fixture_author"}
+      ],
+      "scheduled_events": [
+        {"turn": 10, "event_type": "humanitarian_crisis", "severity": 0.7, "target": "FIXTURE_FACTION_A", "source": "fixture_author"},
+        {"turn": 40, "event_type": "infrastructure_investment", "severity": 0.3, "target": "FIXTURE_FACTION_A", "source": "fixture_author"}
+      ],
+      "mechanics": ["MECH-SOC-001", "MECH-SOC-005", "MECH-TER-001", "MECH-ECO-001"],
+      "measures": ["pressure.index", "recovery.fraction_of_gap_closed", "grievance.residual"],
+      "invariants": ["INV-SRC-1", "INV-AG-1", "INV-AG-2", "INV-AG-3", "INV-DET-1"],
+      "unknown_inputs": []
+    },
+    {
+      "fixture_id": "prd-failure-001",
+      "scenario_class": "failure",
+      "seed": 404,
+      "turns": 120,
+      "factions": ["FIXTURE_FACTION_A", "FIXTURE_FACTION_B"],
+      "initial_conditions": [
+        {"variable": "factions.FIXTURE_FACTION_A.population_stability", "value": 0.25, "source": "fixture_author"},
+        {"variable": "leaders.FIXTURE_LEADER_A.institutional_control", "value": 0.30, "source": "fixture_author"},
+        {"variable": "conflicts.FIXTURE_CONFLICT_AB.mediation_available", "value": false, "source": "fixture_author"}
+      ],
+      "scheduled_events": [
+        {"turn": 8, "event_type": "internal_coup", "severity": 0.8, "target": "FIXTURE_FACTION_A", "source": "fixture_author"}
+      ],
+      "mechanics": ["MECH-SOC-002", "MECH-SOC-003", "MECH-GOV-003", "MECH-REB-004"],
+      "measures": ["pressure.index", "dsi", "conflict.phase_path", "recovery.turns_to_pre_shock_band"],
+      "invariants": ["INV-SRC-1", "INV-AG-1", "INV-AG-2", "INV-AG-3", "INV-DET-1", "INV-REC-1"],
+      "unknown_inputs": []
+    },
+    {
+      "fixture_id": "prd-relapse-001",
+      "scenario_class": "relapse",
+      "seed": 505,
+      "turns": 200,
+      "factions": ["FIXTURE_FACTION_A"],
+      "initial_conditions": [
+        {"variable": "factions.FIXTURE_FACTION_A.population_stability", "value": 0.70, "source": "fixture_author"},
+        {"variable": "leaders.FIXTURE_LEADER_A.public_legitimacy", "value": 0.68, "source": "fixture_author"}
+      ],
+      "scheduled_events": [],
+      "mechanics": ["MECH-SOC-006", "MECH-SOC-002", "MECH-SOC-005", "MECH-SOC-007"],
+      "measures": ["pressure.index", "relapse.count", "attractor.era_variance", "attractor.autocorrelation"],
+      "invariants": ["INV-SRC-1", "INV-AG-1", "INV-AG-2", "INV-AG-3", "INV-DET-1"],
+      "unknown_inputs": []
+    },
+    {
+      "fixture_id": "prd-conflicting-strategies-001",
+      "scenario_class": "conflicting_strategies",
+      "seed": 606,
+      "turns": 120,
+      "factions": ["FIXTURE_FACTION_A", "FIXTURE_FACTION_B", "FIXTURE_FACTION_C"],
+      "initial_conditions": [
+        {"variable": "leaders.FIXTURE_LEADER_A.dominant_bias", "value": "fixture_bias_hawk", "source": "fixture_author"},
+        {"variable": "leaders.FIXTURE_LEADER_B.diplomacy_openness", "value": 0.8, "source": "fixture_author"},
+        {"variable": "factions.FIXTURE_FACTION_C.economic_strength", "value": 0.75, "source": "fixture_author"}
+      ],
+      "scheduled_events": [
+        {"turn": 15, "event_type": "humanitarian_crisis", "severity": 0.6, "target": "FIXTURE_FACTION_A", "source": "fixture_author"}
+      ],
+      "mechanics": ["MECH-GOV-001", "MECH-GOV-002", "MECH-POW-001", "MECH-DIP-001", "MECH-DIP-002"],
+      "measures": ["pressure.index", "decision.mix", "coalition.realignments", "recovery.turns_to_pre_shock_band"],
+      "invariants": ["INV-SRC-1", "INV-AG-1", "INV-AG-2", "INV-AG-3", "INV-DET-1"],
+      "unknown_inputs": [
+        {"variable": "population.current_human_crew_complement", "status": "quarantined", "quarantine_ref": "current_crew_81", "causal_use": false}
+      ]
+    }
+  ]
+}

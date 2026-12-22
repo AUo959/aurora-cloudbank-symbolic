@@ -17,7 +17,7 @@ From `archives/recovered_prototypes/aurora_2_5_dev/ETHICS_LAYER_v2.5_CHECKSUMS.t
 in ORIONCORE (git blob `d087e528`), the Aurora 2.5 ethics layer checksum list:
 
 | Protocol | Internal file | Expected SHA-256 |
-|---|---|---|
+| --- | --- | --- |
 | sherlock | `Sherlock_Protocol_v1.1.json` | `1c40e15fb941b682e6546bad59f70bdca9e518b0b50b0062b609a986076163e4` |
 | watson | `Watson_Protocol_v1.json` | `434dab79e6df95327cbeb1556406f103e96fd97a95413f68c5def75cdae0d773` |
 | moriarty | `Moriarty_Protocol_v1.json` | `ec05e2c7a07d8b3fe2d7bd7f4438e22cefd444fb52c953de3229fddd95072d2a` |
@@ -35,7 +35,7 @@ Paths are relative to the local ORIONCORE workspace root, as recorded in
 ORIONCORE `catalog/archive_inventory.jsonl`.
 
 | Protocols | Package path | Bytes | Expected SHA-256 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | sherlock, watson, moriarty, tribunal | `projects/Auora2.5_DEV/ETHICS_LAYER_v2.5-FINAL_BUNDLE.zip` | 3159 | `5d834848c59d33468ddbc012cd7a227c8fcc9d1ad105b4e6c6fa9a9f2808e142` |
 | same | `projects/Auora2.5_DEV/ETHICS_LAYER_v2.5-FINAL_BUNDLE (1).zip` | 5576 | `c3d6c7d13f0e3df23aea0fab207302ad6b619048f0783da19f7c90d63de4d41b` |
 | same | `projects/Auora2.5_DEV/ETHICS_LAYER_v2.5-FINAL_BUNDLE_UPDATED.zip` | 6450 | `83887534f1a4915a7f24df6a79eee49a0bf28bb63f3663fa394270f1417429bc` |

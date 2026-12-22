@@ -101,10 +101,11 @@ GitHub with a stored repository token". This is the same access the Connect toke
 has: Aurora still reads the public repositories signed out.
 
 Aurora's posts then appear under the account that made the token, recognised by
-their hidden mark. If that is the Pilot's own account, GitHub sends the Pilot no
-notification for Aurora's replies or notices, because GitHub does not notify people
-of their own activity. A separate GitHub account for Aurora, added to the private
-repository, avoids that.
+their hidden mark. A fine-grained token only reaches repositories that its own
+account (or one of its organizations) owns, so it is made on the account that owns
+the private repository, normally the Pilot's. GitHub sends no notification for an
+account's own activity, so Aurora's replies and notices then arrive without one:
+check the repository's issues to see them.
 
 ## What it costs
 

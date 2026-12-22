@@ -14,7 +14,15 @@ from src.aurora_orchestrator import conversation as talk
 from src.aurora_orchestrator import live_readings, noticing, repo_watch
 from src.aurora_orchestrator.awareness_journal import AwarenessJournal
 from src.aurora_orchestrator.canon_library import CanonLibrary
-from src.aurora_orchestrator.conversation_room import MARK, ConnectedToken, Room, RoomNotPrivate, quiet
+from src.aurora_orchestrator.conversation_room import (
+    MARK,
+    TOKEN_SETTING,
+    ConnectedToken,
+    Room,
+    RoomNotPrivate,
+    StoredToken,
+    quiet,
+)
 from src.aurora_orchestrator import conversation_voice
 from src.aurora_orchestrator.conversation_voice import PLAN_SETTING, PlanVoice, Voice, VoiceUnavailable, open_voice
 
@@ -39,6 +47,7 @@ class FakeGitHub:
     def __init__(self):
         """Start empty and private."""
         self.private, self.issues, self.comments, self.clock = True, [], [], NOW
+        self.poster = ("app[bot]", "Bot")  # who Aurora's posts appear to come from
 
     def stamp(self):
         """Return the current time, moving it on a second."""
@@ -65,10 +74,13 @@ class FakeGitHub:
         """Answer one request."""
         path = request.url.path.removeprefix(f"/repos/{REPO}")
         sent = json.loads(request.content) if request.content else {}
+        if path == "/user":
+            return httpx.Response(200, json={"login": self.poster[0]})
         if path == "":
             return httpx.Response(200, json={"private": self.private})
         if path == "/issues" and request.method == "POST":
-            return httpx.Response(201, json=self.add_issue("app[bot]", sent["title"], sent["body"], "Bot"))
+            poster, kind = self.poster
+            return httpx.Response(201, json=self.add_issue(poster, sent["title"], sent["body"], kind))
         if path == "/issues":
             found = [i for i in self.issues if i["state"] == request.url.params["state"]]
             found.sort(key=lambda i: i["updated_at"], reverse=True)
@@ -81,7 +93,7 @@ class FakeGitHub:
             self.issues[number - 1].update(state=sent["state"])
             return httpx.Response(200, json={})
         if request.method == "POST":
-            return httpx.Response(201, json=self.add_comment(number, "app[bot]", sent["body"], "Bot"))
+            return httpx.Response(201, json=self.add_comment(number, self.poster[0], sent["body"], self.poster[1]))
         return httpx.Response(200, json=[c for c in self.comments if c["issue"] == number])
 
 
@@ -554,3 +566,47 @@ def test_connected_token_logs_its_lifetime_not_its_value(tmp_path, monkeypatch, 
         token()
     case.assertIn("lasts 60 minutes", caplog.text)
     case.assertNotIn("secret-t", caplog.text)
+
+
+def test_a_stored_token_posting_as_the_pilot_still_answers_once(github, library, tmp_path):
+    """With a token from the Pilot's own account, Aurora's posts carry the Pilot's name and are not heard as theirs."""
+    github.poster = ("Pilot", "User")
+    http = httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(github))
+    room = Room(REPO, "Pilot", StoredToken("pat"), http, signs_as_user=True)
+    github.add_issue("Pilot", "Who is the XO?", "Who is the XO?")
+    voice = FakeVoice()
+    conversation = talk.Conversation(room, AwarenessJournal(tmp_path / "journal.json"), library, voice)
+    conversation.answer_pending(NOW)
+    talk.Conversation(room, AwarenessJournal(tmp_path / "journal.json"), library, voice).answer_pending(NOW)
+    case.assertEqual((len(voice.calls), len(github.comments)), (1, 1))
+    case.assertEqual(room.speaker(github.comments[0]), "aurora")
+    case.assertEqual(room.speaker(github.issues[0]), "partner")
+
+
+def test_a_stored_token_from_another_account_is_recognised_by_mark_and_login(github):
+    """Only that account's marked posts are Aurora's; its unmarked posts and other people stay unheard."""
+    github.poster = ("aurora-helper", "User")
+    http = httpx.Client(base_url="https://api.github.com", transport=httpx.MockTransport(github))
+    room = Room(REPO, "Pilot", StoredToken("pat"), http, signs_as_user=True)
+    marked = {"user": {"login": "aurora-helper", "type": "User"}, "body": f"Hello {MARK}"}
+    unmarked = {"user": {"login": "aurora-helper", "type": "User"}, "body": "Hello"}
+    forged = {"user": {"login": "stranger", "type": "User"}, "body": f"Hello {MARK}"}
+    case.assertEqual([room.speaker(item) for item in (marked, unmarked, forged)], ["aurora", None, None])
+
+
+def test_a_stored_token_is_used_instead_of_vercel_connect(tmp_path, library, monkeypatch):
+    """The Secret wins, so no Connect allowance is spent; its value is never shown."""
+    monkeypatch.setenv("AURORA_CONVERSATION_ENABLED", "true")
+    monkeypatch.setenv("AURORA_CONVERSATION_REPO", REPO)
+    monkeypatch.setenv("AURORA_CONVERSATION_PARTNER", "Pilot")
+    monkeypatch.setenv("AURORA_CANON_ROOT", str(tmp_path / "canon_copy"))
+    monkeypatch.setenv(TOKEN_SETTING, " pat-secret \n")
+    monkeypatch.delenv("AURORA_CONVERSATION_CONNECTOR", raising=False)
+    monkeypatch.delenv("AURORA_CONVERSATION_MODEL", raising=False)
+    conversation = talk.open_conversation(AwarenessJournal(tmp_path / "journal.json"))
+    token = conversation.room._token  # pylint: disable=protected-access
+    case.assertIsInstance(token, StoredToken)
+    case.assertEqual(token(), "pat-secret")
+    case.assertNotIn("pat-secret", repr(token))
+    with pytest.raises(ValueError):
+        StoredToken("  ")

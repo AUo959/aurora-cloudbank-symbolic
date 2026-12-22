@@ -21,7 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 REGISTER_PATH = (
     REPO_ROOT / "docs" / "ethics" / "recovered_protocols" / "runtime_identifier_register.json"
 )
-ALLOWED_CLASSES = {"quarantined_pending_lineage", "open_finding", "inert_reference"}
+ALLOWED_CLASSES = {"independent_identifier", "open_finding", "inert_reference"}
 # Step 2 of the verification procedure: ethics enforcement surfaces stay clean.
 ENFORCEMENT_ROOTS = (
     "src/monitoring",
@@ -97,6 +97,10 @@ def test_register_approves_no_runtime_wiring() -> None:
         assert entry["provenance"], entry["path"]
         if entry["classification"] != "inert_reference":
             assert entry.get("enforcement_tests"), entry["path"]
+        if entry["classification"] == "independent_identifier":
+            record, _, anchor = entry["lineage_record"].partition("#")
+            text = (REPO_ROOT / record).read_text(encoding="utf-8")
+            assert anchor and "## Lineage evidence" in text, entry["path"]
 
 
 @pytest.mark.unit

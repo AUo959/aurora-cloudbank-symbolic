@@ -33,7 +33,7 @@
     },
     {
       "path": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__REPORT__GATE_001A_RECOVERED_PROTOCOL_WIRING_RETEST__v1.0__2026-12-22.md",
-      "sha256": "514540875e2b3ee213e4297f94f0313bbd612b7b8ef6fd8a195c8249a335374c"
+      "sha256": "6758690bae8f72058e81007a02ecaca75af9e43ca251fba66787f05d5573e717"
     },
     {
       "path": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__EVENT__GATE_001A_RECOVERED_PROTOCOL_WIRING__v1.0__2026-12-22.json",

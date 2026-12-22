@@ -32,7 +32,7 @@ GATE-001A-R2-F001, HIGH: the OPAL2 SHERLOCK / WATSON tools were added after the 
 ## Acceptance
 
 | Criterion | Result |
-|---|---|
+| --- | --- |
 | No unresolved recovered-protocol identity in runtime directories | FAIL (GATE-001A-R2-F001) |
 | Approved independent ORD identifier is namespace-distinct and provenance-bound | PASS |
 | Related recovered protocol satisfies custody and promotion gates | NOT APPLICABLE |

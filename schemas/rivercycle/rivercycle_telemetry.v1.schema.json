@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AUo959/aurora-cloudbank-symbolic/main/schemas/rivercycle/rivercycle_telemetry.v1.schema.json",
+  "title": "RiverCycle Phase 1 Telemetry Frame",
+  "description": "One passive RiverCycle observation of one L1 run tick (issue #1467). Every value is an instrument reading over the run export, labelled observed, derived, inferred, unavailable or not_applicable. A frame is run-scoped telemetry: it is not canon, not a governance decision and not an input back into the simulation. The RIVERTHREAD_808 frame is observe-only and records no relay action.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_id",
+    "schema_version",
+    "phase",
+    "canon_status",
+    "frame_id",
+    "run_id",
+    "seed",
+    "tick",
+    "window_ticks",
+    "window_minutes",
+    "active_quarantines",
+    "channels",
+    "nutrients",
+    "readings",
+    "riverthread_808",
+    "decision_log",
+    "provenance"
+  ],
+  "properties": {
+    "schema_id": {"const": "aurora.rivercycle.telemetry/v1"},
+    "schema_version": {"const": "1.0.0"},
+    "phase": {"const": "phase1_passive_diagnostics"},
+    "canon_status": {"const": "run_scoped_telemetry"},
+    "frame_id": {"type": "string", "pattern": "^rc-frame-[0-9a-f]{16}$"},
+    "run_id": {"type": "string", "minLength": 1},
+    "seed": {"type": ["integer", "null"]},
+    "tick": {"type": "integer", "minimum": 0},
+    "window_ticks": {"type": "integer", "minimum": 1},
+    "window_minutes": {"type": "integer", "minimum": 0},
+    "active_quarantines": {"type": "array", "items": {"type": "string"}},
+    "channels": {"type": "array", "items": {"$ref": "#/$defs/channel"}},
+    "nutrients": {"type": "array", "items": {"$ref": "#/$defs/nutrient"}},
+    "readings": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/reading"}},
+    "riverthread_808": {"$ref": "#/$defs/riverthread_808"},
+    "decision_log": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries"],
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["reading", "formula_id", "status", "reason"],
+            "properties": {
+              "reading": {"type": "string"},
+              "formula_id": {"type": ["string", "null"]},
+              "status": {"$ref": "#/$defs/status"},
+              "reason": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["source", "formulas"],
+      "properties": {
+        "source": {"const": "OrionL1Runtime.export_state"},
+        "runtime_contract_version": {"type": ["string", "null"]},
+        "cloudbank_revision": {"type": ["string", "null"]},
+        "canonrec_revision": {"type": ["string", "null"]},
+        "formulas": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    }
+  },
+  "$defs": {
+    "status": {"enum": ["observed", "derived", "inferred", "unavailable", "not_applicable"]},
+    "bound": {"type": ["number", "null"]},
+    "reading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "unit", "value", "value_range", "formula_id", "reason"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/$defs/status"},
+        "unit": {"type": "string", "minLength": 1},
+        "value": {"type": ["number", "null"]},
+        "value_range": {"type": "array", "prefixItems": [{"$ref": "#/$defs/bound"}, {"$ref": "#/$defs/bound"}], "minItems": 2, "maxItems": 2},
+        "formula_id": {"type": ["string", "null"], "pattern": "^rc\\.[a-z_.]+\\.v[0-9]+$"},
+        "reason": {"type": ["string", "null"]}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"enum": ["observed", "derived", "inferred"]}}},
+          "then": {"properties": {"value": {"type": "number"}}},
+          "else": {"properties": {"value": {"type": "null"}, "reason": {"type": "string", "minLength": 1}}}
+        }
+      ]
+    },
+    "channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["channel_id", "source_field", "available", "packets_in_window", "packets_total", "reason"],
+      "properties": {
+        "channel_id": {"type": "string"},
+        "source_field": {"type": "string"},
+        "available": {"type": "boolean"},
+        "packets_in_window": {"type": "integer", "minimum": 0},
+        "packets_total": {"type": "integer", "minimum": 0},
+        "reason": {"type": ["string", "null"]}
+      }
+    },
+    "nutrient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nutrient_id", "source_field", "records_in_window", "records_total"],
+      "properties": {
+        "nutrient_id": {"type": "string"},
+        "source_field": {"type": "string"},
+        "records_in_window": {"type": "integer", "minimum": 0},
+        "records_total": {"type": "integer", "minimum": 0}
+      }
+    },
+    "riverthread_808": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relay_entity_id", "mode", "regulation_enabled", "logistics_channels", "memory_nutrients", "relay_action"],
+      "properties": {
+        "relay_entity_id": {"const": "ORION.ENTITY.0046"},
+        "mode": {"const": "observe_only"},
+        "regulation_enabled": {"const": false},
+        "relay_action": {"const": false},
+        "logistics_channels": {"type": "array", "items": {"type": "string"}},
+        "memory_nutrients": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

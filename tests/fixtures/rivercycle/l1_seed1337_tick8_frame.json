@@ -1,0 +1,366 @@
+{
+  "active_quarantines": [
+    "orion_exact_lagrange_point",
+    "current_crew_81"
+  ],
+  "canon_status": "run_scoped_telemetry",
+  "channels": [
+    {
+      "available": true,
+      "channel_id": "events",
+      "packets_in_window": 4,
+      "packets_total": 8,
+      "reason": null,
+      "source_field": "events"
+    },
+    {
+      "available": true,
+      "channel_id": "communications_inbound",
+      "packets_in_window": 0,
+      "packets_total": 2,
+      "reason": null,
+      "source_field": "communications"
+    },
+    {
+      "available": true,
+      "channel_id": "communications_outbound",
+      "packets_in_window": 0,
+      "packets_total": 0,
+      "reason": null,
+      "source_field": "communications"
+    },
+    {
+      "available": true,
+      "channel_id": "fleet_transitions",
+      "packets_in_window": 9,
+      "packets_total": 27,
+      "reason": null,
+      "source_field": "fleet.transitions"
+    },
+    {
+      "available": true,
+      "channel_id": "staffing_actions",
+      "packets_in_window": 0,
+      "packets_total": 0,
+      "reason": null,
+      "source_field": "staffing.actions"
+    },
+    {
+      "available": true,
+      "channel_id": "character_actions",
+      "packets_in_window": 0,
+      "packets_total": 0,
+      "reason": null,
+      "source_field": "character_actions"
+    }
+  ],
+  "decision_log": {
+    "entries": [
+      {
+        "formula_id": "rc.flow.v1",
+        "reading": "flow.events",
+        "reason": null,
+        "status": "derived"
+      },
+      {
+        "formula_id": "rc.flow.v1",
+        "reading": "flow.communications_inbound",
+        "reason": null,
+        "status": "derived"
+      },
+      {
+        "formula_id": "rc.flow.v1",
+        "reading": "flow.communications_outbound",
+        "reason": null,
+        "status": "derived"
+      },
+      {
+        "formula_id": "rc.flow.v1",
+        "reading": "flow.fleet_transitions",
+        "reason": null,
+        "status": "derived"
+      },
+      {
+        "formula_id": "rc.flow.v1",
+        "reading": "flow.staffing_actions",
+        "reason": null,
+        "status": "derived"
+      },
+      {
+        "formula_id": "rc.pressure.backlog.v1",
+        "reading": "pressure.communications_backlog",
+        "reason": null,
+        "status": "observed"
+      },
+      {
+        "formula_id": "rc.pressure.backlog_ratio.v1",
+        "reading": "pressure.communications_backlog_ratio",
+        "reason": null,
+        "status": "derived"
+      },
+      {
+        "formula_id": "rc.pressure.fleet_operating.v1",
+        "reading": "pressure.fleet_operating_fraction",
+        "reason": null,
+        "status": "derived"
+      },
+      {
+        "formula_id": "rc.social.per_crew_load.v1",
+        "reading": "social.per_crew_message_load",
+        "reason": "current human crew complement is quarantined",
+        "status": "unavailable"
+      },
+      {
+        "formula_id": "rc.social.character_action_rate.v1",
+        "reading": "social.character_action_rate",
+        "reason": null,
+        "status": "derived"
+      },
+      {
+        "formula_id": "rc.entropy.event_kind.v1",
+        "reading": "entropy.event_kind",
+        "reason": null,
+        "status": "derived"
+      },
+      {
+        "formula_id": "rc.coherence.ledger_linkage.v1",
+        "reading": "coherence.ledger_linkage",
+        "reason": null,
+        "status": "derived"
+      },
+      {
+        "formula_id": "rc.recovery.delivery_latency.v1",
+        "reading": "recovery.message_delivery_latency",
+        "reason": "no message delivered in window",
+        "status": "not_applicable"
+      }
+    ]
+  },
+  "frame_id": "rc-frame-0efb7433c125b6b5",
+  "nutrients": [
+    {
+      "nutrient_id": "station_records",
+      "records_in_window": 4,
+      "records_total": 10,
+      "source_field": "station_records"
+    },
+    {
+      "nutrient_id": "governed_records",
+      "records_in_window": 0,
+      "records_total": 0,
+      "source_field": "governed_records"
+    },
+    {
+      "nutrient_id": "pilot_knowledge",
+      "records_in_window": 0,
+      "records_total": 0,
+      "source_field": "pilot_knowledge"
+    },
+    {
+      "nutrient_id": "character_knowledge",
+      "records_in_window": 0,
+      "records_total": 0,
+      "source_field": "character_knowledge"
+    }
+  ],
+  "phase": "phase1_passive_diagnostics",
+  "provenance": {
+    "canonrec_revision": "1fc35f08a2937b10a2a3c15abe4b7ed39245b64e",
+    "cloudbank_revision": "a436a5dd00000000000000000000000000000000",
+    "formulas": {
+      "rc.coherence.ledger_linkage.v1": "window events with a station record and resolvable fleet transitions / window events",
+      "rc.entropy.event_kind.v1": "Shannon entropy of event kinds in window / log2(max(known kinds, observed kinds))",
+      "rc.flow.v1": "packets in window / (window minutes / 60)",
+      "rc.pressure.backlog.v1": "inbound messages with status 'queued' at the frame tick",
+      "rc.pressure.backlog_ratio.v1": "queued inbound messages / inbound messages sent at or before the frame tick",
+      "rc.pressure.fleet_operating.v1": "fleet entities with status 'operating' / fleet entities",
+      "rc.recovery.delivery_latency.v1": "mean ticks from send to station delivery record, messages delivered in window",
+      "rc.social.character_action_rate.v1": "character actions in window / (window minutes / 60)",
+      "rc.social.per_crew_load.v1": "inbound messages in window / current human crew complement"
+    },
+    "runtime_contract_version": "1.3.0",
+    "source": "OrionL1Runtime.export_state"
+  },
+  "readings": [
+    {
+      "formula_id": "rc.flow.v1",
+      "name": "flow.events",
+      "reason": null,
+      "status": "derived",
+      "unit": "packets/hour",
+      "value": 4.0,
+      "value_range": [
+        0.0,
+        null
+      ]
+    },
+    {
+      "formula_id": "rc.flow.v1",
+      "name": "flow.communications_inbound",
+      "reason": null,
+      "status": "derived",
+      "unit": "packets/hour",
+      "value": 0.0,
+      "value_range": [
+        0.0,
+        null
+      ]
+    },
+    {
+      "formula_id": "rc.flow.v1",
+      "name": "flow.communications_outbound",
+      "reason": null,
+      "status": "derived",
+      "unit": "packets/hour",
+      "value": 0.0,
+      "value_range": [
+        0.0,
+        null
+      ]
+    },
+    {
+      "formula_id": "rc.flow.v1",
+      "name": "flow.fleet_transitions",
+      "reason": null,
+      "status": "derived",
+      "unit": "packets/hour",
+      "value": 9.0,
+      "value_range": [
+        0.0,
+        null
+      ]
+    },
+    {
+      "formula_id": "rc.flow.v1",
+      "name": "flow.staffing_actions",
+      "reason": null,
+      "status": "derived",
+      "unit": "packets/hour",
+      "value": 0.0,
+      "value_range": [
+        0.0,
+        null
+      ]
+    },
+    {
+      "formula_id": "rc.pressure.backlog.v1",
+      "name": "pressure.communications_backlog",
+      "reason": null,
+      "status": "observed",
+      "unit": "messages",
+      "value": 0.0,
+      "value_range": [
+        0.0,
+        null
+      ]
+    },
+    {
+      "formula_id": "rc.pressure.backlog_ratio.v1",
+      "name": "pressure.communications_backlog_ratio",
+      "reason": null,
+      "status": "derived",
+      "unit": "fraction",
+      "value": 0.0,
+      "value_range": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "formula_id": "rc.pressure.fleet_operating.v1",
+      "name": "pressure.fleet_operating_fraction",
+      "reason": null,
+      "status": "derived",
+      "unit": "fraction",
+      "value": 0.16666666666666666,
+      "value_range": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "formula_id": "rc.social.per_crew_load.v1",
+      "name": "social.per_crew_message_load",
+      "reason": "current human crew complement is quarantined",
+      "status": "unavailable",
+      "unit": "messages/person",
+      "value": null,
+      "value_range": [
+        0.0,
+        null
+      ]
+    },
+    {
+      "formula_id": "rc.social.character_action_rate.v1",
+      "name": "social.character_action_rate",
+      "reason": null,
+      "status": "derived",
+      "unit": "actions/hour",
+      "value": 0.0,
+      "value_range": [
+        0.0,
+        null
+      ]
+    },
+    {
+      "formula_id": "rc.entropy.event_kind.v1",
+      "name": "entropy.event_kind",
+      "reason": null,
+      "status": "derived",
+      "unit": "normalized bits",
+      "value": 0.75,
+      "value_range": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "formula_id": "rc.coherence.ledger_linkage.v1",
+      "name": "coherence.ledger_linkage",
+      "reason": null,
+      "status": "derived",
+      "unit": "fraction",
+      "value": 1.0,
+      "value_range": [
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "formula_id": "rc.recovery.delivery_latency.v1",
+      "name": "recovery.message_delivery_latency",
+      "reason": "no message delivered in window",
+      "status": "not_applicable",
+      "unit": "ticks",
+      "value": null,
+      "value_range": [
+        0.0,
+        null
+      ]
+    }
+  ],
+  "riverthread_808": {
+    "logistics_channels": [
+      "fleet_transitions",
+      "communications_inbound",
+      "communications_outbound"
+    ],
+    "memory_nutrients": [
+      "station_records",
+      "governed_records",
+      "pilot_knowledge",
+      "character_knowledge"
+    ],
+    "mode": "observe_only",
+    "regulation_enabled": false,
+    "relay_action": false,
+    "relay_entity_id": "ORION.ENTITY.0046"
+  },
+  "run_id": "fixture-0011",
+  "schema_id": "aurora.rivercycle.telemetry/v1",
+  "schema_version": "1.0.0",
+  "seed": 1337,
+  "tick": 8,
+  "window_minutes": 60,
+  "window_ticks": 4
+}

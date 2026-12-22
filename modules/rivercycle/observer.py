@@ -388,65 +388,83 @@ def _frame_id(run_id: str, tick: int, width: int) -> str:
     return f"rc-frame-{digest[:16]}"
 
 
-def observe_run_export(
-    run_export: Mapping[str, Any], *, window_ticks: int = 4
-) -> RiverMediumFrame:
-    """Build one passive telemetry frame from an L1 run export."""
+def _decision_log(readings: list[Reading]) -> RiverDecisionLog:
+    fields = ("name", "formula_id", "status", "reason")
+    return RiverDecisionLog(
+        tuple(
+            dict(
+                zip(
+                    ("reading", *fields[1:]),
+                    (getattr(r, f) for f in fields),
+                    strict=True,
+                )
+            )
+            for r in readings
+        )
+    )
+
+
+def _provenance(manifest: Mapping[str, Any]) -> dict[str, Any]:
+    keys = ("runtime_contract_version", "cloudbank_revision", "canonrec_revision")
+    return {
+        "source": "OrionL1Runtime.export_state",
+        **{key: manifest.get(key) for key in keys},
+        "formulas": dict(formulas.FORMULAS),
+    }
+
+
+def _manifest(run_export: Mapping[str, Any], window_ticks: int) -> Mapping[str, Any]:
     if window_ticks < 1:
         raise ValueError("window_ticks must be at least 1")
-    export = {
-        key: copy.deepcopy(run_export[key]) for key in READ_FIELDS if key in run_export
-    }
-    manifest = export.get("manifest")
+    manifest = run_export.get("manifest")
     if not isinstance(manifest, Mapping) or not isinstance(manifest.get("tick"), int):
         raise RiverCycleInputError(
             "run export has no manifest tick; RiverCycle cannot place a frame"
         )
-    tick = manifest["tick"]
+    return manifest
+
+
+def _context(export: Mapping[str, Any], tick: int, width: int) -> dict[str, Any]:
     channels, packets = {}, {}
     for cid in CHANNELS:
-        channels[cid], packets[cid] = _channel(cid, export, tick, window_ticks)
-    quarantines = tuple(manifest.get("active_quarantines") or ())
-    ctx = {
+        channels[cid], packets[cid] = _channel(cid, export, tick, width)
+    return {
         "tick": tick,
-        "window_ticks": window_ticks,
-        "window_minutes": _window_minutes(export, tick, window_ticks),
+        "window_ticks": width,
+        "window_minutes": _window_minutes(export, tick, width),
         "channels": channels,
         "packets": packets,
-        "quarantines": quarantines,
+        "quarantines": tuple(export["manifest"].get("active_quarantines") or ()),
     }
+
+
+def observe_run_export(
+    run_export: Mapping[str, Any], *, window_ticks: int = 4
+) -> RiverMediumFrame:
+    """Build one passive telemetry frame from an L1 run export."""
+    _manifest(run_export, window_ticks)
+    export = {
+        key: copy.deepcopy(run_export[key]) for key in READ_FIELDS if key in run_export
+    }
+    manifest = export["manifest"]
+    tick = manifest["tick"]
+    ctx = _context(export, tick, window_ticks)
     readings = _readings(export, ctx)
-    log = RiverDecisionLog(
-        tuple(
-            {
-                "reading": r.name,
-                "formula_id": r.formula_id,
-                "status": r.status,
-                "reason": r.reason,
-            }
-            for r in readings
-        )
-    )
+    run_id = str(manifest.get("run_id"))
     return RiverMediumFrame(
-        frame_id=_frame_id(str(manifest.get("run_id")), tick, window_ticks),
-        run_id=str(manifest.get("run_id")),
+        frame_id=_frame_id(run_id, tick, window_ticks),
+        run_id=run_id,
         seed=manifest.get("seed"),
         tick=tick,
         window_ticks=window_ticks,
         window_minutes=ctx["window_minutes"] or 0,
-        channels=tuple(channels.values()),
+        channels=tuple(ctx["channels"].values()),
         nutrients=tuple(_nutrients(export, tick, window_ticks)),
         readings=tuple(readings),
         riverthread_808=Riverthread808Frame(
             logistics_channels=LOGISTICS_CHANNELS, memory_nutrients=MEMORY_NUTRIENTS
         ),
-        decision_log=log,
-        active_quarantines=quarantines,
-        provenance={
-            "source": "OrionL1Runtime.export_state",
-            "runtime_contract_version": manifest.get("runtime_contract_version"),
-            "cloudbank_revision": manifest.get("cloudbank_revision"),
-            "canonrec_revision": manifest.get("canonrec_revision"),
-            "formulas": dict(formulas.FORMULAS),
-        },
+        decision_log=_decision_log(readings),
+        active_quarantines=ctx["quarantines"],
+        provenance=_provenance(manifest),
     )

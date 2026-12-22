@@ -141,6 +141,7 @@ and `DOCUMENT_PACKAGE_ONLY`; links here do not implement runtime activation.
 | [specs/AUMEMMANAGER_PROMOTION_STARTER_SPEC.md](specs/AUMEMMANAGER_PROMOTION_STARTER_SPEC.md) | AuMemManager promotion specification |
 | [specs/GUMAS__SPEC__NARRATIVE_RIVER_ADAPTER__v0.1__2026-07-26.md](specs/GUMAS__SPEC__NARRATIVE_RIVER_ADAPTER__v0.1__2026-07-26.md) | Narrative River Adapter specification — scene-state persistence, prose constraints, axiom validation, and RiverCycle-to-narrative integration |
 | [specs/RIVERCYCLE__SPEC__PHASE1_PASSIVE_DIAGNOSTICS__v1.0__2026-12-22.md](specs/RIVERCYCLE__SPEC__PHASE1_PASSIVE_DIAGNOSTICS__v1.0__2026-12-22.md) | RiverCycle Phase 1 passive diagnostics: telemetry types, versioned formulas, schema and on/off determinism results |
+| [architecture/RIVERCYCLE__REPORT__RIVERTHREAD_LINEAGE_RECONCILIATION__v1.0__2026-12-22.md](architecture/RIVERCYCLE__REPORT__RIVERTHREAD_LINEAGE_RECONCILIATION__v1.0__2026-12-22.md) | RiverThread, RIVERTHREAD_808, RiverCycle and Narrative River ownership boundaries and legacy classification (#1528) |
 | [architecture/RIVERCYCLE__ADR__NATIVE_LEARNER_FOUNDATION_RECONCILIATION__v1.0__2026-12-22.md](architecture/RIVERCYCLE__ADR__NATIVE_LEARNER_FOUNDATION_RECONCILIATION__v1.0__2026-12-22.md) | Native learner foundation (#1468) reconciled to the root Aurora State Model; RiverCycle read-only evaluation interface |
 
 ## Operations

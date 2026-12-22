@@ -21,7 +21,15 @@ import httpx
 from src.aurora_orchestrator import noticing
 from src.aurora_orchestrator.awareness_journal import AwarenessJournal
 from src.aurora_orchestrator.canon_library import CanonLibrary, describe, open_library, sources
-from src.aurora_orchestrator.conversation_room import ConnectedToken, Room, Turn, parse_time, quiet
+from src.aurora_orchestrator.conversation_room import (
+    TOKEN_SETTING,
+    ConnectedToken,
+    Room,
+    StoredToken,
+    Turn,
+    parse_time,
+    quiet,
+)
 from src.aurora_orchestrator.conversation_voice import AnyVoice, VoiceUnavailable, open_voice
 from src.aurora_orchestrator.repo_watch import RepoWatch
 
@@ -269,10 +277,12 @@ def open_conversation(journal: AwarenessJournal) -> Optional[Conversation]:
         return None
     logging.getLogger("httpx").setLevel(logging.WARNING)  # otherwise every poll is logged
     repo = _setting("AURORA_CONVERSATION_REPO")
-    token = ConnectedToken(_setting("AURORA_CONVERSATION_CONNECTOR"), repo)
+    stored = os.environ.get(TOKEN_SETTING, "").strip()
+    token = StoredToken(stored) if stored else ConnectedToken(_setting("AURORA_CONVERSATION_CONNECTOR"), repo)
+    logger.info("Aurora signs in to GitHub with %s", "a stored repository token" if stored else "Vercel Connect")
     library = open_library(_setting("AURORA_CANON_ROOT"))
     return Conversation(
-        room=Room(repo, _setting("AURORA_CONVERSATION_PARTNER"), token),
+        room=Room(repo, _setting("AURORA_CONVERSATION_PARTNER"), token, signs_as_user=bool(stored)),
         journal=journal,
         library=library,
         voice=open_voice(os.environ.get("AURORA_CONVERSATION_MODEL", "").strip()),

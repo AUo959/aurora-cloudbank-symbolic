@@ -48,7 +48,8 @@ repository: every issue there is a thread.
 | `AURORA_CONVERSATION_ENABLED` | `true` to turn it on |
 | `AURORA_CONVERSATION_REPO` | The private repository, as `owner/name` |
 | `AURORA_CONVERSATION_PARTNER` | The Pilot's GitHub login |
-| `AURORA_CONVERSATION_CONNECTOR` | The Vercel Connect GitHub connector |
+| `AURORA_CONVERSATION_CONNECTOR` | The Vercel Connect GitHub connector. Not needed when the token below is set |
+| `AURORA_CONVERSATION_GITHUB_TOKEN` | Optional, stored as a Secret. A fine-grained GitHub token for the private repository only. When set, Aurora signs in with it instead of Vercel Connect, so no Connect allowance is spent. See below |
 | `AURORA_CONVERSATION_MODEL` | The model that answers. Empty means notices only |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Optional, stored as a Secret. Answers then use the Pilot's own Claude plan, and the model is a Claude Code name such as `sonnet`. Without it, the model is an AI Gateway name |
 | `AURORA_CONVERSATION_DAILY_ANSWERS` | Answers a day, 10 unless set. A starting value that can go up, see below |
@@ -82,6 +83,28 @@ When Connect answers 429 (allowance or rate limit used up), Aurora waits an hour
 or as long as `Retry-After` asks, before trying again, instead of spending more
 requests every few minutes. That happened from 2026-12-15 to at least 2026-12-21:
 the conversation stayed paused while every attempt was refused.
+
+**Signing in with a repository token.** Since the Pilot's choice on 2026-12-21,
+Aurora can sign in to the private repository with a fine-grained token instead of
+Vercel Connect. It has no monthly allowance. To make one on GitHub: Settings,
+Developer settings, Personal access tokens, Fine-grained tokens, Generate new token.
+
+- Repository access: only the private repository. No other repository.
+- Permissions: Issues, read and write. Metadata, read-only, is added by GitHub.
+- Expiration: the longest you are comfortable with. When it expires the
+  conversation pauses with a 401, and a new token is set the same way.
+
+Store it as the Secret `AURORA_CONVERSATION_GITHUB_TOKEN` on the `aurora-home`
+project (for example `vercel env add AURORA_CONVERSATION_GITHUB_TOKEN production
+--sensitive`), then deploy a new version. The startup log says "Aurora signs in to
+GitHub with a stored repository token". This is the same access the Connect token
+has: Aurora still reads the public repositories signed out.
+
+Aurora's posts then appear under the account that made the token, recognised by
+their hidden mark. If that is the Pilot's own account, GitHub sends the Pilot no
+notification for Aurora's replies or notices, because GitHub does not notify people
+of their own activity. A separate GitHub account for Aurora, added to the private
+repository, avoids that.
 
 ## What it costs
 

@@ -26,6 +26,7 @@ TOKEN_MARGIN_SECONDS = 120
 PAGE = 100
 MAX_PAGES = 10
 TIMEOUT_SECONDS = 20.0
+TOKEN_SETTING = "AURORA_CONVERSATION_GITHUB_TOKEN"
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +75,27 @@ class ConnectedToken:
         return self._current
 
 
+class StoredToken:
+    """A fine-grained GitHub token kept as a Secret; GitHub itself limits it to the room's issues.
+
+    It needs no request to Vercel Connect, so it has no monthly allowance to run out.
+    """
+
+    def __init__(self, value: str) -> None:
+        """Keep *value*, which must not be empty."""
+        if not value.strip():
+            raise ValueError(f"{TOKEN_SETTING} is empty")
+        self._value = value.strip()
+
+    def __call__(self) -> str:
+        """Return the token."""
+        return self._value
+
+    def __repr__(self) -> str:
+        """Never show the token."""
+        return "StoredToken(***)"
+
+
 @dataclass(frozen=True)
 class Turn:
     """One message in a thread."""
@@ -97,20 +119,46 @@ def quiet(text: str) -> str:
 class Room:
     """Reads and writes the private repository's issues."""
 
-    def __init__(self, repo: str, partner: str, token: Callable[[], str], http: Optional[httpx.Client] = None) -> None:
-        """Talk with *partner* in *repo*, signing requests with *token*."""
+    def __init__(
+        self,
+        repo: str,
+        partner: str,
+        token: Callable[[], str],
+        http: Optional[httpx.Client] = None,
+        signs_as_user: bool = False,
+    ) -> None:
+        """Talk with *partner* in *repo*, signing requests with *token*.
+
+        *signs_as_user* is true when the token belongs to a GitHub account rather than an app, so
+        Aurora's posts carry that account's name; they are then recognised by Aurora's mark and that
+        account's login instead of by the app's bot account.
+        """
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
             raise ValueError("The conversation repository must be owner/name")
         self.repo, self.partner = repo, partner
         self._token = token
         self._http = http or httpx.Client(base_url=GITHUB, timeout=TIMEOUT_SECONDS)
+        self._signs_as_user = signs_as_user
+        self._own_login: Optional[str] = None
+
+    def _request(self, method: str, path: str, **options: Any) -> Any:
+        """Make one signed GitHub request."""
+        headers = {"Authorization": f"Bearer {self._token()}", "Accept": "application/vnd.github+json"}
+        response = self._http.request(method, path, headers=headers, **options)
+        response.raise_for_status()
+        return response.json()
 
     def _call(self, method: str, path: str = "", **options: Any) -> Any:
         """Make one GitHub request against the room's repository."""
-        headers = {"Authorization": f"Bearer {self._token()}", "Accept": "application/vnd.github+json"}
-        response = self._http.request(method, f"/repos/{self.repo}{path}", headers=headers, **options)
-        response.raise_for_status()
-        return response.json()
+        return self._request(method, f"/repos/{self.repo}{path}", **options)
+
+    def own_login(self) -> str:
+        """Return the login Aurora posts as, when the token is a GitHub account's; asked once."""
+        if not self._signs_as_user:
+            return ""
+        if self._own_login is None:
+            self._own_login = str(self._request("GET", "/user").get("login") or "")
+        return self._own_login
 
     def check_private(self) -> None:
         """Refuse to go on unless GitHub reports the repository as private."""
@@ -120,10 +168,13 @@ class Room:
     def speaker(self, item: Dict[str, Any]) -> Optional[str]:
         """Say who wrote an issue or comment; anyone else is ignored."""
         login = (item.get("user") or {}).get("login", "")
+        marked = MARK in (item.get("body") or "")
+        is_bot = (item.get("user") or {}).get("type") == "Bot"
+        if marked and (is_bot or (self._signs_as_user and login.lower() == self.own_login().lower())):
+            return "aurora"
         if login.lower() == self.partner.lower():
             return "partner"
-        is_bot = (item.get("user") or {}).get("type") == "Bot"
-        return "aurora" if is_bot and MARK in (item.get("body") or "") else None
+        return None
 
     def _issues(self, **options: Any) -> List[Dict[str, Any]]:
         """Return every matching issue, newest activity first."""

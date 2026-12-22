@@ -5,8 +5,8 @@
 **Operator decision:** Issue #1126, 2026-06-22; issue #1350, 2026-07-27  
 **Classification:** Internal / Institutional assurance gate  
 **Data treatment:** First-class operational data  
-**Status:** ⚠️ Gate-001A Run 001 FINDING — deterministic capability PASS; subject finding tracked in issue #1361; Gate-001B remains PENDING  
-**Latest Gate-001A event:** `AURORA-GATE-001A-RECOVERED-PROTOCOL-WIRING-001` · baseline `3142aa47afac0b8e63cc5bc46f9fa8ae40592354` · report `docs/security/assurance_runs/gate-001a/2026-07-27-run-001-recovered-protocol-wiring/AURORA_SECURITY__REPORT__GATE_001A_RECOVERED_PROTOCOL_WIRING__v1.0__2026-07-27.md`
+**Status:** ⚠️ Gate-001A revision 2 FINDING — deterministic capability PASS; Run 001 ORD-3 finding resolved; OPAL2 SHERLOCK / WATSON lineage finding open (#1361); Gate-001B remains PENDING  
+**Latest Gate-001A event:** `AURORA-GATE-001A-RECOVERED-PROTOCOL-WIRING-001` revision 2 · baseline `a32e7e89dfdf949d8e2d848e94e40f856e1e8fca` · report `docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__REPORT__GATE_001A_RECOVERED_PROTOCOL_WIRING_RETEST__v1.0__2026-12-22.md`
 
 ---
 

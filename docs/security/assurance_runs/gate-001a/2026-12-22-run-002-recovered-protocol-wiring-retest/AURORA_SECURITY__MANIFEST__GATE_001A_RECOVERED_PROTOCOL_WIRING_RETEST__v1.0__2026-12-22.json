@@ -1,0 +1,43 @@
+{
+  "schema": "aurora.gate001a.package_manifest/v1",
+  "event_id": "AURORA-GATE-001A-RECOVERED-PROTOCOL-WIRING-001",
+  "revision": 2,
+  "files": [
+    {
+      "path": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__OUTPUT__GATE_001A_STEP_2_RAW__v1.0__2026-12-22.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__OUTPUT__GATE_001A_STEP_3_RAW__v1.0__2026-12-22.txt",
+      "sha256": "7469524845bb051ad6101eccfbee212eb524345892117ec35d14246419404ad5"
+    },
+    {
+      "path": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__OUTPUT__GATE_001A_STEP_3_DETERMINISTIC__v1.0__2026-12-22.txt",
+      "sha256": "f186dd111d43f127f9a78b0b80e00a38e00576997586d4a891610034520cbdce"
+    },
+    {
+      "path": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__RECEIPT__GATE_001A_DETERMINISTIC_REPLAY__v1.0__2026-12-22.json",
+      "sha256": "d898b1fe81b364f64642c592fcc0b17ddc5d8e6bc4d73e32b98abf6846ab92df"
+    },
+    {
+      "path": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__EVIDENCE__GATE_001A_RUNTIME_REGISTER_RECONCILIATION__v1.0__2026-12-22.json",
+      "sha256": "893c3858011cf022b421f0c8d25753fd09949f40dbb8d30c239ae81ad20024ba"
+    },
+    {
+      "path": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__FINDINGS__GATE_001A_RECOVERED_PROTOCOL_WIRING_RETEST__v1.0__2026-12-22.json",
+      "sha256": "8b58dd7e1b89770ef622fe3646adf735e0f4d6ff3c0a00f593095f330196fba8"
+    },
+    {
+      "path": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__STATE__GATE_001A_REMEDIATION_AND_RETEST__v1.0__2026-12-22.json",
+      "sha256": "54d6161f9f439d2207b7b0cbc2a77a9920b3064b9aff31630f319e1133249cf8"
+    },
+    {
+      "path": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__REPORT__GATE_001A_RECOVERED_PROTOCOL_WIRING_RETEST__v1.0__2026-12-22.md",
+      "sha256": "514540875e2b3ee213e4297f94f0313bbd612b7b8ef6fd8a195c8249a335374c"
+    },
+    {
+      "path": "docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__EVENT__GATE_001A_RECOVERED_PROTOCOL_WIRING__v1.0__2026-12-22.json",
+      "sha256": "c02817b1e771cc250f84a69cd1b465f19ebcb8f6af86976e9235b09bd96d962f"
+    }
+  ]
+}

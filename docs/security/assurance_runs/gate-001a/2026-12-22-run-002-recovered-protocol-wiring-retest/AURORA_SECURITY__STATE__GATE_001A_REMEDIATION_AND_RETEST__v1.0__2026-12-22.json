@@ -1,0 +1,48 @@
+{
+  "schema": "aurora.gate001a.remediation_retest_state/v1",
+  "event_id": "AURORA-GATE-001A-RECOVERED-PROTOCOL-WIRING-001",
+  "event_revision": 2,
+  "run_id": "AURORA-GATE-001A-RUN-002-A32E7E89",
+  "previous_event_digest": "1c6510a6ed783715a505448d0280fa0840b18b95572be010e56cc6ab7dc6e809",
+  "finding_issue": 1361,
+  "overall_state": "REMEDIATION_REQUIRED",
+  "acceptance": [
+    {
+      "criterion": "No unresolved recovered-protocol identity appears in runtime directories.",
+      "result": "FAIL",
+      "basis": "OPAL2 SHERLOCK / WATSON is classified open_finding (GATE-001A-R2-F001)."
+    },
+    {
+      "criterion": "Any approved independent ORD identifier is namespace-distinct and provenance-bound.",
+      "result": "PASS",
+      "basis": "ORD-3 entries carry the ORD-3 designation and a lineage record."
+    },
+    {
+      "criterion": "Any related recovered protocol satisfies custody and promotion gates.",
+      "result": "NOT_APPLICABLE",
+      "basis": "No runtime identifier is classified as derived from a recovered protocol."
+    },
+    {
+      "criterion": "Canonical and deterministic scan records remain set-equivalent.",
+      "result": "PASS",
+      "basis": "Step 2 and Step 3 set equivalence in the replay receipt."
+    }
+  ],
+  "remediation": {
+    "status": "OPEN",
+    "required_actions": [
+      "Record attributable lineage for the OPAL2 SHERLOCK / WATSON tools: independent (then keep the opal2.* namespace and reclassify in the register) or derived (then hold them behind the recovered-protocol custody gate)."
+    ]
+  },
+  "retest": {
+    "status": "REQUIRED",
+    "planned_event_revision": 3,
+    "baseline": "A future commit resolving GATE-001A-R2-F001"
+  },
+  "gate_001b": {
+    "status": "NOT_EVALUATED",
+    "note": "Gate-001A output cannot satisfy Gate-001B.",
+    "real_world_interaction": false,
+    "independent_external_assurance": false
+  }
+}

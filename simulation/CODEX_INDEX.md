@@ -50,7 +50,6 @@ the work:
 - **Phase 6 has no `integration_date`** and no division summary; it records
   L2/L3 systems rather than a staffed division.
 
-
 ## Phase 6 terminology against `LAYER_ARCHITECTURE.md` (#1133)
 
 The Phase 6 register is a historical record and is left unchanged. Read it

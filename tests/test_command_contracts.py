@@ -1,4 +1,4 @@
-"""Tests for typed command operation contracts (issue #1373, phase 1)."""
+"""Tests for typed command operation contracts (issue #1373, phases 1 and 8)."""
 
 import copy
 import sys
@@ -16,6 +16,7 @@ from aurora.core.command_grammar.contracts import (  # noqa: E402
     CommandContract,
     CommandContractRegistry,
     CommandRequest,
+    GatedHandler,
     OperationClass,
     validate_contract,
 )
@@ -156,7 +157,7 @@ def test_gated_execution_with_approval_still_has_no_handler():
 
 @pytest.mark.unit
 def test_gated_handler_registration_refused():
-    """Phase 1 refuses to register a mutating handler."""
+    """A plain handler cannot be registered for a gated command."""
     with pytest.raises(ValueError):
         CommandContractRegistry(handlers={"RESETCORE": lambda inputs, state: {}})
 
@@ -220,3 +221,87 @@ def test_export_contracts_never_write_source():
         contract = registry.contract_for(head)
         assert contract.operation_class == OperationClass.EXPORT_REQUEST
         assert "source_mutation" in contract.prohibited_effects
+
+
+def _gated_request(dry_run, approval_ref=None):
+    """Return a TAGPATCH request from a writer."""
+    inputs = {"target": "t", "change_set": "c"}
+    return _request("TAGPATCH", permissions=WRITER, inputs=inputs, dry_run=dry_run, approval_ref=approval_ref)
+
+
+def _gated_registry(plan=None, apply=None, calls=None):
+    """Return a registry whose TAGPATCH is a recording GatedHandler."""
+    calls = [] if calls is None else calls
+
+    def default_plan(inputs, state):
+        calls.append(("plan", None))
+        return {"checks_ran": [{"check": "planned", "passed": True}], "result": {"plan": 1}}
+
+    def default_apply(inputs, state, approval_ref):
+        calls.append(("apply", approval_ref))
+        return {"checks_ran": [{"check": "approved", "passed": True}], "effects": ["state_mutation"]}
+
+    handler = GatedHandler(plan=plan or default_plan, apply=apply or default_apply)
+    return CommandContractRegistry(gated_handlers={"TAGPATCH": handler})
+
+
+@pytest.mark.unit
+def test_gated_handlers_only_attach_to_gated_commands():
+    """A GatedHandler for a report command is refused, as is a plain handler for a gated one."""
+    handler = GatedHandler(plan=lambda i, s: {}, apply=lambda i, s, a: {})
+    with pytest.raises(ValueError, match="only for gated"):
+        CommandContractRegistry(gated_handlers={"DIAGNOW": handler})
+    with pytest.raises(ValueError, match="plain handler"):
+        CommandContractRegistry(handlers={"TAGPATCH": lambda i, s: {}})
+
+
+@pytest.mark.unit
+def test_gated_dry_run_runs_only_the_plan():
+    """The default dry run calls plan on read-only views and reports its checks, never apply."""
+    calls = []
+    receipt = _gated_registry(calls=calls).run(_gated_request(None), STATE)
+    assert receipt["status"] == "dry_run_planned"
+    assert receipt["executed"] is False
+    assert receipt["checks_ran"] == [{"check": "planned", "passed": True}]
+    assert receipt["result"] == {"plan": 1}
+    assert calls == [("plan", None)]
+
+
+@pytest.mark.unit
+def test_a_plan_that_reports_effects_is_refused():
+    """A plan must not change anything; one that says it did is refused."""
+    registry = _gated_registry(plan=lambda i, s: {"effects": ["state_mutation"]})
+    receipt = registry.run(_gated_request(True), STATE)
+    assert (receipt["status"], receipt["error"]) == ("refused", "CON-G004")
+
+
+@pytest.mark.unit
+def test_gated_apply_receives_the_approval_reference():
+    """A real run with approval calls apply with that reference and records rollback."""
+    calls = []
+    receipt = _gated_registry(calls=calls).run(_gated_request(False, "decision-1"), STATE)
+    assert receipt["status"] == "completed"
+    assert receipt["executed"] is True
+    assert receipt["effects"] == ["state_mutation"]
+    assert receipt["approval_ref"] == "decision-1"
+    assert receipt["rollback"] == "revert patch set from receipt"
+    assert calls == [("apply", "decision-1")]
+
+
+@pytest.mark.unit
+def test_gated_apply_without_approval_never_runs():
+    """The approval rule refuses before the handler is reached."""
+    calls = []
+    receipt = _gated_registry(calls=calls).run(_gated_request(False), STATE)
+    assert receipt["error"] == "CMD-E004"
+    assert calls == []
+
+
+@pytest.mark.unit
+def test_a_failed_gated_check_refuses_the_receipt():
+    """Any failed check from apply makes the receipt refused with CMD-E007."""
+    registry = _gated_registry(apply=lambda i, s, a: {"checks_ran": [{"check": "approved", "passed": False}]})
+    receipt = registry.run(_gated_request(False, "decision-1"), STATE)
+    assert (receipt["status"], receipt["error"]) == ("refused", "CMD-E007")
+    assert receipt["executed"] is False
+    assert receipt["effects"] == []

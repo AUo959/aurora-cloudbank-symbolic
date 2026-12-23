@@ -267,12 +267,23 @@ registry's receipt unchanged.
 - Every receipt the route returns is stored (`command_store.py`, append-only SQLite at
   `AURORA_CONTINUITY_COMMAND_DB`, default in memory). `GET /v1/continuity/commands/receipts/{request_id}?namespace=`
   returns it unchanged to the admin and namespace that made the request; anyone else gets 404.
+- `RESTOREMAP` (phase 8, `restoremap.py`) is the first gated (mutating) command. Gated commands run only through a
+  `GatedHandler` in the contract registry: `plan` on a dry run (read-only views, no effects allowed, `CON-G004`
+  otherwise) and `apply` only when the request is not a dry run and carries `approval_ref`; any failed check from
+  either half refuses the receipt with `CMD-E007`. For `RESTOREMAP`, `target` is a stored checkpoint ID. A dry run
+  (the default) stages it and returns `plan_sha256` and the report counts. A real run repeats that digest as
+  `change_set` and names the caller's stored `copy` decision as `approval_ref`; it stages again and refuses if the
+  plan changed, re-evaluates the decision now (403 problem codes are reported as a failed `policy_decision`
+  check), requires the decision to be for the checkpoint's current manifest, and only then applies the plan
+  (additions only, journalled). The result names the `restore_id`; rollback is
+  `POST /v1/continuity/restores/{restore_id}/rollback` until the baseline is accepted.
 - Every other head answers honestly through its contract: `CMD-E001` unsupported, `CMD-E003` missing input,
-  `CMD-E002` missing permission (gated commands need `continuity:write`, which this route never grants), or
-  `CMD-E005` when a contract has no handler. No mutating, destructive or canonicalizing handler exists.
+  `CMD-E002` missing permission, `CMD-E004` a gated command run for real without `approval_ref`, or `CMD-E005`
+  when a contract has no handler. `RESTOREMAP` is the only gated command with a handler; `TAGPATCH`,
+  `THREADSYNC`, `SYNCANCHORS`, `RESETCORE` and `BUP` still run nothing.
 - Only admins may call it, because ledger checks report counts across tenants.
 
-Still to do: signing and delivering export packages, and gated commands bound to an allowed policy decision (#1380) once their effects are built.
+Still to do: signing and delivering export packages, and handlers for the other gated commands once their effects\nare defined.
 
 ## Symbolic presentation profile (issue #1372, phase 1)
 

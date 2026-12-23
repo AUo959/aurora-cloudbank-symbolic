@@ -8,6 +8,14 @@ handler plans only: nothing runs and nothing is simulated. Phase 1 registers no
 mutating handler. Report-only handlers receive a read-only copy of state and are
 refused if they report effects. A receipt reports only checks a handler actually
 returned, never symbolic status text.
+
+A gated (mutating, destructive or canonicalizing) command can only be run by a
+``GatedHandler`` (issue #1373, phase 8), never by a plain handler. It has two
+parts: ``plan`` runs on a dry run, on read-only views, and must report no
+effects; ``apply`` runs only when the request is not a dry run and names an
+approval reference, and receives that reference so it can verify it before it
+changes anything. If any check either half returns failed, the receipt is
+refused (``CMD-E007``).
 """
 
 from __future__ import annotations
@@ -69,6 +77,7 @@ _COMMON_ERRORS = {
     "CMD-E004": "approval required",
     "CMD-E005": "no implementation handler is registered; nothing ran",
     "CMD-E006": "request tenant does not match the state tenant",
+    "CMD-E007": "a gated command's plan or approval check failed",
 }
 READ_PERMISSION = "continuity:read"
 _NO_STATE_CHANGE = ("state_mutation", "canon_write", "ledger_write", "network_call")
@@ -203,6 +212,31 @@ class CommandRequest:
 
 
 Handler = Callable[[Mapping[str, Any], Mapping[str, Any]], Mapping[str, Any]]
+ApplyHandler = Callable[[Mapping[str, Any], Mapping[str, Any], str], Mapping[str, Any]]
+
+
+@dataclass(frozen=True)
+class GatedHandler:
+    """The two halves of a gated command: a read-only plan and an approval-checked apply."""
+
+    plan: Handler
+    apply: ApplyHandler
+
+
+def _is_gated(contracts: Mapping[str, CommandContract], command_id: str) -> bool:
+    """Return whether a command ID names a gated contract."""
+    contract = contracts.get(command_id)
+    return contract is not None and contract.operation_class in GATED_CLASSES
+
+
+def _check_handler_kinds(contracts: Mapping[str, CommandContract], handlers: Mapping, gated: Mapping) -> None:
+    """Refuse a plain handler for a gated command and a GatedHandler for any other command."""
+    plain = [h for h in handlers if _is_gated(contracts, h)]
+    if plain:
+        raise ValueError(f"a plain handler cannot run a gated command: {plain}")
+    misplaced = [h for h in gated if not _is_gated(contracts, h)]
+    if misplaced:
+        raise ValueError(f"gated handlers are only for gated commands: {misplaced}")
 
 
 class CommandContractRegistry:
@@ -213,16 +247,14 @@ class CommandContractRegistry:
         catalog: Optional[AuroraCommandCatalog] = None,
         contracts: Tuple[CommandContract, ...] = DEFAULT_CONTRACTS,
         handlers: Optional[Mapping[str, Handler]] = None,
+        gated_handlers: Optional[Mapping[str, GatedHandler]] = None,
     ) -> None:
-        """Index contracts; refuse a handler for a gated command in phase 1."""
+        """Index contracts; a gated command takes only a GatedHandler, and a GatedHandler only a gated command."""
         self.catalog = catalog or AuroraCommandCatalog()
         self.contracts = {c.command_id: c for c in contracts}
         self.handlers = dict(handlers or {})
-        gated = [
-            h for h in self.handlers if self.contracts.get(h) and self.contracts[h].operation_class in GATED_CLASSES
-        ]
-        if gated:
-            raise ValueError(f"phase 1 activates no mutating handler: {gated}")
+        self.gated_handlers = dict(gated_handlers or {})
+        _check_handler_kinds(self.contracts, self.handlers, self.gated_handlers)
 
     def contract_for(self, head: str) -> Optional[CommandContract]:
         """Resolve a head or legacy alias to its contract, or None."""
@@ -237,6 +269,9 @@ class CommandContractRegistry:
         if refusal:
             return _finish(receipt, "refused", refusal)
         dry_run = contract.dry_run_default if request.dry_run is None else request.dry_run
+        gated = self.gated_handlers.get(contract.command_id)
+        if gated is not None:
+            return _run_gated(receipt, contract, gated, request, state, dry_run)
         if dry_run:
             return _finish(receipt, "dry_run_planned", None, planned_effects=list(contract.effects))
         handler = self.handlers.get(contract.command_id)
@@ -309,3 +344,47 @@ def _execute(
         state_digest_after=_digest(state),
     )
     return receipt
+
+
+def _run_gated(
+    receipt: Dict[str, Any],
+    contract: CommandContract,
+    gated: GatedHandler,
+    request: CommandRequest,
+    state: Mapping,
+    dry_run: bool,
+) -> Dict[str, Any]:
+    """Plan a gated command on a dry run, otherwise apply it with the request's approval reference."""
+    inputs, view = _freeze(dict(request.inputs)), _freeze(state)
+    if not dry_run:
+        output = dict(gated.apply(inputs, view, str(request.approval_ref)) or {})
+        return _close_gated(receipt, output, dry_run, approval_ref=request.approval_ref, rollback=contract.rollback)
+    output = dict(gated.plan(inputs, view) or {})
+    if output.get("effects"):
+        return _finish(receipt, "refused", "CON-G004", planned_effects=list(contract.effects))
+    return _close_gated(receipt, output, dry_run, planned_effects=list(contract.effects))
+
+
+def _close_gated(receipt: Dict[str, Any], output: Mapping[str, Any], dry_run: bool, **extra: Any) -> Dict[str, Any]:
+    """Record a gated handler's output; any failed check refuses the receipt with CMD-E007."""
+    failed = any(not c.get("passed", False) for c in output.get("checks_ran") or [])
+    status = "refused" if failed else ("dry_run_planned" if dry_run else "completed")
+    _record(receipt, status, output, executed=not (dry_run or failed))
+    receipt.update(extra)
+    if failed:
+        receipt.update(error="CMD-E007", error_message=_COMMON_ERRORS["CMD-E007"])
+    return receipt
+
+
+def _record(receipt: Dict[str, Any], status: str, output: Mapping[str, Any], executed: bool) -> None:
+    """Copy a gated handler's checks, effects and result into the receipt."""
+    receipt.update(
+        status=status,
+        error=None,
+        error_message=None,
+        executed=executed,
+        checks_ran=list(output.get("checks_ran") or []),
+        effects=list(output.get("effects") or []),
+        result=output.get("result"),
+        evidence_digest=_digest(dict(output)),
+    )

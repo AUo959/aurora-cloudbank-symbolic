@@ -1,4 +1,4 @@
-"""Live continuity commands over the #1373 operation contracts (issue #1373, phases 2-5).
+"""Live continuity commands over the #1373 operation contracts (issue #1373, phases 2-8).
 
 Phase 1 defined contracts and a registry that refuses unsupported heads, enforces
 permissions, inputs, tenant and approval, plans gated commands as dry runs and
@@ -27,11 +27,17 @@ authenticated route that runs requests through that registry unchanged:
   or written outside the command store; a refused or unknown checkpoint
   records nothing. ``T1`` ("export a symbolic thread capsule") shares the export
   contract and runs the same handler: a capsule export is a checkpoint copy.
+- ``RESTOREMAP`` (mutating, phase 8, ``restoremap.py``) is the first gated
+  command. A dry run stages a stored checkpoint and returns its plan digest; a
+  real run repeats the digest, names the caller's ``copy`` decision as its
+  approval reference, and applies the plan only after the decision is
+  re-evaluated and bound to that checkpoint's manifest.
 - ``POST /v1/continuity/commands`` (``commands_api.py``) takes a head (or legacy alias), inputs and an
   optional dry-run flag and returns the registry's receipt, which is stored;
   ``GET /v1/continuity/commands/receipts/{request_id}`` returns it again to the
-  same tenant. Only an admin holds ``continuity:read`` and
-  ``continuity:checkpoint`` here, because the ledger checks report system-wide counts.
+  same tenant. Only an admin holds the command permissions here (``continuity:read``,
+  ``continuity:checkpoint``, ``continuity:export`` and, for RESTOREMAP,
+  ``continuity:write``), because the ledger checks report system-wide counts.
   Every other command answers honestly: unsupported, refused, planned as a dry
   run, or ``CMD-E005`` (no handler, nothing ran).
 """
@@ -40,12 +46,13 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Mapping
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from src.aurora.core.command_grammar.contracts import CommandContractRegistry, Handler
 
 from .command_store import CommandStore
 from .entity_sources import DEFAULT_LOADERS, Loader, SurfaceLoad
+from .restoremap import restoremap_handler
 
 logger = logging.getLogger(__name__)
 
@@ -200,27 +207,11 @@ def _checkpoint_of_object(tenant: str, checkpoint_id: str, object_id: str) -> Di
 
 def authorize_export(inputs: Mapping[str, Any], state: Mapping[str, Any]) -> Dict[str, Any]:
     """Re-evaluate the caller's stored copy decision for the checkpoint now; report it as one check."""
-    from fastapi import HTTPException
-
-    from .policy_api import require_allowed
-    from .policy_decision import Operation
-
     tenant, checkpoint_id = state.get("tenant", ""), str(inputs.get("checkpoint_id", ""))
     owned = _checkpoint_of_object(tenant, checkpoint_id, str(inputs.get("object_id", "")))
     if not owned["passed"]:
         return owned
-    try:
-        decision_id, revision = require_allowed(
-            tenant,
-            str(state.get("actor", "")),
-            str(state.get("namespace", "")),
-            str(inputs.get("decision_id", "")),
-            Operation.COPY,
-            checkpoint_id,
-        )
-    except HTTPException as exc:
-        return _http_failure("policy_decision", exc)
-    return {"check": "policy_decision", "passed": True, "decision_id": decision_id, "revision": revision}
+    return authorize_copy(state, str(inputs.get("decision_id", "")), checkpoint_id)
 
 
 def export_handler(
@@ -250,6 +241,48 @@ def export_handler(
         }
 
     return run
+
+
+def locate_checkpoint(tenant: str, checkpoint_id: str) -> Tuple[Optional[Path], Dict[str, Any]]:
+    """Return the tenant's stored checkpoint directory and a ``checkpoint_exists`` check."""
+    from fastapi import HTTPException
+
+    from .restore_api import checkpoint_dir
+
+    try:
+        directory = checkpoint_dir(tenant, checkpoint_id)
+    except HTTPException as exc:
+        return None, _http_failure("checkpoint_exists", exc)
+    found = directory.is_dir()
+    return (directory if found else None), {"check": "checkpoint_exists", "passed": found}
+
+
+def authorize_copy(state: Mapping[str, Any], decision_id: str, checkpoint_id: str) -> Dict[str, Any]:
+    """Re-evaluate the caller's copy decision for the checkpoint now; report it as one check."""
+    from fastapi import HTTPException
+
+    from .policy_api import require_allowed
+    from .policy_decision import Operation
+
+    try:
+        decision, revision = require_allowed(
+            str(state.get("tenant", "")),
+            str(state.get("actor", "")),
+            str(state.get("namespace", "")),
+            decision_id,
+            Operation.COPY,
+            checkpoint_id,
+        )
+    except HTTPException as exc:
+        return _http_failure("policy_decision", exc)
+    return {"check": "policy_decision", "passed": True, "decision_id": decision, "revision": revision}
+
+
+def _restore_journal() -> Any:
+    """Return the shared restore journal."""
+    from .restore_api import _journal
+
+    return _journal()
 
 
 def _identity_registry() -> Any:
@@ -297,4 +330,9 @@ def command_registry() -> CommandContractRegistry:
         "EXPORTTHREAD": export_handler(authorize_export, _command_store),
         "T1": export_handler(authorize_export, _command_store),
     }
-    return CommandContractRegistry(handlers=handlers)
+    gated = {
+        "RESTOREMAP": restoremap_handler(
+            _identity_registry, _asset_registry, _restore_journal, locate_checkpoint, authorize_copy
+        ),
+    }
+    return CommandContractRegistry(handlers=handlers, gated_handlers=gated)

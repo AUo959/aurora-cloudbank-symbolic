@@ -190,13 +190,19 @@ def _publish(package: Checkpoint, target: FilePath) -> None:
         raise HTTPException(status_code=503, detail="Export package stored but not yet written; retry") from exc
 
 
-def _republish(tenant: str, export_request_id: str) -> Dict:
-    """Return the stored receipt, rewriting the package files first if they are missing or damaged."""
+def _republish(tenant: str, actor: str, namespace: str, export: Dict) -> Dict:
+    """Return the stored receipt, rewriting the package files first if they are missing or damaged.
+
+    Rewriting copies the package again, so the copy decision is re-evaluated first, exactly as for the first write:
+    a revoked consent or grant, or expired authority, stops it.
+    """
+    export_request_id = export["export_request_id"]
     contents = get_command_store().export_package_contents(tenant, export_request_id)
     target = export_dir(tenant, export_request_id)
     package = Checkpoint(export_request_id, contents["manifest"], contents["receipt"], contents["files"])
     if _published(target, package):
         raise HTTPException(status_code=409, detail="Export request already packaged")
+    require_allowed(tenant, actor, namespace, export["decision_id"], Operation.COPY, export["checkpoint_id"])
     _publish(package, target)
     return contents["receipt"]
 
@@ -216,7 +222,7 @@ async def package_export(
     if export is None:
         raise HTTPException(status_code=404, detail="Export request not found")
     if store.export_package(tenant, export_request_id) is not None:
-        receipt = _republish(tenant, export_request_id)
+        receipt = _republish(tenant, user.username, namespace, export)
     else:
         receipt = _package(tenant, user.username, namespace, export)
     logger.info("continuity export package written for request %s", export_request_id)

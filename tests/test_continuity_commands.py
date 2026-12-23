@@ -767,3 +767,24 @@ def test_a_damaged_published_package_is_rebuilt(server, name, damage):
     assert (target / name).read_bytes() == original
     assert read_checkpoint(target)["report"].passed
     assert server.package(rid).status_code == 409
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_rebuilding_a_package_rechecks_the_copy_decision(server):
+    """Once the consent is revoked, missing package files are not written again."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    assert server.package(rid).status_code == 201
+    target = export_dir(tenant_for("root", NS), rid)
+    for path in target.iterdir():
+        path.unlink()
+    target.rmdir()
+    decision = server.store.decision(tenant_for("root", NS), request["decision_id"])
+    consent = decision["records"]["consent"]
+    revoked = server.post(f"/policy/consent/{consent}/revoke", {"namespace": NS, "evidence": "withdrawn"})
+    assert revoked.status_code in (200, 201), revoked.text
+    resp = server.package(rid)
+    assert resp.status_code == 403
+    assert resp.json()["detail"]["problems"]
+    assert not target.exists()

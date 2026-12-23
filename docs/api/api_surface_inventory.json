@@ -110,7 +110,7 @@
         "api/aurora_api.py includes the router through a guarded import.",
         "tests/test_qgia_api.py validates forecast, population, trust-network, and health routes."
       ],
-      "notes": "Forecast-engine API backed by process-local engine and result state. This is not the generic L1 inter-node exchange transport described in QGIA_L1_NODE_REGISTRATION.md; that transport remains tracked in issue #1141."
+      "notes": "Forecast-engine API backed by process-local engine and result state. This is not the generic L1 inter-node exchange transport described in QGIA_L1_NODE_REGISTRATION.md; that exchange belongs on the constellation contract surface (constellation-contracts/openapi/constellation-api.yaml), and its enforcing adapter is tracked in issue #1897."
     },
     {
       "id": "rd_pipeline",

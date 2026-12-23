@@ -95,7 +95,7 @@ resupply. The food result above confirms it with a different model. It is not a 
 | A separate passenger service with 14 relief places every 180 days (#221, #225) | It sustains 56 people on 720-day tours. At 78 people 23% of person-days run past the planned tour, and at 112 people 41% |
 | Up to 469.5 t of cargo needed per 360 days, mostly spare parts (#232) | Two major launches carry 90 t. Adding a 30-day second line at full loads carries 630 t; a 45-day line falls short at 450 t |
 
-A roughly monthly second line would therefore satisfy food, water and cargo mass together at 78 people. That is one
+A second line every 28 days would therefore satisfy food, water and cargo mass together at 78 people. That is one
 answer and not proof that it flew: Codex also proposes local production, which would cut the cargo demand, and drawing
 on the emergency tanks would remove the water limit.
 

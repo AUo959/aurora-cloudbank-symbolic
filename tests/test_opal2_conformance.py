@@ -196,6 +196,16 @@ def test_reruns_compare_snapshots_and_report_failures():
     assert _codes(failing) == ["OPC-R004"] and "rerun" in failing.findings[0].message
 
 
+def test_booleans_are_not_numbers_when_comparing_outputs():
+    """true vs 1 is a mismatch for expectations and for the determinism rerun."""
+    loose = {"type": "object"}
+    flipping = _Tool(output=lambda calls: {"value": True if calls % 2 else 1}, output_schema=loose)
+    assert "OPC-R004" in _codes(run_conformance_sync(flipping, {"fixtures/a.json": {"input": {"text": "ab"}}}))
+    steady = _Tool(output={"value": True}, output_schema=loose)
+    fixture = {"input": {"text": "ab"}, "expected": {"value": 1}}
+    assert _codes(run_conformance_sync(steady, {"fixtures/b.json": fixture})) == ["OPC-R003"]
+
+
 def test_no_fixtures_is_not_a_pass():
     """A tool with no fixtures does not pass."""
     report = run_conformance_sync(_Tool(), {})

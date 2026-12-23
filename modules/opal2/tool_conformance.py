@@ -253,7 +253,28 @@ def check_package(path: str | Path) -> ConformanceReport:
 
 def _subset_mismatches(expected: Mapping[str, Any], output: Mapping[str, Any]) -> List[str]:
     """Return the expected keys whose values differ from (or are missing in) the output."""
-    return sorted(key for key, value in expected.items() if key not in output or output[key] != value)
+    return sorted(key for key, value in expected.items() if key not in output or not _json_equal(output[key], value))
+
+
+def _json_equal(left: Any, right: Any) -> bool:
+    """Compare two JSON values the JSON way: true is not 1 and false is not 0, at any depth."""
+    if isinstance(left, bool) or isinstance(right, bool):
+        return type(left) is type(right) and left == right
+    if isinstance(left, Mapping) and isinstance(right, Mapping):
+        return _mappings_equal(left, right)
+    if isinstance(left, list) and isinstance(right, list):
+        return _lists_equal(left, right)
+    return left == right
+
+
+def _lists_equal(left: List[Any], right: List[Any]) -> bool:
+    """Compare two JSON arrays item by item with ``_json_equal``."""
+    return len(left) == len(right) and all(_json_equal(a, b) for a, b in zip(left, right))
+
+
+def _mappings_equal(left: Mapping[str, Any], right: Mapping[str, Any]) -> bool:
+    """Compare two JSON objects key by key with ``_json_equal``."""
+    return left.keys() == right.keys() and all(_json_equal(left[key], right[key]) for key in left)
 
 
 async def _run_success_fixture(
@@ -295,7 +316,7 @@ async def _check_rerun(
         second = await _output_snapshot(registry, tool_id, fixture)
     except (ToolContractError, ValueError, TypeError) as exc:
         return [ConformanceFinding("OPC-R004", f"deterministic tool failed when rerun: {exc}", name)]
-    if second != first:
+    if not _json_equal(second, first):
         return [ConformanceFinding("OPC-R004", "deterministic tool returned different outputs", name)]
     return []
 

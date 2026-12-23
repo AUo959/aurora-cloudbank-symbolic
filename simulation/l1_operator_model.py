@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
@@ -109,12 +109,16 @@ class OperatorScenario:
             raise ValueError("scenario needs a horizon, a complement and a load")
         if not 0 < self.transit_days[0] <= self.transit_days[1]:
             raise ValueError("transit range must be positive and ordered")
+        self._validate_plan()
+        for part in (self.food, self.personnel, *self.lines):
+            part.validate()
+
+    def _validate_plan(self) -> None:
+        """Reject expansion waves and supply lines that cannot be told apart or acted on."""
         if any(wave < 1 for wave in self.expansion_waves):
             raise ValueError("expansion waves must add people")
         if len({line.name for line in self.lines}) != len(self.lines):
             raise ValueError("supply line names must be unique")
-        for part in (self.food, self.personnel, *self.lines):
-            part.validate()
 
     def longest_planned_gap(self) -> int:
         """Return the worst planned wait between food arrivals."""
@@ -126,7 +130,7 @@ class OperatorScenario:
 
 def personnel_from_model(model: Dict[str, Any]) -> PersonnelPolicy:
     """Build the personnel policy from the declared assumptions."""
-    names = PersonnelPolicy.__dataclass_fields__
+    names = [field.name for field in fields(PersonnelPolicy)]
     return PersonnelPolicy(**{name: model["assumptions"][name]["value"] for name in names})
 
 

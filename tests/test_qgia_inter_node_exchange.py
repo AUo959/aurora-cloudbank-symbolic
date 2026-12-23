@@ -142,6 +142,10 @@ class _BrokenAudit(ExchangeAuditLog):
         """Fail every write."""
         raise ExchangeAuditError("disk full")
 
+    def append_allowed(self, body, when):
+        """Fail every write."""
+        raise ExchangeAuditError("disk full")
+
 
 @pytest.mark.unit
 def test_unrecordable_exchange_is_refused():
@@ -190,6 +194,19 @@ def test_one_response_per_exchange_across_adapters(tmp_path):
     with pytest.raises(ExchangeStateError):
         second.respond("xch-0001", ORION_NODE, accept=False, reason="Second answer")
     assert [r["outcome"] for r in second.audit.records("xch-0001")] == ["allowed", "accepted"]
+
+
+@pytest.mark.unit
+def test_reused_exchange_id_is_refused():
+    """A second allowed-looking envelope with the same id is refused, so the first keeps its response."""
+    adapter = _adapter()
+    first = _envelope(exchange_type="personnel_profile_query", source_node=ORION_NODE, target_node=QGIA_NODE)
+    second = _envelope(exchange_type="personnel_profile_query")
+    assert adapter.evaluate(first).allowed
+    reused = adapter.evaluate(second)
+    assert not reused.allowed and reused.codes == ["XCH-S005"]
+    assert adapter.respond("xch-0001", QGIA_NODE, accept=True, reason="Consent on file")["outcome"] == "accepted"
+    assert [r["outcome"] for r in adapter.audit.records("xch-0001")] == ["allowed", "refused", "accepted"]
 
 
 @pytest.mark.unit

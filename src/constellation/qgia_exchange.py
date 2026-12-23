@@ -80,6 +80,7 @@ _L2_MARKERS = ("gumas_tasking", "l2_tasking", "simulation_tasking", "sim_paramet
 _INSERT_AUDIT = """INSERT INTO exchange_audit
     (exchange_id, kind, source_node, target_node, exchange_type, outcome, body, recorded_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)"""
+_INSERT_EXCHANGE_ID = "INSERT INTO exchange_ids (exchange_id, audit_id) VALUES (?, ?)"
 _INSERT_RESPONSE = "INSERT INTO exchange_responses (exchange_id, audit_id) VALUES (?, ?)"
 _SELECT_ALL = "SELECT audit_id, kind, outcome, body, recorded_at FROM exchange_audit ORDER BY audit_id"
 _SELECT_ONE = """SELECT audit_id, kind, outcome, body, recorded_at FROM exchange_audit
@@ -168,6 +169,7 @@ class ExchangeAuditLog:
         " source_node TEXT, target_node TEXT, exchange_type TEXT, outcome TEXT NOT NULL,"
         " body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
         "CREATE TABLE IF NOT EXISTS exchange_responses (exchange_id TEXT PRIMARY KEY, audit_id INTEGER NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS exchange_ids (exchange_id TEXT PRIMARY KEY, audit_id INTEGER NOT NULL)",
     )
 
     def __init__(self, path: str = ":memory:") -> None:
@@ -201,6 +203,18 @@ class ExchangeAuditLog:
         try:
             with self._lock, self._conn:
                 cursor = self._conn.execute(_INSERT_AUDIT, self._row(kind, outcome, body, when))
+        except sqlite3.Error as exc:
+            raise ExchangeAuditError(str(exc)) from exc
+        return int(cursor.lastrowid)
+
+    def append_allowed(self, body: Mapping[str, Any], when: datetime) -> int:
+        """Record an allowed evaluation and claim its exchange id, atomically; raise if the id is taken."""
+        try:
+            with self._lock, self._conn:
+                cursor = self._conn.execute(_INSERT_AUDIT, self._row("evaluation", "allowed", body, when))
+                self._conn.execute(_INSERT_EXCHANGE_ID, (body["exchange_id"], cursor.lastrowid))
+        except sqlite3.IntegrityError as exc:
+            raise ExchangeStateError("exchange_id is already used by an allowed exchange") from exc
         except sqlite3.Error as exc:
             raise ExchangeAuditError(str(exc)) from exc
         return int(cursor.lastrowid)
@@ -412,13 +426,25 @@ class ExchangeAdapter:
             envelope = {}
         now = self._clock()
         findings = self._findings(envelope, now)
-        outcome = "refused" if findings else "allowed"
         try:
-            audit_id = self.audit.append("evaluation", outcome, _audit_body(envelope, findings), now)
+            if not findings:
+                return self._record_allowed(envelope, now)
+            audit_id = self.audit.append("evaluation", "refused", _audit_body(envelope, findings), now)
         except ExchangeAuditError as exc:
             failure = _finding("XCH-E601", "6_dlp_audit", f"the exchange could not be recorded: {exc}")
             return ExchangeDecision(envelope.get("exchange_id"), False, tuple(findings) + (failure,))
-        return ExchangeDecision(envelope.get("exchange_id"), not findings, tuple(findings), audit_id)
+        return ExchangeDecision(envelope.get("exchange_id"), False, tuple(findings), audit_id)
+
+    def _record_allowed(self, envelope: Mapping[str, Any], now: datetime) -> ExchangeDecision:
+        """Record a passing exchange; a reused exchange id is refused (XCH-S005) and recorded as refused."""
+        exchange_id = envelope.get("exchange_id")
+        try:
+            audit_id = self.audit.append_allowed(_audit_body(envelope, ()), now)
+        except ExchangeStateError:
+            reuse = (_finding("XCH-S005", "envelope", "exchange_id is already used by an allowed exchange"),)
+            audit_id = self.audit.append("evaluation", "refused", _audit_body(envelope, reuse), now)
+            return ExchangeDecision(exchange_id, False, reuse, audit_id)
+        return ExchangeDecision(exchange_id, True, (), audit_id)
 
     def respond(self, exchange_id: str, responder_node: str, accept: bool, reason: str) -> Dict[str, Any]:
         """Record the target node's acceptance or decline of an allowed exchange."""

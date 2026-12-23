@@ -110,6 +110,11 @@ Relevant references:
 - [ ] Environment variables added/changed (document in description)
 - [ ] Dependencies added/updated (documented in requirements.txt)
 
+### Rollout, verification, and rollback
+
+<!-- For changes affecting deployment or data, describe rollout, post-deploy verification, rollback, and any irreversible steps. Otherwise state N/A. -->
+
+
 ## 👀 Reviewer Notes
 
 <!-- Anything specific you want reviewers to focus on -->

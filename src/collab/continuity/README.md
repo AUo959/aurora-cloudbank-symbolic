@@ -242,7 +242,8 @@ registry's receipt unchanged.
   re-evaluation recorded) exactly as restore apply does, and the request names the checkpoint, its manifest digest
   and the new decision. Nothing is packaged or sent. A missing or denied decision, another object's checkpoint or a
   malformed checkpoint ID fails its check (`policy_decision` carries the POL codes) and records nothing.
-  Confirmations still have to come from a second admin.
+  Confirmations still have to come from a second admin. `T1` ("export a symbolic thread capsule") shares the export
+  contract and runs the same handler.
 - Every receipt the route returns is stored (`command_store.py`, append-only SQLite at
   `AURORA_CONTINUITY_COMMAND_DB`, default in memory). `GET /v1/continuity/commands/receipts/{request_id}?namespace=`
   returns it unchanged to the admin and namespace that made the request; anyone else gets 404.
@@ -251,7 +252,7 @@ registry's receipt unchanged.
   `CMD-E005` when a contract has no handler. No mutating, destructive or canonicalizing handler exists.
 - Only admins may call it, because ledger checks report counts across tenants.
 
-Still to do: `T1` (same export contract, no handler yet), producing a package from an export request, turning a
+Still to do: producing a package from an export request, turning a
 checkpoint request into a captured checkpoint,
 and gated commands bound to an allowed policy decision (#1380) once their effects are built.
 

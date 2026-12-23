@@ -238,7 +238,6 @@ def test_unknown_scope_runs_nothing_and_is_not_success(server):
     [
         ("NOTACOMMAND", {}, {}, "refused", "CMD-E001"),
         ("DIAGNOW", {}, {}, "refused", "CMD-E003"),
-        ("T1", {"object_id": "x", "scope": "s"}, {}, "not_executed", "CMD-E005"),
         ("RESETCORE", {}, {}, "refused", "CMD-E002"),
     ],
 )
@@ -469,10 +468,10 @@ def test_lockmem_handler_reads_under_the_projection_lock(server):
     assert entries.read_bytes() == before
 
 
-def _export(server, object_id, cp, decision_id):
-    """Run EXPORTTHREAD for real and return the receipt."""
+def _export(server, object_id, cp, decision_id, head="EXPORTTHREAD"):
+    """Run an export command for real and return the receipt."""
     inputs = {"object_id": object_id, "scope": "cold-storage", "checkpoint_id": cp, "decision_id": decision_id}
-    return server.run("EXPORTTHREAD", inputs, dry_run=False).json()
+    return server.run(head, inputs, dry_run=False).json()
 
 
 @pytest.mark.unit
@@ -532,3 +531,16 @@ def test_export_handler_writes_only_when_authorized():
     output = denied({"checkpoint_id": "cp"}, {"tenant": "t"})
     assert output["result"] == {"recorded": False, "reason": "policy_decision"}
     assert store.export_requests("t", "cp") == []
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_t1_exports_a_thread_capsule_through_the_same_gate(server):
+    """T1 shares the export contract: allowed under a copy decision, recorded with its own command ID."""
+    object_id, cp = server.checkpoint()
+    receipt = _export(server, object_id, cp, server.copy_decision(cp), head="T1")
+    assert receipt["command_id"] == "T1"
+    assert receipt["effects"] == ["export_request_recorded"]
+    denied = _export(server, object_id, cp, "", head="T1")
+    assert denied["result"]["recorded"] is False
+    assert len(server.commands.export_requests(tenant_for("root", NS), cp)) == 1

@@ -25,7 +25,8 @@ authenticated route that runs requests through that registry unchanged:
   ``copy`` decision for that checkpoint is re-evaluated now (and the
   re-evaluation recorded), exactly as restore apply does. Nothing is packaged
   or written outside the command store; a refused or unknown checkpoint
-  records nothing.
+  records nothing. ``T1`` ("export a symbolic thread capsule") shares the export
+  contract and runs the same handler: a capsule export is a checkpoint copy.
 - ``POST /v1/continuity/commands`` (``commands_api.py``) takes a head (or legacy alias), inputs and an
   optional dry-run flag and returns the registry's receipt, which is stored;
   ``GET /v1/continuity/commands/receipts/{request_id}`` returns it again to the
@@ -294,5 +295,6 @@ def command_registry() -> CommandContractRegistry:
         "TAGTRACE": tagtrace_handler(),
         "LOCKMEM": lockmem_handler(_identity_registry, _asset_registry, _command_store),
         "EXPORTTHREAD": export_handler(authorize_export, _command_store),
+        "T1": export_handler(authorize_export, _command_store),
     }
     return CommandContractRegistry(handlers=handlers)

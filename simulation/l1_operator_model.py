@@ -24,6 +24,12 @@ def load_operator_model(path: Path = MODEL_PATH) -> Dict[str, Any]:
     return model
 
 
+def check_transit(transit_days: Tuple[int, int]) -> None:
+    """Reject a transit range that is empty or reversed."""
+    if not 0 < transit_days[0] <= transit_days[1]:
+        raise ValueError("transit range must be positive and ordered")
+
+
 @dataclass(frozen=True)
 class SupplyLine:
     """One recurring launch cadence flown by the operator."""
@@ -33,11 +39,18 @@ class SupplyLine:
     first_launch_day: int = 0
     carries_crew: bool = False
     cancelled_launches: Tuple[int, ...] = ()
+    carries_stock: bool = True
+    crew_seats: Optional[int] = None
+    transit_days: Optional[Tuple[int, int]] = None
 
     def validate(self) -> None:
         """Reject a cadence that cannot be scheduled."""
         if not self.name or self.interval_days < 1 or self.first_launch_day < 0:
             raise ValueError("supply line needs a name, a positive interval and a start day")
+        if self.crew_seats is not None and self.crew_seats < 1:
+            raise ValueError("a line that sets crew seats needs at least one")
+        if self.transit_days is not None:
+            check_transit(self.transit_days)
 
     def launch_index(self, day: int) -> Optional[int]:
         """Return the launch number scheduled for this day, if any."""
@@ -49,7 +62,7 @@ class SupplyLine:
 
 @dataclass(frozen=True)
 class StationFood:
-    """Food store and local production, in kilograms."""
+    """One consumable store and its local production, in kilograms. Water runs reuse it."""
 
     store_kg: float
     opening_kg: float
@@ -102,13 +115,15 @@ class OperatorScenario:
     transit_days: Tuple[int, int]
     load_kg: float
     expansion_waves: Tuple[int, ...] = ()
+    settle_days: int = 0
 
     def validate(self) -> None:
         """Validate the scenario and everything inside it."""
         if self.days < 1 or self.initial_complement < 1 or self.load_kg <= 0:
             raise ValueError("scenario needs a horizon, a complement and a load")
-        if not 0 < self.transit_days[0] <= self.transit_days[1]:
-            raise ValueError("transit range must be positive and ordered")
+        if not 0 <= self.settle_days < self.days:
+            raise ValueError("the settling period must end inside the run")
+        check_transit(self.transit_days)
         self._validate_plan()
         for part in (self.food, self.personnel, *self.lines):
             part.validate()
@@ -122,10 +137,16 @@ class OperatorScenario:
 
     def longest_planned_gap(self) -> int:
         """Return the worst planned wait between food arrivals."""
-        if not self.lines:
-            return self.days
-        spread = self.transit_days[1] - self.transit_days[0]
-        return min(line.interval_days for line in self.lines) + spread
+        gaps = []
+        for line in self.lines:
+            if line.carries_stock:
+                shortest, longest = self.transit_for(line)
+                gaps.append(line.interval_days + longest - shortest)
+        return min(gaps, default=self.days)
+
+    def transit_for(self, line: SupplyLine) -> Tuple[int, int]:
+        """Return the transit range a line flies, falling back to the cargo route."""
+        return line.transit_days or self.transit_days
 
 
 def personnel_from_model(model: Dict[str, Any]) -> PersonnelPolicy:

@@ -10,6 +10,273 @@
   },
   "canon_status": "run_state",
   "canonrec_revision": "c597209e855ac591056c9f715552abe9d47f8103",
+  "design_studies": {
+    "repository": "AUo959/Aurora_ORIONCORE_Directory_Main",
+    "revision": "7b731d8d4afc6dbab76ae50beacc3d7e74e940e1",
+    "status": "PROPOSED: Codex planning studies in unmerged draft pull requests; not canon and not station evidence"
+  },
+  "design_study_cargo_mass": [
+    {
+      "capacity_kg": 90000,
+      "covers_demand": false,
+      "demand_kg": 469514.4,
+      "launches_per_360_days": 2,
+      "second_line_interval_days": null
+    },
+    {
+      "capacity_kg": 630000,
+      "covers_demand": true,
+      "demand_kg": 469514.4,
+      "launches_per_360_days": 14,
+      "second_line_interval_days": 30
+    },
+    {
+      "capacity_kg": 450000,
+      "covers_demand": false,
+      "demand_kg": 469514.4,
+      "launches_per_360_days": 10,
+      "second_line_interval_days": 45
+    },
+    {
+      "capacity_kg": 360000,
+      "covers_demand": false,
+      "demand_kg": 469514.4,
+      "launches_per_360_days": 8,
+      "second_line_interval_days": 60
+    }
+  ],
+  "design_study_passenger_service": [
+    {
+      "overdue_share_nominal": 0.003,
+      "overdue_share_one_visit_lost": 0.0434,
+      "people": 48,
+      "reliefs_due_per_visit": 12.0
+    },
+    {
+      "overdue_share_nominal": 0.0183,
+      "overdue_share_one_visit_lost": 0.0905,
+      "people": 56,
+      "reliefs_due_per_visit": 14.0
+    },
+    {
+      "overdue_share_nominal": 0.2332,
+      "overdue_share_one_visit_lost": 0.2894,
+      "people": 78,
+      "reliefs_due_per_visit": 19.5
+    },
+    {
+      "overdue_share_nominal": 0.4146,
+      "overdue_share_one_visit_lost": 0.4556,
+      "people": 112,
+      "reliefs_due_per_visit": 28.0
+    }
+  ],
+  "design_study_water": [
+    {
+      "interval_days": 14,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 135,
+          "min_food_cover_days": 51.2,
+          "runs_without_shortage": 5,
+          "worst_short_days": 0
+        },
+        "holds_at_best_phase": true,
+        "holds_at_every_phase": true,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 0
+      },
+      "people": 48,
+      "working_days": 86.8
+    },
+    {
+      "interval_days": 21,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 0,
+          "min_food_cover_days": 42.8,
+          "runs_without_shortage": 5,
+          "worst_short_days": 0
+        },
+        "holds_at_best_phase": true,
+        "holds_at_every_phase": true,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 0
+      },
+      "people": 48,
+      "working_days": 86.8
+    },
+    {
+      "interval_days": 28,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 0,
+          "min_food_cover_days": 35.8,
+          "runs_without_shortage": 5,
+          "worst_short_days": 0
+        },
+        "holds_at_best_phase": true,
+        "holds_at_every_phase": true,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 0
+      },
+      "people": 48,
+      "working_days": 86.8
+    },
+    {
+      "interval_days": 35,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 0,
+          "min_food_cover_days": 28.8,
+          "runs_without_shortage": 5,
+          "worst_short_days": 0
+        },
+        "holds_at_best_phase": true,
+        "holds_at_every_phase": true,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 0
+      },
+      "people": 48,
+      "working_days": 86.8
+    },
+    {
+      "interval_days": 45,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 0,
+          "min_food_cover_days": 21.8,
+          "runs_without_shortage": 5,
+          "worst_short_days": 0
+        },
+        "holds_at_best_phase": true,
+        "holds_at_every_phase": true,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 0
+      },
+      "people": 48,
+      "working_days": 86.8
+    },
+    {
+      "interval_days": 60,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 0,
+          "min_food_cover_days": 3.8,
+          "runs_without_shortage": 5,
+          "worst_short_days": 0
+        },
+        "holds_at_best_phase": true,
+        "holds_at_every_phase": true,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 0
+      },
+      "people": 48,
+      "working_days": 86.8
+    },
+    {
+      "interval_days": 14,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 0,
+          "min_food_cover_days": 16.8,
+          "runs_without_shortage": 5,
+          "worst_short_days": 0
+        },
+        "holds_at_best_phase": true,
+        "holds_at_every_phase": true,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 0
+      },
+      "people": 78,
+      "working_days": 53.4
+    },
+    {
+      "interval_days": 21,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 90,
+          "min_food_cover_days": 10.1,
+          "runs_without_shortage": 5,
+          "worst_short_days": 0
+        },
+        "holds_at_best_phase": true,
+        "holds_at_every_phase": true,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 0
+      },
+      "people": 78,
+      "working_days": 53.4
+    },
+    {
+      "interval_days": 28,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 0,
+          "min_food_cover_days": 2.4,
+          "runs_without_shortage": 5,
+          "worst_short_days": 0
+        },
+        "holds_at_best_phase": true,
+        "holds_at_every_phase": true,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 0
+      },
+      "people": 78,
+      "working_days": 53.4
+    },
+    {
+      "interval_days": 35,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 45,
+          "min_food_cover_days": 0.0,
+          "runs_without_shortage": 3,
+          "worst_short_days": 5
+        },
+        "holds_at_best_phase": false,
+        "holds_at_every_phase": false,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 6
+      },
+      "people": 78,
+      "working_days": 53.4
+    },
+    {
+      "interval_days": 45,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 45,
+          "min_food_cover_days": 0.0,
+          "runs_without_shortage": 0,
+          "worst_short_days": 25
+        },
+        "holds_at_best_phase": false,
+        "holds_at_every_phase": false,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 42
+      },
+      "people": 78,
+      "working_days": 53.4
+    },
+    {
+      "interval_days": 60,
+      "nominal": {
+        "best_phase": {
+          "first_launch_day": 45,
+          "min_food_cover_days": 0.0,
+          "runs_without_shortage": 0,
+          "worst_short_days": 105
+        },
+        "holds_at_best_phase": false,
+        "holds_at_every_phase": false,
+        "runs_per_phase": 5,
+        "worst_short_days_any_phase": 125
+      },
+      "people": 78,
+      "working_days": 53.4
+    }
+  ],
   "execution_mode": "l1_simulated_institutional_rehearsal",
   "food_readings": [
     {
@@ -110,7 +377,7 @@
       "food_short_days": 994,
       "last_expansion_arrival_day": null,
       "posts_filled_by_expansion": 0,
-      "replay_digest": "37249c3d95198ee49c6bc0f8e090bba089ca74adce7b32b8ad0ce3b7a3400553",
+      "replay_digest": "6843c528b72aee4464e6ecffb1ad00acd86bb8f11829eb0348bab9387e7d44bf",
       "scenario": "grow_to_112_major_only",
       "start": 78,
       "target": 112
@@ -127,7 +394,7 @@
       "food_short_days": 0,
       "last_expansion_arrival_day": null,
       "posts_filled_by_expansion": 0,
-      "replay_digest": "e3498110ce602c70407d0cdc97e6a586734b204119aecbce9a17efe2ef6126a3",
+      "replay_digest": "e34ac2734b8066ecf3ce084fd77df4de2a8b1605ac183019cf1efd28a52e884a",
       "scenario": "grow_to_112_intermediate_60",
       "start": 78,
       "target": 112
@@ -137,7 +404,7 @@
       "food_short_days": 0,
       "last_expansion_arrival_day": 1127,
       "posts_filled_by_expansion": 34,
-      "replay_digest": "4f5482edfe890031500692a02d9d4f55867311cab6192d031b0d4b8570906fdd",
+      "replay_digest": "796f8895b215684053565a0453df966fa7e098ef4384e5900734dc4efd17afb1",
       "scenario": "grow_to_112_intermediate_30",
       "start": 78,
       "target": 112
@@ -147,7 +414,7 @@
       "food_short_days": 0,
       "last_expansion_arrival_day": 1312,
       "posts_filled_by_expansion": 38,
-      "replay_digest": "2c9c60b6980d83375928cfc3a34812d84ea4ee8e925c26474debe41b7891695c",
+      "replay_digest": "ad40ba0fda22a4bc415cb6f8a8ea70e8a353a6d42fc0febea4c84951409aa9f6",
       "scenario": "recovered_waves_one_at_a_time",
       "start": 4,
       "target": 42
@@ -157,7 +424,7 @@
       "food_short_days": 0,
       "last_expansion_arrival_day": 407,
       "posts_filled_by_expansion": 38,
-      "replay_digest": "2094b9099495668713f8e173b0c4955efb079552ce5ddf1784ba04d16a023938",
+      "replay_digest": "46481a9b6844b43d464c80d3aebd3a1a7794daed02276825be474a0f5444eaba",
       "scenario": "same_people_one_wave",
       "start": 4,
       "target": 42
@@ -513,7 +780,7 @@
     "median_days_to_fill": 208,
     "min_food_cover_days": 0.0,
     "overdue_person_days": 1871,
-    "replay_digest": "996b0d6d9bd77dc7550ac7df7376df01582594bc2481c472ee04ace3a937b44f",
+    "replay_digest": "912335eadc75902d8fba7b06c51649dfda5c4d1224d15fb067f371e13f465e3b",
     "scenario": "sourced-baseline",
     "seed": 42,
     "vacant_person_days": 631

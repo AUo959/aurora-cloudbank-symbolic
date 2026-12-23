@@ -116,6 +116,48 @@ def test_station_accepts_growth_once_food_arrives_often_enough():
     assert len(simulation.staffing.seats) == base.initial_complement + 12
 
 
+def test_passenger_line_carries_people_but_no_stock():
+    base = _quiet(baseline_scenario())
+    cargo = replace(base.lines[0], carries_crew=False)
+    line = SupplyLine("passenger", 180, carries_crew=True, carries_stock=False, crew_seats=14, transit_days=(4, 4))
+    simulation, _ = _run(replace(base, lines=(cargo, line)))
+    launches = [event for event in simulation.events if event["kind"] == "launched"]
+    received = [event for event in simulation.events if event["kind"] == "shipment_received"]
+    assert max(event["passengers"] for event in launches if event["line"] == "passenger") == 14
+    assert all(event["passengers"] == 0 for event in launches if event["line"] == "major")
+    visits = [event for event in received if event["line"] == "passenger"]
+    assert visits
+    assert all(event["food_stored_kg"] == 0 and event["day"] % 180 == 4 for event in visits)
+
+
+def test_passenger_line_does_not_count_as_food_cover():
+    base = baseline_scenario()
+    line = SupplyLine("passenger", 10, carries_crew=True, carries_stock=False)
+    assert replace(base, lines=(*base.lines, line)).longest_planned_gap() == base.longest_planned_gap()
+
+
+def test_shortages_before_the_settling_period_are_not_counted():
+    base = _quiet(baseline_scenario(days=120), tour_days=5000)
+    cut_off = replace(base, lines=())
+    short = _run(cut_off)[1]
+    settled = _run(replace(cut_off, settle_days=100))[1]
+    assert short["first_food_short_day"] < 100
+    assert settled["food_short_days"] == 20
+
+
+def test_design_studies_are_pinned_and_labelled_as_proposals():
+    studies = load_operator_model()["design_studies"]
+    assert studies["status"].startswith("PROPOSED")
+    assert len(studies["revision"]) == 40
+    assert all(item["pull_request"] and len(item["sha256"]) == 64 for item in studies["inputs"].values())
+
+
+def test_cargo_mass_needs_eleven_typical_loads():
+    rows = {row["second_line_interval_days"]: row for row in adjudication.cargo_mass_cases(load_operator_model())}
+    assert rows[30]["covers_demand"]
+    assert not any(rows[interval]["covers_demand"] for interval in (None, 45, 60))
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -124,6 +166,9 @@ def test_station_accepts_growth_once_food_arrives_often_enough():
         {"transit_days": (70, 45)},
         {"expansion_waves": (0,)},
         {"lines": (SupplyLine("major", 0),)},
+        {"lines": (SupplyLine("passenger", 180, crew_seats=0),)},
+        {"lines": (SupplyLine("passenger", 180, transit_days=(4, 3)),)},
+        {"settle_days": 1080},
         {"lines": (SupplyLine("major", 10), SupplyLine("major", 20))},
     ],
 )

@@ -14,7 +14,7 @@ Everything it produces is run state. It names nobody, asserts no organization na
 | Recorded results | `simulation/receipts/ORION_L1__RECEIPT__OPERATOR_SIMULATION__v1.0__2026-12-23.json` |
 | Tests | `tests/test_l1_operator_simulation.py` |
 
-Reproduce the results in under a minute on four cores:
+Reproduce the results in about a minute on four cores:
 
 ```bash
 python simulation/l1_operator_adjudication.py --output receipt.json
@@ -80,12 +80,40 @@ Two organizational results depend on declared assumptions:
   recovered 2025 hiring-wave sizes takes 1,312 days from 4 to 42 people, against 407 in a single wave. Those waves are
   project records, so this is a scenario and not a founding date.
 
+## Codex's design studies
+
+Codex is reconstructing the physical station in about 115 draft pull requests in ORIONCORE. This simulation uses the
+five reports closest to the operator, pinned by revision and hash under `design_studies` in the model file. It does not
+use the rest. They are unmerged planning studies, so everything below is conditional on their assumptions.
+
+Codex's material economy study (ORIONCORE #205) had already shown that a literal 90-day food store fails before
+resupply. The food result above confirms it with a different model. It is not a new finding.
+
+| Codex input | What it means for the operator |
+| --- | --- |
+| Only 2,000 L of water is usable when the emergency tanks stay protected (#312) | With 78 people aboard, makeup water must launch at least every 28 days; 35 days fails. With 48 aboard, 60 days holds |
+| A separate passenger service with 14 relief places every 180 days (#221, #225) | It sustains 56 people on 720-day tours. At 78 people 23% of person-days run past the planned tour, and at 112 people 41% |
+| Up to 469.5 t of cargo needed per 360 days, mostly spare parts (#232) | Two major launches carry 90 t. Adding a 30-day second line at full loads carries 630 t; a 45-day line falls short at 450 t |
+
+A roughly monthly second line would therefore satisfy food, water and cargo mass together at 78 people. That is one
+answer and not proof that it flew: Codex also proposes local production, which would cut the cargo demand, and drawing
+on the emergency tanks would remove the water limit.
+
+The passenger places are the tightest limit on growth. Filling Codex's 112 cabins with people on 720-day tours needs 28
+relief places per visit, twice what the proposed service offers. Longer postings or permanent residents would reduce
+that. Codex's own relief study clears its queue with 24 core and 24 rotating posts, which matches the 48-person result.
+
+The readout lists 78 people as active and 48 as on station, so 48 may be the better figure for people aboard. The first
+run uses 78 throughout. The water and passenger tests run both.
+
 ## Limits
 
 - Tour length, seats, food mass, recruiting speed and early departures are assumptions with no station source. Each is
   listed with its reason in the model file.
 - The second line uses the same 45 to 70 day transit as the majors. A nearer supplier would relax the 60-day limit.
 - The food store stays sized for 78 people when the complement changes.
-- How people travel to Orion is unknown. The model puts them on the major launches.
+- How people travel to Orion is unknown. The first run puts them on the major launches; the design-study run uses
+  Codex's proposed passenger service.
+- Cargo mass is compared by total only. Food, water and spare parts do not yet compete for space on each launch.
 - Money is not modeled, because no source gives a budget or a funder.
 - The engine is not connected to `OrionL1Runtime`. It shares the staffing ledger format only.

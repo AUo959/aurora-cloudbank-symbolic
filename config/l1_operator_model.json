@@ -110,5 +110,68 @@
     "relief_notice_days": {"value": 270, "why": "One launch interval plus the longest transit, rounded up to a decision cycle"},
     "decision_cycle_days": {"value": 30, "why": "No source; the operator reviews requests monthly"},
     "approvals_per_cycle": {"value": 12, "why": "No source; caps how fast the operator can recruit"}
+  },
+  "design_studies": {
+    "status": "PROPOSED: Codex planning studies in unmerged draft pull requests; not canon and not station evidence",
+    "repository": "AUo959/Aurora_ORIONCORE_Directory_Main",
+    "revision": "7b731d8d4afc6dbab76ae50beacc3d7e74e940e1",
+    "inputs": {
+      "D-RESIDENTS": {
+        "value": 48,
+        "pull_request": 205,
+        "source": "docs/ORION__REPORT__MATERIAL_ECONOMY__v1.0__2026-12-12.md",
+        "sha256": "be1996d2dd7351a1eba6c49a8ce584fd119cbef68ab6989652a87b000f4f1755",
+        "reading": "The readout places 48 on station and lists 78 active across operations"
+      },
+      "D-WATER-FLOW": {
+        "value": 24,
+        "pull_request": 312,
+        "source": "docs/ORION__REPORT__WATER_AND_FOOD__v1.0__2026-12-19.md",
+        "sha256": "f28b2cced806d74513a702edf498880472b3b8803321f4c938de2f2068ab13d8",
+        "reading": "Litres per person-day: 4 drinking and 20 hygiene"
+      },
+      "D-WATER-RECOVERY": {
+        "value": 0.98,
+        "pull_request": 312,
+        "source": "docs/ORION__REPORT__WATER_AND_FOOD__v1.0__2026-12-19.md",
+        "sha256": "f28b2cced806d74513a702edf498880472b3b8803321f4c938de2f2068ab13d8",
+        "reading": "Share of water recovered the same day"
+      },
+      "D-WATER-WORKING": {
+        "value": 2000,
+        "pull_request": 312,
+        "source": "docs/ORION__REPORT__WATER_AND_FOOD__v1.0__2026-12-19.md",
+        "sha256": "f28b2cced806d74513a702edf498880472b3b8803321f4c938de2f2068ab13d8",
+        "reading": "Litres usable when the 14,200 L emergency tanks stay protected"
+      },
+      "D-PASSENGER-INTERVAL": {
+        "value": 180,
+        "pull_request": 221,
+        "source": "docs/ORION__REPORT__PASSENGER_SERVICE__v1.0__2026-12-12.md",
+        "sha256": "834fd31d1013313ef1402eca729498d6353b081077ea66c8a441eba6af1d2d83",
+        "reading": "Two scheduled rotation opportunities per 360-day year"
+      },
+      "D-PASSENGER-CRUISE": {
+        "value": [4, 4],
+        "pull_request": 221,
+        "source": "docs/ORION__REPORT__PASSENGER_SERVICE__v1.0__2026-12-12.md",
+        "sha256": "834fd31d1013313ef1402eca729498d6353b081077ea66c8a441eba6af1d2d83",
+        "reading": "Four-day cruise; ascent and transfer time are not included"
+      },
+      "D-PASSENGER-PAIRS": {
+        "value": 14,
+        "pull_request": 225,
+        "source": "docs/ORION__REPORT__INTEGRATED_DEVELOPMENT__v1.0__2026-12-12.md",
+        "sha256": "5a5459f540111374b2ed451e8c768db482025e20c4082ccd01663bae90963c6f",
+        "reading": "24 pairs less six partner, two leave and two protected pairs"
+      },
+      "D-MASS-DEMAND": {
+        "value": 469514.4,
+        "pull_request": 232,
+        "source": "docs/ORION__REPORT__INDUSTRIAL_ECOSYSTEM__v1.0__2026-12-13.md",
+        "sha256": "0724a114c2432fc6213cbb37d8ac3a296111d85058ae894e84dd662e6f85b659",
+        "reading": "Kilograms per 360 days: 420 t station and 30 t fleet replacements plus 19.5144 t food, water and titanium"
+      }
+    }
   }
 }

@@ -31,6 +31,12 @@ LAUNCH_PHASES = (0, 45, 90, 135)
 INTERMEDIATE_INTERVALS = (30, 45, 60, 75, 90, 120)
 TOURS = (360, 720, 1080)
 SEAT_COUNTS = (12, 18, 24, 40)
+WATER_INTERVALS = (14, 21, 28, 35, 45, 60)
+CARGO_INTERVALS = (30, 45, 60)
+RESIDENT_CASES = (48, 56, 78, 112)
+STUDY_YEAR_DAYS = 360
+# The Codex relief study also loses its fourth visit.
+CANCELLED_PASSENGER_VISIT = 3
 # One mid-run launch; the opening phase has settled by then.
 CANCELLED_MAJOR = 2
 # Midway between two majors, so a major arrival cannot hide the lost launch.
@@ -200,6 +206,85 @@ def growth_cases(model: Dict[str, Any], mapper: Mapper = map) -> List[Dict[str, 
     return list(mapper(_growth_run, cases))
 
 
+def _study_values(model: Dict[str, Any]) -> Dict[str, Any]:
+    """Return the proposed Codex planning values the design-study tests use."""
+    return {key: item["value"] for key, item in model["design_studies"]["inputs"].items()}
+
+
+def water_sweep(model: Dict[str, Any], mapper: Mapper = map) -> List[Dict[str, Any]]:
+    """Find how often makeup water must arrive when only the working stock is usable."""
+    study = _study_values(model)
+    working = float(study["D-WATER-WORKING"])
+    makeup = study["D-WATER-FLOW"] * (1 - study["D-WATER-RECOVERY"])
+    base = baseline_scenario(model)
+    # The run opens with nothing in transit, so wait for the first deliveries before judging the cadence.
+    settle = base.transit_days[1] + max(WATER_INTERVALS)
+    base = replace(base, food=StationFood(working, working, makeup), settle_days=settle)
+    people = (study["D-RESIDENTS"], base.initial_complement)
+    cases = [(count, interval) for count in people for interval in WATER_INTERVALS]
+    scenarios = [replace(base, initial_complement=count) for count, _ in cases]
+    outcomes = mapper(_food_outcome, scenarios, [interval for _, interval in cases])
+    return [
+        {
+            "people": count,
+            "interval_days": interval,
+            "working_days": round(working / (count * makeup), 1),
+            "nominal": outcome,
+        }
+        for (count, interval), outcome in zip(cases, outcomes)
+    ]
+
+
+def _passenger_row(base: OperatorScenario, line: SupplyLine, people: int) -> Dict[str, Any]:
+    """Measure late reliefs when people travel on their own scheduled service."""
+    cargo = [replace(item, carries_crew=False) for item in base.lines]
+    result: Dict[str, Any] = {"people": people}
+    for name, cancelled in (("nominal", ()), ("one_visit_lost", (CANCELLED_PASSENGER_VISIT,))):
+        lines = (*cargo, replace(line, cancelled_launches=cancelled))
+        case = replace(base, lines=lines, initial_complement=people)
+        runs = [_run(replace(case, seed=seed)) for seed in ROTATION_SEEDS]
+        late = sum(run["overdue_person_days"] for run in runs) / (len(runs) * people * base.days)
+        result[f"overdue_share_{name}"] = round(late, 4)
+    result["reliefs_due_per_visit"] = round(people * line.interval_days / base.personnel.tour_days, 1)
+    return result
+
+
+def passenger_service_cases(model: Dict[str, Any], mapper: Mapper = map) -> List[Dict[str, Any]]:
+    """Rotate crews of several sizes on the proposed separate passenger service."""
+    study = _study_values(model)
+    base = _with_lines(baseline_scenario(model, days=2160), 0, 45)
+    line = SupplyLine(
+        "passenger",
+        study["D-PASSENGER-INTERVAL"],
+        carries_crew=True,
+        carries_stock=False,
+        crew_seats=study["D-PASSENGER-PAIRS"],
+        transit_days=tuple(study["D-PASSENGER-CRUISE"]),
+    )
+    count = len(RESIDENT_CASES)
+    return list(mapper(_passenger_row, [base] * count, [line] * count, RESIDENT_CASES))
+
+
+def cargo_mass_cases(model: Dict[str, Any], _mapper: Mapper = map) -> List[Dict[str, Any]]:
+    """Compare yearly cargo capacity with the proposed station and fleet demand."""
+    demand = _study_values(model)["D-MASS-DEMAND"]
+    load = model["evidence"]["E-LOAD"]["value"]
+    majors = STUDY_YEAR_DAYS // model["evidence"]["E-MAJOR-RESUPPLY"]["value"]
+    rows = []
+    for interval in (None, *CARGO_INTERVALS):
+        launches = majors + (STUDY_YEAR_DAYS // interval if interval else 0)
+        rows.append(
+            {
+                "second_line_interval_days": interval,
+                "launches_per_360_days": launches,
+                "capacity_kg": launches * load,
+                "demand_kg": demand,
+                "covers_demand": launches * load >= demand,
+            }
+        )
+    return rows
+
+
 def build_receipt(model: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Run every test and return the complete deterministic record."""
     model = model or load_operator_model()
@@ -208,6 +293,9 @@ def build_receipt(model: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "intermediate_line_sweep": intermediate_line_sweep,
         "rotation_sweep": rotation_sweep,
         "growth_cases": growth_cases,
+        "design_study_water": water_sweep,
+        "design_study_passenger_service": passenger_service_cases,
+        "design_study_cargo_mass": cargo_mass_cases,
     }
     with ProcessPoolExecutor() as pool:
         results = {name: build(model, pool.map) for name, build in sections.items()}
@@ -221,6 +309,7 @@ def build_receipt(model: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "rotation_seeds": list(ROTATION_SEEDS),
         "launch_phases": list(LAUNCH_PHASES),
         "assumptions": {key: item["value"] for key, item in model["assumptions"].items()},
+        "design_studies": {key: model["design_studies"][key] for key in ("status", "repository", "revision")},
         "operator_unknowns": model["unknown"],
         "sourced_baseline": _run(baseline_scenario(model)),
         **results,

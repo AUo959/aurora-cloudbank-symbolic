@@ -299,18 +299,18 @@ class OperatorSimulation:
         if index in line.cancelled_launches:
             self._log("operator.supply", "launch_cancelled", line=line.name, index=index)
             return
-        passengers = self._select_passengers() if line.carries_crew else []
-        shortest, longest = self.scenario.transit_days
+        passengers = self._select_passengers(line) if line.carries_crew else []
+        shortest, longest = self.scenario.transit_for(line)
         transit = shortest + int(self._draw("transit", line.name, index) * (longest - shortest + 1))
-        food_kg = min(self.scenario.food.store_kg, self.scenario.load_kg)
+        food_kg = min(self.scenario.food.store_kg, self.scenario.load_kg) if line.carries_stock else 0.0
         self.shipments.append(Shipment(line.name, self.day + transit, food_kg, passengers))
         self._log("operator.supply", "launched", line=line.name, index=index, passengers=len(passengers))
 
-    def _select_passengers(self) -> List[PostRequest]:
+    def _select_passengers(self, line: SupplyLine) -> List[PostRequest]:
         aboard = {item.seat for shipment in self.shipments for item in shipment.passengers}
         ready = [item for item in self.requests.values() if item.approved_day is not None and item.seat not in aboard]
         ready.sort(key=lambda item: (item.reason != "vacancy", item.raised_day, item.seat))
-        return ready[: self.scenario.personnel.crew_seats_per_window]
+        return ready[: line.crew_seats or self.scenario.personnel.crew_seats_per_window]
 
     def _cover_days(self, food_kg: float, people: int) -> float:
         draw = self.scenario.food.daily_draw_kg(people)
@@ -322,6 +322,9 @@ class OperatorSimulation:
         people = len(self.occupants)
         draw = self.scenario.food.daily_draw_kg(people)
         totals.vacant_person_days += len(self.staffing.seats) - people
+        if self.day < self.scenario.settle_days:
+            totals.food_kg = max(0.0, totals.food_kg - draw)
+            return
         if totals.food_kg + 1e-9 < draw:
             totals.short_days += 1
             if totals.first_short_day is None:

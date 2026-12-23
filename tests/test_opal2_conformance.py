@@ -109,7 +109,7 @@ def test_external_references_are_reported_and_never_fetched(monkeypatch):
     tool = _Tool(input_schema=schema)
     assert [f.code for f in check_manifest_schemas(tool.manifest)] == ["OPC-S003"]
     findings = check_fixture_static(tool.manifest, "fixtures/r.json", {"input": {"text": "ab"}})
-    assert [f.code for f in findings] == ["OPC-F002"] and "retrieval is disabled" in findings[0].message
+    assert [f.code for f in findings] == ["OPC-S003"] and "retrieval is disabled" in findings[0].message
 
 
 def test_broken_local_refs_fail_and_literal_refs_do_not():
@@ -123,6 +123,29 @@ def test_broken_local_refs_fail_and_literal_refs_do_not():
     assert check_manifest_schemas(_Tool(input_schema=literal).manifest) == []
     local = {"type": "object", "$defs": {"t": {"type": "string"}}, "properties": {"text": {"$ref": "#/$defs/t"}}}
     assert check_manifest_schemas(_Tool(input_schema=local).manifest) == []
+
+
+def test_embedded_resources_and_dynamic_refs_are_outside_0_1():
+    """$id below the root and $dynamicRef are reported as unsupported, so no negative fixture can absorb them."""
+    embedded = {"type": "object", "properties": {"x": {"$id": "child", "$defs": {"t": {}}, "$ref": "#/$defs/t"}}}
+    dynamic = {"type": "object", "properties": {"x": {"$dynamicRef": "#/$defs/missing"}}}
+    for schema in (embedded, dynamic):
+        tool = _Tool(input_schema=schema)
+        assert "OPC-S003" in [f.code for f in check_manifest_schemas(tool.manifest)]
+        report = run_conformance_sync(tool, {"fixtures/e.json": {"input": {"x": 1}, "expect_error": "input"}})
+        assert not report.passed and "OPC-S003" in _codes(report)
+
+
+def test_a_resolution_failure_never_satisfies_a_negative_fixture(monkeypatch):
+    """If validation hits an unresolvable reference, the fixture gets OPC-S003, not an accepted input error."""
+    import modules.opal2.tool_conformance as conformance
+
+    def _raise(schema, value):
+        raise conformance._SchemaResolutionError("unresolvable reference")
+
+    monkeypatch.setattr(conformance, "_schema_errors", _raise)
+    fixture = {"input": {"text": "ab"}, "expect_error": "input"}
+    assert [f.code for f in check_fixture_static(_Tool().manifest, "fixtures/n.json", fixture)] == ["OPC-S003"]
 
 
 def test_pattern_properties_declare_expected_fields():

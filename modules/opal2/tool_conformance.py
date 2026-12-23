@@ -101,37 +101,54 @@ _LITERAL_KEYWORDS = frozenset({"const", "enum", "default", "examples"})
 _SCHEMA_MAP_KEYWORDS = frozenset({"properties", "patternProperties", "$defs", "definitions", "dependentSchemas"})
 
 
-def _schema_refs(node: Any) -> List[str]:
-    """Return the ``$ref`` values in schema positions only (literal data under const/enum/... is not walked)."""
+def _schema_nodes(node: Any) -> List[Mapping[str, Any]]:
+    """Return every schema object in schema positions (literal data under const/enum/... is not walked)."""
     if isinstance(node, list):
-        return [ref for item in node for ref in _schema_refs(item)]
+        return [sub for item in node for sub in _schema_nodes(item)]
     if not isinstance(node, Mapping):
         return []
-    refs = [node["$ref"]] if isinstance(node.get("$ref"), str) else []
+    nodes: List[Mapping[str, Any]] = [node]
     for key, value in node.items():
-        refs.extend(_child_refs(key, value))
-    return refs
+        nodes.extend(_child_nodes(key, value))
+    return nodes
 
 
-def _child_refs(key: str, value: Any) -> List[str]:
-    """Return the refs under one keyword of a schema object."""
+def _child_nodes(key: str, value: Any) -> List[Mapping[str, Any]]:
+    """Return the schema objects under one keyword of a schema object."""
     if key in _LITERAL_KEYWORDS:
         return []
     if key in _SCHEMA_MAP_KEYWORDS and isinstance(value, Mapping):
-        return [ref for sub in value.values() for ref in _schema_refs(sub)]
-    return _schema_refs(value)
+        return [sub for item in value.values() for sub in _schema_nodes(item)]
+    return _schema_nodes(value)
 
 
-def _unresolvable_refs(schema: Mapping[str, Any]) -> List[str]:
-    """Return refs that cannot be resolved inside the schema itself (external ones are never fetched)."""
+def _reference_problems(schema: Mapping[str, Any]) -> List[str]:
+    """Return why a schema's references are unsupported or unresolvable in ``.opaltool`` 0.1.
+
+    0.1 schemas are single, self-contained documents: embedded resources (``$id`` below the root) and dynamic
+    references are not supported, so every ``$ref`` resolves against the root, and nothing is ever fetched.
+    """
+    nodes = _schema_nodes(schema)
+    problems = [f"embedded schema resource ($id) is not supported: {n['$id']}" for n in nodes[1:] if "$id" in n]
+    problems += [f"dynamic reference is not supported: {n['$dynamicRef']}" for n in nodes if "$dynamicRef" in n]
+    refs = sorted({n["$ref"] for n in nodes if isinstance(n.get("$ref"), str)})
+    return problems + [f"unresolvable or external reference: {ref}" for ref in _unresolved(schema, refs)]
+
+
+def _unresolved(schema: Mapping[str, Any], refs: List[str]) -> List[str]:
+    """Return the refs that do not resolve against the schema root; retrieval is refused."""
     resolver = Registry(retrieve=_refuse_retrieval).resolver_with_root(DRAFT202012.create_resource(dict(schema)))
     broken = []
-    for ref in sorted(set(_schema_refs(schema))):
+    for ref in refs:
         try:
             resolver.lookup(ref)
         except Unresolvable:
             broken.append(ref)
     return broken
+
+
+class _SchemaResolutionError(Exception):
+    """A reference could not be resolved while validating; never counts as an ordinary violation."""
 
 
 def check_manifest_schemas(manifest: ToolManifest) -> List[ConformanceFinding]:
@@ -148,10 +165,7 @@ def check_manifest_schemas(manifest: ToolManifest) -> List[ConformanceFinding]:
         except SchemaError as exc:
             findings.append(ConformanceFinding(code, f"{name} is not a valid JSON Schema: {exc.message}"))
         else:
-            findings.extend(
-                ConformanceFinding("OPC-S003", f"{name} has an unresolvable or external reference: {ref}")
-                for ref in _unresolvable_refs(schema)
-            )
+            findings.extend(ConformanceFinding("OPC-S003", f"{name}: {why}") for why in _reference_problems(schema))
     return findings
 
 
@@ -160,7 +174,7 @@ def _schema_errors(schema: Mapping[str, Any], value: Any) -> List[str]:
     try:
         return sorted(error.message for error in _validator(schema).iter_errors(value))
     except Unresolvable as exc:
-        return [f"unresolvable reference (retrieval is disabled): {exc}"]
+        raise _SchemaResolutionError(f"unresolvable reference (retrieval is disabled): {exc}") from exc
 
 
 def _fixture_shape(name: str, fixture: Any) -> List[ConformanceFinding]:
@@ -209,7 +223,10 @@ def check_fixture_static(manifest: ToolManifest, name: str, fixture: Any) -> Lis
     shape = _fixture_shape(name, fixture)
     if shape:
         return shape
-    errors = _schema_errors(manifest.input_schema, fixture["input"])
+    try:
+        errors = _schema_errors(manifest.input_schema, fixture["input"])
+    except _SchemaResolutionError as exc:
+        return [ConformanceFinding("OPC-S003", f"input_schema: {exc}", name)]
     if fixture.get("expect_error") == EXPECT_INPUT_ERROR:
         if not errors:
             return [ConformanceFinding("OPC-F006", "fixture expects an input error but its input is valid", name)]
@@ -248,15 +265,21 @@ async def _run_success_fixture(
         first = await _output_snapshot(registry, manifest.tool_id, fixture)
     except (ToolContractError, ValueError, TypeError) as exc:
         return [ConformanceFinding("OPC-R001", f"tool refused or failed a valid input: {exc}", name)]
-    findings = [
-        ConformanceFinding("OPC-R002", f"output violates the output schema: {msg}", name)
-        for msg in _schema_errors(manifest.output_schema, first)
-    ]
+    findings = _output_findings(manifest, name, first)
     for key in _subset_mismatches(fixture.get("expected", {}), first):
         findings.append(ConformanceFinding("OPC-R003", f"output field '{key}' does not match the fixture", name))
     if manifest.deterministic:
         findings.extend(await _check_rerun(registry, manifest.tool_id, name, fixture, first))
     return findings
+
+
+def _output_findings(manifest: ToolManifest, name: str, output: JsonObject) -> List[ConformanceFinding]:
+    """Check an output against the full output schema; a resolution failure is its own finding."""
+    try:
+        errors = _schema_errors(manifest.output_schema, output)
+    except _SchemaResolutionError as exc:
+        return [ConformanceFinding("OPC-S003", f"output_schema: {exc}", name)]
+    return [ConformanceFinding("OPC-R002", f"output violates the output schema: {msg}", name) for msg in errors]
 
 
 async def _output_snapshot(registry: ToolRegistry, tool_id: str, fixture: Mapping[str, Any]) -> JsonObject:

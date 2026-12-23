@@ -91,11 +91,17 @@ JSON Schema (Draft 2020-12, via `jsonschema`), not only the runtime subset:
 
 | Code | Meaning |
 | --- | --- |
-| `OPC-S000`-`S003` | `jsonschema` missing, a manifest schema is not valid JSON Schema, or it has a `$ref` that does not resolve inside the schema (external references are never fetched; `$ref`-shaped data under `const`, `enum`, `default` or `examples` is not a reference) |
+| `OPC-S000`-`S003` | `jsonschema` missing, a manifest schema is not valid JSON Schema, or its references fall outside 0.1 (see below) |
 | `OPC-F000` | no fixtures (a tool with no fixtures does not pass) |
 | `OPC-F001`-`F006` | malformed fixture, input that breaks the schema, undeclared expectation, or a wrong `expect_error` claim |
 | `OPC-R001`-`R005` | run-time failures: error, output outside the schema, expectation mismatch, nondeterminism |
 | `OPC-V001` | the runtime validator accepts input the full schema rejects (a validator gap) |
+
+Schemas in 0.1 are single self-contained documents: no `$id` below the root,
+no `$dynamicRef`, and every `$ref` must resolve against the root. External
+references are never fetched, `$ref`-shaped data under `const`, `enum`,
+`default` or `examples` is data, and a reference that fails during validation
+is always `OPC-S003`, never an accepted input error.
 
 `check_package(path)` is static: it reads fixtures through
 `read_opaltool_fixtures` without extracting or importing anything, and its

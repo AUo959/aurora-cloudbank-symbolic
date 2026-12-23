@@ -9,7 +9,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
+from functools import partial
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -23,8 +26,9 @@ SEEDS = (7, 42, 99)
 SECOND_LINE = "intermediate"
 STUDY_YEAR_DAYS = 360
 LOST_LAUNCH_DAY = 630
+Case = Tuple[str, Optional[int], float, str, int, bool]
 # (name, second-line interval, second-line load in kg, policy, people aboard, lose one launch)
-CASES: Tuple[Tuple[str, Optional[int], float, str, int, bool], ...] = (
+CASES: Tuple[Case, ...] = (
     ("major_launches_only", None, 0, LIFE_SUPPORT_FIRST, 78, False),
     ("load_5t", 28, 5000, LIFE_SUPPORT_FIRST, 78, False),
     ("load_15t", 28, 15000, LIFE_SUPPORT_FIRST, 78, False),
@@ -73,25 +77,23 @@ def _worst_results(runs: List[Dict[str, Any]], pipeline_kg: float) -> Dict[str, 
     }
 
 
-def cargo_cases(model: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Run every case and keep the worst result across seeds."""
-    rows = []
-    for name, interval, load, policy, people, lost in CASES:
-        scenario = cargo_scenario(model, interval, people, lost)
-        plan = cargo_plan(model, load or None, policy)
-        runs = [CargoOperatorSimulation(replace(scenario, seed=seed), plan).run() for seed in SEEDS]
-        # Spares still on order for one interval plus one transit are not a growing backlog.
-        pipeline = plan.spares_kg_per_day * (scenario.transit_days[1] + (interval or scenario.lines[0].interval_days))
-        case = {
-            "case": name,
-            "second_line_interval_days": interval,
-            "second_line_load_kg": load or None,
-            "policy": policy,
-            "people": people,
-            "one_launch_lost": lost,
-        }
-        rows.append({**case, **_worst_results(runs, pipeline)})
-    return rows
+def cargo_case(model: Dict[str, Any], case: Case) -> Dict[str, Any]:
+    """Run one case and keep the worst result across seeds."""
+    name, interval, load, policy, people, lost = case
+    scenario = cargo_scenario(model, interval, people, lost)
+    plan = cargo_plan(model, load or None, policy)
+    runs = [CargoOperatorSimulation(replace(scenario, seed=seed), plan).run() for seed in SEEDS]
+    # Spares still on order for one interval plus one transit are not a growing backlog.
+    pipeline = plan.spares_kg_per_day * (scenario.transit_days[1] + (interval or scenario.lines[0].interval_days))
+    row = {
+        "case": name,
+        "second_line_interval_days": interval,
+        "second_line_load_kg": load or None,
+        "policy": policy,
+        "people": people,
+        "one_launch_lost": lost,
+    }
+    return {**row, **_worst_results(runs, pipeline)}
 
 
 def runtime_rehearsal(model: Dict[str, Any], days: int = 360) -> Dict[str, Any]:
@@ -115,6 +117,11 @@ def runtime_rehearsal(model: Dict[str, Any], days: int = 360) -> Dict[str, Any]:
 def build_receipt(model: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Return the complete deterministic record."""
     model = model or load_operator_model()
+    # Forked workers inherit the coverage tracer of a test session and run many times slower.
+    with ProcessPoolExecutor(mp_context=get_context("spawn")) as pool:
+        rehearsal = pool.submit(runtime_rehearsal, model)
+        cases = list(pool.map(partial(cargo_case, model), CASES))
+        rehearsed = rehearsal.result()
     return {
         "receipt_id": "ORION_L1__RECEIPT__OPERATOR_CARGO_AND_RUNTIME__v1.0__2026-12-23",
         "layer": "L1",
@@ -123,8 +130,8 @@ def build_receipt(model: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "canonrec_revision": model["canonrec_revision"],
         "design_studies": {key: model["design_studies"][key] for key in ("status", "repository", "revision")},
         "seeds": list(SEEDS),
-        "cargo_cases": cargo_cases(model),
-        "runtime_rehearsal": runtime_rehearsal(model),
+        "cargo_cases": cases,
+        "runtime_rehearsal": rehearsed,
     }
 
 

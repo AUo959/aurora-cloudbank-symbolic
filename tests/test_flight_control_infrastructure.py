@@ -27,15 +27,26 @@ class TestFlightControlInfrastructure:
         demo = flight_control_path / "demo_infrastructure.js"
         assert demo.exists(), f"Demo script not found at {demo}"
         return demo
-    
-    def test_infrastructure_demo_execution(self, demo_script):
-        """Test that infrastructure demo executes without errors."""
-        result = subprocess.run(
+
+    @pytest.fixture(scope="class")
+    def demo_directory(self, tmp_path_factory):
+        """Directory the demo runs in, where it writes its manifests."""
+        return tmp_path_factory.mktemp("flight_control_demo")
+
+    @pytest.fixture(scope="class")
+    def demo_run(self, demo_script, demo_directory):
+        """Run the demo once: it takes about 33 seconds and every test reads the same output."""
+        return subprocess.run(
             ["node", str(demo_script)],
             capture_output=True,
             text=True,
             timeout=60,
+            cwd=demo_directory,
         )
+    
+    def test_infrastructure_demo_execution(self, demo_run):
+        """Test that infrastructure demo executes without errors."""
+        result = demo_run
         
         # Demo should complete successfully
         assert result.returncode == 0, f"Demo failed: {result.stderr}"
@@ -48,21 +59,11 @@ class TestFlightControlInfrastructure:
         assert "Enhanced Docking Sequence" in output
         assert "Infrastructure demo complete" in output
     
-    def test_dlp_manifest_generation(self, demo_script, tmp_path):
+    def test_dlp_manifest_generation(self, demo_run, demo_directory):
         """Test DLP manifest file generation and structure."""
-        # Run demo (manifests saved to ./station_manifests)
-        manifest_dir = tmp_path / "station_manifests"
-        manifest_dir.mkdir()
-        
-        # Note: Demo creates manifests in default location, check there
-        demo_manifest_dir = Path("./station_manifests")
-        
-        result = subprocess.run(
-            ["node", str(demo_script)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
+        demo_manifest_dir = demo_directory / "station_manifests"
+
+        result = demo_run
         assert result.returncode == 0
         
         # Check manifests were created (files named {timestamp}_{context}_MANIFEST-*.json)
@@ -92,20 +93,10 @@ class TestFlightControlInfrastructure:
         assert "craftCount" in manifest["metadata"]
         assert "dockCount" in manifest["metadata"]
         assert "trafficSlotCount" in manifest["metadata"]  # Changed from trafficSlots
-        
-        # Cleanup
-        for m in manifests:
-            m.unlink()
-        demo_manifest_dir.rmdir()
     
-    def test_maintenance_orchestration_workflow(self, demo_script):
+    def test_maintenance_orchestration_workflow(self, demo_run):
         """Test maintenance task scheduling and completion flow."""
-        result = subprocess.run(
-            ["node", str(demo_script)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
+        result = demo_run
         assert result.returncode == 0
         
         output = result.stdout
@@ -120,14 +111,9 @@ class TestFlightControlInfrastructure:
         assert "Maintenance Summary" in output
         assert "scheduled" in output or "completed" in output
     
-    def test_docking_sequence_phases(self, demo_script):
+    def test_docking_sequence_phases(self, demo_run):
         """Test enhanced docking sequence phase progression."""
-        result = subprocess.run(
-            ["node", str(demo_script)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
+        result = demo_run
         assert result.returncode == 0
         
         output = result.stdout
@@ -157,14 +143,9 @@ class TestFlightControlInfrastructure:
         assert "Safety checks:" in output
         assert "Docking sequence complete" in output
     
-    def test_system_integration(self, demo_script):
+    def test_system_integration(self, demo_run):
         """Test all systems working together in sequence."""
-        result = subprocess.run(
-            ["node", str(demo_script)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
+        result = demo_run
         assert result.returncode == 0
         
         output = result.stdout
@@ -189,14 +170,9 @@ class TestFlightControlInfrastructure:
         assert "Craft:" in output
         assert "Fuel:" in output
     
-    def test_dlp_manifest_validation(self, demo_script):
+    def test_dlp_manifest_validation(self, demo_run):
         """Test that manifests pass internal validation."""
-        result = subprocess.run(
-            ["node", str(demo_script)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
+        result = demo_run
         assert result.returncode == 0
         
         output = result.stdout
@@ -205,14 +181,9 @@ class TestFlightControlInfrastructure:
         assert "Validation: ✅ VALID" in output
         assert "❌ INVALID" not in output
     
-    def test_telemetry_bus_integration(self, demo_script):
+    def test_telemetry_bus_integration(self, demo_run):
         """Test EventEmitter telemetry bus emissions."""
-        result = subprocess.run(
-            ["node", str(demo_script)],
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
+        result = demo_run
         assert result.returncode == 0
         
         output = result.stdout

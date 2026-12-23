@@ -13,7 +13,7 @@ import json
 import math
 from collections import Counter
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from l1_operator_model import DAYS_PER_YEAR, OperatorScenario, SupplyLine
 from l1_runtime_types import GovernanceReceipt
@@ -49,6 +49,7 @@ class Shipment:
     line: str
     arrival_day: int
     food_kg: float
+    other_kg: Dict[str, float] = field(default_factory=dict)
     passengers: List[PostRequest] = field(default_factory=list)
 
 
@@ -74,15 +75,40 @@ class RunTotals:
     fill_days: List[int] = field(default_factory=list)
 
 
+class StandaloneLedger:
+    """Keep the staffing ledger when the operator runs without the station runtime."""
+
+    def __init__(self) -> None:
+        """Start with no personnel."""
+        self.staffing = StaffingRunState()
+
+    def hire(self, demand: StaffingDemand, receipt: GovernanceReceipt, day: int) -> Dict[str, Any]:
+        """Fill one seat and return the ledger action."""
+        decision = plan_staffing_action(self.staffing, demand)
+        return apply_staffing_decision(self.staffing, demand, decision, receipt_id=receipt.receipt_id, tick=day)
+
+    def release(self, personnel_id: str, provenance: str, reason: str, receipt: GovernanceReceipt, day: int) -> None:
+        """Transfer one person off the station."""
+        transfer_personnel_from_orion(
+            self.staffing,
+            personnel_id,
+            provenance=provenance,
+            rationale=reason,
+            receipt_id=receipt.receipt_id,
+            tick=day,
+        )
+
+
 class OperatorSimulation:
     """Advance the operator and its station one day at a time."""
 
-    def __init__(self, scenario: OperatorScenario) -> None:
+    def __init__(self, scenario: OperatorScenario, ledger: Optional[Any] = None) -> None:
         """Seat the opening complement and open the ledger."""
         scenario.validate()
         self.scenario = scenario
         self.day = 0
-        self.staffing = StaffingRunState()
+        self.ledger = ledger or StandaloneLedger()
+        self.staffing = self.ledger.staffing
         self.occupants: Dict[str, Occupant] = {}
         self.requests: Dict[str, PostRequest] = {}
         self.shipments: List[Shipment] = []
@@ -95,18 +121,22 @@ class OperatorSimulation:
     def run(self) -> Dict[str, Any]:
         """Run the whole horizon and return the summary."""
         for day in range(self.scenario.days):
-            self.day = day
-            self._receive_shipments()
-            self._process_exits()
-            self._request_reliefs()
-            if day % self.scenario.personnel.decision_cycle_days == 0:
-                self._review_requests()
-                self._propose_expansion()
-            for line in self.scenario.lines:
-                self._launch(line)
-            self._feed_station()
+            self.step(day)
         self.staffing.validate()
         return self.summary()
+
+    def step(self, day: int) -> None:
+        """Run one operator day."""
+        self.day = day
+        self._receive_shipments()
+        self._process_exits()
+        self._request_reliefs()
+        if day % self.scenario.personnel.decision_cycle_days == 0:
+            self._review_requests()
+            self._propose_expansion()
+        for line in self.scenario.lines:
+            self._launch(line)
+        self._feed_station()
 
     def summary(self) -> Dict[str, Any]:
         """Return the measured outcome and a replay digest."""
@@ -180,12 +210,15 @@ class OperatorSimulation:
         arrived = [item for item in self.shipments if item.arrival_day == self.day]
         self.shipments = [item for item in self.shipments if item.arrival_day != self.day]
         for shipment in arrived:
-            room = self.scenario.food.store_kg - self.totals.food_kg
-            stored = min(room, shipment.food_kg)
-            self.totals.food_kg += stored
-            self._log("station", "shipment_received", line=shipment.line, food_stored_kg=round(stored, 1))
+            self._log("station", "shipment_received", line=shipment.line, **self._unload(shipment))
             for request in shipment.passengers:
                 self._board(request)
+
+    def _unload(self, shipment: Shipment) -> Dict[str, float]:
+        """Store the cargo that fits and report it."""
+        stored = min(self.scenario.food.store_kg - self.totals.food_kg, shipment.food_kg)
+        self.totals.food_kg += stored
+        return {"food_stored_kg": round(stored, 1)}
 
     def _board(self, request: PostRequest) -> None:
         """Relieve the current holder if there is one, then seat the arrival."""
@@ -201,9 +234,7 @@ class OperatorSimulation:
             attrition_or_leave=0 if request.reason == "expansion" else 1,
             program_expansion=request.reason == "expansion",
         )
-        receipt = self._receipt("arrival", request.seat)
-        decision = plan_staffing_action(self.staffing, demand)
-        action = apply_staffing_decision(self.staffing, demand, decision, receipt_id=receipt.receipt_id, tick=self.day)
+        action = self.ledger.hire(demand, self._receipt("arrival", request.seat), self.day)
         self._start_tour(request.seat, action["personnel_id"])
         del self.requests[request.seat]
         self.totals.fill_days.append(self.day - request.raised_day)
@@ -221,14 +252,8 @@ class OperatorSimulation:
 
     def _depart(self, seat: str, reason: str) -> None:
         occupant = self.occupants.pop(seat)
-        transfer_personnel_from_orion(
-            self.staffing,
-            occupant.personnel_id,
-            provenance=f"operator-run:{self.scenario.name}",
-            rationale=reason,
-            receipt_id=self._receipt("departure", seat).receipt_id,
-            tick=self.day,
-        )
+        provenance = f"operator-run:{self.scenario.name}"
+        self.ledger.release(occupant.personnel_id, provenance, reason, self._receipt("departure", seat), self.day)
         self._log("station", "crew_departed", seat=seat, reason=reason)
 
     def _process_exits(self) -> None:
@@ -302,9 +327,13 @@ class OperatorSimulation:
         passengers = self._select_passengers(line) if line.carries_crew else []
         shortest, longest = self.scenario.transit_for(line)
         transit = shortest + int(self._draw("transit", line.name, index) * (longest - shortest + 1))
-        food_kg = min(self.scenario.food.store_kg, self.scenario.load_kg) if line.carries_stock else 0.0
-        self.shipments.append(Shipment(line.name, self.day + transit, food_kg, passengers))
+        food_kg, other_kg = self._load_cargo(line) if line.carries_stock else (0.0, {})
+        self.shipments.append(Shipment(line.name, self.day + transit, food_kg, other_kg, passengers))
         self._log("operator.supply", "launched", line=line.name, index=index, passengers=len(passengers))
+
+    def _load_cargo(self, _line: SupplyLine) -> Tuple[float, Dict[str, float]]:
+        """Return the food and other cargo put on this launch."""
+        return min(self.scenario.food.store_kg, self.scenario.load_kg), {}
 
     def _select_passengers(self, line: SupplyLine) -> List[PostRequest]:
         aboard = {item.seat for shipment in self.shipments for item in shipment.passengers}
@@ -334,4 +363,4 @@ class OperatorSimulation:
         totals.min_cover_days = min(totals.min_cover_days, self._cover_days(totals.food_kg, people))
 
 
-__all__ = ["DIVISIONS", "OperatorSimulation"]
+__all__ = ["DIVISIONS", "OperatorSimulation", "Shipment", "StandaloneLedger"]

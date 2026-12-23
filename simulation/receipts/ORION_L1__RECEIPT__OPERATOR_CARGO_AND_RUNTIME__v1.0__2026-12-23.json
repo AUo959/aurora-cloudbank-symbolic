@@ -1,0 +1,281 @@
+{
+  "canon_status": "run_state",
+  "canonrec_revision": "c597209e855ac591056c9f715552abe9d47f8103",
+  "cargo_cases": [
+    {
+      "case": "major_launches_only",
+      "one_launch_lost": false,
+      "people": 78,
+      "policy": "life_support_first",
+      "replay_digests": [
+        "0edc89f3a8bdd4dffd9ed5ac7760e527276edd311500d22c773cd3a2d5cba038",
+        "5a36c8520f288505d55c055b2f562a4ea8429813feaad518992f55215917b751",
+        "978ddcf55d1c7abc2ca6ede8b82adea0de488d9f09ec5a752c8659a66e184984"
+      ],
+      "second_line_interval_days": null,
+      "second_line_load_kg": null,
+      "spares_keep_up": false,
+      "worst_food_short_days": 474,
+      "worst_spares_backlog_kg": 1165309,
+      "worst_spares_met_share": 0.137,
+      "worst_water_short_days": 702
+    },
+    {
+      "case": "load_5t",
+      "one_launch_lost": false,
+      "people": 78,
+      "policy": "life_support_first",
+      "replay_digests": [
+        "562908fe6b807e884a613f68b2d4669e3ace4f463eb3a796cbe2eab6d7f6acff",
+        "930fecb99dabe01a48508b80a79b194e9eff8cb7615c0f0f564af5b0a03ff9cd",
+        "684cb0ef667793a4173413ae832d5de5e31f94be55678fd75aea2fa0eb675ab9"
+      ],
+      "second_line_interval_days": 28,
+      "second_line_load_kg": 5000,
+      "spares_keep_up": false,
+      "worst_food_short_days": 0,
+      "worst_spares_backlog_kg": 1105298,
+      "worst_spares_met_share": 0.181,
+      "worst_water_short_days": 0
+    },
+    {
+      "case": "load_15t",
+      "one_launch_lost": false,
+      "people": 78,
+      "policy": "life_support_first",
+      "replay_digests": [
+        "59d41654889a13ba1b93f3999f6268c5ee8c2cd712e8c003740f108a37f20505",
+        "8882c10a5f91fc442dc1499ced9355751b18ccc43a79c6e82f0e506668b5ca66",
+        "e8a58e4ed6fbc63a92e51911a57f0a36e580394bbec6ba8a6b5482360203a2c6"
+      ],
+      "second_line_interval_days": 28,
+      "second_line_load_kg": 15000,
+      "spares_keep_up": false,
+      "worst_food_short_days": 0,
+      "worst_spares_backlog_kg": 758271,
+      "worst_spares_met_share": 0.438,
+      "worst_water_short_days": 0
+    },
+    {
+      "case": "load_30t",
+      "one_launch_lost": false,
+      "people": 78,
+      "policy": "life_support_first",
+      "replay_digests": [
+        "a119d8f46ebdf7d92d2db95e043c7839b57e6dd04da28d95019777f4d31d5de7",
+        "18adc6f7dca5618f7640b2c1ed59072f691135d57dcfde96f68b7c02d39dc436",
+        "4812f8767cf47b13daf5829e6fd506445502bf288c1a6ed86301da0677e79fd3"
+      ],
+      "second_line_interval_days": 28,
+      "second_line_load_kg": 30000,
+      "spares_keep_up": false,
+      "worst_food_short_days": 0,
+      "worst_spares_backlog_kg": 203271,
+      "worst_spares_met_share": 0.849,
+      "worst_water_short_days": 0
+    },
+    {
+      "case": "load_35t",
+      "one_launch_lost": false,
+      "people": 78,
+      "policy": "life_support_first",
+      "replay_digests": [
+        "f129d45c603f84c2fcda618eb41f748d0d0d1d5d68c81a4fee38ee42ac4bc9cf",
+        "8599de0cb48bba3e1ad3a9098e3d04b9016579c2580444389a74d4f4d73cb358",
+        "120a9c460563f2586828f4b2dce2bab3bd1b722a6445a4d697e72b19ce475367"
+      ],
+      "second_line_interval_days": 28,
+      "second_line_load_kg": 35000,
+      "spares_keep_up": true,
+      "worst_food_short_days": 0,
+      "worst_spares_backlog_kg": 46027,
+      "worst_spares_met_share": 0.966,
+      "worst_water_short_days": 0
+    },
+    {
+      "case": "load_45t",
+      "one_launch_lost": false,
+      "people": 78,
+      "policy": "life_support_first",
+      "replay_digests": [
+        "c4a90144fe206c4e8d6523156597c35b66627bce6d44b02d14468a2e69c4b965",
+        "3854c0929f84ee1228c20df4694be2bd6a63ed8ff084017dc5a8bcba59a8e395",
+        "c1fe38e7543707627436fa453848ff8524b6489e9a626b72c2b734b962aecea7"
+      ],
+      "second_line_interval_days": 28,
+      "second_line_load_kg": 45000,
+      "spares_keep_up": true,
+      "worst_food_short_days": 0,
+      "worst_spares_backlog_kg": 25141,
+      "worst_spares_met_share": 0.981,
+      "worst_water_short_days": 0
+    },
+    {
+      "case": "even_split_5t",
+      "one_launch_lost": false,
+      "people": 78,
+      "policy": "even_split",
+      "replay_digests": [
+        "e5d424fecd903b5ff7647e8643121d18f138a58c1efaf5c853bcae2f78ae8d51",
+        "fc6e2a225cb3bd22f0d2237ca87dcc9388588d6954a26f1efe4fe9f11a08fe04",
+        "d261856d442edecc1cea50b86094e398b1bdebac76874637ab8ed0afb0f0f523"
+      ],
+      "second_line_interval_days": 28,
+      "second_line_load_kg": 5000,
+      "spares_keep_up": false,
+      "worst_food_short_days": 89,
+      "worst_spares_backlog_kg": 1198333,
+      "worst_spares_met_share": 0.112,
+      "worst_water_short_days": 0
+    },
+    {
+      "case": "even_split_45t",
+      "one_launch_lost": false,
+      "people": 78,
+      "policy": "even_split",
+      "replay_digests": [
+        "e7d69326773f9d93b096f9cb7ec98345942536bcba946dd8900ce8cb7a6a3c84",
+        "a0eae12d3e2e7d71c43bcfa2f3eaeb5c4c79f78b0db645f8f20bd3b7a476f46a",
+        "e4f984dfdc8a50083092bd1badfa28174491f09c2b044a2580d7862aa8dc846a"
+      ],
+      "second_line_interval_days": 28,
+      "second_line_load_kg": 45000,
+      "spares_keep_up": false,
+      "worst_food_short_days": 0,
+      "worst_spares_backlog_kg": 705000,
+      "worst_spares_met_share": 0.478,
+      "worst_water_short_days": 0
+    },
+    {
+      "case": "lost_launch_28_days",
+      "one_launch_lost": true,
+      "people": 78,
+      "policy": "life_support_first",
+      "replay_digests": [
+        "154508a8399db821acd39a26ebf65403deda9c13e0fc53aff82a6bd4aee77e6e",
+        "2fe2fc4d7f089bb3fd2f3d89dc0ef4c1b4ac484492dea0b5c9c0f8dcb34f4585",
+        "c57cc89d4e5aa4d34506a1ebf8a3967aed220aee50d954ae791613a2f301cff5"
+      ],
+      "second_line_interval_days": 28,
+      "second_line_load_kg": 45000,
+      "spares_keep_up": true,
+      "worst_food_short_days": 0,
+      "worst_spares_backlog_kg": 25141,
+      "worst_spares_met_share": 0.981,
+      "worst_water_short_days": 7
+    },
+    {
+      "case": "lost_launch_14_days",
+      "one_launch_lost": true,
+      "people": 78,
+      "policy": "life_support_first",
+      "replay_digests": [
+        "9f3ac01280ec2222a0f5271da3434dabdcc1d7189d17f0b3a543ad22eb393511",
+        "b34a5761cda04069b7a54d029f94c6e96d288b2205d14ebab8fd218c13ec088e",
+        "284f1c308ec3a085cce051dcd3fea443c8874cf709258be60ab9a27386239197"
+      ],
+      "second_line_interval_days": 14,
+      "second_line_load_kg": 20000,
+      "spares_keep_up": true,
+      "worst_food_short_days": 0,
+      "worst_spares_backlog_kg": 35233,
+      "worst_spares_met_share": 0.974,
+      "worst_water_short_days": 0
+    },
+    {
+      "case": "people_48",
+      "one_launch_lost": false,
+      "people": 48,
+      "policy": "life_support_first",
+      "replay_digests": [
+        "8fee6f7c74a3f241909e6373e21f5bd16343507fc543f75d492a56e2a10a6cea",
+        "1be66e03af58c4e90d097516d504a79fc4aeef141f9fa6248890ce5495e46190",
+        "1cd54bcf63c89ac73e2fab1040cd7ec205333383f17ba9a4f2a719086249a3fa"
+      ],
+      "second_line_interval_days": 28,
+      "second_line_load_kg": 45000,
+      "spares_keep_up": true,
+      "worst_food_short_days": 0,
+      "worst_spares_backlog_kg": 23016,
+      "worst_spares_met_share": 0.983,
+      "worst_water_short_days": 0
+    },
+    {
+      "case": "people_112",
+      "one_launch_lost": false,
+      "people": 112,
+      "policy": "life_support_first",
+      "replay_digests": [
+        "f1a765c06ef6881622ac3f6ef61b321c92b6d3cdc8c7fe95f124f429c4ce68f2",
+        "f7cbba3c23d7668518e942337bfd32480810873e634dbf533eded74472e0c9bf",
+        "c4364bd1ca70fd084c9d14a3d11badc08dc2da2ab30733bf8ca2d3516434495c"
+      ],
+      "second_line_interval_days": 28,
+      "second_line_load_kg": 45000,
+      "spares_keep_up": true,
+      "worst_food_short_days": 0,
+      "worst_spares_backlog_kg": 27737,
+      "worst_spares_met_share": 0.979,
+      "worst_water_short_days": 77
+    }
+  ],
+  "design_studies": {
+    "repository": "AUo959/Aurora_ORIONCORE_Directory_Main",
+    "revision": "7b731d8d4afc6dbab76ae50beacc3d7e74e940e1",
+    "status": "PROPOSED: Codex planning studies in unmerged draft pull requests; not canon and not station evidence"
+  },
+  "execution_mode": "l1_simulated_institutional_rehearsal",
+  "layer": "L1",
+  "receipt_id": "ORION_L1__RECEIPT__OPERATOR_CARGO_AND_RUNTIME__v1.0__2026-12-23",
+  "runtime_rehearsal": {
+    "days": 360,
+    "governance_receipts_simulated": 72,
+    "matches_standalone_run": true,
+    "operator_summary": {
+      "arrivals": 36,
+      "arrived_without_room_kg": 73910,
+      "complement_end": 78,
+      "complement_start": 78,
+      "days": 360,
+      "event_counts": {
+        "crew_departed": 36,
+        "crew_joined": 36,
+        "launched": 15,
+        "personnel_approved": 66,
+        "personnel_deferred": 2,
+        "personnel_requested": 67,
+        "shipment_received": 13
+      },
+      "first_food_short_day": null,
+      "food_short_days": 0,
+      "loaded_kg": {
+        "food": 64516,
+        "spares": 554002,
+        "water": 17304
+      },
+      "median_days_to_fill": 229,
+      "min_food_cover_days": 42.3,
+      "overdue_person_days": 1495,
+      "replay_digest": "112513e588b9f75b92d656fbc194b40d99d1271508340efccc793920fdb49cf4",
+      "scenario": "sourced-baseline",
+      "seed": 42,
+      "spares_backlog_kg": 36250,
+      "spares_met_share": 0.919,
+      "vacant_person_days": 244,
+      "water_short_days": 0
+    },
+    "station_staffing": {
+      "active_staffing_seats": 78,
+      "human_complement_delta": 0,
+      "operational_personnel_records": 114,
+      "persona_resolved_delta": 0,
+      "retired_staffing_seats": 0
+    },
+    "station_ticks": 360
+  },
+  "seeds": [
+    7,
+    42,
+    99
+  ]
+}

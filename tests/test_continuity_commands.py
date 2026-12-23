@@ -21,6 +21,7 @@ for _name in ("CSRF_SECRET_KEY", "JWT_SECRET_KEY", "WS_AUTH_SECRET"):
 
 from modules.insight_ledger.ledger_core import InsightLedger  # noqa: E402
 from src.collab.continuity import commands as commands_module  # noqa: E402
+from src.collab.continuity import commands_api  # noqa: E402
 from src.collab.continuity.api import router, set_registries, tenant_for  # noqa: E402
 from src.collab.continuity.assets import AssetSpec, AssetType, ContinuityAssetRegistry  # noqa: E402
 from src.collab.continuity.checkpoint import read_checkpoint  # noqa: E402
@@ -706,3 +707,26 @@ def test_a_stranded_package_directory_is_replaced(server):
     (stranded / "manifest.json").write_text("{}", encoding="utf-8")
     assert server.package(rid).status_code == 201
     assert read_checkpoint(stranded)["report"].passed
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_a_losing_concurrent_attempt_never_overwrites_the_committed_package(server):
+    """When another attempt stored its receipt first, this attempt cleans up its own files and leaves the package."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    assert server.package(rid).status_code == 201
+    target = export_dir(tenant_for("root", NS), rid)
+    committed = (target / "manifest.json").read_bytes()
+    loaded = read_checkpoint(target)
+    rival = build_export_package(
+        loaded["manifest"],
+        target,
+        {**request, "manifest_digest": canonical_digest(loaded["manifest"]), "export_request_id": rid},
+        "other-decision",
+        "root",
+    )
+    with pytest.raises(CommandStoreError):
+        commands_api._write_and_record(rival, target, tenant_for("root", NS))
+    assert (target / "manifest.json").read_bytes() == committed
+    assert [p.name for p in target.parent.iterdir()] == [target.name]

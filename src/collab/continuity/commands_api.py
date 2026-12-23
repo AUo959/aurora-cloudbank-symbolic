@@ -7,6 +7,7 @@ import logging
 import os
 import shutil
 import sqlite3
+import uuid
 from pathlib import Path as FilePath
 from typing import Annotated, Dict, Optional
 
@@ -142,16 +143,26 @@ def _package(tenant: str, actor: str, namespace: str, export: Dict) -> Dict:
 
 
 def _write_and_record(package, target: FilePath, tenant: str) -> None:
-    """Write the package, then store its receipt; a write without a stored receipt is removed, never left behind."""
-    if target.exists():
-        # Only reached when no receipt is stored (the caller checked), so this is a stranded earlier attempt.
-        shutil.rmtree(target)
-    write_checkpoint(package, target)
+    """Write the package beside its target, commit by storing the receipt, then move it into place.
+
+    The receipt insert is the single commit point: of two concurrent attempts only one can store a receipt, and only
+    that one moves its files to the target. A loser, or a failed insert, removes its own staging directory and never
+    touches the target, so a committed package is never overwritten.
+    """
+    staging = target.with_name(f"{target.name}.{uuid.uuid4().hex}.partial")
+    write_checkpoint(package, staging)
     try:
         get_command_store().record_export_package(tenant, package.receipt)
+    except CommandStoreError:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
     except sqlite3.Error as exc:
-        shutil.rmtree(target, ignore_errors=True)
+        shutil.rmtree(staging, ignore_errors=True)
         raise HTTPException(status_code=503, detail="Export package receipt could not be stored") from exc
+    if target.exists():
+        # The receipt is ours alone, so anything already here is a leftover from an earlier failed attempt.
+        shutil.rmtree(target)
+    os.replace(staging, target)
 
 
 @commands_router.post("/exports/{export_request_id}/package", status_code=201, responses=PACKAGE_RESPONSES)

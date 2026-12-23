@@ -77,6 +77,12 @@ _ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _ANCHOR_PATTERN = re.compile(r"^sha256:[0-9a-f]{64}$")
 _COMPEL_FIELDS = ("compel", "mandatory", "override", "compulsory")
 _L2_MARKERS = ("gumas_tasking", "l2_tasking", "simulation_tasking", "sim_parameters")
+_INSERT_AUDIT = """INSERT INTO exchange_audit
+    (exchange_id, kind, source_node, target_node, exchange_type, outcome, body, recorded_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)"""
+_SELECT_ALL = "SELECT audit_id, kind, outcome, body, recorded_at FROM exchange_audit ORDER BY audit_id"
+_SELECT_ONE = """SELECT audit_id, kind, outcome, body, recorded_at FROM exchange_audit
+    WHERE exchange_id = ? ORDER BY audit_id"""
 _ANCHORED_FIELDS = ("exchange_id", "source_node", "target_node", "exchange_type", "classification", "payload")
 
 
@@ -179,24 +185,18 @@ class ExchangeAuditLog:
         )
         try:
             with self._lock, self._conn:
-                cursor = self._conn.execute(
-                    "INSERT INTO exchange_audit (exchange_id, kind, source_node, target_node, exchange_type,"
-                    " outcome, body, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    row,
-                )
+                cursor = self._conn.execute(_INSERT_AUDIT, row)
         except sqlite3.Error as exc:
             raise ExchangeAuditError(str(exc)) from exc
         return int(cursor.lastrowid)
 
     def records(self, exchange_id: Optional[str] = None) -> List[Dict[str, Any]]:
         """Return audit records in order, optionally for one exchange."""
-        query = "SELECT audit_id, kind, outcome, body, recorded_at FROM exchange_audit"
-        params: Tuple[Any, ...] = ()
-        if exchange_id is not None:
-            query += " WHERE exchange_id = ?"
-            params = (exchange_id,)
         with self._lock:
-            rows = self._conn.execute(query + " ORDER BY audit_id", params).fetchall()
+            if exchange_id is None:
+                rows = self._conn.execute(_SELECT_ALL).fetchall()
+            else:
+                rows = self._conn.execute(_SELECT_ONE, (exchange_id,)).fetchall()
         return [
             {"audit_id": r[0], "kind": r[1], "outcome": r[2], "body": json.loads(r[3]), "recorded_at": r[4]}
             for r in rows

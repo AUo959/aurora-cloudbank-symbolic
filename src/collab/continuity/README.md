@@ -250,8 +250,10 @@ registry's receipt unchanged.
   artifact checksum must verify (409 otherwise), and the artifacts are copied unchanged into a new package whose
   export ID is the request ID (`export_package.py`), written under `AURORA_CONTINUITY_EXPORT_DIR` in a
   digest-named directory. The manifest names its `source_checkpoint_id` and reports integrity `verified`; it stays
-  `unsigned`, and the receipt records `sent: false`: nothing leaves the server. A request is packaged once (409 on
-  a repeat); `GET` on the same path returns the stored package receipt. Other tenants get 404.
+  `unsigned`, and the receipt records `sent: false`: nothing leaves the server. The package (manifest, receipt and artifact bytes) is stored
+  once per request in the command store, which is the record of truth; the files on disk are written from it through
+  a staging directory. If writing them fails (503), the next `POST` rebuilds them from the store; once they verify,
+  a repeat is 409. `GET` on the same path returns the stored package receipt. Other tenants get 404.
 - Every receipt the route returns is stored (`command_store.py`, append-only SQLite at
   `AURORA_CONTINUITY_COMMAND_DB`, default in memory). `GET /v1/continuity/commands/receipts/{request_id}?namespace=`
   returns it unchanged to the admin and namespace that made the request; anyone else gets 404.

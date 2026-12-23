@@ -9,7 +9,7 @@ import shutil
 import sqlite3
 import uuid
 from pathlib import Path as FilePath
-from typing import Annotated, Dict, Optional
+from typing import Annotated, Dict, Mapping, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from pydantic import BaseModel, Field
@@ -19,10 +19,11 @@ from src.middleware.fastapi_security import limiter
 from src.security.oauth2 import User
 
 from .api import NAMESPACE_PATTERN, WRITE_RATE_LIMIT, tenant_for
-from .checkpoint import CheckpointError, read_checkpoint, write_checkpoint
+from .checkpoint import Checkpoint, CheckpointError, read_checkpoint, write_checkpoint
 from .command_store import CommandStore, CommandStoreError
 from .commands import command_registry
 from .export_package import ExportPackageError, build_export_package
+from .package import canonical_digest
 from .policy_api import require_admin, require_allowed
 from .policy_decision import Operation
 from .restore_api import checkpoint_dir
@@ -41,7 +42,7 @@ PACKAGE_RESPONSES = {
     403: {"description": "Caller is not an admin, or the copy decision no longer allows the export"},
     404: {"description": "No such export request (or package) for this tenant"},
     409: {"description": "Already packaged, or the checkpoint no longer verifies"},
-    503: {"description": "The package receipt could not be stored; nothing was kept, so the call can be retried"},
+    503: {"description": "Storing or writing the package failed; the call can be retried"},
 }
 
 
@@ -126,7 +127,7 @@ async def get_receipt(
 
 
 def _package(tenant: str, actor: str, namespace: str, export: Dict) -> Dict:
-    """Re-check the copy decision, build the package from the stored checkpoint, write it and store its receipt."""
+    """Re-check the copy decision, build the package from the stored checkpoint, store it and publish it."""
     decision_id, _ = require_allowed(
         tenant, actor, namespace, export["decision_id"], Operation.COPY, export["checkpoint_id"]
     )
@@ -136,33 +137,49 @@ def _package(tenant: str, actor: str, namespace: str, export: Dict) -> Dict:
         raise HTTPException(status_code=409, detail="Checkpoint not found")
     try:
         package = build_export_package(loaded["manifest"], source, export, decision_id, actor)
-        _write_and_record(package, export_dir(tenant, export["export_request_id"]), tenant)
+        get_command_store().record_export_package(tenant, package.receipt, package.manifest, package.files)
     except (CheckpointError, CommandStoreError, ExportPackageError) as exc:
         raise HTTPException(status_code=409, detail=type(exc).__name__) from exc
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=503, detail="Export package could not be stored") from exc
+    _publish(package, export_dir(tenant, export["export_request_id"]))
     return package.receipt
 
 
-def _write_and_record(package, target: FilePath, tenant: str) -> None:
-    """Write the package beside its target, commit by storing the receipt, then move it into place.
+def _published(target: FilePath, receipt: Mapping) -> bool:
+    """Return whether the target holds the stored package, with every checksum verified."""
+    loaded = read_checkpoint(target) if target.is_dir() else None
+    return bool(
+        loaded and loaded["report"].passed and canonical_digest(loaded["manifest"]) == receipt["manifest_sha256"]
+    )
 
-    The receipt insert is the single commit point: of two concurrent attempts only one can store a receipt, and only
-    that one moves its files to the target. A loser, or a failed insert, removes its own staging directory and never
-    touches the target, so a committed package is never overwritten.
+
+def _publish(package: Checkpoint, target: FilePath) -> None:
+    """Write the stored package to its target through a unique staging directory.
+
+    The database row is the record of truth; the files are a copy of it. A failed or interrupted publish leaves the
+    row in place, and the next POST for the request rebuilds the files from it, so nothing is stranded.
     """
     staging = target.with_name(f"{target.name}.{uuid.uuid4().hex}.partial")
-    write_checkpoint(package, staging)
     try:
-        get_command_store().record_export_package(tenant, package.receipt)
-    except CommandStoreError:
+        write_checkpoint(package, staging)
+        if target.exists():
+            shutil.rmtree(target)
+        os.replace(staging, target)
+    except OSError as exc:
         shutil.rmtree(staging, ignore_errors=True)
-        raise
-    except sqlite3.Error as exc:
-        shutil.rmtree(staging, ignore_errors=True)
-        raise HTTPException(status_code=503, detail="Export package receipt could not be stored") from exc
-    if target.exists():
-        # The receipt is ours alone, so anything already here is a leftover from an earlier failed attempt.
-        shutil.rmtree(target)
-    os.replace(staging, target)
+        raise HTTPException(status_code=503, detail="Export package stored but not yet written; retry") from exc
+
+
+def _republish(tenant: str, export_request_id: str) -> Dict:
+    """Return the stored receipt, rewriting the package files first if they are missing or damaged."""
+    contents = get_command_store().export_package_contents(tenant, export_request_id)
+    target = export_dir(tenant, export_request_id)
+    if _published(target, contents["receipt"]):
+        raise HTTPException(status_code=409, detail="Export request already packaged")
+    package = Checkpoint(export_request_id, contents["manifest"], contents["receipt"], contents["files"])
+    _publish(package, target)
+    return contents["receipt"]
 
 
 @commands_router.post("/exports/{export_request_id}/package", status_code=201, responses=PACKAGE_RESPONSES)
@@ -180,8 +197,9 @@ async def package_export(
     if export is None:
         raise HTTPException(status_code=404, detail="Export request not found")
     if store.export_package(tenant, export_request_id) is not None:
-        raise HTTPException(status_code=409, detail="Export request already packaged")
-    receipt = _package(tenant, user.username, namespace, export)
+        receipt = _republish(tenant, export_request_id)
+    else:
+        receipt = _package(tenant, user.username, namespace, export)
     logger.info("continuity export package written for request %s", export_request_id)
     return {**receipt, "namespace": namespace}
 

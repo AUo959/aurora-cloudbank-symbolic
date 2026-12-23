@@ -12,6 +12,7 @@ one per request. Rows are never edited.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import sqlite3
@@ -156,20 +157,40 @@ class CommandStore:
             ).fetchone()
         return json.loads(row[0]) if row else None
 
-    def record_export_package(self, tenant: str, receipt: Mapping[str, Any]) -> None:
-        """Store the receipt of a packaged export request; a request can be packaged once."""
-        row = (str(receipt["export_request_id"]), tenant, json.dumps(receipt, sort_keys=True), utc_now().isoformat())
+    def record_export_package(
+        self, tenant: str, receipt: Mapping[str, Any], manifest: Mapping[str, Any], files: Mapping[str, bytes]
+    ) -> None:
+        """Store a packaged export request with its full contents; a request can be packaged once.
+
+        The manifest and artifact bytes are kept with the receipt, so the files on disk can always be rebuilt from
+        this row if publishing them is interrupted.
+        """
+        body = {
+            "receipt": dict(receipt),
+            "manifest": dict(manifest),
+            "files": {name: base64.b64encode(blob).decode("ascii") for name, blob in files.items()},
+        }
+        row = (str(receipt["export_request_id"]), tenant, json.dumps(body, sort_keys=True), utc_now().isoformat())
         try:
             with self._lock:
                 self._conn.execute("INSERT INTO export_packages VALUES (?, ?, ?, ?)", row)
         except sqlite3.IntegrityError as exc:
             raise CommandStoreError("export request already packaged") from exc
 
-    def export_package(self, tenant: str, export_request_id: str) -> Optional[Dict[str, Any]]:
-        """Return the package receipt for one of a tenant's export requests, or None."""
+    def export_package_contents(self, tenant: str, export_request_id: str) -> Optional[Dict[str, Any]]:
+        """Return the stored receipt, manifest and artifact bytes of a packaged request, or None."""
         with self._lock:
             row = self._conn.execute(
                 "SELECT body FROM export_packages WHERE tenant = ? AND export_request_id = ?",
                 (tenant, export_request_id),
             ).fetchone()
-        return json.loads(row[0]) if row else None
+        if not row:
+            return None
+        body = json.loads(row[0])
+        body["files"] = {name: base64.b64decode(text) for name, text in body["files"].items()}
+        return body
+
+    def export_package(self, tenant: str, export_request_id: str) -> Optional[Dict[str, Any]]:
+        """Return the package receipt for one of a tenant's export requests, or None."""
+        contents = self.export_package_contents(tenant, export_request_id)
+        return contents["receipt"] if contents else None

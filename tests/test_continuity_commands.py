@@ -711,22 +711,38 @@ def test_a_stranded_package_directory_is_replaced(server):
 
 @pytest.mark.unit
 @pytest.mark.api
-def test_a_losing_concurrent_attempt_never_overwrites_the_committed_package(server):
-    """When another attempt stored its receipt first, this attempt cleans up its own files and leaves the package."""
+def test_a_losing_concurrent_attempt_never_overwrites_the_committed_package(server, monkeypatch):
+    """An attempt that passed the receipt check but lost the insert writes nothing over the committed package."""
     _, request = _exported(server)
     rid = request["export_request_id"]
     assert server.package(rid).status_code == 201
     target = export_dir(tenant_for("root", NS), rid)
     committed = (target / "manifest.json").read_bytes()
-    loaded = read_checkpoint(target)
-    rival = build_export_package(
-        loaded["manifest"],
-        target,
-        {**request, "manifest_digest": canonical_digest(loaded["manifest"]), "export_request_id": rid},
-        "other-decision",
-        "root",
-    )
-    with pytest.raises(CommandStoreError):
-        commands_api._write_and_record(rival, target, tenant_for("root", NS))
+    monkeypatch.setattr(server.commands, "export_package", lambda *args: None)
+    assert server.package(rid).status_code == 409
     assert (target / "manifest.json").read_bytes() == committed
     assert [p.name for p in target.parent.iterdir()] == [target.name]
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_an_interrupted_publish_is_rebuilt_from_the_stored_package(server, monkeypatch):
+    """If moving the files into place fails after the package is stored, the next call rewrites them from the store."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    target = export_dir(tenant_for("root", NS), rid)
+
+    def broken(*args):
+        raise OSError("disk full")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(commands_api.os, "replace", broken)
+        assert server.package(rid).status_code == 503
+    receipt = server.package(rid, method="get").json()
+    assert not target.exists()
+    assert [p.name for p in target.parent.iterdir()] == []
+    assert server.package(rid).status_code == 201
+    written = read_checkpoint(target)
+    assert written["report"].passed
+    assert canonical_digest(written["manifest"]) == receipt["manifest_sha256"]
+    assert server.package(rid).status_code == 409

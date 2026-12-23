@@ -216,3 +216,29 @@ def test_a_storage_failure_records_nothing(server, monkeypatch):
 
     monkeypatch.setattr(server.commands, "record_relay_plan", fail)
     assert _plan(server, cp, decision_id).status_code == 503
+
+
+@pytest.mark.unit
+@pytest.mark.api
+@pytest.mark.parametrize(
+    "overrides, field",
+    [
+        ({"direction": []}, "direction"),
+        ({"approved_scopes": "canonical_snapshot"}, "approved_scopes"),
+        ({"approved_scopes": [{"scope": "x"}]}, "approved_scopes"),
+        ({"enabled": "false"}, "enabled"),
+        ({"authorization": "grant://relay/manual-copy"}, "authorization"),
+        ({"authorization": {"ref": "grant://relay/manual-copy", "expires_at": 5}}, "authorization"),
+        ({"consent": {"ref": []}}, "consent"),
+        ({"trust": {"ref": 5}}, "trust"),
+        ({"side_effects": [{}]}, "side_effects"),
+        ({"source": {"object_id": [], "package_digest": "0" * 64}}, "source"),
+        ({"source_classification": {"layer": []}}, "source_classification"),
+    ],
+)
+def test_a_malformed_declaration_is_refused_before_the_planner(server, overrides, field):
+    """A relay field of the wrong type answers 422 with the field named, not a server error."""
+    _, cp = server.checkpoint()
+    resp = _plan(server, cp, _relay_decision(server, cp), _relay(server, cp, **overrides))
+    assert resp.status_code == 422, resp.text
+    assert resp.json()["detail"] == {"problems": ["RLY-S001"], "fields": [field]}

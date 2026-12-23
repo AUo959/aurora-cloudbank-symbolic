@@ -184,7 +184,7 @@ def generate_final_report():
     print()
     print("   3. Monitor entropy drift:")
     print("      if status.entropy_state.drift > 0.08:")
-    print("          logger.warning("Entropy approaching threshold")")
+    print('        logger.warning("Entropy approaching threshold")')
     print()
     print("   4. Check for arbitration needs:")
     print("      if status.entropy_state.divergent_truths:")

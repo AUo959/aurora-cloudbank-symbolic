@@ -328,6 +328,16 @@ describe('Ethics Module', () => {
     assert.strictEqual(ethicsCheck({ action: 'deploy' }), true);
   });
 
+  test('ethicsCheck fails closed on missing or malformed commands', () => {
+    assert.strictEqual(ethicsCheck(undefined), false);
+    assert.strictEqual(ethicsCheck(null), false);
+    assert.strictEqual(ethicsCheck('blacklist'), false);
+    assert.strictEqual(ethicsCheck({}), false);
+    assert.strictEqual(ethicsCheck({ name: '' }), false);
+    assert.strictEqual(ethicsCheck({ name: 42 }), false);
+    assert.strictEqual(ethicsCheck({ name: ' Override ' }), false);
+  });
+
   test('ethicsCheck fails forbidden commands', () => {
     assert.strictEqual(ethicsCheck({ name: 'blacklist' }), false);
     assert.strictEqual(ethicsCheck({ name: 'override' }), false);

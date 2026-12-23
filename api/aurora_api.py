@@ -8,6 +8,7 @@ Enhanced with Claude Sonnet 4 capabilities and ChatGPT Agent Mode integration.
 
 import asyncio
 import logging
+import math
 import os
 import secrets
 import time
@@ -17,6 +18,7 @@ from contextlib import asynccontextmanager
 # inherit it.  Import is guarded so a missing data_guardian doesn't crash startup.
 try:
     from modules.data_guardian.log_sanitizer import SanitizingLogFilter as _SanitizingLogFilter
+
     logging.getLogger().addFilter(_SanitizingLogFilter())
 except Exception:  # pragma: no cover - graceful degradation
     pass
@@ -35,16 +37,20 @@ from src.middleware.idempotency import IdempotencyMiddleware
 from src.middleware.pii_middleware import PIIMiddleware
 from src.middleware.request_id import RequestIDMiddleware
 from src.runtime.shutdown import ShutdownCoordinator
+
 try:
     from src.middleware.telemetry_middleware import MetricsMiddleware
+
     _METRICS_MIDDLEWARE_AVAILABLE = True
 except Exception as _mm_exc:  # pragma: no cover - graceful degradation
     logging.getLogger("aurora_api").warning("MetricsMiddleware unavailable: %s", _mm_exc)
     _METRICS_MIDDLEWARE_AVAILABLE = False
 
 from modules.symbolic_core.geometric_algebra import GeometricAlgebra
+
 try:
     from modules.hr.rd_api import router as rd_router
+
     RD_PIPELINE_AVAILABLE = True
 except Exception as e:  # pragma: no cover - optional import
     logging.getLogger("aurora_api").warning("RD Pipeline API not available: %s", e)
@@ -61,6 +67,7 @@ from src.core.time_utils import utc_now
 # Import Gemini Agent Mode integration
 try:
     from src.integrations.gemini_agent_integration import gemini_agent_integration
+
     GEMINI_AGENT_AVAILABLE = True
 except ImportError:
     logging.getLogger("aurora_api").warning("Gemini Agent not available - Gemini features disabled")
@@ -75,7 +82,7 @@ from src.middleware.fastapi_security import (
     verify_ws_token,
     validate_ws_tool,
     sanitize_request_id,
-    sanitize_session_id
+    sanitize_session_id,
 )
 from src.middleware.csrf_middleware import GlobalCsrfMiddleware
 from slowapi.errors import RateLimitExceeded
@@ -86,6 +93,7 @@ from src.agents.crew.base_agent import get_all_crew_agents
 # Action Guard: fire-and-forget ethics/compliance evaluation on response paths
 try:
     from src.monitoring.action_guard import evaluate_response as _evaluate_response
+
     ACTION_GUARD_AVAILABLE = True
 except Exception as _action_guard_exc:  # pragma: no cover - graceful degradation
     logging.getLogger("aurora_api").warning("ActionGuard not available: %s", _action_guard_exc)
@@ -94,11 +102,13 @@ except Exception as _action_guard_exc:  # pragma: no cover - graceful degradatio
     def _evaluate_response(*_args, **_kwargs) -> None:  # type: ignore[misc]
         """No-op fallback when action_guard cannot be imported."""
 
+
 # (Moved time/hash imports into helper to satisfy lint ordering)
 
 # Import AuMemManager API integration
 try:
     from modules.aumemmanager.api_integration import router as aumemmanager_router
+
     AUMEMMANAGER_AVAILABLE = True
     AUMEMMANAGER_ROUTER = aumemmanager_router
 except ImportError:
@@ -109,6 +119,7 @@ except ImportError:
 # Import Memory Retrieval API integration
 try:
     from modules.memory_retrieval.api import router as memory_retrieval_router
+
     MEMORY_RETRIEVAL_AVAILABLE = True
     MEMORY_RETRIEVAL_ROUTER = memory_retrieval_router
 except ImportError:
@@ -119,6 +130,7 @@ except ImportError:
 # Import Data Guardian API integration
 try:
     from modules.data_guardian.api import router as data_guardian_router
+
     DATA_GUARDIAN_AVAILABLE = True
     DATA_GUARDIAN_ROUTER = data_guardian_router
 except ImportError:
@@ -130,6 +142,7 @@ except ImportError:
 try:
     from modules.insight_ledger.api import initialize_ledger
     from modules.insight_ledger.api import router as insight_ledger_router
+
     INSIGHT_LEDGER_AVAILABLE = True
     INSIGHT_LEDGER_ROUTER = insight_ledger_router
 except ImportError:
@@ -141,6 +154,7 @@ except ImportError:
 # Import Quantum Simulator API integration
 try:
     from modules.quantum_simulator.api import router as quantum_simulator_router
+
     QUANTUM_SIMULATOR_AVAILABLE = True
     QUANTUM_SIMULATOR_ROUTER = quantum_simulator_router
 except ImportError:
@@ -150,9 +164,8 @@ except ImportError:
 
 # Import Thread Transfer Bridge integration
 try:
-    from modules.reflective_autonomy.thread_transfer import (
-        get_bridge_instance
-    )
+    from modules.reflective_autonomy.thread_transfer import get_bridge_instance
+
     THREAD_BRIDGE_AVAILABLE = True
 except ImportError:
     logging.getLogger("aurora_api").warning(
@@ -176,6 +189,7 @@ try:
         BridgeLayer,
         DriftFeatures,
     )
+
     THREAD_BRIDGE_V2_AVAILABLE = True
 except ImportError:
     logging.getLogger("aurora_api").warning(
@@ -186,6 +200,7 @@ except ImportError:
 # Import Event Coordination Registry API integration
 try:
     from src.coordination.event_api import router as event_coordination_router
+
     EVENT_COORDINATION_AVAILABLE = True
     EVENT_COORDINATION_ROUTER = event_coordination_router
 except ImportError:
@@ -198,6 +213,7 @@ except ImportError:
 # Import Fleet Bridge API integration
 try:
     from src.integrations.fleet_bridge import router as fleet_bridge_router
+
     FLEET_BRIDGE_AVAILABLE = True
     FLEET_BRIDGE_ROUTER = fleet_bridge_router
 except ImportError:
@@ -208,6 +224,7 @@ except ImportError:
 # Import Relay Manager API integration
 try:
     from src.aurora.relays.api_routes import router as relay_manager_router
+
     RELAY_MANAGER_AVAILABLE = True
     RELAY_MANAGER_ROUTER = relay_manager_router
 except ImportError:
@@ -228,6 +245,7 @@ HALO_PAS_CONTROLLER = None
 HALO_PAS_AVAILABLE = False
 try:
     from src.aurora.continuity import HALOPASController
+
     HALO_PAS_CONTROLLER = HALOPASController(interval=0.25)
     HALO_PAS_AVAILABLE = True
     logger.info("✅ HALO/PAS Drift Controller initialized successfully")
@@ -241,6 +259,7 @@ except Exception as e:
 # Application Lifecycle Management
 # ================================
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Manage application lifecycle with startup and shutdown logic."""
@@ -250,6 +269,7 @@ async def lifespan(app: FastAPI):
 
     # Validate application configuration — exits non-zero if critical vars missing
     from src.config.settings import load_settings
+
     _settings = load_settings(exit_on_error=True)
     if _settings:
         logger.info("Configuration validated (build_phase=%s)", _settings.aurora_build_phase)
@@ -284,6 +304,7 @@ async def lifespan(app: FastAPI):
     # Start background metrics pusher for live DriftDetector feeds
     try:
         from src.monitoring.metrics_pusher import start_background_pusher
+
         start_background_pusher(interval_seconds=30)
         logger.info("Background metrics pusher started (feeds DriftDetector every 30s)")
     except Exception as e:
@@ -301,6 +322,7 @@ async def lifespan(app: FastAPI):
     # Aurora's observe-only awareness loop (off unless AURORA_AWARENESS_ENABLED=true)
     try:
         from src.api.aurora_awareness_api import start_awareness, stop_awareness
+
         if await start_awareness(workers=_worker_count):
             shutdown_coordinator.register_flush(stop_awareness, name="Aurora awareness stop")
             logger.info("Aurora's awareness loop started (observe-only)")
@@ -312,6 +334,7 @@ async def lifespan(app: FastAPI):
 
     async def _retention_cleanup_loop() -> None:
         from src.monitoring.dashboard_api import run_monitoring_cleanup
+
         while True:
             await asyncio.sleep(_cleanup_interval)
             try:
@@ -342,6 +365,7 @@ async def lifespan(app: FastAPI):
     def _manifest_flush() -> None:
         try:
             import json as _json
+
             manifest = build_shutdown_manifest()
             manifest_path = os.path.join(os.getcwd(), "shutdown_manifest.json")
             with open(manifest_path, "w", encoding="utf-8") as f:
@@ -446,7 +470,7 @@ app = FastAPI(
     title="Aurora CloudBank Symbolic API - Sonnet 4 Enhanced",
     description="Quantum-enhanced symbolic governance system with ChatGPT Agent Mode integration",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 # ================================
@@ -521,6 +545,7 @@ async def rate_limit_header_middleware(request: Request, call_next):  # pragma: 
 # Telemetry Middleware
 # ================================
 
+
 @app.middleware("http")
 async def telemetry_middleware(request: Request, call_next):
     """
@@ -549,7 +574,7 @@ async def telemetry_middleware(request: Request, call_next):
             "http.user_agent": request.headers.get("user-agent", "unknown"),
             "aurora.source_client": request.headers.get("x-source-client", "unknown"),
             "aurora.connector_version": request.headers.get("x-connector-version", "unknown"),
-        }
+        },
     ):
         try:
             _req_start = time.perf_counter()
@@ -568,6 +593,7 @@ async def telemetry_middleware(request: Request, call_next):
             # Check per-endpoint performance budget
             try:
                 from src.observability.performance_budgets import check_budget_violation
+
                 _duration_ms = (time.perf_counter() - _req_start) * 1000
                 _violation = check_budget_violation(
                     request.method,
@@ -654,23 +680,14 @@ def validate_identifier(identifier: str, param_name: str) -> str:
     import re
 
     if not identifier or len(identifier) > 64:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid {param_name}: must be 1-64 characters"
-        )
+        raise HTTPException(status_code=400, detail=f"Invalid {param_name}: must be 1-64 characters")
 
-    if not re.match(r'^[a-zA-Z0-9_-]+$', identifier):
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid {param_name}: alphanumeric, hyphens, underscores only"
-        )
+    if not re.match(r"^[a-zA-Z0-9_-]+$", identifier):
+        raise HTTPException(status_code=400, detail=f"Invalid {param_name}: alphanumeric, hyphens, underscores only")
 
     # Block path traversal attempts
-    if '..' in identifier or '/' in identifier or '\\' in identifier:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid {param_name}: path traversal detected"
-        )
+    if ".." in identifier or "/" in identifier or "\\" in identifier:
+        raise HTTPException(status_code=400, detail=f"Invalid {param_name}: path traversal detected")
 
     return identifier
 
@@ -749,6 +766,7 @@ if RD_PIPELINE_AVAILABLE:
 # Include HR System API routes (staffing & character generation)
 try:
     from modules.hr_system.api.hr_routes import router as hr_system_router
+
     app.include_router(hr_system_router)
     logger.info("✅ HR System API routes integrated successfully")
 except ImportError as e:
@@ -759,6 +777,7 @@ except Exception as e:
 # Include Cross-Repo Collaboration API routes
 try:
     from src.collab.api_routes import router as collab_router
+
     app.include_router(collab_router)
     logger.info("Cross-Repo Collaboration API routes integrated successfully")
 except ImportError as e:
@@ -769,6 +788,7 @@ except Exception as e:
 # Include Continuity identity and asset routes (issue #1368)
 try:
     from src.collab.continuity.api import router as continuity_router
+
     app.include_router(continuity_router)
     logger.info("Continuity API routes integrated successfully")
 except ImportError as e:
@@ -778,6 +798,7 @@ except ImportError as e:
 try:
     from src.subroutines.api import router as subroutine_router
     from src.subroutines.api_enhanced import router as subroutine_enhanced_router
+
     app.include_router(subroutine_router)
     app.include_router(subroutine_enhanced_router)
     logger.info("Subroutine API routes integrated successfully (base + enhanced)")
@@ -819,6 +840,7 @@ if RELAY_MANAGER_AVAILABLE and RELAY_MANAGER_ROUTER:
 # Include Synergy Dashboard API routes
 try:
     from src.synergy import synergy_router, dashboard_router
+
     app.include_router(synergy_router)
     app.include_router(dashboard_router)
     logger.info("Synergy Dashboard API routes integrated successfully")
@@ -830,6 +852,7 @@ except Exception as e:
 # Include Resilience Sentinel API routes
 try:
     from modules.resilience_sentinel.api import router as sentinel_router
+
     app.include_router(sentinel_router)
     logger.info("✅ Resilience Sentinel API routes integrated successfully")
 except ImportError as e:
@@ -840,6 +863,7 @@ except Exception as e:
 # Include Monitoring Dashboard API routes
 try:
     from src.monitoring.dashboard_api import create_monitoring_router
+
     monitoring_router = create_monitoring_router()
     if monitoring_router:
         app.include_router(monitoring_router)
@@ -852,6 +876,7 @@ except Exception as e:
 # Include GUMAS Ethics API routes
 try:
     from modules.gumas.api import router as gumas_router
+
     app.include_router(gumas_router)
     logger.info("✅ GUMAS Ethics API routes integrated successfully")
 except ImportError as e:
@@ -862,6 +887,7 @@ except Exception as e:
 # Include Authentication (OAuth2/RBAC) API routes
 try:
     from src.security.auth_routes import router as auth_router
+
     app.include_router(auth_router)
     logger.info("✅ Authentication (OAuth2/RBAC) API routes integrated successfully")
 except ImportError as e:
@@ -872,6 +898,7 @@ except Exception as e:
 # Include R2 Telemetry API routes
 try:
     from api.r2_telemetry_routes import router as r2_telemetry_router
+
     app.include_router(r2_telemetry_router)
     logger.info("✅ R2 Telemetry API routes integrated successfully")
 except ImportError as e:
@@ -882,6 +909,7 @@ except Exception as e:
 # Include Crew Agents API routes (modules/crew_agents)
 try:
     from modules.crew_agents.api import router as crew_agents_router
+
     app.include_router(crew_agents_router)
     logger.info("✅ Crew Agents API routes integrated successfully")
 except ImportError as e:
@@ -892,6 +920,7 @@ except Exception as e:
 # Include Aurora's awareness view (read-only)
 try:
     from src.api.aurora_awareness_api import router as aurora_awareness_router
+
     app.include_router(aurora_awareness_router)
     logger.info("Aurora awareness API route integrated successfully")
 except ImportError as e:
@@ -900,6 +929,7 @@ except ImportError as e:
 # Include L1 Station API routes
 try:
     from src.api.l1_station_api import router as l1_station_router
+
     app.include_router(l1_station_router)
     logger.info("✅ L1 Station API routes integrated successfully")
 except ImportError as e:
@@ -914,6 +944,7 @@ except Exception as e:
 try:
     from src.api.l1_relay_api import canonical_router as l1_relay_router
     from src.api.l1_relay_api import legacy_router as l1_relay_legacy_router
+
     app.include_router(l1_relay_router)
     app.include_router(l1_relay_legacy_router)
     logger.info("✅ L1 Relay Bridge API routes integrated (canonical + legacy alias)")
@@ -925,6 +956,7 @@ except Exception as e:
 # Include Drift Metrics API routes (Phase 2: Drift Prometheus Exporter)
 try:
     from src.observability.drift_metrics_api import router as drift_metrics_router
+
     app.include_router(drift_metrics_router)
     logger.info("✅ Drift Metrics API routes integrated successfully")
 except ImportError as e:
@@ -936,6 +968,7 @@ except Exception as e:
 try:
     from src.sensors.array import SensorArrayFacade
     from src.sensors.api.routes import build_router as build_sensor_router
+
     _sensor_array = SensorArrayFacade()
     app.include_router(build_sensor_router(_sensor_array), prefix="/api/sensors")
     logger.info("✅ Sensor Array routes integrated successfully (GET-only observation surface)")
@@ -947,6 +980,7 @@ except Exception as e:
 # Include QGIA Forecast Simulation Engine routes
 try:
     from modules.qgia.api import router as qgia_router
+
     app.include_router(qgia_router)
     logger.info("✅ QGIA Forecast API routes integrated successfully")
 except ImportError as e:
@@ -956,6 +990,7 @@ except Exception as e:
 # Include Checkpoint Vault routes
 try:
     from modules.checkpoint_vault.api import router as checkpoint_vault_router
+
     app.include_router(checkpoint_vault_router)
     logger.info("✅ Ethical Checkpoint Vault routes integrated successfully")
 except ImportError as e:
@@ -977,6 +1012,7 @@ except Exception as e:
 # Include CASK design-surface API routes
 try:
     from modules.cask.api import router as cask_router
+
     app.include_router(cask_router)
     logger.info("✅ CASK API routes integrated successfully")
 except ImportError as e:
@@ -987,6 +1023,7 @@ except Exception as e:
 # Include Token Usage API routes
 try:
     from modules.ai_core.usage_api import router as token_usage_router
+
     app.include_router(token_usage_router)
     logger.info("✅ Token Usage API routes integrated successfully")
 except ImportError as e:
@@ -997,10 +1034,8 @@ except Exception as e:
 # Initialize Ethics Gate for high-impact operations
 try:
     from src.aurora.ethics import EthicsGate, GUMASEthicsClient
-    ethics_gate = EthicsGate(
-        client=GUMASEthicsClient(base_url="http://localhost:8000"),
-        threshold=0.7
-    )
+
+    ethics_gate = EthicsGate(client=GUMASEthicsClient(base_url="http://localhost:8000"), threshold=0.7)
     ETHICS_GATE_AVAILABLE = True
     logger.info("✅ Ethics Gate initialized successfully")
 except ImportError as e:
@@ -1025,24 +1060,31 @@ def csrf_dependency(token: HTTPAuthorizationCredentials = Depends(security)):
 def parse_multivector(expression: str, blades: dict):
     """Safely parse a multivector expression.
 
+    Tokens are whitespace-separated blade labels (e.g. ``e1``) or finite numeric scalars,
+    including negative and decimal values such as ``-1`` or ``0.5`` (lost PR #159).
     Complexity reduction: Split validation and accumulation into helpers.
     """
+
     def _tokenize(expr: str) -> list[str]:
         return expr.split()
 
+    def _scalar(token: str):
+        try:
+            value = float(token)
+        except ValueError:
+            return None
+        return value if math.isfinite(value) else None
+
     def _validate(tokens: list[str], allowed: set[str]) -> None:
         for token in tokens:
-            if token not in allowed and not token.isnumeric():
+            if token not in allowed and _scalar(token) is None:
                 raise ValueError(f"Invalid token in expression: {token}")
 
     def _accumulate(tokens: list[str]) -> any:
         result = None
         for token in tokens:
-            if token in blades:
-                result = blades[token] if result is None else result + blades[token]
-            elif token.isnumeric():
-                numeric = float(token)
-                result = numeric if result is None else result + numeric
+            value = blades[token] if token in blades else _scalar(token)
+            result = value if result is None else result + value
         return result
 
     tokens = _tokenize(expression)
@@ -1099,7 +1141,7 @@ class AgentSessionRequest(BaseModel):
     state_data: Optional[Dict[str, Any]] = Field(default=None)
     share_token: Optional[str] = None
 
-    @field_validator('state_data')
+    @field_validator("state_data")
     @classmethod
     def validate_state_data(cls, v):
         """Validate state_data to prevent NoSQL/dictionary injection attacks"""
@@ -1138,9 +1180,7 @@ def create_vector(req: VectorRequest, request: Request, token: HTTPAuthorization
 @limiter.limit("60/minute")  # Computational operation
 @validation_handler()
 def geometric_product(
-    req: MultivectorRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    req: MultivectorRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     verify_csrf_token(token)
     a = parse_multivector(req.a, ga.blades)
@@ -1153,9 +1193,7 @@ def geometric_product(
 @app.post("/sonnet4/enable", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("10/minute")  # State-changing operation
 async def enable_sonnet4(
-    req: Sonnet4EnableRequest = None,
-    request: Request = None,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    req: Sonnet4EnableRequest = None, request: Request = None, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """Enable Claude Sonnet 4 for all clients or specific client"""
     verify_csrf_token(token)
@@ -1242,8 +1280,7 @@ def readiness(request: Request):
     if issues:
         return JSONResponse(
             status_code=503,
-            content={"status": "not_ready", "issues": issues,
-                     "timestamp": datetime.now(timezone.utc).isoformat()},
+            content={"status": "not_ready", "issues": issues, "timestamp": datetime.now(timezone.utc).isoformat()},
         )
     return {"status": "ready", "timestamp": datetime.now(timezone.utc).isoformat()}
 
@@ -1292,6 +1329,7 @@ def health_check_api(request: Request):
 # CSRF Token Issuance
 # ================================
 
+
 @app.get("/api/csrf-token")
 @limiter.limit("60/minute")
 def issue_csrf_token(request: Request):
@@ -1333,6 +1371,7 @@ def issue_csrf_token(request: Request):
 # Telemetry and Observability Endpoints
 # ================================
 
+
 @app.get("/metrics")
 @limiter.limit("300/minute")  # Prometheus scraping - frequent monitoring
 def prometheus_metrics(request: Request):
@@ -1347,6 +1386,7 @@ def prometheus_metrics(request: Request):
     DLP: telemetry_export_metrics
     """
     from fastapi.responses import PlainTextResponse
+
     try:
         telemetry = get_telemetry()
         parts = [telemetry.export_prometheus_format()]
@@ -1386,7 +1426,7 @@ def telemetry_snapshot(request: Request, context_tag: Optional[str] = None):
             "performance_metrics": snapshot.performance_metrics,
             "adoption_metrics": snapshot.adoption_metrics,
             "error_metrics": snapshot.error_metrics,
-            "context_tag": snapshot.context_tag
+            "context_tag": snapshot.context_tag,
         }
     except Exception as e:
         logger.error("Failed to get telemetry snapshot: %s", e)
@@ -1396,6 +1436,7 @@ def telemetry_snapshot(request: Request, context_tag: Optional[str] = None):
 # ================================
 # HALO/PAS Continuity Endpoints
 # ================================
+
 
 @app.get("/continuity/halo_pas/status")
 @limiter.limit("60/minute")  # Status check - moderate monitoring
@@ -1408,25 +1449,20 @@ async def get_halo_pas_status(request: Request):
     Anchors: T1, SRB, EOS_SEED_ORION
     """
     if not HALO_PAS_AVAILABLE or HALO_PAS_CONTROLLER is None:
-        raise HTTPException(
-            status_code=503,
-            detail="HALO/PAS Drift Controller not available"
-        )
+        raise HTTPException(status_code=503, detail="HALO/PAS Drift Controller not available")
 
     try:
         status = HALO_PAS_CONTROLLER.export_status()
         return JSONResponse(content=status)
     except Exception as e:
         logger.error("Failed to get HALO/PAS status: %s", e)
-        raise HTTPException(
-            status_code=500,
-            detail="Internal server error"
-        )
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 
 # ================================
 # ChatGPT Agent Mode Endpoints
 # ================================
+
 
 @app.get("/agent/tools")
 @limiter.limit("30/minute")  # Agent tools - moderate rate for tool discovery
@@ -1447,9 +1483,7 @@ async def get_agent_tools(request: Request):
 @app.post("/agent/execute", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("20/minute")  # AI inference - stricter rate limit per IP
 async def execute_agent_tool(
-    req: AgentToolRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    req: AgentToolRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Execute agent tool with validated parameters and Aurora symbolic anchoring
@@ -1461,9 +1495,7 @@ async def execute_agent_tool(
     try:
         with request_envelope("agent_execute", agent_id="api", store_to_memory=True) as ctx:
             result = await chatgpt_agent_integration.execute_tool(
-                tool_name=req.tool_name,
-                parameters=req.parameters,
-                session_id=req.session_id
+                tool_name=req.tool_name, parameters=req.parameters, session_id=req.session_id
             )
             ctx["result_summary"] = str(result)[:200]
         _evaluate_response(
@@ -1483,9 +1515,7 @@ async def execute_agent_tool(
 @app.post("/agent/session", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("10/minute")  # State-changing operation - session management
 async def manage_agent_session(
-    req: AgentSessionRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    req: AgentSessionRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Manage agent session state and context persistence
@@ -1496,11 +1526,7 @@ async def manage_agent_session(
     try:
         result = await chatgpt_agent_integration.execute_tool(
             tool_name="session_management",
-            parameters={
-                "action": req.action,
-                "session_id": req.session_id,
-                "state_data": req.state_data or {}
-            }
+            parameters={"action": req.action, "session_id": req.session_id, "state_data": req.state_data or {}},
         )
         # Helper: sanitize recovery suggestions (internal only)
 
@@ -1518,6 +1544,7 @@ async def manage_agent_session(
                     s = s[:200] + "..."
                 sanitized.append(s)
             return sanitized
+
         if not result.get("success", False):
             # Optionally: log result["error"] and other fields here, e.g., using logging module.
             recovery_suggestions = result.get("recovery_suggestions", [])
@@ -1583,20 +1610,24 @@ async def agent_websocket_endpoint(websocket: WebSocket):
     async def _handle_tool_execution(websocket: WebSocket, data: dict, request_id: str) -> None:
         tool_name = data.get("tool_name", "").strip()
         if not validate_ws_tool(tool_name):
-            await websocket.send_json({
-                "type": "error",
-                "error": f"Tool '{tool_name}' is not allowed via WebSocket",
-                "request_id": request_id,
-            })
+            await websocket.send_json(
+                {
+                    "type": "error",
+                    "error": f"Tool '{tool_name}' is not allowed via WebSocket",
+                    "request_id": request_id,
+                }
+            )
             return
 
         parameters = data.get("parameters", {})
         if not isinstance(parameters, dict):
-            await websocket.send_json({
-                "type": "error",
-                "error": "Invalid parameters format (must be object)",
-                "request_id": request_id,
-            })
+            await websocket.send_json(
+                {
+                    "type": "error",
+                    "error": "Invalid parameters format (must be object)",
+                    "request_id": request_id,
+                }
+            )
             return
 
         try:
@@ -1605,24 +1636,30 @@ async def agent_websocket_endpoint(websocket: WebSocket):
                 parameters=parameters,
                 session_id=sanitize_session_id(data.get("session_id")),
             )
-            await websocket.send_json({
-                "type": "tool_result",
-                "result": result,
-                "request_id": request_id,
-            })
+            await websocket.send_json(
+                {
+                    "type": "tool_result",
+                    "result": result,
+                    "request_id": request_id,
+                }
+            )
         except Exception:
-            await websocket.send_json({
-                "type": "error",
-                "error": "Tool execution failed",
-                "request_id": request_id,
-            })
+            await websocket.send_json(
+                {
+                    "type": "error",
+                    "error": "Tool execution failed",
+                    "request_id": request_id,
+                }
+            )
 
     async def _handle_ping(websocket: WebSocket, request_id: str) -> None:
-        await websocket.send_json({
-            "type": "pong",
-            "timestamp": "2025-01-01T00:00:00Z",
-            "request_id": request_id,
-        })
+        await websocket.send_json(
+            {
+                "type": "pong",
+                "timestamp": "2025-01-01T00:00:00Z",
+                "request_id": request_id,
+            }
+        )
 
     try:
         await websocket.send_json(_initial_ws_message(client_id))
@@ -1638,12 +1675,14 @@ async def agent_websocket_endpoint(websocket: WebSocket):
                 await _handle_ping(websocket, request_id)
 
             else:
-                await websocket.send_json({
-                    "type": "error",
-                    "error": "Unknown message type",
-                    "supported_types": ["tool_execution", "ping"],
-                    "request_id": request_id,
-                })
+                await websocket.send_json(
+                    {
+                        "type": "error",
+                        "error": "Unknown message type",
+                        "supported_types": ["tool_execution", "ping"],
+                        "request_id": request_id,
+                    }
+                )
 
     except Exception:
         await websocket.close(code=1011, reason="Internal error")
@@ -1652,6 +1691,7 @@ async def agent_websocket_endpoint(websocket: WebSocket):
 # ================================
 # Gemini Agent Mode Endpoints
 # ================================
+
 
 @app.get("/agent/gemini/tools")
 @limiter.limit("30/minute")  # Agent tools - Gemini tool discovery
@@ -1672,9 +1712,7 @@ async def get_gemini_agent_tools(request: Request):
 @app.post("/agent/gemini/execute", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("20/minute")  # AI inference - stricter rate limit per IP
 async def execute_gemini_agent_tool(
-    req: AgentToolRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    req: AgentToolRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Execute a Gemini agent tool, respecting the Symbolic Sandbox Protocol (SSP).
@@ -1685,10 +1723,7 @@ async def execute_gemini_agent_tool(
         raise HTTPException(status_code=503, detail="Gemini Agent not available")
 
     try:
-        result = await gemini_agent_integration.handle_tool_call(
-            tool_name=req.tool_name,
-            params=req.parameters
-        )
+        result = await gemini_agent_integration.handle_tool_call(tool_name=req.tool_name, params=req.parameters)
         _evaluate_response(
             "agent_gemini_execute",
             result,
@@ -1754,6 +1789,7 @@ async def rag_chat_endpoint(req: RAGChatRequest, request: Request):
 # THREAD TRANSFER BRIDGE ENDPOINTS
 # ==============================================================================
 
+
 @app.get("/api/thread-bridge/status")
 @limiter.limit("20/minute")
 async def thread_bridge_status_endpoint(request: Request):
@@ -1763,10 +1799,7 @@ async def thread_bridge_status_endpoint(request: Request):
     Returns current bridge status, drift metrics, and companion thread health.
     """
     if not THREAD_BRIDGE_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge not available")
 
     try:
         bridge = get_bridge_instance()
@@ -1784,7 +1817,7 @@ async def thread_bridge_status_endpoint(request: Request):
             "anchor_seed": status.anchor_seed,
             "ethics_protocol": status.ethics_protocol,
             "context_tag": "thread_bridge_status",
-            "timestamp": "2025-10-28T00:00:00Z"
+            "timestamp": "2025-10-28T00:00:00Z",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -1792,6 +1825,7 @@ async def thread_bridge_status_endpoint(request: Request):
 
 class HandshakeRequest(BaseModel):
     """Request model for thread handshake"""
+
     thread_id: str
 
 
@@ -1799,9 +1833,7 @@ class HandshakeRequest(BaseModel):
 @app.post("/api/thread-bridge/handshake", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("10/minute")
 async def thread_bridge_handshake_endpoint(
-    payload: HandshakeRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    payload: HandshakeRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Initiate handshake sequence with a companion thread
@@ -1811,10 +1843,7 @@ async def thread_bridge_handshake_endpoint(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge not available")
 
     try:
         bridge = get_bridge_instance()
@@ -1827,8 +1856,8 @@ async def thread_bridge_handshake_endpoint(
                     "success": False,
                     "error": result.get("error"),
                     "stages": result.get("stages", []),
-                    "context_tag": "thread_bridge_handshake_failed"
-                }
+                    "context_tag": "thread_bridge_handshake_failed",
+                },
             )
 
         return {
@@ -1836,7 +1865,7 @@ async def thread_bridge_handshake_endpoint(
             "thread_id": result["thread_id"],
             "timestamp": result["timestamp"].isoformat(),
             "stages": result["stages"],
-            "context_tag": "thread_bridge_handshake_success"
+            "context_tag": "thread_bridge_handshake_success",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -1844,6 +1873,7 @@ async def thread_bridge_handshake_endpoint(
 
 class ValidateRequest(BaseModel):
     """Request model for continuity validation"""
+
     source: str
     target: str
 
@@ -1852,9 +1882,7 @@ class ValidateRequest(BaseModel):
 @app.post("/api/thread-bridge/validate", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("30/minute")
 async def thread_bridge_validate_endpoint(
-    payload: ValidateRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    payload: ValidateRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Validate continuity between two threads before transfer
@@ -1863,10 +1891,7 @@ async def thread_bridge_validate_endpoint(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge not available")
 
     try:
         bridge = get_bridge_instance()
@@ -1880,7 +1905,7 @@ async def thread_bridge_validate_endpoint(
             "timestamp": validation["timestamp"].isoformat(),
             "checks": validation["checks"],
             "error": validation.get("error"),
-            "context_tag": "thread_bridge_validation"
+            "context_tag": "thread_bridge_validation",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -1896,10 +1921,7 @@ async def thread_bridge_companions_endpoint(request: Request):
     alignment status, drift levels, and last sync timestamp.
     """
     if not THREAD_BRIDGE_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge not available")
 
     try:
         bridge = get_bridge_instance()
@@ -1910,7 +1932,7 @@ async def thread_bridge_companions_endpoint(request: Request):
             "companion_threads": companions,
             "count": len(companions),
             "anchor_seed": bridge.capsule.get("anchor_seed"),
-            "context_tag": "thread_bridge_companions"
+            "context_tag": "thread_bridge_companions",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -1918,6 +1940,7 @@ async def thread_bridge_companions_endpoint(request: Request):
 
 class TransferRequest(BaseModel):
     """Request model for context transfer"""
+
     source: str
     target: str
     context_data: Dict[str, Any]
@@ -1927,9 +1950,7 @@ class TransferRequest(BaseModel):
 @app.post("/api/thread-bridge/transfer", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("10/minute")
 async def thread_bridge_transfer_endpoint(
-    payload: TransferRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    payload: TransferRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Transfer context from source thread to target thread
@@ -1939,17 +1960,12 @@ async def thread_bridge_transfer_endpoint(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge not available")
 
     try:
         bridge = get_bridge_instance()
         result = bridge.transfer_context(
-            source=payload.source,
-            target=payload.target,
-            context_data=payload.context_data
+            source=payload.source, target=payload.target, context_data=payload.context_data
         )
 
         if not result.get("success"):
@@ -1959,8 +1975,8 @@ async def thread_bridge_transfer_endpoint(
                     "success": False,
                     "error": result.get("error"),
                     "validation": result.get("validation"),
-                    "context_tag": "thread_bridge_transfer_failed"
-                }
+                    "context_tag": "thread_bridge_transfer_failed",
+                },
             )
 
         return {
@@ -1971,7 +1987,7 @@ async def thread_bridge_transfer_endpoint(
             "bytes_transferred": result["bytes_transferred"],
             "drift_delta": result["drift_delta"],
             "continuity_seal": result["continuity_seal"],
-            "context_tag": "thread_bridge_transfer_success"
+            "context_tag": "thread_bridge_transfer_success",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -1980,6 +1996,7 @@ async def thread_bridge_transfer_endpoint(
 # ============================================================================
 # THREAD TRANSFER BRIDGE V2 ENDPOINTS
 # ============================================================================
+
 
 # Pydantic models for v2 endpoints
 class NodeRegisterRequest(BaseModel):
@@ -2024,13 +2041,12 @@ class RepositoryRegisterRequest(BaseModel):
 # Phase 1: Distributed Node Management (6 endpoints)
 # ------------------------------------------------------------------------
 
+
 # verify_csrf inside
 @app.post("/api/v2/nodes/register", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("30/minute")
 async def v2_register_node(
-    node_request: NodeRegisterRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    node_request: NodeRegisterRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Register a new bridge node in the distributed constellation.
@@ -2040,10 +2056,7 @@ async def v2_register_node(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         registry = get_node_registry()
@@ -2053,7 +2066,7 @@ async def v2_register_node(
             region=node_request.region,
             capacity=node_request.capacity,
             version=node_request.version,
-            capabilities=node_request.capabilities or []
+            capabilities=node_request.capabilities or [],
         )
 
         return {
@@ -2066,9 +2079,9 @@ async def v2_register_node(
                 "capacity": node.capacity,
                 "status": node.status.value,
                 "version": node.version,
-                "anchor_hash": node.anchor_hash
+                "anchor_hash": node.anchor_hash,
             },
-            "context_tag": "v2_node_registered"
+            "context_tag": "v2_node_registered",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2076,11 +2089,7 @@ async def v2_register_node(
 
 @app.delete("/api/v2/nodes/{node_id}", dependencies=[Depends(security)])
 @limiter.limit("30/minute")
-async def v2_unregister_node(
-    node_id: str,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
-):
+async def v2_unregister_node(node_id: str, request: Request, token: HTTPAuthorizationCredentials = Depends(security)):
     """
     Unregister a bridge node from the constellation.
 
@@ -2096,28 +2105,20 @@ async def v2_unregister_node(
     node_id = validate_identifier(node_id, "node_id")
 
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     # Ethics Gate: Evaluate node deletion action
     if ETHICS_GATE_AVAILABLE and ethics_gate:
         try:
             from src.aurora.ethics import EthicsViolation
 
-            action = {
-                "type": "delete_node",
-                "node_id": node_id,
-                "resource": "bridge_node",
-                "operation": "unregister"
-            }
+            action = {"type": "delete_node", "node_id": node_id, "resource": "bridge_node", "operation": "unregister"}
 
             context = {
                 "agent_id": "api_user",
                 "route": f"/api/v2/nodes/{node_id}",
                 "source": "api_endpoint",
-                "method": "DELETE"
+                "method": "DELETE",
             }
 
             verdict = await ethics_gate.evaluate(action, context)
@@ -2129,28 +2130,17 @@ async def v2_unregister_node(
                     verdict.reason,
                     verdict.score,
                     node_id,
-                    extra={
-                        "node_id": node_id,
-                        "verdict": verdict.to_dict(),
-                        "aurora_module": "api_v2_nodes"
-                    }
+                    extra={"node_id": node_id, "verdict": verdict.to_dict(), "aurora_module": "api_v2_nodes"},
                 )
                 # Return generic error to client
-                raise HTTPException(
-                    status_code=403,
-                    detail="Node deletion not permitted by ethics policy"
-                )
+                raise HTTPException(status_code=403, detail="Node deletion not permitted by ethics policy")
 
             # Log approval
             logger.info(
                 "Ethics gate approved node deletion: node_id=%s (score=%.2f)",
                 node_id,
                 verdict.score,
-                extra={
-                    "node_id": node_id,
-                    "verdict": verdict.to_dict(),
-                    "aurora_module": "api_v2_nodes"
-                }
+                extra={"node_id": node_id, "verdict": verdict.to_dict(), "aurora_module": "api_v2_nodes"},
             )
 
         except EthicsViolation as e:
@@ -2161,20 +2151,17 @@ async def v2_unregister_node(
                 extra={
                     "node_id": node_id,
                     "verdict": e.verdict.to_dict() if e.verdict else {},
-                    "aurora_module": "api_v2_nodes"
-                }
+                    "aurora_module": "api_v2_nodes",
+                },
             )
-            raise HTTPException(
-                status_code=403,
-                detail="Node deletion not permitted by ethics policy"
-            )
+            raise HTTPException(status_code=403, detail="Node deletion not permitted by ethics policy")
         except Exception as e:
             # Log but don't block on evaluation errors (already handled in ethics_gate)
             logger.error(
                 "Ethics evaluation error for node deletion: %s",
                 e,
                 extra={"node_id": node_id, "aurora_module": "api_v2_nodes"},
-                exc_info=True
+                exc_info=True,
             )
 
     try:
@@ -2184,11 +2171,7 @@ async def v2_unregister_node(
         if not success:
             raise HTTPException(status_code=404, detail=f"Node {node_id} not found")
 
-        return {
-            "success": True,
-            "node_id": node_id,
-            "context_tag": "v2_node_unregistered"
-        }
+        return {"success": True, "node_id": node_id, "context_tag": "v2_node_unregistered"}
     except HTTPException:
         raise
     except Exception as e:
@@ -2204,10 +2187,7 @@ async def v2_get_node_health(node_id: str, request: Request):
     Returns: 4-metric health check (heartbeat, API, anchor, drift)
     """
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         registry = get_node_registry()
@@ -2225,7 +2205,7 @@ async def v2_get_node_health(node_id: str, request: Request):
             "available_capacity": node.available_capacity(),
             "load_percentage": node.load_percentage(),
             "last_heartbeat": node.last_heartbeat.isoformat(),
-            "context_tag": "v2_node_health"
+            "context_tag": "v2_node_health",
         }
     except HTTPException:
         raise
@@ -2242,10 +2222,7 @@ async def v2_list_nodes(request: Request):
     Returns: Array of node metadata with current status and load
     """
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         registry = get_node_registry()
@@ -2264,11 +2241,11 @@ async def v2_list_nodes(request: Request):
                     "current_load": node.current_load,
                     "capacity": node.capacity,
                     "available_capacity": node.available_capacity(),
-                    "version": node.version
+                    "version": node.version,
                 }
                 for node in nodes
             ],
-            "context_tag": "v2_nodes_listed"
+            "context_tag": "v2_nodes_listed",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2283,20 +2260,13 @@ async def v2_get_cluster_health(request: Request):
     Returns: Aggregate metrics across all nodes
     """
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         registry = get_node_registry()
         cluster_health = await registry.get_cluster_health()
 
-        return {
-            "success": True,
-            "cluster_health": cluster_health,
-            "context_tag": "v2_cluster_health"
-        }
+        return {"success": True, "cluster_health": cluster_health, "context_tag": "v2_cluster_health"}
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
 
@@ -2312,15 +2282,12 @@ async def v2_trigger_election(request: Request, token: HTTPAuthorizationCredenti
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     return {
         "success": False,
         "message": "Consensus election must be triggered via node registry",
-        "context_tag": "v2_consensus_election_unavailable"
+        "context_tag": "v2_consensus_election_unavailable",
     }
 
 
@@ -2328,13 +2295,12 @@ async def v2_trigger_election(request: Request, token: HTTPAuthorizationCredenti
 # Phase 2: Cross-Repository Sync (4 endpoints)
 # ------------------------------------------------------------------------
 
+
 # verify_csrf inside
 @app.post("/api/v2/repos/register", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("20/minute")
 async def v2_register_repository(
-    payload: RepositoryRegisterRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    payload: RepositoryRegisterRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Register a Git repository for cross-repo synchronization.
@@ -2343,17 +2309,12 @@ async def v2_register_repository(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         synchronizer = get_repository_synchronizer()
         repo_info = await synchronizer.register_repository(
-            repo_id=payload.repo_id,
-            repo_path=payload.repo_path,
-            branch=payload.branch
+            repo_id=payload.repo_id, repo_path=payload.repo_path, branch=payload.branch
         )
 
         return {
@@ -2363,9 +2324,9 @@ async def v2_register_repository(
                 "repo_path": repo_info.repo_path,
                 "branch": repo_info.branch,
                 "status": repo_info.status.value,
-                "last_sync": repo_info.last_sync.isoformat() if repo_info.last_sync else None
+                "last_sync": repo_info.last_sync.isoformat() if repo_info.last_sync else None,
             },
-            "context_tag": "v2_repo_registered"
+            "context_tag": "v2_repo_registered",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2378,7 +2339,7 @@ async def v2_sync_repository(
     repo_id: str,
     direction: str = "bidirectional",
     request: Request = None,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    token: HTTPAuthorizationCredentials = Depends(security),
 ):
     """
     Synchronize a registered repository.
@@ -2388,20 +2349,18 @@ async def v2_sync_repository(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         synchronizer = get_repository_synchronizer()
 
         # Map string to SyncDirection enum
         from modules.reflective_autonomy.thread_transfer.v2 import SyncDirection
+
         direction_map = {
             "push": SyncDirection.PUSH,
             "pull": SyncDirection.PULL,
-            "bidirectional": SyncDirection.BIDIRECTIONAL
+            "bidirectional": SyncDirection.BIDIRECTIONAL,
         }
         sync_dir = direction_map.get(direction.lower(), SyncDirection.BIDIRECTIONAL)
 
@@ -2412,7 +2371,7 @@ async def v2_sync_repository(
             "repo_id": repo_id,
             "direction": direction,
             "message": result.get("message", "Sync completed"),
-            "context_tag": "v2_repo_synced"
+            "context_tag": "v2_repo_synced",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2426,7 +2385,7 @@ async def v2_create_cross_repo_bridge(
     target_repo: str,
     thread_id: str,
     request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    token: HTTPAuthorizationCredentials = Depends(security),
 ):
     """
     Create a cross-repository bridge for thread continuity.
@@ -2435,22 +2394,17 @@ async def v2_create_cross_repo_bridge(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         cross_repo_bridge = get_cross_repository_bridge()
         # Generate a unique bridge id for this cross-repo bridge
         import uuid as _uuid
+
         new_bridge_id = _uuid.uuid4().hex
 
         bridge_obj = await cross_repo_bridge.create_bridge(
-            bridge_id=new_bridge_id,
-            source_repo_id=source_repo,
-            target_repo_id=target_repo,
-            thread_id=thread_id
+            bridge_id=new_bridge_id, source_repo_id=source_repo, target_repo_id=target_repo, thread_id=thread_id
         )
 
         return {
@@ -2459,7 +2413,7 @@ async def v2_create_cross_repo_bridge(
             "source_repo": source_repo,
             "target_repo": target_repo,
             "thread_id": thread_id,
-            "context_tag": "v2_cross_repo_bridge_created"
+            "context_tag": "v2_cross_repo_bridge_created",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2469,9 +2423,7 @@ async def v2_create_cross_repo_bridge(
 @app.post("/api/v2/bridges/{bridge_id}/handshake", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("10/minute")
 async def v2_execute_cross_repo_handshake(
-    bridge_id: str,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    bridge_id: str, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Execute 7-stage cross-repository handshake.
@@ -2480,10 +2432,7 @@ async def v2_execute_cross_repo_handshake(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         cross_repo_bridge = get_cross_repository_bridge()
@@ -2495,7 +2444,7 @@ async def v2_execute_cross_repo_handshake(
             "bridge_id": bridge_id,
             "stages_completed": result.get("stages_completed", 0),
             "drift_percentage": result.get("drift_percentage", 0.0),
-            "context_tag": "v2_cross_repo_handshake_executed"
+            "context_tag": "v2_cross_repo_handshake_executed",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2505,13 +2454,12 @@ async def v2_execute_cross_repo_handshake(
 # Phase 3: Drift Prediction (5 endpoints)
 # ------------------------------------------------------------------------
 
+
 # verify_csrf inside
 @app.post("/api/v2/drift/predict", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("30/minute")
 async def v2_predict_drift(
-    drift_request: DriftPredictionRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    drift_request: DriftPredictionRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Predict future drift based on current features.
@@ -2520,10 +2468,7 @@ async def v2_predict_drift(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         predictor = get_drift_predictor()
@@ -2539,7 +2484,7 @@ async def v2_predict_drift(
             thread_age_hours=drift_request.thread_age_hours,
             anchor_changes=drift_request.anchor_changes,
             sync_frequency=drift_request.sync_frequency,
-            node_count=drift_request.node_count
+            node_count=drift_request.node_count,
         )
 
         prediction = await predictor.predict_drift(features, drift_request.thread_id)
@@ -2552,7 +2497,7 @@ async def v2_predict_drift(
             "confidence": prediction.confidence.value,
             "prediction_horizon_hours": prediction.prediction_horizon_hours,
             "recommendations": prediction.recommendations,
-            "context_tag": "v2_drift_predicted"
+            "context_tag": "v2_drift_predicted",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2567,10 +2512,7 @@ async def v2_analyze_patterns(request: Request):
     Returns detected patterns: stable, trending, cyclical, volatile, anomalous
     """
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         analyzer = get_pattern_analyzer()
@@ -2583,11 +2525,11 @@ async def v2_analyze_patterns(request: Request):
                     "pattern_type": p.pattern_type.value,
                     "confidence": p.confidence,
                     "description": p.description,
-                    "metadata": p.metadata
+                    "metadata": p.metadata,
                 }
                 for p in patterns
             ],
-            "context_tag": "v2_patterns_analyzed"
+            "context_tag": "v2_patterns_analyzed",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2597,9 +2539,7 @@ async def v2_analyze_patterns(request: Request):
 @app.post("/api/v2/drift/observe", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("60/minute")
 async def v2_record_observation(
-    drift: float,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    drift: float, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Record a drift observation for pattern analysis.
@@ -2608,13 +2548,11 @@ async def v2_record_observation(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         from datetime import datetime
+
         analyzer = get_pattern_analyzer()
         analyzer.add_observation(datetime.now(), drift)
 
@@ -2622,7 +2560,7 @@ async def v2_record_observation(
             "success": True,
             "drift": drift,
             "timestamp": datetime.now().isoformat(),
-            "context_tag": "v2_observation_recorded"
+            "context_tag": "v2_observation_recorded",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2637,20 +2575,13 @@ async def v2_get_prediction_accuracy(request: Request):
     Returns: Historical accuracy statistics for drift predictions
     """
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         predictor = get_drift_predictor()
         accuracy = await predictor.get_prediction_accuracy()
 
-        return {
-            "success": True,
-            "accuracy": accuracy,
-            "context_tag": "v2_prediction_accuracy"
-        }
+        return {"success": True, "accuracy": accuracy, "context_tag": "v2_prediction_accuracy"}
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
 
@@ -2663,7 +2594,7 @@ async def v2_apply_correction(
     predicted_drift: float,
     current_drift: float,
     request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    token: HTTPAuthorizationCredentials = Depends(security),
 ):
     """
     Apply auto-correction actions based on drift prediction.
@@ -2672,19 +2603,13 @@ async def v2_apply_correction(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         corrector = get_auto_corrector()
 
         actions = await corrector.evaluate_correction(
-            predicted_drift=predicted_drift,
-            current_drift=current_drift,
-            thread_id=thread_id,
-            metadata={}
+            predicted_drift=predicted_drift, current_drift=current_drift, thread_id=thread_id, metadata={}
         )
 
         return {
@@ -2692,14 +2617,10 @@ async def v2_apply_correction(
             "thread_id": thread_id,
             "actions_recommended": len(actions),
             "actions": [
-                {
-                    "strategy": action.strategy.value,
-                    "priority": action.priority,
-                    "description": action.description
-                }
+                {"strategy": action.strategy.value, "priority": action.priority, "description": action.description}
                 for action in actions
             ],
-            "context_tag": "v2_corrections_evaluated"
+            "context_tag": "v2_corrections_evaluated",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2709,13 +2630,12 @@ async def v2_apply_correction(
 # Phase 4: Layer Management (6 endpoints)
 # ------------------------------------------------------------------------
 
+
 # verify_csrf inside
 @app.post("/api/v2/layers/bridge", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("20/minute")
 async def v2_create_layer_bridge(
-    layer_request: LayerBridgeRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    layer_request: LayerBridgeRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Create a multi-layer bridge (L1/L2/L3).
@@ -2726,20 +2646,13 @@ async def v2_create_layer_bridge(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         layer_manager = get_layer_manager()
 
         # Map string to BridgeLayer enum
-        layer_map = {
-            "L1": BridgeLayer.L1,
-            "L2": BridgeLayer.L2,
-            "L3": BridgeLayer.L3
-        }
+        layer_map = {"L1": BridgeLayer.L1, "L2": BridgeLayer.L2, "L3": BridgeLayer.L3}
         layer = layer_map.get(layer_request.layer.upper())
 
         if not layer:
@@ -2750,7 +2663,7 @@ async def v2_create_layer_bridge(
             layer=layer,
             source_id=layer_request.source_id,
             target_id=layer_request.target_id,
-            thread_id=layer_request.thread_id
+            thread_id=layer_request.thread_id,
         )
 
         return {
@@ -2761,9 +2674,9 @@ async def v2_create_layer_bridge(
                 "source_id": bridge.source_id,
                 "target_id": bridge.target_id,
                 "thread_id": bridge.thread_id,
-                "status": bridge.status
+                "status": bridge.status,
             },
-            "context_tag": "v2_layer_bridge_created"
+            "context_tag": "v2_layer_bridge_created",
         }
     except HTTPException:
         raise
@@ -2775,9 +2688,7 @@ async def v2_create_layer_bridge(
 @app.post("/api/v2/layers/{bridge_id}/handshake", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("10/minute")
 async def v2_execute_layered_handshake(
-    bridge_id: str,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    bridge_id: str, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Execute layer-specific handshake protocol.
@@ -2786,10 +2697,7 @@ async def v2_execute_layered_handshake(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         layer_manager = get_layer_manager()
@@ -2801,7 +2709,7 @@ async def v2_execute_layered_handshake(
             "bridge_id": bridge_id,
             "stages_completed": result.get("stages_completed", 0),
             "drift_percentage": result.get("drift_percentage", 0.0),
-            "context_tag": "v2_layered_handshake_executed"
+            "context_tag": "v2_layered_handshake_executed",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2814,7 +2722,7 @@ async def v2_validate_hierarchy(
     thread_id: str,
     strict_mode: bool = False,
     request: Request = None,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    token: HTTPAuthorizationCredentials = Depends(security),
 ):
     """
     Validate multi-layer hierarchy for a thread.
@@ -2823,21 +2731,14 @@ async def v2_validate_hierarchy(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         layer_manager = get_layer_manager()
         validator = get_hierarchy_validator()
 
         bridges = layer_manager.list_bridges(thread_id=thread_id)
-        report = await validator.validate_hierarchy(
-            bridges=bridges,
-            thread_id=thread_id,
-            strict_mode=strict_mode
-        )
+        report = await validator.validate_hierarchy(bridges=bridges, thread_id=thread_id, strict_mode=strict_mode)
 
         return {
             "success": True,
@@ -2845,15 +2746,10 @@ async def v2_validate_hierarchy(
             "thread_id": thread_id,
             "layer_status": report.layer_status,
             "issues": [
-                {
-                    "severity": issue.severity.value,
-                    "layer": issue.layer,
-                    "code": issue.code,
-                    "message": issue.message
-                }
+                {"severity": issue.severity.value, "layer": issue.layer, "code": issue.code, "message": issue.message}
                 for issue in report.issues
             ],
-            "context_tag": "v2_hierarchy_validated"
+            "context_tag": "v2_hierarchy_validated",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2868,10 +2764,7 @@ async def v2_list_layer_bridges(thread_id: Optional[str] = None, layer: Optional
     Returns array of bridge metadata with current status.
     """
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         layer_manager = get_layer_manager()
@@ -2879,11 +2772,7 @@ async def v2_list_layer_bridges(thread_id: Optional[str] = None, layer: Optional
         # Parse layer filter if provided
         layer_enum = None
         if layer:
-            layer_map = {
-                "L1": BridgeLayer.L1,
-                "L2": BridgeLayer.L2,
-                "L3": BridgeLayer.L3
-            }
+            layer_map = {"L1": BridgeLayer.L1, "L2": BridgeLayer.L2, "L3": BridgeLayer.L3}
             layer_enum = layer_map.get(layer.upper())
 
         bridges = layer_manager.list_bridges(thread_id=thread_id, layer=layer_enum)
@@ -2899,11 +2788,11 @@ async def v2_list_layer_bridges(thread_id: Optional[str] = None, layer: Optional
                     "target_id": b.target_id,
                     "thread_id": b.thread_id,
                     "status": b.status,
-                    "created_at": b.created_at.isoformat() if hasattr(b, 'created_at') else None
+                    "created_at": b.created_at.isoformat() if hasattr(b, "created_at") else None,
                 }
                 for b in bridges
             ],
-            "context_tag": "v2_layer_bridges_listed"
+            "context_tag": "v2_layer_bridges_listed",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -2918,20 +2807,13 @@ async def v2_get_layer_statistics(request: Request):
     Returns: Counts by layer, status, and aggregate metrics
     """
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         layer_manager = get_layer_manager()
         stats = layer_manager.get_layer_statistics()
 
-        return {
-            "success": True,
-            "statistics": stats,
-            "context_tag": "v2_layer_statistics"
-        }
+        return {"success": True, "statistics": stats, "context_tag": "v2_layer_statistics"}
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
 
@@ -2940,9 +2822,7 @@ async def v2_get_layer_statistics(request: Request):
 @app.post("/api/v2/layers/cascade-validate", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("20/minute")
 async def v2_cascade_validate(
-    thread_id: str,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    thread_id: str, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Perform cascading validation across all layers for a thread.
@@ -2951,10 +2831,7 @@ async def v2_cascade_validate(
     """
     verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Thread Transfer Bridge v2 not available"
-        )
+        raise HTTPException(status_code=503, detail="Thread Transfer Bridge v2 not available")
 
     try:
         layer_manager = get_layer_manager()
@@ -2962,9 +2839,7 @@ async def v2_cascade_validate(
 
         bridges = layer_manager.list_bridges(thread_id=thread_id)
         report = await validator.validate_hierarchy(
-            bridges=bridges,
-            thread_id=thread_id,
-            strict_mode=True  # Cascade validation always strict
+            bridges=bridges, thread_id=thread_id, strict_mode=True  # Cascade validation always strict
         )
 
         return {
@@ -2974,15 +2849,11 @@ async def v2_cascade_validate(
             "cascade_result": "PASS" if report.valid else "FAIL",
             "layer_status": report.layer_status,
             "critical_issues": [
-                {
-                    "layer": issue.layer,
-                    "code": issue.code,
-                    "message": issue.message
-                }
+                {"layer": issue.layer, "code": issue.code, "message": issue.message}
                 for issue in report.issues
                 if issue.severity.value == "critical"
             ],
-            "context_tag": "v2_cascade_validated"
+            "context_tag": "v2_cascade_validated",
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="Internal server error")
@@ -3039,7 +2910,7 @@ try:
         load_state=_load_patchweaver_state,
         save_state=_save_patchweaver_state,
         ethics_gate=_patchweaver_ethics,
-        dlp_tracker=_patchweaver_dlp
+        dlp_tracker=_patchweaver_dlp,
     )
 
     logger.info("PatchWeaver initialized successfully")
@@ -3054,32 +2925,22 @@ except Exception as e:
 
 class PatchWeaverRequest(BaseModel):
     """Request model for PatchWeaver operations"""
-    patch: Dict[str, Any] = Field(
-        ...,
-        description="Patch operations with 'set' and/or 'delete' keys"
-    )
-    context: Dict[str, Any] = Field(
-        default_factory=dict,
-        description="Context for ethics validation and DLP tracking"
-    )
+
+    patch: Dict[str, Any] = Field(..., description="Patch operations with 'set' and/or 'delete' keys")
+    context: Dict[str, Any] = Field(default_factory=dict, description="Context for ethics validation and DLP tracking")
 
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
                 "patch": {
-                    "set": {
-                        "config/setting": "value",
-                        "simulation/status": "active"
-                    },
-                    "delete": [
-                        "deprecated_key"
-                    ]
+                    "set": {"config/setting": "value", "simulation/status": "active"},
+                    "delete": ["deprecated_key"],
                 },
                 "context": {
                     "agent_id": "admin_user",
                     "context_tag": "config_update",
-                    "reason": "Update production configuration"
-                }
+                    "reason": "Update production configuration",
+                },
             }
         }
     )
@@ -3088,9 +2949,7 @@ class PatchWeaverRequest(BaseModel):
 @app.post("/admin/patchweaver/apply", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("5/minute")  # Strict rate limiting for admin operations
 async def apply_patchweaver_patch(
-    req: PatchWeaverRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    req: PatchWeaverRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)
 ):
     """
     Apply a state patch with ethics validation and DLP tracking.
@@ -3120,10 +2979,7 @@ async def apply_patchweaver_patch(
     verify_csrf_token(token)
 
     if not PATCHWEAVER_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="PatchWeaver service not available"
-        )
+        raise HTTPException(status_code=503, detail="PatchWeaver service not available")
 
     try:
         # Ensure agent_id is in context for ethics validation
@@ -3131,31 +2987,20 @@ async def apply_patchweaver_patch(
             req.context["agent_id"] = "api_user"
 
         # Apply patch via PatchWeaver
-        result = _patchweaver.apply_patch(
-            patch=req.patch,
-            context=req.context
-        )
+        result = _patchweaver.apply_patch(patch=req.patch, context=req.context)
 
         # Return result as JSON
-        return {
-            "success": result.applied,
-            **result.to_dict()
-        }
+        return {"success": result.applied, **result.to_dict()}
 
     except Exception as e:
         logger.error("PatchWeaver operation failed: %s", e)
-        raise HTTPException(
-            status_code=500,
-            detail="Internal server error"
-        )
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 
 @app.get("/admin/patchweaver/history", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("10/minute")
 async def get_patchweaver_history(
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security),
-    limit: Optional[int] = 20
+    request: Request, token: HTTPAuthorizationCredentials = Depends(security), limit: Optional[int] = 20
 ):
     """
     Get history of PatchWeaver operations.
@@ -3175,10 +3020,7 @@ async def get_patchweaver_history(
     verify_csrf_token(token)
 
     if not PATCHWEAVER_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="PatchWeaver service not available"
-        )
+        raise HTTPException(status_code=503, detail="PatchWeaver service not available")
 
     try:
         history = _patchweaver.get_patch_history()
@@ -3187,26 +3029,17 @@ async def get_patchweaver_history(
         if limit:
             history = history[-limit:]
 
-        return {
-            "success": True,
-            "count": len(history),
-            "operations": history
-        }
+        return {"success": True, "count": len(history), "operations": history}
 
     except Exception as e:
         logger.error("Failed to retrieve PatchWeaver history: %s", e)
-        raise HTTPException(
-            status_code=500,
-            detail="Internal server error"
-        )
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 
 @app.post("/admin/patchweaver/verify", dependencies=[Depends(security), Depends(verify_csrf_token)])
 @limiter.limit("20/minute")
 async def verify_patchweaver_state(
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security),
-    expected_hash: str = None
+    request: Request, token: HTTPAuthorizationCredentials = Depends(security), expected_hash: str = None
 ):
     """
     Verify current state hash against expected value.
@@ -3224,16 +3057,10 @@ async def verify_patchweaver_state(
     verify_csrf_token(token)
 
     if not PATCHWEAVER_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="PatchWeaver service not available"
-        )
+        raise HTTPException(status_code=503, detail="PatchWeaver service not available")
 
     if not expected_hash:
-        raise HTTPException(
-            status_code=400,
-            detail="expected_hash parameter required"
-        )
+        raise HTTPException(status_code=400, detail="expected_hash parameter required")
 
     try:
         # Verify hash
@@ -3243,24 +3070,17 @@ async def verify_patchweaver_state(
         current_state = _patchweaver.load_state()
         current_hash = _patchweaver._compute_hash(current_state)
 
-        return {
-            "success": True,
-            "valid": valid,
-            "current_hash": current_hash,
-            "expected_hash": expected_hash
-        }
+        return {"success": True, "valid": valid, "current_hash": current_hash, "expected_hash": expected_hash}
 
     except Exception as e:
         logger.error("State verification failed: %s", e)
-        raise HTTPException(
-            status_code=500,
-            detail="Internal server error"
-        )
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 
 # ================================
 # Performance Budgets Endpoint
 # ================================
+
 
 @app.get("/api/performance-budgets")
 @limiter.limit("60/minute")
@@ -3272,6 +3092,7 @@ async def get_performance_budgets(request: Request):
     at runtime by the telemetry middleware and logged as warnings when exceeded.
     """
     from src.observability.performance_budgets import list_budgets
+
     return {
         "budgets": list_budgets(),
         "note": "p95/p99 latency targets in ms; error rate in percent",
@@ -3281,6 +3102,7 @@ async def get_performance_budgets(request: Request):
 # ---------------------------------------------------------------------------
 # RAG Chat endpoint (issue #775) — memory-augmented chat over AuMemManager
 # ---------------------------------------------------------------------------
+
 
 class RAGChatRequest(BaseModel):
     """Request model for the memory-augmented RAG chat endpoint."""
@@ -3309,6 +3131,7 @@ async def rag_chat_endpoint(req: RAGChatRequest, request: Request):
     """
     try:
         from modules.ai_core.rag_chat import rag_chat
+
         result = await rag_chat(
             req.message,
             context_id=req.context_id,
@@ -3343,9 +3166,7 @@ try:
         reasoning_effort: str = Field("medium", pattern=r"^(low|medium|high|xhigh|max)$")
         task_type: str = Field("general", pattern=r"^[a-z_]{1,40}$")
         max_tokens: int = Field(1024, ge=1, le=8192)
-        context_tag: str = Field(
-            default_factory=lambda: f"ai_complete_{utc_now().strftime('%Y%m%dT%H%M%S')}"
-        )
+        context_tag: str = Field(default_factory=lambda: f"ai_complete_{utc_now().strftime('%Y%m%dT%H%M%S')}")
 
     @app.post("/api/ai/complete", dependencies=[Depends(require_csrf_token)])
     @limiter.limit("30/minute")
@@ -3386,15 +3207,17 @@ try:
             ai = _get_unified_ai()
             models = []
             for model, caps in ai.CAPABILITIES.items():
-                models.append({
-                    "model": model.value,
-                    "provider": caps.provider.value,
-                    "available": caps.available,
-                    "context_window": caps.context_window,
-                    "max_output_tokens": caps.max_output_tokens,
-                    "reasoning_strength": caps.reasoning_strength,
-                    "code_generation_strength": caps.code_generation_strength,
-                })
+                models.append(
+                    {
+                        "model": model.value,
+                        "provider": caps.provider.value,
+                        "available": caps.available,
+                        "context_window": caps.context_window,
+                        "max_output_tokens": caps.max_output_tokens,
+                        "reasoning_strength": caps.reasoning_strength,
+                        "code_generation_strength": caps.code_generation_strength,
+                    }
+                )
             return {"models": models, "total": len(models)}
         except Exception as exc:
             logger.error("Failed to list AI models: %s", exc)
@@ -3416,6 +3239,7 @@ try:
     from modules.quantum_forge.system_flow_orchestrator import (
         get_system_flow_orchestrator,
     )
+
     _sfo = None
 
     def _get_sfo():

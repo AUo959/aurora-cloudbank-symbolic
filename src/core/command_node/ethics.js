@@ -15,12 +15,19 @@ export const DEFAULT_ETHICS_PROTOCOL = 'Picard_Delta_3';
  * @param {object} command - The command to validate
  * @param {object} options - Options for validation
  * @param {string[]} options.forbiddenCommands - List of forbidden command names
- * @returns {boolean} True if command passes ethics check
+ * @returns {boolean} True if command passes ethics check; a missing or malformed
+ *   command (no object, or no non-empty string name or action) fails closed
  */
 export function ethicsCheck(command, options = {}) {
+  if (!command || typeof command !== 'object') {
+    return false;
+  }
   const forbiddenCommands = options.forbiddenCommands || DEFAULT_FORBIDDEN_COMMANDS;
-  const commandName = command.name || command.action || '';
-  return !forbiddenCommands.includes(commandName.toLowerCase());
+  const commandName = command.name || command.action;
+  if (typeof commandName !== 'string' || commandName.trim() === '') {
+    return false;
+  }
+  return !forbiddenCommands.includes(commandName.trim().toLowerCase());
 }
 
 /**

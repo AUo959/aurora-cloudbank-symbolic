@@ -8,6 +8,7 @@ Enhanced with Claude Sonnet 4 capabilities and ChatGPT Agent Mode integration.
 
 import asyncio
 import logging
+import math
 import os
 import secrets
 import time
@@ -1025,24 +1026,30 @@ def csrf_dependency(token: HTTPAuthorizationCredentials = Depends(security)):
 def parse_multivector(expression: str, blades: dict):
     """Safely parse a multivector expression.
 
+    Tokens are blade labels (e.g. ``e1``) or finite numeric scalars, including
+    negative and decimal values such as ``-1`` or ``0.5`` (lost PR #159).
     Complexity reduction: Split validation and accumulation into helpers.
     """
     def _tokenize(expr: str) -> list[str]:
         return expr.split()
 
+    def _scalar(token: str):
+        try:
+            value = float(token)
+        except ValueError:
+            return None
+        return value if math.isfinite(value) else None
+
     def _validate(tokens: list[str], allowed: set[str]) -> None:
         for token in tokens:
-            if token not in allowed and not token.isnumeric():
+            if token not in allowed and _scalar(token) is None:
                 raise ValueError(f"Invalid token in expression: {token}")
 
     def _accumulate(tokens: list[str]) -> any:
         result = None
         for token in tokens:
-            if token in blades:
-                result = blades[token] if result is None else result + blades[token]
-            elif token.isnumeric():
-                numeric = float(token)
-                result = numeric if result is None else result + numeric
+            value = blades[token] if token in blades else _scalar(token)
+            result = value if result is None else result + value
         return result
 
     tokens = _tokenize(expression)

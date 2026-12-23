@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import shutil
+import sqlite3
 from pathlib import Path as FilePath
 from typing import Annotated, Dict, Optional
 
@@ -38,6 +40,7 @@ PACKAGE_RESPONSES = {
     403: {"description": "Caller is not an admin, or the copy decision no longer allows the export"},
     404: {"description": "No such export request (or package) for this tenant"},
     409: {"description": "Already packaged, or the checkpoint no longer verifies"},
+    503: {"description": "The package receipt could not be stored; nothing was kept, so the call can be retried"},
 }
 
 
@@ -132,11 +135,23 @@ def _package(tenant: str, actor: str, namespace: str, export: Dict) -> Dict:
         raise HTTPException(status_code=409, detail="Checkpoint not found")
     try:
         package = build_export_package(loaded["manifest"], source, export, decision_id, actor)
-        write_checkpoint(package, export_dir(tenant, export["export_request_id"]))
-        get_command_store().record_export_package(tenant, package.receipt)
+        _write_and_record(package, export_dir(tenant, export["export_request_id"]), tenant)
     except (CheckpointError, CommandStoreError, ExportPackageError) as exc:
         raise HTTPException(status_code=409, detail=type(exc).__name__) from exc
     return package.receipt
+
+
+def _write_and_record(package, target: FilePath, tenant: str) -> None:
+    """Write the package, then store its receipt; a write without a stored receipt is removed, never left behind."""
+    if target.exists():
+        # Only reached when no receipt is stored (the caller checked), so this is a stranded earlier attempt.
+        shutil.rmtree(target)
+    write_checkpoint(package, target)
+    try:
+        get_command_store().record_export_package(tenant, package.receipt)
+    except sqlite3.Error as exc:
+        shutil.rmtree(target, ignore_errors=True)
+        raise HTTPException(status_code=503, detail="Export package receipt could not be stored") from exc
 
 
 @commands_router.post("/exports/{export_request_id}/package", status_code=201, responses=PACKAGE_RESPONSES)

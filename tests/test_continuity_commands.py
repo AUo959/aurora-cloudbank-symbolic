@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import secrets
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -673,3 +674,35 @@ def test_export_package_refuses_a_tampered_artifact(tmp_path):
     }
     with pytest.raises(ExportPackageError):
         build_export_package(manifest, tmp_path, request, "d", "root")
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_a_failed_receipt_write_leaves_nothing_behind_and_can_be_retried(server, monkeypatch):
+    """If storing the receipt fails, the written package is removed and a retry succeeds."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    original = server.commands.record_export_package
+
+    def locked(*args):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(server.commands, "record_export_package", locked)
+    assert server.package(rid).status_code == 503
+    assert not export_dir(tenant_for("root", NS), rid).exists()
+    monkeypatch.setattr(server.commands, "record_export_package", original)
+    assert server.package(rid).status_code == 201
+    assert server.package(rid, method="get").status_code == 200
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_a_stranded_package_directory_is_replaced(server):
+    """A package directory with no stored receipt (a crash between write and record) does not block packaging."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    stranded = export_dir(tenant_for("root", NS), rid)
+    stranded.mkdir(parents=True)
+    (stranded / "manifest.json").write_text("{}", encoding="utf-8")
+    assert server.package(rid).status_code == 201
+    assert read_checkpoint(stranded)["report"].passed

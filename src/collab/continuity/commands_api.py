@@ -41,7 +41,8 @@ logger = logging.getLogger(__name__)
 commands_router = APIRouter(prefix="/commands")
 CHECKPOINT_PERMISSION = "continuity:checkpoint"
 EXPORT_PERMISSION = "continuity:export"
-ADMIN_PERMISSIONS = frozenset({READ_PERMISSION, CHECKPOINT_PERMISSION, EXPORT_PERMISSION})
+WRITE_PERMISSION = "continuity:write"
+ADMIN_PERMISSIONS = frozenset({READ_PERMISSION, CHECKPOINT_PERMISSION, EXPORT_PERMISSION, WRITE_PERMISSION})
 COMMAND_DB_ENV = "AURORA_CONTINUITY_COMMAND_DB"
 EXPORT_DIR_ENV = "AURORA_CONTINUITY_EXPORT_DIR"
 DEFAULT_EXPORT_DIR = "continuity_exports"
@@ -101,6 +102,7 @@ class CommandRun(BaseModel):
     head: str = Field(min_length=1, max_length=40)
     inputs: Dict[str, str] = Field(default_factory=dict, max_length=8)
     dry_run: bool | None = None
+    approval_ref: str | None = Field(default=None, min_length=36, max_length=36)
 
 
 @commands_router.post("", responses={403: {"description": "Caller is not an admin"}})
@@ -114,6 +116,7 @@ async def run_command(payload: CommandRun, request: Request, user: Annotated[Use
         permissions=ADMIN_PERMISSIONS,
         inputs={k: v[:200] for k, v in payload.inputs.items()},
         tenant=tenant,
+        approval_ref=payload.approval_ref,
         dry_run=payload.dry_run,
     )
     state = {"tenant": tenant, "actor": user.username, "namespace": payload.namespace}

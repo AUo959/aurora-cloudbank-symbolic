@@ -250,11 +250,18 @@ def test_unknown_scope_runs_nothing_and_is_not_success(server):
     [
         ("NOTACOMMAND", {}, {}, "refused", "CMD-E001"),
         ("DIAGNOW", {}, {}, "refused", "CMD-E003"),
-        ("RESETCORE", {}, {}, "refused", "CMD-E002"),
+        ("RESETCORE", {"target": "core", "change_set": "x"}, {"dry_run": False}, "refused", "CMD-E004"),
+        (
+            "RESETCORE",
+            {"target": "core", "change_set": "x"},
+            {"dry_run": False, "approval_ref": "0190a3b4-0000-7000-8000-000000000000"},
+            "not_executed",
+            "CMD-E005",
+        ),
     ],
 )
 def test_other_commands_answer_honestly(server, head, inputs, extra, status, error):
-    """Unsupported, incomplete, handler-less and unpermitted commands run nothing."""
+    """Unsupported, incomplete, unapproved and handler-less commands run nothing."""
     receipt = server.run(head, inputs, **extra).json()
     assert receipt["status"] == status
     assert receipt["error"] == error

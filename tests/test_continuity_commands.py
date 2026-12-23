@@ -749,13 +749,21 @@ def test_an_interrupted_publish_is_rebuilt_from_the_stored_package(server, monke
 
 @pytest.mark.unit
 @pytest.mark.api
-@pytest.mark.parametrize("damage", [b"{", b"{}"])
-def test_a_damaged_published_package_is_rebuilt(server, damage):
-    """A truncated or wrong manifest on disk is treated as unpublished and rewritten from the store."""
+@pytest.mark.parametrize(
+    "name, damage", [("manifest.json", b"{"), ("manifest.json", b"{}"), ("receipt.json", None), ("receipt.json", b"{}")]
+)
+def test_a_damaged_published_package_is_rebuilt(server, name, damage):
+    """A truncated, wrong or missing file on disk is treated as unpublished and rewritten from the store."""
     _, request = _exported(server)
     rid = request["export_request_id"]
     assert server.package(rid).status_code == 201
     target = export_dir(tenant_for("root", NS), rid)
-    (target / "manifest.json").write_bytes(damage)
+    original = (target / name).read_bytes()
+    if damage is None:
+        (target / name).unlink()
+    else:
+        (target / name).write_bytes(damage)
     assert server.package(rid).status_code == 201
+    assert (target / name).read_bytes() == original
     assert read_checkpoint(target)["report"].passed
+    assert server.package(rid).status_code == 409

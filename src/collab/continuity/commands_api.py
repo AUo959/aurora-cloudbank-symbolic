@@ -9,7 +9,7 @@ import shutil
 import sqlite3
 import uuid
 from pathlib import Path as FilePath
-from typing import Annotated, Dict, Mapping, Optional
+from typing import Annotated, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from pydantic import BaseModel, Field
@@ -19,11 +19,18 @@ from src.middleware.fastapi_security import limiter
 from src.security.oauth2 import User
 
 from .api import NAMESPACE_PATTERN, WRITE_RATE_LIMIT, tenant_for
-from .checkpoint import Checkpoint, CheckpointError, read_checkpoint, write_checkpoint
+from .checkpoint import (
+    MANIFEST_FILE,
+    RECEIPT_FILE,
+    Checkpoint,
+    CheckpointError,
+    encode_artifact,
+    read_checkpoint,
+    write_checkpoint,
+)
 from .command_store import CommandStore, CommandStoreError
 from .commands import command_registry
 from .export_package import ExportPackageError, build_export_package
-from .package import canonical_digest
 from .policy_api import require_admin, require_allowed
 from .policy_decision import Operation
 from .restore_api import checkpoint_dir
@@ -146,15 +153,24 @@ def _package(tenant: str, actor: str, namespace: str, export: Dict) -> Dict:
     return package.receipt
 
 
-def _published(target: FilePath, receipt: Mapping) -> bool:
-    """Return whether the target holds the stored package, with every checksum verified."""
+def _expected_files(package: Checkpoint) -> Dict[str, bytes]:
+    """Return every file a published package consists of, byte for byte, as write_checkpoint writes them."""
+    return {
+        **package.files,
+        MANIFEST_FILE: encode_artifact(package.manifest),
+        RECEIPT_FILE: encode_artifact(package.receipt),
+    }
+
+
+def _published(target: FilePath, package: Checkpoint) -> bool:
+    """Return whether the target holds exactly the stored package: every file present and byte-identical."""
     try:
-        loaded = read_checkpoint(target) if target.is_dir() else None
-    except (OSError, ValueError):  # unreadable or malformed manifest (JSONDecodeError is a ValueError)
+        return target.is_dir() and all(
+            (target / name).is_file() and (target / name).read_bytes() == blob
+            for name, blob in _expected_files(package).items()
+        )
+    except OSError:
         return False
-    return bool(
-        loaded and loaded["report"].passed and canonical_digest(loaded["manifest"]) == receipt["manifest_sha256"]
-    )
 
 
 def _publish(package: Checkpoint, target: FilePath) -> None:
@@ -178,9 +194,9 @@ def _republish(tenant: str, export_request_id: str) -> Dict:
     """Return the stored receipt, rewriting the package files first if they are missing or damaged."""
     contents = get_command_store().export_package_contents(tenant, export_request_id)
     target = export_dir(tenant, export_request_id)
-    if _published(target, contents["receipt"]):
-        raise HTTPException(status_code=409, detail="Export request already packaged")
     package = Checkpoint(export_request_id, contents["manifest"], contents["receipt"], contents["files"])
+    if _published(target, package):
+        raise HTTPException(status_code=409, detail="Export request already packaged")
     _publish(package, target)
     return contents["receipt"]
 

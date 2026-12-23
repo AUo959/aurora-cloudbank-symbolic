@@ -38,7 +38,7 @@
     "express-validator": "^7.3.0",
     "helmet": "^8.1.0",
     "http": "^0.0.1-security",
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.3.0",
     "jsonwebtoken": "^9.0.2",
     "path": "^0.12.7",
     "socket.io": "^4.8.1",

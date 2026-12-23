@@ -12,6 +12,27 @@ This proposal transforms the Orion Station dev-ops simulation from a **task-exec
 
 ---
 
+## Implementation status (checked against `main` 2026-12-23, #1136)
+
+No acceptance or rejection of this proposal is recorded. The document's own
+status, "Proposal Ready for Implementation", is the last decision on record, so
+every item stays **proposed**. The table records what exists in the tree, and
+whether it is wired into the canonical simulation, `simulation/orion_station_simulation_v2.py`.
+
+| # | Enhancement | Exists in the tree | In the simulation | Status |
+| --- | --- | --- | --- | --- |
+| 1 | Physical Station Spaces | Only a branding label (`physical_spaces` in `src/agents/crew/halden.py`); no spatial model | No | proposed, not implemented |
+| 2 | PAT System | Mesh terminal routing in `src/mesh/terminals.py` (`tests/test_mesh_pat_terminals.py`) | No | proposed; a separate PAT system exists |
+| 3 | CloudBank Module Integration | The six modules exist on their own | No (the simulation imports only `character_loader`) | proposed, not implemented |
+| 4 | Enhanced Emergent Behavior | The three original event types (`swarm_sync`, `insight_pulse`, `cross_pollination`); none of the 12+ new types | Original three only | proposed, not implemented |
+| 5 | Interactive Pilot Experience | None of the `/status` … `/scenario` pilot commands | No | proposed, not implemented |
+| 6 | Holographic Command Bridge Display | A static page, `src/interface/holographic_command_interface.html` (restored 2025-11-14) | No | proposed; a static mock exists |
+
+The Earth-side operator role is now governed by
+`docs/architecture/AURORA_ARCHITECTURE__ADDENDUM__EARTH_PILOT_L1_BOUNDARY__v1.0__2026-08-07.md`
+and `docs/architecture/ORION_OPERATOR_SIMULATION.md`. Any future work on item 5
+should start from those documents.
+
 ## 🎯 Core Enhancements
 
 ### 1. **Physical Station Spaces** 🏗️

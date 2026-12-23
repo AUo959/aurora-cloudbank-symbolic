@@ -66,6 +66,23 @@ projection conflict must not override CanonRec canon.
 | Live-run named-human count correction (do not fabricate a 36th named person) | `config/l1_runtime_baseline.json` |
 | Individual character profiles | `config/mesh/memory/` |
 
+**How the staff documents relate (#1135).** The chain of authority is:
+
+1. **CanonRec** holds staff canon (staff authority ruling above).
+2. `ORION_STATION_CANONICAL_STAFF_REGISTRY.json` (repo root) is CloudBank's
+   machine-readable projection of it. Runtime code reads this file, and it
+   records known conflicts instead of resolving them.
+3. `simulation/L1_CANON_CHARACTER_ROSTER.md` is the long-form human-readable
+   roster. Its header names the registry as its authority, so the registry wins
+   wherever they differ.
+4. `.aurora/ORION_STATION_CREW_MANIFEST.md` is the compact view, generated from
+   the registry by `scripts/generate_crew_manifest.py` and kept in sync by
+   `tests/test_crew_manifest_sync.py`. Use it instead of the 165 KB roster when
+   context is short; the roster is not split.
+5. `simulation/QGIA_CANON_STAFF_REGISTRY.md` covers the other L1 node (QGIA,
+   L1-B) in the roster's format. It is not part of the Orion chain, and neither
+   registry overrides the other.
+
 ## Simulation
 
 | Topic | Authoritative Document |

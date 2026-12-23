@@ -1,4 +1,4 @@
-"""Live continuity commands over the #1373 operation contracts (issue #1373, phase 2).
+"""Live continuity commands over the #1373 operation contracts (issue #1373, phases 2-4).
 
 Phase 1 defined contracts and a registry that refuses unsupported heads, enforces
 permissions, inputs, tenant and approval, plans gated commands as dry runs and
@@ -14,9 +14,16 @@ authenticated route that runs requests through that registry unchanged:
   pointer and either the entity it is attached to or why it is orphaned. A
   surface that cannot be read is a failed check, not an empty one. Alignment
   language stays narrative; nothing is inferred beyond what the files say.
+- ``LOCKMEM`` (checkpoint request, issue #1373 phase 4) records a checkpoint
+  request for one continuity object: its assets' IDs, revisions and dispositions
+  read under the projection lock at one ledger position, with a digest. It does
+  not freeze model memory and captures no checkpoint; an unknown object records
+  nothing.
 - ``POST /v1/continuity/commands`` (``commands_api.py``) takes a head (or legacy alias), inputs and an
-  optional dry-run flag and returns the registry's receipt. Only an admin holds
-  ``continuity:read`` here, because the ledger checks report system-wide counts.
+  optional dry-run flag and returns the registry's receipt, which is stored;
+  ``GET /v1/continuity/commands/receipts/{request_id}`` returns it again to the
+  same tenant. Only an admin holds ``continuity:read`` and
+  ``continuity:checkpoint`` here, because the ledger checks report system-wide counts.
   Every other command answers honestly: unsupported, refused, planned as a dry
   run, or ``CMD-E005`` (no handler, nothing ran).
 """
@@ -29,6 +36,7 @@ from typing import Any, Callable, Dict, Iterable, List, Mapping
 
 from src.aurora.core.command_grammar.contracts import CommandContractRegistry, Handler
 
+from .command_store import CommandStore
 from .entity_sources import DEFAULT_LOADERS, Loader, SurfaceLoad
 
 logger = logging.getLogger(__name__)
@@ -113,6 +121,72 @@ def tagtrace_handler(root: str = REPO_ROOT, loaders: Iterable[Loader] = DEFAULT_
     return run
 
 
+def _object_check(identity: Any, namespace: str, object_id: str) -> Dict[str, Any]:
+    """Report whether the object exists in the caller's namespace (an invalid ID does not)."""
+    from .identity import RegistryError
+
+    try:
+        identity.get_object(namespace, object_id)
+    except (RegistryError, ValueError) as exc:  # NotFoundError and IdentifierError
+        return {"check": "object_exists", "passed": False, "error": type(exc).__name__}
+    return {"check": "object_exists", "passed": True}
+
+
+def asset_snapshot(assets: Any, namespace: str, object_id: str) -> Dict[str, Any]:
+    """Return one object's assets (ID, revision, disposition) at one ledger position, read under the lock."""
+    with assets.read_lock():
+        records = assets.list_assets(namespace, object_id)
+        position = assets.event_count
+    listed = sorted(
+        ({"asset_id": r.asset_id, "revision": r.revision, "disposition": r.disposition.value} for r in records),
+        key=lambda a: a["asset_id"],
+    )
+    return {"ledger_position": position, "assets": listed}
+
+
+def lockmem_handler(
+    identity: Callable[[], Any], assets: Callable[[], Any], store: Callable[[], CommandStore]
+) -> Handler:
+    """Return the LOCKMEM handler: record a read-consistent checkpoint request; nothing is frozen."""
+
+    def run(inputs: Mapping[str, Any], state: Mapping[str, Any]) -> Mapping[str, Any]:
+        namespace, object_id = state.get("tenant", ""), str(inputs.get("object_id", ""))
+        exists = _object_check(identity(), namespace, object_id)
+        if not exists["passed"]:
+            return {"checks_ran": [exists], "result": {"recorded": False, "reason": "object_not_found"}}
+        snapshot = asset_snapshot(assets(), namespace, object_id)
+        request = store().record_checkpoint_request(namespace, str(state.get("actor", "")), object_id, snapshot)
+        snapshot_check = {"check": "read_consistent_snapshot", "passed": True, "assets": len(snapshot["assets"])}
+        return {
+            "checks_ran": [exists, snapshot_check],
+            "effects": ["checkpoint_request_recorded"],
+            "result": {"recorded": True, "checkpoint_request": request},
+        }
+
+    return run
+
+
+def _identity_registry() -> Any:
+    """Return the shared identity registry (imported here so this module never imports the HTTP layer)."""
+    from .api import get_identity_registry
+
+    return get_identity_registry()
+
+
+def _asset_registry() -> Any:
+    """Return the shared asset registry."""
+    from .api import get_asset_registry
+
+    return get_asset_registry()
+
+
+def _command_store() -> CommandStore:
+    """Return the shared command store."""
+    from .commands_api import get_command_store
+
+    return get_command_store()
+
+
 def _continuity_ledgers() -> Dict[str, Any]:
     """Return the ledgers DIAGNOW verifies (imported here so this module never imports the HTTP layer)."""
     from .api import get_asset_registry
@@ -130,5 +204,9 @@ def _pending_audit() -> int:
 
 def command_registry() -> CommandContractRegistry:
     """Return the contract registry with the handlers that are live in this phase."""
-    handlers = {"DIAGNOW": diagnow_handler(_continuity_ledgers, _pending_audit), "TAGTRACE": tagtrace_handler()}
+    handlers = {
+        "DIAGNOW": diagnow_handler(_continuity_ledgers, _pending_audit),
+        "TAGTRACE": tagtrace_handler(),
+        "LOCKMEM": lockmem_handler(_identity_registry, _asset_registry, _command_store),
+    }
     return CommandContractRegistry(handlers=handlers)

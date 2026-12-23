@@ -1,4 +1,4 @@
-"""Tests for live continuity commands over the #1373 contracts (issue #1373, phase 2)."""
+"""Tests for live continuity commands over the #1373 contracts (issue #1373, phases 2-4)."""
 
 import json
 import os
@@ -18,9 +18,18 @@ for _name in ("CSRF_SECRET_KEY", "JWT_SECRET_KEY", "WS_AUTH_SECRET"):
 
 from modules.insight_ledger.ledger_core import InsightLedger  # noqa: E402
 from src.collab.continuity import commands as commands_module  # noqa: E402
-from src.collab.continuity.api import router, set_registries  # noqa: E402
+from src.collab.continuity.api import router, set_registries, tenant_for  # noqa: E402
 from src.collab.continuity.assets import AssetSpec, AssetType, ContinuityAssetRegistry  # noqa: E402
-from src.collab.continuity.commands import REPO_ROOT, diagnow_handler, ledger_check, tagtrace_handler  # noqa: E402
+from src.collab.continuity.command_store import CommandStore, CommandStoreError, snapshot_digest  # noqa: E402
+from src.collab.continuity.commands import (  # noqa: E402
+    REPO_ROOT,
+    asset_snapshot,
+    diagnow_handler,
+    ledger_check,
+    lockmem_handler,
+    tagtrace_handler,
+)
+from src.collab.continuity.commands_api import set_command_store  # noqa: E402
 from src.collab.continuity.entities import AnchorFields  # noqa: E402
 from src.collab.continuity.entity_sources import OrphanAnchor  # noqa: E402
 from src.collab.continuity.entity_sources import (  # noqa: E402
@@ -29,7 +38,7 @@ from src.collab.continuity.entity_sources import (  # noqa: E402
     SurfaceLoad,
     file_digest,
 )
-from src.collab.continuity.identity import ContinuityIdentityRegistry  # noqa: E402
+from src.collab.continuity.identity import ContinuityIdentityRegistry, ObjectKind  # noqa: E402
 from src.collab.continuity.policy_api import set_policy_store  # noqa: E402
 from src.collab.continuity.policy_ledger import ledger_sink  # noqa: E402
 from src.collab.continuity.policy_store import PolicyStore  # noqa: E402
@@ -48,7 +57,10 @@ class _Server:
         self.asset_ledger = InsightLedger(storage_path=str(Path(tmpdir) / "assets"), auto_checkpoint=0)
         self.policy_ledger = InsightLedger(storage_path=str(Path(tmpdir) / "policy"), auto_checkpoint=0)
         self.assets = ContinuityAssetRegistry(self.asset_ledger)
-        set_registries(ContinuityIdentityRegistry(), self.assets)
+        self.identity = ContinuityIdentityRegistry()
+        set_registries(self.identity, self.assets)
+        self.commands = CommandStore()
+        set_command_store(self.commands)
         self.sink = {"fail": False}
         self.store = PolicyStore(audit=self._audit)
         set_policy_store(self.store, self.policy_ledger)
@@ -63,12 +75,25 @@ class _Server:
             raise OSError("ledger unavailable")
         ledger_sink(self.policy_ledger)(event)
 
+    @staticmethod
+    def _headers(user, role):
+        """Return auth and CSRF headers for a caller."""
+        token = OAuth2Handler.create_access_token({"sub": user, "role": role})
+        return {"Authorization": f"Bearer {token}", "X-CSRF-Token": generate_csrf_token(f"{user}-session")}
+
     def run(self, head, inputs=None, role="admin", user="root", **extra):
         """POST a command and return the response."""
-        token = OAuth2Handler.create_access_token({"sub": user, "role": role})
-        headers = {"Authorization": f"Bearer {token}", "X-CSRF-Token": generate_csrf_token(f"{user}-session")}
         body = {"namespace": NS, "head": head, "inputs": inputs or {}, **extra}
-        return self.client.post(BASE, json=body, headers=headers)
+        return self.client.post(BASE, json=body, headers=self._headers(user, role))
+
+    def receipt(self, request_id, namespace=NS, role="admin", user="root"):
+        """GET a stored receipt and return the response."""
+        url = f"{BASE}/receipts/{request_id}"
+        return self.client.get(url, params={"namespace": namespace}, headers=self._headers(user, role))
+
+    def thread(self, user="root"):
+        """Create a continuity object in the caller's storage namespace and return its ID."""
+        return self.identity.create_object(tenant_for(user, NS), ObjectKind.THREAD, "thread").object_id
 
 
 @pytest.fixture
@@ -268,3 +293,115 @@ def test_tagtrace_other_scope_runs_nothing():
         "result": None,
         "checks_ran": [],
     }
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_lockmem_records_a_checkpoint_request_for_the_object(server):
+    """LOCKMEM lists the object's assets at one ledger position and records the request with its digest."""
+    object_id = server.thread()
+    tenant = tenant_for("root", NS)
+    asset = server.assets.create_asset(tenant, AssetSpec(AssetType.CODE, "x", object_id=object_id), "root")
+    server.assets.create_asset(tenant, AssetSpec(AssetType.CODE, "other"), "root")
+    receipt = server.run("LOCKMEM", {"object_id": object_id}, dry_run=False).json()
+    assert receipt["status"] == "completed", receipt
+    assert receipt["effects"] == ["checkpoint_request_recorded"]
+    request = receipt["result"]["checkpoint_request"]
+    expected = {
+        "ledger_position": server.assets.event_count,
+        "assets": [{"asset_id": asset.asset_id, "revision": 1, "disposition": asset.disposition.value}],
+    }
+    assert request["snapshot"] == expected
+    assert request["snapshot_digest"] == snapshot_digest(expected)
+    assert server.commands.checkpoint_requests(tenant, object_id) == [request]
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_lockmem_dry_run_records_nothing(server):
+    """A dry run only plans; no checkpoint request is stored."""
+    object_id = server.thread()
+    receipt = server.run("LOCKMEM", {"object_id": object_id}, dry_run=True).json()
+    assert receipt["status"] == "dry_run_planned"
+    assert receipt["planned_effects"] == ["checkpoint_request_recorded"]
+    assert server.commands.checkpoint_requests(tenant_for("root", NS), object_id) == []
+
+
+@pytest.mark.unit
+@pytest.mark.api
+@pytest.mark.parametrize("object_id", ["not-an-id", "0190a3c5-7b1e-7c2d-8e3f-4a5b6c7d8e9f"])
+def test_lockmem_unknown_object_records_nothing(server, object_id):
+    """An invalid or unknown object fails the existence check and stores no request."""
+    receipt = server.run("LOCKMEM", {"object_id": object_id}, dry_run=False).json()
+    assert receipt["effects"] == []
+    assert receipt["result"] == {"recorded": False, "reason": "object_not_found"}
+    assert _checks(receipt)["object_exists"]["passed"] is False
+    assert server.commands.checkpoint_requests(tenant_for("root", NS), object_id) == []
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_lockmem_cannot_reach_another_tenants_object(server):
+    """An object in another caller's namespace reads as not found."""
+    object_id = server.thread(user="someone-else")
+    receipt = server.run("LOCKMEM", {"object_id": object_id}, dry_run=False).json()
+    assert receipt["result"]["recorded"] is False
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_receipts_are_stored_and_returned_to_their_tenant_only(server):
+    """A stored receipt comes back unchanged to its tenant; other namespaces and callers get 404."""
+    receipt = server.run("DIAGNOW", {"scope": "continuity"}).json()
+    resp = server.receipt(receipt["request_id"])
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == receipt
+    assert server.receipt(receipt["request_id"], namespace="other").status_code == 404
+    assert server.receipt(receipt["request_id"], user="admin2").status_code == 404
+    assert server.receipt(receipt["request_id"], role="observer", user="alice").status_code == 403
+    assert server.receipt("not-a-request-id").status_code == 422
+
+
+@pytest.mark.unit
+def test_command_store_is_append_only():
+    """A request ID is stored once; a receipt without a tenant is refused."""
+    store = CommandStore()
+    store.record_receipt({"request_id": "r1", "tenant": "t", "status": "completed"})
+    with pytest.raises(CommandStoreError):
+        store.record_receipt({"request_id": "r1", "tenant": "t", "status": "refused"})
+    with pytest.raises(CommandStoreError):
+        store.record_receipt({"request_id": "r2", "status": "completed"})
+    assert store.receipt("t", "r1")["status"] == "completed"
+    assert store.receipt("other", "r1") is None
+
+
+@pytest.mark.unit
+def test_lockmem_handler_reads_under_the_projection_lock(server):
+    """The snapshot is taken while holding the registry's read lock and writes nothing to the asset ledger."""
+    object_id = server.thread()
+    entries = server.asset_ledger.entries_file
+    before = entries.read_bytes()
+    seen = []
+
+    class _Watched:
+        def __init__(self, inner):
+            self.inner = inner
+
+        def read_lock(self):
+            seen.append("lock")
+            return self.inner.read_lock()
+
+        def list_assets(self, *args):
+            return self.inner.list_assets(*args)
+
+        @property
+        def event_count(self):
+            return self.inner.event_count
+
+    snapshot = asset_snapshot(_Watched(server.assets), tenant_for("root", NS), object_id)
+    handler = lockmem_handler(lambda: server.identity, lambda: server.assets, lambda: server.commands)
+    output = handler({"object_id": object_id}, {"tenant": tenant_for("root", NS), "actor": "root"})
+    assert seen == ["lock"]
+    assert snapshot == {"ledger_position": server.assets.event_count, "assets": []}
+    assert output["result"]["checkpoint_request"]["requested_by"] == "root"
+    assert entries.read_bytes() == before

@@ -1,8 +1,10 @@
 """Tests for live continuity commands over the #1373 contracts (issue #1373, phases 2-4)."""
 
+import hashlib
 import json
 import os
 import secrets
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -21,6 +23,7 @@ from modules.insight_ledger.ledger_core import InsightLedger  # noqa: E402
 from src.collab.continuity import commands as commands_module  # noqa: E402
 from src.collab.continuity.api import router, set_registries, tenant_for  # noqa: E402
 from src.collab.continuity.assets import AssetSpec, AssetType, ContinuityAssetRegistry  # noqa: E402
+from src.collab.continuity.checkpoint import read_checkpoint  # noqa: E402
 from src.collab.continuity.command_store import CommandStore, CommandStoreError, snapshot_digest  # noqa: E402
 from src.collab.continuity.commands import (  # noqa: E402
     REPO_ROOT,
@@ -31,7 +34,7 @@ from src.collab.continuity.commands import (  # noqa: E402
     lockmem_handler,
     tagtrace_handler,
 )
-from src.collab.continuity.commands_api import set_command_store  # noqa: E402
+from src.collab.continuity.commands_api import export_dir, set_command_store, set_export_root  # noqa: E402
 from src.collab.continuity.entities import AnchorFields  # noqa: E402
 from src.collab.continuity.entity_sources import OrphanAnchor  # noqa: E402
 from src.collab.continuity.entity_sources import (  # noqa: E402
@@ -40,8 +43,10 @@ from src.collab.continuity.entity_sources import (  # noqa: E402
     SurfaceLoad,
     file_digest,
 )
+from src.collab.continuity.export_package import ExportPackageError, build_export_package  # noqa: E402
 from src.collab.continuity.identity import ContinuityIdentityRegistry, ObjectKind  # noqa: E402
 from src.collab.continuity.ids import utc_now  # noqa: E402
+from src.collab.continuity.package import canonical_digest  # noqa: E402
 from src.collab.continuity.policy_api import set_policy_store  # noqa: E402
 from src.collab.continuity.policy_ledger import ledger_sink  # noqa: E402
 from src.collab.continuity.policy_store import PolicyStore  # noqa: E402
@@ -76,6 +81,7 @@ class _Server:
         self.commands = CommandStore()
         set_command_store(self.commands)
         configure_restore_state(Path(tmpdir) / "checkpoints", RestoreJournal(path=Path(tmpdir) / "journal.json"))
+        set_export_root(Path(tmpdir) / "exports")
         self.sink = {"fail": False}
         self.store = PolicyStore(audit=self._audit)
         set_policy_store(self.store, self.policy_ledger)
@@ -152,6 +158,12 @@ class _Server:
             "consent_id": consent.json()["consent_id"],
             "confirmation_id": confirmation.json()["confirmation_id"],
         }
+
+    def package(self, export_request_id, method="post", user="root", role="admin"):
+        """POST or GET the export package for an export request."""
+        call = getattr(self.client, method)
+        url = f"{BASE}/exports/{export_request_id}/package"
+        return call(url, params={"namespace": NS}, headers=self._headers(user, role))
 
     def thread(self, user="root"):
         """Create a continuity object in the caller's storage namespace and return its ID."""
@@ -544,3 +556,235 @@ def test_t1_exports_a_thread_capsule_through_the_same_gate(server):
     denied = _export(server, object_id, cp, "", head="T1")
     assert denied["result"]["recorded"] is False
     assert len(server.commands.export_requests(tenant_for("root", NS), cp)) == 1
+
+
+def _exported(server):
+    """Record an allowed export request for a fresh checkpoint; return (checkpoint_id, export request)."""
+    object_id, cp = server.checkpoint()
+    receipt = _export(server, object_id, cp, server.copy_decision(cp))
+    return cp, receipt["result"]["export_request"]
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_packaging_an_export_request_writes_a_verified_copy_of_the_checkpoint(server):
+    """The package carries the request's export ID, verified checksums and a receipt that says nothing was sent."""
+    cp, request = _exported(server)
+    resp = server.package(request["export_request_id"])
+    assert resp.status_code == 201, resp.text
+    receipt = resp.json()
+    assert receipt["export_request_id"] == request["export_request_id"]
+    assert receipt["checkpoint_id"] == cp
+    assert receipt["source_manifest_sha256"] == request["manifest_digest"]
+    assert (receipt["signed"], receipt["sent"], receipt["mutations_performed"]) == (False, False, 0)
+    assert receipt["namespace"] == NS
+    written = read_checkpoint(export_dir(tenant_for("root", NS), request["export_request_id"]))
+    assert written["report"].passed
+    assert written["report"].checksums_verified == 3
+    assert written["manifest"]["export_id"] == request["export_request_id"]
+    assert written["manifest"]["source_checkpoint_id"] == cp
+    assert written["manifest"]["policy_dimensions"]["integrity_status"]["status"] == "verified"
+    assert written["manifest"]["policy_dimensions"]["signature_status"]["status"] == "unsigned"
+    stored = server.package(request["export_request_id"], method="get")
+    assert stored.json() == receipt
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_an_export_request_is_packaged_once(server):
+    """A second packaging call is refused and the first receipt stays."""
+    _, request = _exported(server)
+    first = server.package(request["export_request_id"]).json()
+    again = server.package(request["export_request_id"])
+    assert again.status_code == 409
+    assert server.package(request["export_request_id"], method="get").json() == first
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_packaging_is_scoped_to_the_requesting_admin(server):
+    """Unknown requests and other admins' requests are 404; non-admins are refused."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    assert server.package("0190a3b4-0000-7000-8000-000000000000").status_code == 404
+    assert server.package(rid, user="admin2").status_code == 404
+    assert server.package(rid, method="get", user="admin2").status_code == 404
+    assert server.package(rid, role="observer").status_code == 403
+    assert server.package(rid, method="get").status_code == 404
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_packaging_rechecks_the_copy_decision(server):
+    """A request whose decision does not allow the copy now is refused with its problem codes."""
+    object_id, cp = server.checkpoint()
+    tenant = tenant_for("root", NS)
+    fields = {"object_id": object_id, "checkpoint_id": cp, "manifest_digest": "0" * 64, "scope": "s"}
+    request = server.commands.record_export_request(
+        tenant, "root", {**fields, "decision_id": server.copy_decision(cp, authorized=False)}
+    )
+    resp = server.package(request["export_request_id"])
+    assert resp.status_code == 403
+    assert resp.json()["detail"]["problems"]
+    assert server.commands.export_package(tenant, request["export_request_id"]) is None
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_packaging_refuses_a_checkpoint_that_changed_since_the_request(server):
+    """An allowed decision is not enough when the manifest no longer hashes to the requested digest."""
+    _, request = _exported(server)
+    tenant = tenant_for("root", NS)
+    stale = server.commands.record_export_request(tenant, "root", {**request, "manifest_digest": "f" * 64})
+    resp = server.package(stale["export_request_id"])
+    assert resp.status_code == 409
+    assert resp.json()["detail"] == "ExportPackageError"
+    assert not export_dir(tenant, stale["export_request_id"]).exists()
+
+
+@pytest.mark.unit
+def test_export_package_refuses_a_tampered_artifact(tmp_path):
+    """A source file that no longer matches its checksum stops packaging."""
+    blob = b"{}"
+    manifest = {
+        "manifest_version": "aurora.continuity_package/0.1",
+        "export_id": "0190a3b4-0000-7000-8000-000000000001",
+        "object_id": "0190a3b4-0000-7000-8000-000000000002",
+        "namespace": "ns",
+        "created_by": "root",
+        "created_at": utc_now().isoformat(),
+        "artifacts": [
+            {
+                "artifact_id": "object",
+                "role": "canonical_snapshot",
+                "path": "object.json",
+                "media_type": "application/json",
+                "inclusion_state": "included",
+                "sha256": hashlib.sha256(blob).hexdigest(),
+                "executable": False,
+            }
+        ],
+    }
+    (tmp_path / "object.json").write_bytes(b"tampered")
+    request = {
+        "export_request_id": "0190a3b4-0000-7000-8000-000000000003",
+        "checkpoint_id": manifest["export_id"],
+        "object_id": manifest["object_id"],
+        "manifest_digest": canonical_digest(manifest),
+    }
+    with pytest.raises(ExportPackageError):
+        build_export_package(manifest, tmp_path, request, "d", "root")
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_a_failed_receipt_write_leaves_nothing_behind_and_can_be_retried(server, monkeypatch):
+    """If storing the receipt fails, the written package is removed and a retry succeeds."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    original = server.commands.record_export_package
+
+    def locked(*args):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(server.commands, "record_export_package", locked)
+    assert server.package(rid).status_code == 503
+    assert not export_dir(tenant_for("root", NS), rid).exists()
+    monkeypatch.setattr(server.commands, "record_export_package", original)
+    assert server.package(rid).status_code == 201
+    assert server.package(rid, method="get").status_code == 200
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_a_stranded_package_directory_is_replaced(server):
+    """A package directory with no stored receipt (a crash between write and record) does not block packaging."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    stranded = export_dir(tenant_for("root", NS), rid)
+    stranded.mkdir(parents=True)
+    (stranded / "manifest.json").write_text("{}", encoding="utf-8")
+    assert server.package(rid).status_code == 201
+    assert read_checkpoint(stranded)["report"].passed
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_a_losing_concurrent_attempt_never_overwrites_the_committed_package(server, monkeypatch):
+    """An attempt that passed the receipt check but lost the insert writes nothing over the committed package."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    assert server.package(rid).status_code == 201
+    target = export_dir(tenant_for("root", NS), rid)
+    committed = (target / "manifest.json").read_bytes()
+    monkeypatch.setattr(server.commands, "export_package", lambda *args: None)
+    assert server.package(rid).status_code == 409
+    assert (target / "manifest.json").read_bytes() == committed
+    assert [p.name for p in target.parent.iterdir()] == [target.name]
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_an_interrupted_publish_is_rebuilt_from_the_stored_package(server, monkeypatch):
+    """If moving the files into place fails after the package is stored, the next call rewrites them from the store."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    target = export_dir(tenant_for("root", NS), rid)
+
+    def broken(*args):
+        raise OSError("disk full")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "replace", broken)
+        assert server.package(rid).status_code == 503
+    receipt = server.package(rid, method="get").json()
+    assert not target.exists()
+    assert [p.name for p in target.parent.iterdir()] == []
+    assert server.package(rid).status_code == 201
+    written = read_checkpoint(target)
+    assert written["report"].passed
+    assert canonical_digest(written["manifest"]) == receipt["manifest_sha256"]
+    assert server.package(rid).status_code == 409
+
+
+@pytest.mark.unit
+@pytest.mark.api
+@pytest.mark.parametrize(
+    "name, damage", [("manifest.json", b"{"), ("manifest.json", b"{}"), ("receipt.json", None), ("receipt.json", b"{}")]
+)
+def test_a_damaged_published_package_is_rebuilt(server, name, damage):
+    """A truncated, wrong or missing file on disk is treated as unpublished and rewritten from the store."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    assert server.package(rid).status_code == 201
+    target = export_dir(tenant_for("root", NS), rid)
+    original = (target / name).read_bytes()
+    if damage is None:
+        (target / name).unlink()
+    else:
+        (target / name).write_bytes(damage)
+    assert server.package(rid).status_code == 201
+    assert (target / name).read_bytes() == original
+    assert read_checkpoint(target)["report"].passed
+    assert server.package(rid).status_code == 409
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_rebuilding_a_package_rechecks_the_copy_decision(server):
+    """Once the consent is revoked, missing package files are not written again."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    assert server.package(rid).status_code == 201
+    target = export_dir(tenant_for("root", NS), rid)
+    for path in target.iterdir():
+        path.unlink()
+    target.rmdir()
+    decision = server.store.decision(tenant_for("root", NS), request["decision_id"])
+    consent = decision["records"]["consent"]
+    revoked = server.post(f"/policy/consent/{consent}/revoke", {"namespace": NS, "evidence": "withdrawn"})
+    assert revoked.status_code in (200, 201), revoked.text
+    resp = server.package(rid)
+    assert resp.status_code == 403
+    assert resp.json()["detail"]["problems"]
+    assert not target.exists()

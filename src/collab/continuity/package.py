@@ -331,6 +331,9 @@ def _safe_child(root: Path, relative: str) -> Optional[Path]:
     return candidate if candidate == base or base in candidate.parents else None
 
 
+safe_child = _safe_child
+
+
 def verify_artifact_files(manifest: Mapping[str, Any], root: Path, report: ValidationReport) -> None:
     """Hash each included artifact under root and compare with its declared checksum."""
     for i, a in enumerate(_artifacts(manifest)):

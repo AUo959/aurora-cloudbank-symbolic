@@ -148,7 +148,10 @@ def _package(tenant: str, actor: str, namespace: str, export: Dict) -> Dict:
 
 def _published(target: FilePath, receipt: Mapping) -> bool:
     """Return whether the target holds the stored package, with every checksum verified."""
-    loaded = read_checkpoint(target) if target.is_dir() else None
+    try:
+        loaded = read_checkpoint(target) if target.is_dir() else None
+    except (OSError, ValueError):  # unreadable or malformed manifest (JSONDecodeError is a ValueError)
+        return False
     return bool(
         loaded and loaded["report"].passed and canonical_digest(loaded["manifest"]) == receipt["manifest_sha256"]
     )

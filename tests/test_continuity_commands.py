@@ -21,7 +21,6 @@ for _name in ("CSRF_SECRET_KEY", "JWT_SECRET_KEY", "WS_AUTH_SECRET"):
 
 from modules.insight_ledger.ledger_core import InsightLedger  # noqa: E402
 from src.collab.continuity import commands as commands_module  # noqa: E402
-from src.collab.continuity import commands_api  # noqa: E402
 from src.collab.continuity.api import router, set_registries, tenant_for  # noqa: E402
 from src.collab.continuity.assets import AssetSpec, AssetType, ContinuityAssetRegistry  # noqa: E402
 from src.collab.continuity.checkpoint import read_checkpoint  # noqa: E402
@@ -736,7 +735,7 @@ def test_an_interrupted_publish_is_rebuilt_from_the_stored_package(server, monke
         raise OSError("disk full")
 
     with monkeypatch.context() as patch:
-        patch.setattr(commands_api.os, "replace", broken)
+        patch.setattr(os, "replace", broken)
         assert server.package(rid).status_code == 503
     receipt = server.package(rid, method="get").json()
     assert not target.exists()
@@ -746,3 +745,17 @@ def test_an_interrupted_publish_is_rebuilt_from_the_stored_package(server, monke
     assert written["report"].passed
     assert canonical_digest(written["manifest"]) == receipt["manifest_sha256"]
     assert server.package(rid).status_code == 409
+
+
+@pytest.mark.unit
+@pytest.mark.api
+@pytest.mark.parametrize("damage", [b"{", b"{}"])
+def test_a_damaged_published_package_is_rebuilt(server, damage):
+    """A truncated or wrong manifest on disk is treated as unpublished and rewritten from the store."""
+    _, request = _exported(server)
+    rid = request["export_request_id"]
+    assert server.package(rid).status_code == 201
+    target = export_dir(tenant_for("root", NS), rid)
+    (target / "manifest.json").write_bytes(damage)
+    assert server.package(rid).status_code == 201
+    assert read_checkpoint(target)["report"].passed

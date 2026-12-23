@@ -11,6 +11,7 @@ import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -297,7 +298,8 @@ def build_receipt(model: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "design_study_passenger_service": passenger_service_cases,
         "design_study_cargo_mass": cargo_mass_cases,
     }
-    with ProcessPoolExecutor() as pool:
+    # Forking a process that already runs threads, such as a test session, can deadlock the workers.
+    with ProcessPoolExecutor(mp_context=get_context("spawn")) as pool:
         results = {name: build(model, pool.map) for name, build in sections.items()}
     return {
         "receipt_id": "ORION_L1__RECEIPT__OPERATOR_SIMULATION__v1.0__2026-12-23",

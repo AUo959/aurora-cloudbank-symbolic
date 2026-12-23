@@ -115,6 +115,26 @@ def test_output_expectations_and_determinism_are_checked():
     assert "OPC-R002" in _codes(run_conformance_sync(loose, {"fixtures/a.json": {"input": {"text": "ab"}}}))
 
 
+def test_reruns_compare_snapshots_and_report_failures():
+    """A tool returning shared mutable state, or failing on its second run, is reported rather than passed."""
+
+    class _Growing(_Tool):
+        def __init__(self):
+            super().__init__(output_schema={"type": "object"})
+            self.items = []
+
+        async def run(self, payload, context):
+            self.items.append(1)
+            if len(self.items) > 1 and payload["text"] == "boom":
+                raise ValueError("second run fails")
+            return {"items": self.items}
+
+    shared = run_conformance_sync(_Growing(), {"fixtures/a.json": {"input": {"text": "ab"}}})
+    assert _codes(shared) == ["OPC-R004"]
+    failing = run_conformance_sync(_Growing(), {"fixtures/b.json": {"input": {"text": "boom"}}})
+    assert _codes(failing) == ["OPC-R004"] and "rerun" in failing.findings[0].message
+
+
 def test_no_fixtures_is_not_a_pass():
     """A tool with no fixtures does not pass."""
     report = run_conformance_sync(_Tool(), {})

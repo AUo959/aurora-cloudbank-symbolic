@@ -20,6 +20,7 @@ If ``jsonschema`` is not installed, every check fails closed with ``OPC-S000`` r
 from __future__ import annotations
 
 import asyncio
+import copy
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
@@ -174,7 +175,7 @@ async def _run_success_fixture(
     """Run a fixture that expects success and check output, expectations and determinism."""
     manifest = tool.manifest
     try:
-        first = (await registry.run(manifest.tool_id, dict(fixture["input"]))).output
+        first = await _output_snapshot(registry, manifest.tool_id, fixture)
     except (ToolContractError, ValueError, TypeError) as exc:
         return [ConformanceFinding("OPC-R001", f"tool refused or failed a valid input: {exc}", name)]
     findings = [
@@ -184,10 +185,26 @@ async def _run_success_fixture(
     for key in _subset_mismatches(fixture.get("expected", {}), first):
         findings.append(ConformanceFinding("OPC-R003", f"output field '{key}' does not match the fixture", name))
     if manifest.deterministic:
-        second = (await registry.run(manifest.tool_id, dict(fixture["input"]))).output
-        if second != first:
-            findings.append(ConformanceFinding("OPC-R004", "deterministic tool returned different outputs", name))
+        findings.extend(await _check_rerun(registry, manifest.tool_id, name, fixture, first))
     return findings
+
+
+async def _output_snapshot(registry: ToolRegistry, tool_id: str, fixture: Mapping[str, Any]) -> JsonObject:
+    """Run the fixture input and return a deep copy of the output, independent of any tool state."""
+    return copy.deepcopy((await registry.run(tool_id, copy.deepcopy(dict(fixture["input"])))).output)
+
+
+async def _check_rerun(
+    registry: ToolRegistry, tool_id: str, name: str, fixture: Mapping[str, Any], first: JsonObject
+) -> List[ConformanceFinding]:
+    """Rerun a deterministic tool and report a failure or a different output."""
+    try:
+        second = await _output_snapshot(registry, tool_id, fixture)
+    except (ToolContractError, ValueError, TypeError) as exc:
+        return [ConformanceFinding("OPC-R004", f"deterministic tool failed when rerun: {exc}", name)]
+    if second != first:
+        return [ConformanceFinding("OPC-R004", "deterministic tool returned different outputs", name)]
+    return []
 
 
 async def _run_error_fixture(registry: ToolRegistry, tool: Opal2Tool, name: str, fixture: Mapping[str, Any]):

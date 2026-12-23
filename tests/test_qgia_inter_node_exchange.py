@@ -172,6 +172,27 @@ def test_only_the_target_node_can_accept_or_decline():
 
 
 @pytest.mark.unit
+def test_unhashable_exchange_type_is_refused_and_recorded():
+    """A list or object exchange_type is refused, not raised, and still recorded."""
+    adapter = _adapter()
+    decision = adapter.evaluate(_envelope(exchange_type=[]))
+    assert not decision.allowed and "XCH-E401" in decision.codes
+    assert len(adapter.audit.records("xch-0001")) == 1
+
+
+@pytest.mark.unit
+def test_one_response_per_exchange_across_adapters(tmp_path):
+    """The response is unique in the database, so a second adapter on the same log cannot answer again."""
+    path = str(tmp_path / "audit.db")
+    first, second = _adapter(ExchangeAuditLog(path)), _adapter(ExchangeAuditLog(path))
+    first.evaluate(_envelope())
+    first.respond("xch-0001", ORION_NODE, accept=True, reason="Useful for crew review")
+    with pytest.raises(ExchangeStateError):
+        second.respond("xch-0001", ORION_NODE, accept=False, reason="Second answer")
+    assert [r["outcome"] for r in second.audit.records("xch-0001")] == ["allowed", "accepted"]
+
+
+@pytest.mark.unit
 def test_refused_exchange_cannot_be_accepted():
     """A response needs an allowed evaluation."""
     adapter = _adapter()

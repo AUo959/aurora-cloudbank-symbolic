@@ -80,6 +80,7 @@ _L2_MARKERS = ("gumas_tasking", "l2_tasking", "simulation_tasking", "sim_paramet
 _INSERT_AUDIT = """INSERT INTO exchange_audit
     (exchange_id, kind, source_node, target_node, exchange_type, outcome, body, recorded_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)"""
+_INSERT_RESPONSE = "INSERT INTO exchange_responses (exchange_id, audit_id) VALUES (?, ?)"
 _SELECT_ALL = "SELECT audit_id, kind, outcome, body, recorded_at FROM exchange_audit ORDER BY audit_id"
 _SELECT_ONE = """SELECT audit_id, kind, outcome, body, recorded_at FROM exchange_audit
     WHERE exchange_id = ? ORDER BY audit_id"""
@@ -153,6 +154,11 @@ def payload_digest(envelope: Mapping[str, Any]) -> str:
     return hashlib.sha256(_canonical(envelope.get("payload"))).hexdigest()
 
 
+def _text_or_none(value: Any) -> Optional[str]:
+    """Return ``value`` when it is a string, else None."""
+    return value if isinstance(value, str) else None
+
+
 class ExchangeAuditLog:
     """Append-only SQLite record of every exchange decision and response."""
 
@@ -161,6 +167,7 @@ class ExchangeAuditLog:
         " audit_id INTEGER PRIMARY KEY AUTOINCREMENT, exchange_id TEXT, kind TEXT NOT NULL,"
         " source_node TEXT, target_node TEXT, exchange_type TEXT, outcome TEXT NOT NULL,"
         " body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS exchange_responses (exchange_id TEXT PRIMARY KEY, audit_id INTEGER NOT NULL)",
     )
 
     def __init__(self, path: str = ":memory:") -> None:
@@ -171,21 +178,41 @@ class ExchangeAuditLog:
             for statement in self._SCHEMA:
                 self._conn.execute(statement)
 
-    def append(self, kind: str, outcome: str, body: Mapping[str, Any], when: datetime) -> int:
-        """Append one record and return its audit id."""
-        row = (
-            body.get("exchange_id"),
+    @staticmethod
+    @staticmethod
+    def _row(kind: str, outcome: str, body: Mapping[str, Any], when: datetime) -> Tuple[Any, ...]:
+        """Return the audit row for one record; indexed columns hold text only, the body holds everything."""
+        text = {
+            key: _text_or_none(body.get(key)) for key in ("exchange_id", "source_node", "target_node", "exchange_type")
+        }
+        return (
+            text["exchange_id"],
             kind,
-            body.get("source_node"),
-            body.get("target_node"),
-            body.get("exchange_type"),
+            text["source_node"],
+            text["target_node"],
+            text["exchange_type"],
             outcome,
             json.dumps(body, sort_keys=True),
             when.isoformat(),
         )
+
+    def append(self, kind: str, outcome: str, body: Mapping[str, Any], when: datetime) -> int:
+        """Append one record and return its audit id."""
         try:
             with self._lock, self._conn:
-                cursor = self._conn.execute(_INSERT_AUDIT, row)
+                cursor = self._conn.execute(_INSERT_AUDIT, self._row(kind, outcome, body, when))
+        except sqlite3.Error as exc:
+            raise ExchangeAuditError(str(exc)) from exc
+        return int(cursor.lastrowid)
+
+    def append_response(self, outcome: str, body: Mapping[str, Any], when: datetime) -> int:
+        """Record the one response an exchange may have, atomically; raise if it already has one."""
+        try:
+            with self._lock, self._conn:
+                cursor = self._conn.execute(_INSERT_AUDIT, self._row("response", outcome, body, when))
+                self._conn.execute(_INSERT_RESPONSE, (body["exchange_id"], cursor.lastrowid))
+        except sqlite3.IntegrityError as exc:
+            raise ExchangeStateError("this exchange already has a response") from exc
         except sqlite3.Error as exc:
             raise ExchangeAuditError(str(exc)) from exc
         return int(cursor.lastrowid)
@@ -273,7 +300,8 @@ def _transparency(envelope: Mapping[str, Any]) -> List[ExchangeFinding]:
 def _delivery(envelope: Mapping[str, Any]) -> List[ExchangeFinding]:
     """Step 4, RIVERTHREAD_808: a permitted exchange type in a permitted direction."""
     step = "4_riverthread_delivery"
-    directions = PERMITTED_EXCHANGES.get(envelope.get("exchange_type"))  # type: ignore[arg-type]
+    exchange_type = envelope.get("exchange_type")
+    directions = PERMITTED_EXCHANGES.get(exchange_type) if isinstance(exchange_type, str) else None
     if directions is None:
         return [_finding("XCH-E401", step, "exchange_type is not a permitted exchange type")]
     if (envelope.get("source_node"), envelope.get("target_node")) not in directions:
@@ -397,14 +425,12 @@ class ExchangeAdapter:
         allowed = self._allowed_evaluation(exchange_id)
         if responder_node != allowed["target_node"]:
             raise ExchangeStateError("only the target node may accept or decline an exchange")
-        if any(record["kind"] == "response" for record in self.audit.records(exchange_id)):
-            raise ExchangeStateError("this exchange already has a response")
         if not isinstance(reason, str) or not reason.strip():
             raise ExchangeStateError("a response must state its reason")
         outcome = "accepted" if accept else "declined"
         body = {key: allowed[key] for key in ("exchange_id", "source_node", "target_node", "exchange_type")}
         body.update({"responder_node": responder_node, "reason": reason})
-        audit_id = self.audit.append("response", outcome, body, self._clock())
+        audit_id = self.audit.append_response(outcome, body, self._clock())
         return {"exchange_id": exchange_id, "outcome": outcome, "audit_id": audit_id}
 
     def _allowed_evaluation(self, exchange_id: str) -> Dict[str, Any]:

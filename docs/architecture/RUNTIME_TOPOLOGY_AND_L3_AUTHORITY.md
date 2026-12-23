@@ -112,14 +112,19 @@ population/network summaries, and example scenarios. It is the current QGIA
 forecast API; it is **not** evidence of a generic inter-node exchange router.
 
 The six-step `INTER_NODE_EXCHANGE_v1.0` flow documented in
-`QGIA_L1_NODE_REGISTRATION.md` does not have a separately verified transport
-surface that enforces the full consent, provenance, ethics, and symmetric-
-sovereignty protocol. Do not relabel `/qgia` as that transport without a
-reviewed adapter and inventory update. The router disposition is decided (#1231):
-the exchange belongs on the constellation contract surface
-(`constellation-contracts/openapi/constellation-api.yaml`, which already declares
-`/api/qgia/*` with node, correlation and Caelion-anchor headers), not on a new
-FastAPI router. Issue #1897 tracks the adapter that enforces the protocol there.
+`QGIA_L1_NODE_REGISTRATION.md` is enforced by the constellation contract adapter
+`src/constellation/qgia_exchange.py` (#1897), not by `/qgia`. The router
+disposition was decided in #1231: the exchange belongs on the constellation
+contract surface, not on a new FastAPI router. The adapter checks each envelope
+(`constellation-contracts/schemas/inter-node-exchange.schema.json`) against the
+six steps, refuses with a code naming the failed step (XCH-E1xx Axiomera ethics,
+E2xx Caelion provenance, E3xx Velatrix transparency, E4xx RIVERTHREAD delivery,
+E5xx HALO timestamp, E601 DLP audit), enforces symmetric sovereignty (E7xx: no
+compel fields; only the target node may accept or decline) and L1 mediation
+(E8xx), and records every decision and response in an append-only audit log
+that keeps payload digests, never payloads. It decides and records; it
+transmits nothing, so `/qgia` is still not that transport. Inventory entry:
+`qgia_inter_node_exchange`.
 
 `agents/qgia_agent_registry_full.json` is now committed, so the earlier
 "pending commit" statement is stale. Its metadata declares `total_agents: 551`,

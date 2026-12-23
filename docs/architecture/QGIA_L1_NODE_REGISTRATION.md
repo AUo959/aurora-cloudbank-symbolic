@@ -132,6 +132,13 @@ Initiating Node (QGIA or Orion)
 Receiving Node confirms receipt + integrity
 ```
 
+**Enforcement.** `src/constellation/qgia_exchange.py` enforces this flow on
+exchange envelopes (`constellation-contracts/schemas/inter-node-exchange.schema.json`).
+The Caelion anchor it checks is `sha256:` plus the SHA-256 of the canonical JSON of
+`exchange_id`, `source_node`, `target_node`, `exchange_type`, `classification` and
+`payload`. The adapter records each exchange in its DLP audit log; delivery and the
+receiving node's archive copy happen outside it.
+
 ### Permitted Exchange Types
 
 | Type | Direction | Governance | Notes |

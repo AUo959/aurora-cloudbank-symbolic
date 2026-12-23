@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://aurora.constellation/schemas/inter-node-exchange.json",
+  "title": "QGIA Inter-Node Exchange Envelope (INTER_NODE_EXCHANGE_v1.0)",
+  "description": "One exchange request between L1_ORION_STATION and L1_QGIA. Enforced by src/constellation/qgia_exchange.py; see docs/architecture/QGIA_L1_NODE_REGISTRATION.md.",
+  "type": "object",
+  "required": [
+    "exchange_id",
+    "protocol",
+    "source_node",
+    "target_node",
+    "exchange_type",
+    "purpose",
+    "ethics_justification",
+    "consent_ref",
+    "charter",
+    "classification",
+    "timestamp",
+    "payload",
+    "caelion_anchor"
+  ],
+  "properties": {
+    "exchange_id": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$" },
+    "protocol": { "const": "INTER_NODE_EXCHANGE_v1.0" },
+    "source_node": { "type": "string", "enum": ["L1_ORION_STATION", "L1_QGIA"] },
+    "target_node": { "type": "string", "enum": ["L1_ORION_STATION", "L1_QGIA"] },
+    "exchange_type": {
+      "type": "string",
+      "enum": [
+        "intelligence_product_sharing",
+        "symbolic_resonance_query",
+        "personnel_profile_query",
+        "analytical_resource_tasking",
+        "crisis_alert_broadcast",
+        "drift_correction_data"
+      ]
+    },
+    "purpose": { "type": "string", "minLength": 1 },
+    "ethics_justification": { "type": "string", "minLength": 1 },
+    "consent_ref": { "type": "string", "minLength": 1 },
+    "charter": { "const": "Picard_Delta_3" },
+    "classification": { "type": "string", "minLength": 1 },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "payload": { "type": "object" },
+    "caelion_anchor": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "SHA-256 of the canonical JSON of exchange_id, source_node, target_node, exchange_type, classification and payload."
+    },
+    "content_encoding": { "const": "identity" },
+    "correlation_id": { "type": "string" },
+    "layer": { "const": "L1" }
+  },
+  "not": {
+    "anyOf": [
+      { "required": ["compel"] },
+      { "required": ["mandatory"] },
+      { "required": ["override"] },
+      { "required": ["compulsory"] }
+    ]
+  }
+}

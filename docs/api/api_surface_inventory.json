@@ -590,6 +590,20 @@
         "api/aurora_api.py includes it via guarded import from modules.ai_core.usage_api."
       ],
       "notes": "Token budget usage endpoints: GET /api/usage/me requires authenticated JWT user context; GET /api/usage/global requires authenticated admin role."
+    },
+    {
+      "id": "qgia_inter_node_exchange",
+      "owner": "constellation",
+      "runtime": "python-library",
+      "entrypoint": "src/constellation/qgia_exchange.py",
+      "mount_path": "n/a",
+      "service_class": "contract-adapter",
+      "status": "active-standalone",
+      "status_evidence": [
+        "Enforces INTER_NODE_EXCHANGE_v1.0 (six steps plus symmetric sovereignty and L1 mediation) on envelopes matching constellation-contracts/schemas/inter-node-exchange.schema.json.",
+        "Covered by tests/test_qgia_inter_node_exchange.py; every decision and response is written to an append-only audit log."
+      ],
+      "notes": "Decides and records only; it transmits nothing and mounts no route. It is the reviewed adapter that the QGIA inter-node exchange requires (#1897); the /qgia router stays the forecast engine."
     }
   ]
 }

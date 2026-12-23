@@ -2,6 +2,11 @@
 
 All notable changes to the Aurora Constellation Contracts will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- JSON Schema `inter-node-exchange` for QGIA inter-node exchange envelopes (`INTER_NODE_EXCHANGE_v1.0`), enforced by `src/constellation/qgia_exchange.py` (#1897)
+
 ## [1.0.0-alpha] - 2026-03-13
 
 ### Added

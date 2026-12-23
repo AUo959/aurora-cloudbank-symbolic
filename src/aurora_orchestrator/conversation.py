@@ -122,6 +122,7 @@ class Conversation:
         self.room, self.journal, self.library = room, journal, library
         self.voice, self.watch, self.daily_answers = voice, watch, daily_answers
         self._answered_up_to: Dict[int, str] = {}
+        self._tried_at: Dict[int, datetime] = {}  # last failed attempt per thread, so retries keep their spacing
         self._task: Optional[asyncio.Task] = None
 
     def turns(self, issue: Dict[str, Any], comments: List[Dict[str, Any]]) -> tuple[List[Turn], Optional[datetime]]:
@@ -157,12 +158,15 @@ class Conversation:
         if not turns or turns[-1].speaker != "partner":
             self._answered_up_to[issue["number"]] = issue["updated_at"]
             return False
-        if holding and now - holding < RETRY_AFTER:
+        tried = [at for at in (holding, self._tried_at.get(issue["number"])) if at is not None]
+        if tried and now - max(tried) < RETRY_AFTER:
             return False
         try:
             self._answer(issue["number"], turns, recent, left)
+            self._tried_at.pop(issue["number"], None)
             return True
         except VoiceUnavailable as exc:
+            self._tried_at[issue["number"]] = now
             logger.warning("Aurora could not answer a message: %s", exc)
             if holding is None:
                 waiting = f"I can't answer yet: {exc}. I'll try again within a few hours."

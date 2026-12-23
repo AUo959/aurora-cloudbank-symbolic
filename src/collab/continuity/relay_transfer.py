@@ -177,11 +177,19 @@ def _stage_one(plan: _Plan, art: Mapping[str, Any], relay: Mapping[str, Any], de
     plan.outcomes[outcome].append(item)
 
 
+def _artifacts(manifest: Mapping[str, Any], scope_from_role: bool) -> List[Mapping[str, Any]]:
+    """Return the manifest's artifacts, reading a role as the scope when asked and no scope is set."""
+    artifacts = [a for a in manifest.get("artifacts") or [] if isinstance(a, Mapping)]
+    if not scope_from_role:
+        return artifacts
+    return [{**a, "scope": a.get("scope") or a.get("role")} for a in artifacts]
+
+
 def _stage_artifacts(plan: _Plan, manifest: Mapping[str, Any], relay: Mapping[str, Any], options: Mapping) -> bool:
     """Classify every artifact; return False when interrupted (the partial plan is then discarded)."""
     destination = options.get("destination_checksums") or {}
     interrupt_after = options.get("interrupt_after")
-    artifacts = [a for a in manifest.get("artifacts") or [] if isinstance(a, Mapping)]
+    artifacts = _artifacts(manifest, bool(options.get("scope_from_role")))
     for count, art in enumerate(artifacts):
         if interrupt_after is not None and count >= interrupt_after:
             return _interrupt(plan, count)
@@ -200,7 +208,8 @@ def plan_offline_transfer(
 
     Options: ``destination_checksums`` maps artifact_id to the SHA-256 the
     destination already holds; ``interrupt_after`` simulates an interruption
-    after that many artifacts.
+    after that many artifacts; ``scope_from_role`` reads an artifact's ``role`` as its
+    content scope when it declares none (checkpoint packages name roles, not scopes).
     """
     now = require_aware(now, "now")
     working = copy.deepcopy(dict(manifest))

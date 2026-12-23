@@ -151,8 +151,9 @@ and checkpoint, re-evaluates it now from its recorded grant, consent, confirmati
 codes unless it still allows. A revoked grant or consent, an expired confirmation, or a checkpoint whose files changed
 therefore stops a restore that was allowed earlier.
 
-Relay and publication have no live route yet (relay is offline planning only, #1379), so there is nothing to gate;
-they must call `require_allowed` when they are built. Still not built: cross-tenant consent.
+Relay plans (#1379 phase 2, below) call `require_allowed` with the `relay` operation. Publication has no live route
+yet, so there is nothing to gate; it must call `require_allowed` when it is built. Cross-tenant consent is denied by
+construction.
 
 ### Phase 4: policy history in the Insight Ledger
 
@@ -216,6 +217,20 @@ destination conflicts are held for review (or rejected), an interruption discard
 receipt records custody events with `transfer_performed: false`. `discovery_projection` keeps only minimum
 discovery metadata; `validate_registry_entry` refuses extra fields, secrets and permission claims, because
 discovery never grants access.
+
+### Phase 2: offline relay plans over stored checkpoints
+
+`relay_api.py` adds `POST /v1/continuity/relays/offline-plans` (`namespace`, `checkpoint_id`, `decision_id`, the
+relay declaration, optional `destination_checksums`) and `GET /v1/continuity/relays/offline-plans/{plan_id}?namespace=`.
+Writes need JWT, CSRF and a non-observer role. The caller must be both relay parties: a declaration whose source or
+destination tenant is not the caller's namespace, or whose source or destination user is not the caller, is refused
+with 403 (`RLY-A004`, `RLY-A006`) before anything is read. The caller's stored `relay` decision for the checkpoint is
+re-evaluated with `require_allowed` (relay always needs a second admin's confirmation). The planner then runs against
+the stored checkpoint, reading each artifact's role as its scope. Every plan that reaches the planner is stored in
+the command store (`relay_plans`, append-only) with its custody events and policy decision, whatever its outcome;
+a plan that is not `staged_for_review` is answered with 409 and its problem codes. Nothing is transferred:
+`transfer_performed` stays false and no network, workflow, webhook, peer or schedule is touched. Still not built:
+carrying a staged plan to a destination (the receiving side applies it as a restore under its own decision).
 
 ## Commands that run (issue #1373, phases 2-5)
 

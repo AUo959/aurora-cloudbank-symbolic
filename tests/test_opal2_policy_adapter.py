@@ -55,6 +55,17 @@ def test_personal_data_is_refused_before_the_tool_runs():
     assert "example.com" not in str(refused.value)
 
 
+def test_strings_are_found_at_any_depth():
+    """Strings inside nested arrays and mapping keys are scanned too."""
+    decision = AuroraPolicyAdapter().evaluate(
+        RegexWorkshopTool().manifest, {"glyph_data": {"labels": [["x.y@example.com"]], "a.b@example.org": 1}}, AURORA
+    )
+    assert decision.reasons == (
+        "AUR-P001 email at $.glyph_data.a.b@example.org",
+        "AUR-P001 email at $.glyph_data.labels[0][0]",
+    )
+
+
 def test_runs_without_the_profile_are_not_gated():
     """The neutral path is unchanged: no profile means no adapter and no decision."""
     assert _run(_registry(), PERSONAL, ToolExecutionContext()).provenance["policy_decision"] is None

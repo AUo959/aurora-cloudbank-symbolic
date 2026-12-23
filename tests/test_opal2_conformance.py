@@ -97,6 +97,16 @@ def test_fixtures_are_checked_against_the_full_schema(fixture, code):
     assert code in [f.code for f in check_fixture_static(_Tool().manifest, "fixtures/x.json", fixture)]
 
 
+def test_pattern_properties_declare_expected_fields():
+    """An expected key matched by patternProperties is declared even with additionalProperties false."""
+    schema = {"type": "object", "additionalProperties": False, "patternProperties": {"^label_": {"type": "string"}}}
+    tool = _Tool(output_schema=schema)
+    fixture = {"input": {"text": "ab"}, "expected": {"label_a": "x"}}
+    assert check_fixture_static(tool.manifest, "fixtures/p.json", fixture) == []
+    fixture["expected"] = {"other": "x"}
+    assert [f.code for f in check_fixture_static(tool.manifest, "fixtures/p.json", fixture)] == ["OPC-F004"]
+
+
 def test_the_harness_finds_the_runtime_validators_gaps():
     """minLength is outside the runtime subset, so the runtime accepts what the full schema rejects."""
     report = run_conformance_sync(_Tool(), {"fixtures/short.json": {"input": {"text": "a"}, "expect_error": "input"}})

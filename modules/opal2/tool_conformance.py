@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
@@ -127,11 +128,26 @@ def _undeclared_expectations(
     schema = manifest.output_schema
     if schema.get("additionalProperties", True) is not False:
         return []
-    declared = set(schema.get("properties", {}))
     return [
         ConformanceFinding("OPC-F004", f"expected field '{key}' is not declared by the output schema", name)
-        for key in sorted(set(expected) - declared)
+        for key in sorted(expected)
+        if not _declares(schema, key)
     ]
+
+
+def _declares(schema: Mapping[str, Any], key: str) -> bool:
+    """Return whether ``properties`` or a ``patternProperties`` pattern (ECMA-style search) covers the key."""
+    if key in schema.get("properties", {}):
+        return True
+    return any(_pattern_matches(pattern, key) for pattern in schema.get("patternProperties", {}))
+
+
+def _pattern_matches(pattern: str, key: str) -> bool:
+    """Return whether a schema pattern matches the key; an unparseable pattern matches nothing."""
+    try:
+        return re.search(pattern, key) is not None
+    except re.error:
+        return False
 
 
 def check_fixture_static(manifest: ToolManifest, name: str, fixture: Any) -> List[ConformanceFinding]:

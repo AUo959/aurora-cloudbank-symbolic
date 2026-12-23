@@ -4,7 +4,9 @@ Every receipt the commands route returns is kept, so a request ID can be looked 
 later by the tenant that made it. ``LOCKMEM`` records a checkpoint request here: a
 read-consistent list of an object's assets (ID, revision, disposition) at one ledger
 position, with its digest. Nothing is frozen and no checkpoint is captured; the
-request is evidence of what existed when it was made. Rows are never edited.
+request is evidence of what existed when it was made. ``EXPORTTHREAD`` records an
+export request naming the checkpoint, its manifest digest and the policy decision
+that allowed it; no package is produced here. Rows are never edited.
 """
 
 from __future__ import annotations
@@ -24,6 +26,9 @@ _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS checkpoint_requests ("
     " checkpoint_request_id TEXT PRIMARY KEY, tenant TEXT NOT NULL, actor TEXT NOT NULL,"
     " object_id TEXT NOT NULL, snapshot_digest TEXT NOT NULL, body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS export_requests ("
+    " export_request_id TEXT PRIMARY KEY, tenant TEXT NOT NULL, actor TEXT NOT NULL,"
+    " checkpoint_id TEXT NOT NULL, body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
 )
 
 
@@ -106,5 +111,35 @@ class CommandStore:
             rows = self._conn.execute(
                 "SELECT body FROM checkpoint_requests WHERE tenant = ? AND object_id = ? ORDER BY recorded_at, rowid",
                 (tenant, object_id),
+            ).fetchall()
+        return [json.loads(body) for (body,) in rows]
+
+    def record_export_request(self, tenant: str, actor: str, fields: Mapping[str, Any]) -> Dict[str, Any]:
+        """Append an export request (object, checkpoint, manifest digest, decision, scope) and return it."""
+        request = {
+            "export_request_id": new_object_id(),
+            **dict(fields),
+            "requested_by": actor,
+            "requested_at": utc_now().isoformat(),
+            "status": "recorded",
+        }
+        row = (
+            request["export_request_id"],
+            tenant,
+            actor,
+            str(request.get("checkpoint_id", "")),
+            json.dumps(request, sort_keys=True),
+            request["requested_at"],
+        )
+        with self._lock:
+            self._conn.execute("INSERT INTO export_requests VALUES (?, ?, ?, ?, ?, ?)", row)
+        return request
+
+    def export_requests(self, tenant: str, checkpoint_id: str) -> List[Dict[str, Any]]:
+        """Return a tenant's export requests for one checkpoint, oldest first."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT body FROM export_requests WHERE tenant = ? AND checkpoint_id = ? ORDER BY recorded_at, rowid",
+                (tenant, checkpoint_id),
             ).fetchall()
         return [json.loads(body) for (body,) in rows]

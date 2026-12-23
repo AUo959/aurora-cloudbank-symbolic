@@ -217,7 +217,7 @@ receipt records custody events with `transfer_performed: false`. `discovery_proj
 discovery metadata; `validate_registry_entry` refuses extra fields, secrets and permission claims, because
 discovery never grants access.
 
-## Commands that run (issue #1373, phases 2-4)
+## Commands that run (issue #1373, phases 2-5)
 
 Phase 1 (`src/aurora/core/command_grammar/contracts.py`) gave every supported catalog command a contract and a
 registry that runs nothing it has no handler for. `commands.py` registers the first handler (importable without the
@@ -236,6 +236,13 @@ registry's receipt unchanged.
   disposition) read under the projection lock at one ledger position, with the snapshot's SHA-256. It needs
   `continuity:checkpoint`, does not default to a dry run, and does not freeze model memory or capture a checkpoint.
   An invalid, unknown or other-tenant object fails the `object_exists` check and records nothing.
+- `EXPORTTHREAD` with `object_id`, `scope`, `checkpoint_id` and `decision_id` (phase 5) records an export request
+  for one stored checkpoint of that object. The policy names no separate export operation; an export copies a
+  package revision, so the caller's stored `copy` decision for that checkpoint is re-evaluated at run time (and the
+  re-evaluation recorded) exactly as restore apply does, and the request names the checkpoint, its manifest digest
+  and the new decision. Nothing is packaged or sent. A missing or denied decision, another object's checkpoint or a
+  malformed checkpoint ID fails its check (`policy_decision` carries the POL codes) and records nothing.
+  Confirmations still have to come from a second admin.
 - Every receipt the route returns is stored (`command_store.py`, append-only SQLite at
   `AURORA_CONTINUITY_COMMAND_DB`, default in memory). `GET /v1/continuity/commands/receipts/{request_id}?namespace=`
   returns it unchanged to the admin and namespace that made the request; anyone else gets 404.
@@ -244,7 +251,8 @@ registry's receipt unchanged.
   `CMD-E005` when a contract has no handler. No mutating, destructive or canonicalizing handler exists.
 - Only admins may call it, because ledger checks report counts across tenants.
 
-Still to do: export-request handlers (`EXPORTTHREAD`, `T1`), turning a checkpoint request into a captured checkpoint,
+Still to do: `T1` (same export contract, no handler yet), producing a package from an export request, turning a
+checkpoint request into a captured checkpoint,
 and gated commands bound to an allowed policy decision (#1380) once their effects are built.
 
 ## Symbolic presentation profile (issue #1372, phase 1)

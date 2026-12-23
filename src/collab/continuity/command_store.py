@@ -7,7 +7,8 @@ position, with its digest. Nothing is frozen and no checkpoint is captured; the
 request is evidence of what existed when it was made. ``EXPORTTHREAD`` records an
 export request naming the checkpoint, its manifest digest and the policy decision
 that allowed it. Packaging a request (phase 6) stores the package receipt, at most
-one per request. Rows are never edited.
+one per request. Capturing a checkpoint request (phase 7) stores the captured
+checkpoint, at most one per request. Rows are never edited.
 """
 
 from __future__ import annotations
@@ -33,11 +34,31 @@ _SCHEMA = (
     " checkpoint_id TEXT NOT NULL, body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS export_packages ("
     " export_request_id TEXT PRIMARY KEY, tenant TEXT NOT NULL, body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS checkpoint_captures ("
+    " checkpoint_request_id TEXT PRIMARY KEY, tenant TEXT NOT NULL, checkpoint_id TEXT NOT NULL,"
+    " body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
 )
 
 
 class CommandStoreError(ValueError):
     """A receipt is malformed or was already stored."""
+
+
+def _encode_contents(receipt: Mapping[str, Any], manifest: Mapping[str, Any], files: Mapping[str, bytes]) -> str:
+    """Serialize a receipt, manifest and artifact bytes (base64) for one stored row."""
+    body = {
+        "receipt": dict(receipt),
+        "manifest": dict(manifest),
+        "files": {name: base64.b64encode(blob).decode("ascii") for name, blob in files.items()},
+    }
+    return json.dumps(body, sort_keys=True)
+
+
+def _decode_contents(text: str) -> Dict[str, Any]:
+    """Return a stored row's receipt, manifest and artifact bytes."""
+    body = json.loads(text)
+    body["files"] = {name: base64.b64decode(blob) for name, blob in body["files"].items()}
+    return body
 
 
 def snapshot_digest(snapshot: Mapping[str, Any]) -> str:
@@ -109,6 +130,15 @@ class CommandStore:
             self._conn.execute("INSERT INTO checkpoint_requests VALUES (?, ?, ?, ?, ?, ?, ?)", row)
         return request
 
+    def checkpoint_request(self, tenant: str, checkpoint_request_id: str) -> Optional[Dict[str, Any]]:
+        """Return one of a tenant's checkpoint requests, or None."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT body FROM checkpoint_requests WHERE tenant = ? AND checkpoint_request_id = ?",
+                (tenant, checkpoint_request_id),
+            ).fetchone()
+        return json.loads(row[0]) if row else None
+
     def checkpoint_requests(self, tenant: str, object_id: str) -> List[Dict[str, Any]]:
         """Return a tenant's checkpoint requests for one object, oldest first."""
         with self._lock:
@@ -165,12 +195,8 @@ class CommandStore:
         The manifest and artifact bytes are kept with the receipt, so the files on disk can always be rebuilt from
         this row if publishing them is interrupted.
         """
-        body = {
-            "receipt": dict(receipt),
-            "manifest": dict(manifest),
-            "files": {name: base64.b64encode(blob).decode("ascii") for name, blob in files.items()},
-        }
-        row = (str(receipt["export_request_id"]), tenant, json.dumps(body, sort_keys=True), utc_now().isoformat())
+        body = _encode_contents(receipt, manifest, files)
+        row = (str(receipt["export_request_id"]), tenant, body, utc_now().isoformat())
         try:
             with self._lock:
                 self._conn.execute("INSERT INTO export_packages VALUES (?, ?, ?, ?)", row)
@@ -184,13 +210,44 @@ class CommandStore:
                 "SELECT body FROM export_packages WHERE tenant = ? AND export_request_id = ?",
                 (tenant, export_request_id),
             ).fetchone()
-        if not row:
-            return None
-        body = json.loads(row[0])
-        body["files"] = {name: base64.b64decode(text) for name, text in body["files"].items()}
-        return body
+        return _decode_contents(row[0]) if row else None
 
     def export_package(self, tenant: str, export_request_id: str) -> Optional[Dict[str, Any]]:
         """Return the package receipt for one of a tenant's export requests, or None."""
         contents = self.export_package_contents(tenant, export_request_id)
+        return contents["receipt"] if contents else None
+
+    def record_checkpoint_capture(
+        self, tenant: str, receipt: Mapping[str, Any], manifest: Mapping[str, Any], files: Mapping[str, bytes]
+    ) -> None:
+        """Store the checkpoint captured for a request with its full contents; a request can be captured once.
+
+        As for export packages, the stored row is the record of truth: the files on disk can be rebuilt from it.
+        """
+        body = _encode_contents(receipt, manifest, files)
+        row = (
+            str(receipt["checkpoint_request_id"]),
+            tenant,
+            str(receipt["checkpoint_id"]),
+            body,
+            utc_now().isoformat(),
+        )
+        try:
+            with self._lock:
+                self._conn.execute("INSERT INTO checkpoint_captures VALUES (?, ?, ?, ?, ?)", row)
+        except sqlite3.IntegrityError as exc:
+            raise CommandStoreError("checkpoint request already captured") from exc
+
+    def checkpoint_capture_contents(self, tenant: str, checkpoint_request_id: str) -> Optional[Dict[str, Any]]:
+        """Return the stored receipt, manifest and artifact bytes of a captured request, or None."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT body FROM checkpoint_captures WHERE tenant = ? AND checkpoint_request_id = ?",
+                (tenant, checkpoint_request_id),
+            ).fetchone()
+        return _decode_contents(row[0]) if row else None
+
+    def checkpoint_capture(self, tenant: str, checkpoint_request_id: str) -> Optional[Dict[str, Any]]:
+        """Return the capture receipt for one of a tenant's checkpoint requests, or None."""
+        contents = self.checkpoint_capture_contents(tenant, checkpoint_request_id)
         return contents["receipt"] if contents else None

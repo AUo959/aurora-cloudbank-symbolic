@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "model_id": "ORION_L1_OPERATOR_MODEL",
+  "layer": "L1",
+  "canon_status": "run_state",
+  "subject": "The Earth-side institution that operates Orion Station",
+  "canonrec_revision": "c597209e855ac591056c9f715552abe9d47f8103",
+  "unknown": {
+    "name": "UNKNOWN",
+    "legal_form": "UNKNOWN",
+    "owners_and_sponsors": "UNKNOWN",
+    "headquarters": "UNKNOWN",
+    "headcount": "UNKNOWN",
+    "budget": "UNKNOWN",
+    "named_officers": "UNKNOWN",
+    "founding_date": "UNKNOWN",
+    "fleet_command_relationship": "UNKNOWN: Thorne reports to 'Fleet Command'; no source says whether that is the operator, a part of it, or a separate body",
+    "crew_transport": "UNKNOWN: no source describes how people travel to or from Orion"
+  },
+  "not_the_operator": {
+    "GUMAS": "L2 simulation run aboard Orion; the 2025 development-team use of the name is a project record, not evidence of an L1 parent",
+    "QGIA": "L1-B peer institution with no authority over Orion",
+    "Pilot": "A communications position at the operator boundary; it is never simulated, named or given station command",
+    "Northrop-Shimizu": "Equipment supplier"
+  },
+  "functions": {
+    "direction": {"evidence": ["E-FLEET-COMMAND", "E-GROUND-SEGMENT"], "status": "INFERRED_FROM_CANON"},
+    "supply": {"evidence": ["E-MAJOR-RESUPPLY", "E-TRANSIT", "E-LOAD"], "status": "INFERRED_FROM_CANON"},
+    "personnel": {"evidence": ["E-EARTH-LEAVE"], "status": "INFERRED_FROM_CANON"}
+  },
+  "evidence": {
+    "E-FLEET-COMMAND": {
+      "value": "Fleet Command",
+      "source": "canon/L1/station/ORION_STATION_CANONICAL_STAFF_REGISTRY.json:24",
+      "sha256": "cecf431841a208527ed6543e8171315974d8e1ba1052e751268e8973ddaaa7ef",
+      "reading": "The Station Commander answers to something above the station"
+    },
+    "E-GROUND-SEGMENT": {
+      "value": "proposes",
+      "source": "canon/L1/station/POWERED_WATCH_AND_GROUND_SEGMENT.md section 2",
+      "sha256": "710eceefc5c09f17864ea845469d7d6725d19ed4cf560108dcb542e4a2d1bc4c",
+      "reading": "Earth-side mission control proposes; the station disposes (CANON)"
+    },
+    "E-MAJOR-RESUPPLY": {
+      "value": 180,
+      "source": "canon/L1/station/reference_sources/orion_station_life_infrastructure.md:183-184",
+      "sha256": "ff1cbde9fb1e8b71545efbbfc03f6424ddfce2171fbbb6f0994d402ed8031858",
+      "reading": "Major resupply launches from Earth about every 180 days"
+    },
+    "E-TRANSIT": {
+      "value": [45, 70],
+      "source": "canon/L1/station/reference_sources/orion_station_life_infrastructure.md:185",
+      "sha256": "ff1cbde9fb1e8b71545efbbfc03f6424ddfce2171fbbb6f0994d402ed8031858",
+      "reading": "Transit takes 45 to 70 days"
+    },
+    "E-LOAD": {
+      "value": 45000,
+      "source": "canon/L1/station/reference_sources/orion_station_life_infrastructure.md:186",
+      "sha256": "ff1cbde9fb1e8b71545efbbfc03f6424ddfce2171fbbb6f0994d402ed8031858",
+      "reading": "Typical load in kilograms"
+    },
+    "E-FOOD-STORE": {
+      "value": 90,
+      "source": "canon/L1/station/reference_sources/orion_station_full_technical_readout.md:37",
+      "sha256": "066232e5ecea676c27197f2eb17cddcdff82ea8db17afa3553a9c22961d19636",
+      "reading": "90-day food reserves plus hydroponics"
+    },
+    "E-FOOD-NOW": {
+      "value": 87,
+      "source": "canon/L1/station/reference_sources/orion_station_full_technical_readout.md:280",
+      "sha256": "066232e5ecea676c27197f2eb17cddcdff82ea8db17afa3553a9c22961d19636",
+      "reading": "87 days of food aboard on the readout date"
+    },
+    "E-COMPLEMENT": {
+      "value": 78,
+      "source": "canon/L1/station/reference_sources/orion_station_full_technical_readout.md:13",
+      "sha256": "066232e5ecea676c27197f2eb17cddcdff82ea8db17afa3553a9c22961d19636",
+      "reading": "Historical readout complement; the current complement is unasserted"
+    },
+    "E-HYDROPONICS": {
+      "value": 12,
+      "source": "canon/L1/station/reference_sources/orion_station_life_infrastructure.md:66",
+      "sha256": "ff1cbde9fb1e8b71545efbbfc03f6424ddfce2171fbbb6f0994d402ed8031858",
+      "reading": "About 12 kg of fresh produce weekly"
+    },
+    "E-SELF-SUFFICIENT": {
+      "value": 0.87,
+      "source": "canon/L1/station/reference_sources/orion_station_life_infrastructure.md:205",
+      "sha256": "ff1cbde9fb1e8b71545efbbfc03f6424ddfce2171fbbb6f0994d402ed8031858",
+      "reading": "87% self-sufficient; the source does not say of what"
+    },
+    "E-RESERVE-180": {
+      "value": 180,
+      "source": "canon/L1/station/reference_sources/orion_station_life_infrastructure.md:209",
+      "sha256": "ff1cbde9fb1e8b71545efbbfc03f6424ddfce2171fbbb6f0994d402ed8031858",
+      "reading": "Emergency reserves maintained for 180 days; the source does not say of what"
+    },
+    "E-EARTH-LEAVE": {
+      "value": "Veterans returning from Earth leave",
+      "source": "canon/L1/station/reference_sources/orion_station_life_infrastructure.md:249",
+      "sha256": "ff1cbde9fb1e8b71545efbbfc03f6424ddfce2171fbbb6f0994d402ed8031858",
+      "reading": "People travel between Orion and Earth and come back"
+    }
+  },
+  "assumptions": {
+    "food_kg_per_person_day": {"value": 1.8, "why": "Packaged food mass planning figure; no station source"},
+    "tour_days": {"value": 720, "why": "No source states a tour length; matches the Codex 6D-6 planning tour"},
+    "crew_seats_per_window": {"value": 24, "why": "No source states a passenger capacity; the crew is assumed to travel on the major cadence"},
+    "early_departure_rate_per_year": {"value": 0.02, "why": "No source; small nonzero rate so vacancies occur"},
+    "relief_notice_days": {"value": 270, "why": "One launch interval plus the longest transit, rounded up to a decision cycle"},
+    "decision_cycle_days": {"value": 30, "why": "No source; the operator reviews requests monthly"},
+    "approvals_per_cycle": {"value": 12, "why": "No source; caps how fast the operator can recruit"}
+  },
+  "design_studies": {
+    "status": "PROPOSED: Codex planning studies in unmerged draft pull requests; not canon and not station evidence",
+    "repository": "AUo959/Aurora_ORIONCORE_Directory_Main",
+    "revision": "7b731d8d4afc6dbab76ae50beacc3d7e74e940e1",
+    "inputs": {
+      "D-RESIDENTS": {
+        "value": 48,
+        "pull_request": 205,
+        "source": "docs/ORION__REPORT__MATERIAL_ECONOMY__v1.0__2026-12-12.md",
+        "sha256": "be1996d2dd7351a1eba6c49a8ce584fd119cbef68ab6989652a87b000f4f1755",
+        "reading": "The readout places 48 on station and lists 78 active across operations"
+      },
+      "D-WATER-FLOW": {
+        "value": 24,
+        "pull_request": 312,
+        "source": "docs/ORION__REPORT__WATER_AND_FOOD__v1.0__2026-12-19.md",
+        "sha256": "f28b2cced806d74513a702edf498880472b3b8803321f4c938de2f2068ab13d8",
+        "reading": "Litres per person-day: 4 drinking and 20 hygiene"
+      },
+      "D-WATER-RECOVERY": {
+        "value": 0.98,
+        "pull_request": 312,
+        "source": "docs/ORION__REPORT__WATER_AND_FOOD__v1.0__2026-12-19.md",
+        "sha256": "f28b2cced806d74513a702edf498880472b3b8803321f4c938de2f2068ab13d8",
+        "reading": "Share of water recovered the same day"
+      },
+      "D-WATER-WORKING": {
+        "value": 2000,
+        "pull_request": 312,
+        "source": "docs/ORION__REPORT__WATER_AND_FOOD__v1.0__2026-12-19.md",
+        "sha256": "f28b2cced806d74513a702edf498880472b3b8803321f4c938de2f2068ab13d8",
+        "reading": "Litres usable when the 14,200 L emergency tanks stay protected"
+      },
+      "D-PASSENGER-INTERVAL": {
+        "value": 180,
+        "pull_request": 221,
+        "source": "docs/ORION__REPORT__PASSENGER_SERVICE__v1.0__2026-12-12.md",
+        "sha256": "834fd31d1013313ef1402eca729498d6353b081077ea66c8a441eba6af1d2d83",
+        "reading": "Two scheduled rotation opportunities per 360-day year"
+      },
+      "D-PASSENGER-CRUISE": {
+        "value": [4, 4],
+        "pull_request": 221,
+        "source": "docs/ORION__REPORT__PASSENGER_SERVICE__v1.0__2026-12-12.md",
+        "sha256": "834fd31d1013313ef1402eca729498d6353b081077ea66c8a441eba6af1d2d83",
+        "reading": "Four-day cruise; ascent and transfer time are not included"
+      },
+      "D-PASSENGER-PAIRS": {
+        "value": 14,
+        "pull_request": 225,
+        "source": "docs/ORION__REPORT__INTEGRATED_DEVELOPMENT__v1.0__2026-12-12.md",
+        "sha256": "5a5459f540111374b2ed451e8c768db482025e20c4082ccd01663bae90963c6f",
+        "reading": "24 pairs less six partner, two leave and two protected pairs"
+      },
+      "D-MASS-DEMAND": {
+        "value": 469514.4,
+        "pull_request": 232,
+        "source": "docs/ORION__REPORT__INDUSTRIAL_ECOSYSTEM__v1.0__2026-12-13.md",
+        "sha256": "0724a114c2432fc6213cbb37d8ac3a296111d85058ae894e84dd662e6f85b659",
+        "reading": "Kilograms per 360 days: 420 t station and 30 t fleet replacements plus 19.5144 t food, water and titanium"
+      }
+    }
+  }
+}

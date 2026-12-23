@@ -1,4 +1,4 @@
-"""HTTP routes for continuity commands (issue #1373, phases 2-6); the handlers live in ``commands.py``."""
+"""HTTP routes for continuity commands (issue #1373, phases 2-7); the handlers live in ``commands.py``."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from src.aurora.core.command_grammar.contracts import READ_PERMISSION, CommandRe
 from src.middleware.fastapi_security import limiter
 from src.security.oauth2 import User
 
-from .api import NAMESPACE_PATTERN, WRITE_RATE_LIMIT, tenant_for
+from .api import NAMESPACE_PATTERN, WRITE_RATE_LIMIT, get_asset_registry, get_identity_registry, tenant_for
 from .checkpoint import (
     MANIFEST_FILE,
     RECEIPT_FILE,
@@ -28,6 +28,7 @@ from .checkpoint import (
     read_checkpoint,
     write_checkpoint,
 )
+from .checkpoint_capture import CaptureError, capture_request
 from .command_store import CommandStore, CommandStoreError
 from .commands import command_registry
 from .export_package import ExportPackageError, build_export_package
@@ -50,6 +51,12 @@ PACKAGE_RESPONSES = {
     404: {"description": "No such export request (or package) for this tenant"},
     409: {"description": "Already packaged, or the checkpoint no longer verifies"},
     503: {"description": "Storing or writing the package failed; the call can be retried"},
+}
+CAPTURE_RESPONSES = {
+    403: {"description": "Caller is not an admin"},
+    404: {"description": "No such checkpoint request (or capture) for this tenant"},
+    409: {"description": "Already captured, or the object's assets changed since the request"},
+    503: {"description": "Storing or writing the checkpoint failed; the call can be retried"},
 }
 
 
@@ -187,7 +194,7 @@ def _publish(package: Checkpoint, target: FilePath) -> None:
         os.replace(staging, target)
     except OSError as exc:
         shutil.rmtree(staging, ignore_errors=True)
-        raise HTTPException(status_code=503, detail="Export package stored but not yet written; retry") from exc
+        raise HTTPException(status_code=503, detail="Stored but not yet written; retry") from exc
 
 
 def _republish(tenant: str, actor: str, namespace: str, export: Dict) -> Dict:
@@ -240,4 +247,64 @@ async def get_export_package(
     receipt = get_command_store().export_package(tenant_for(user.username, namespace), export_request_id)
     if receipt is None:
         raise HTTPException(status_code=404, detail="Export package not found")
+    return {**receipt, "namespace": namespace}
+
+
+def _capture(tenant: str, actor: str, request_record: Dict) -> Dict:
+    """Capture the requested checkpoint, store it as the record of truth, then publish it."""
+    try:
+        checkpoint = capture_request(get_identity_registry(), get_asset_registry(), tenant, request_record, actor)
+        get_command_store().record_checkpoint_capture(tenant, checkpoint.receipt, checkpoint.manifest, checkpoint.files)
+    except (CaptureError, CommandStoreError) as exc:
+        raise HTTPException(status_code=409, detail=type(exc).__name__) from exc
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=503, detail="Captured checkpoint could not be stored") from exc
+    _publish(checkpoint, checkpoint_dir(tenant, checkpoint.checkpoint_id))
+    return checkpoint.receipt
+
+
+def _recapture(tenant: str, contents: Dict) -> Dict:
+    """Return the stored capture receipt, rewriting the checkpoint files first if they are missing or damaged."""
+    receipt = contents["receipt"]
+    checkpoint = Checkpoint(receipt["checkpoint_id"], contents["manifest"], receipt, contents["files"])
+    target = checkpoint_dir(tenant, checkpoint.checkpoint_id)
+    if _published(target, checkpoint):
+        raise HTTPException(status_code=409, detail="Checkpoint request already captured")
+    _publish(checkpoint, target)
+    return receipt
+
+
+@commands_router.post(
+    "/checkpoint-requests/{checkpoint_request_id}/capture", status_code=201, responses=CAPTURE_RESPONSES
+)
+@limiter.limit(WRITE_RATE_LIMIT)
+async def capture_checkpoint_request(
+    checkpoint_request_id: Annotated[str, Path(pattern=REQUEST_ID_PATTERN)],
+    namespace: Annotated[str, Query(min_length=1, max_length=40, pattern=NAMESPACE_PATTERN)],
+    request: Request,
+    user: Annotated[User, Depends(require_admin)],
+):
+    """Capture the checkpoint one of the caller's LOCKMEM requests asked for, if the object is unchanged."""
+    tenant = tenant_for(user.username, namespace)
+    store = get_command_store()
+    request_record = store.checkpoint_request(tenant, checkpoint_request_id)
+    if request_record is None:
+        raise HTTPException(status_code=404, detail="Checkpoint request not found")
+    contents = store.checkpoint_capture_contents(tenant, checkpoint_request_id)
+    receipt = _recapture(tenant, contents) if contents else _capture(tenant, user.username, request_record)
+    logger.info("continuity checkpoint captured for request %s", checkpoint_request_id)
+    return {**receipt, "namespace": namespace}
+
+
+@commands_router.get("/checkpoint-requests/{checkpoint_request_id}/capture", responses=CAPTURE_RESPONSES)
+async def get_checkpoint_capture(
+    checkpoint_request_id: Annotated[str, Path(pattern=REQUEST_ID_PATTERN)],
+    namespace: Annotated[str, Query(min_length=1, max_length=40, pattern=NAMESPACE_PATTERN)],
+    request: Request,
+    user: Annotated[User, Depends(require_admin)],
+):
+    """Return the capture receipt for one of the caller's checkpoint requests."""
+    receipt = get_command_store().checkpoint_capture(tenant_for(user.username, namespace), checkpoint_request_id)
+    if receipt is None:
+        raise HTTPException(status_code=404, detail="Checkpoint capture not found")
     return {**receipt, "namespace": namespace}

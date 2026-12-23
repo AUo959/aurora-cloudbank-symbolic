@@ -205,6 +205,8 @@ def test_a_failed_answer_is_explained_once_and_retried(github, start):
     conversation.answer_pending(NOW + timedelta(hours=2))
     case.assertEqual((len(voice.calls), len(github.comments)), (2, 1))
     case.assertIn("budget", github.comments[0]["body"])
+    conversation.answer_pending(NOW + timedelta(hours=2, minutes=1))  # a failed retry keeps the hour's spacing
+    case.assertEqual(len(voice.calls), 2)
     voice.reply = "Because."
     conversation.answer_pending(NOW + timedelta(hours=4))
     case.assertIn("Because.", github.comments[-1]["body"])

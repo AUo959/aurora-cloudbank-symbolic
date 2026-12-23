@@ -12,12 +12,16 @@ Everything it produces is run state. It names nobody, asserts no organization na
 | Engine | `simulation/l1_operator.py` |
 | Source tests | `simulation/l1_operator_adjudication.py` |
 | Recorded results | `simulation/receipts/ORION_L1__RECEIPT__OPERATOR_SIMULATION__v1.0__2026-12-23.json` |
-| Tests | `tests/test_l1_operator_simulation.py` |
+| Shared cargo holds | `simulation/l1_operator_cargo.py`, `simulation/l1_operator_cargo_adjudication.py` |
+| Link to the station runtime | `simulation/l1_operator_runtime.py` |
+| Cargo and runtime results | `simulation/receipts/ORION_L1__RECEIPT__OPERATOR_CARGO_AND_RUNTIME__v1.0__2026-12-23.json` |
+| Tests | `tests/test_l1_operator_simulation.py`, `tests/test_l1_operator_cargo.py` |
 
 Reproduce the results in about a minute on four cores:
 
 ```bash
 python simulation/l1_operator_adjudication.py --output receipt.json
+PYTHONPATH=. python simulation/l1_operator_cargo_adjudication.py --output cargo-receipt.json
 ```
 
 ## Why an operator exists
@@ -106,6 +110,41 @@ that. Codex's own relief study clears its queue with 24 core and 24 rotating pos
 The readout lists 78 people as active and 48 as on station, so 48 may be the better figure for people aboard. The first
 run uses 78 throughout. The water and passenger tests run both.
 
+## Sharing each launch
+
+Food, water and spare parts now compete for the same hold. The operator orders what the station will need when the ship
+arrives, counting cargo already on its way. Food and water load first and spare parts take what is left. Each case ran
+on three seeds over 1,080 days, with 78 people and a second line every 28 days unless the table says otherwise. Spares
+demand is Codex's 450 t per 360 days.
+
+| Second-line ship | Food and water | Spare parts delivered |
+| --- | --- | --- |
+| None, major launches only | Both run out | 14%, falling behind |
+| 5 t | Hold | 18%, falling behind |
+| 30 t | Hold | 85%, falling behind |
+| 35 t | Hold | 97%, keeping up |
+| 45 t | Hold | 98%, keeping up |
+| 5 t, hold split evenly by kind | Food runs short on up to 89 days | 11%, falling behind |
+| 45 t, hold split evenly by kind | Hold | 48%, falling behind |
+
+- **People are cheap to supply and the station is not.** A 5 t ship every 28 days keeps 78 people fed and watered. The
+  larger ships exist for spare parts.
+- **One lost launch.** At 28 days, losing one 45 t ship leaves water short for up to 7 days. A 20 t ship every 14 days
+  loses a launch without any shortage and still keeps up with spares.
+- **112 people.** Food holds, but water runs short on up to 77 days, because 2,000 L of working stock covers only 37
+  days. The working tanks must grow with the crew.
+
+## Running with the station
+
+`OperatorRehearsal` advances `OrionL1Runtime` and the operator together, one 24-hour day at a time. Every hire and
+departure goes through the runtime's governed staffing methods, so it appears in the station's ledger and events. What
+the station itself sees, such as an arriving ship, enters the station records. What the operator decides on Earth does
+not. A 360-day joint run gives exactly the same operator result as a standalone run.
+
+The receipts attached to those changes are simulated consent. The binding therefore refuses any run that is saved to
+disk and any run already under way, and it leaves the station's real crew complement unasserted. The runtime contract
+is unchanged.
+
 ## Limits
 
 - Tour length, seats, food mass, recruiting speed and early departures are assumptions with no station source. Each is
@@ -114,6 +153,8 @@ run uses 78 throughout. The water and passenger tests run both.
 - The food store stays sized for 78 people when the complement changes.
 - How people travel to Orion is unknown. The first run puts them on the major launches; the design-study run uses
   Codex's proposed passenger service.
-- Cargo mass is compared by total only. Food, water and spare parts do not yet compete for space on each launch.
+- Packaging, volume and unloading time are not modeled, and spare parts are one bulk mass. One missing part could stop a
+  system even when the total keeps up.
 - Money is not modeled, because no source gives a budget or a funder.
-- The engine is not connected to `OrionL1Runtime`. It shares the staffing ledger format only.
+- Station events do not yet change what the operator does. A fault aboard creates no order for parts, and operator
+  proposals do not travel through the station's communications.

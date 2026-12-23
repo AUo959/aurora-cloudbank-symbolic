@@ -97,6 +97,21 @@ def test_fixtures_are_checked_against_the_full_schema(fixture, code):
     assert code in [f.code for f in check_fixture_static(_Tool().manifest, "fixtures/x.json", fixture)]
 
 
+def test_external_references_are_reported_and_never_fetched(monkeypatch):
+    """A remote $ref is a static finding, and validation refuses to retrieve it."""
+    import urllib.request
+
+    def _no_network(*args, **kwargs):
+        raise AssertionError("the harness must not fetch schemas")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _no_network)
+    schema = {"type": "object", "properties": {"text": {"$ref": "http://127.0.0.1:9/s.json"}}}
+    tool = _Tool(input_schema=schema)
+    assert [f.code for f in check_manifest_schemas(tool.manifest)] == ["OPC-S003"]
+    findings = check_fixture_static(tool.manifest, "fixtures/r.json", {"input": {"text": "ab"}})
+    assert [f.code for f in findings] == ["OPC-F002"] and "retrieval is disabled" in findings[0].message
+
+
 def test_pattern_properties_declare_expected_fields():
     """An expected key matched by patternProperties is declared even with additionalProperties false."""
     schema = {"type": "object", "additionalProperties": False, "patternProperties": {"^label_": {"type": "string"}}}

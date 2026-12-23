@@ -33,11 +33,14 @@ from .tool_registry import ToolRegistry
 try:  # Optional dependency: the portable core does not need it, the harness does.
     from jsonschema import Draft202012Validator
     from jsonschema.exceptions import SchemaError
+    from referencing import Registry
+    from referencing.exceptions import NoSuchResource, Unresolvable
 
     JSONSCHEMA_AVAILABLE = True
 except ImportError:  # pragma: no cover - exercised only where jsonschema is absent
     Draft202012Validator = None  # type: ignore[assignment,misc]
     SchemaError = Exception  # type: ignore[assignment,misc]
+    Unresolvable = Exception  # type: ignore[assignment,misc]
     JSONSCHEMA_AVAILABLE = False
 
 EXPECT_INPUT_ERROR = "input"
@@ -83,9 +86,30 @@ class ConformanceReport:
         }
 
 
+def _refuse_retrieval(uri: str):
+    """Refuse every remote or file ``$ref``: inspecting a package must not reach the network or disk."""
+    raise NoSuchResource(ref=uri)
+
+
 def _validator(schema: Mapping[str, Any]):
-    """Return a Draft 2020-12 validator for a schema already known to be valid."""
-    return Draft202012Validator(dict(schema))
+    """Return a Draft 2020-12 validator that resolves only references inside the schema itself."""
+    return Draft202012Validator(dict(schema), registry=Registry(retrieve=_refuse_retrieval))
+
+
+def _external_refs(value: Any) -> List[str]:
+    """Return every ``$ref`` in a schema that points outside it (anything not starting with '#')."""
+    if isinstance(value, list):
+        return [ref for item in value for ref in _external_refs(item)]
+    if not isinstance(value, Mapping):
+        return []
+    own = value.get("$ref")
+    refs = [own] if _is_external(own) else []
+    return refs + [ref for item in value.values() for ref in _external_refs(item)]
+
+
+def _is_external(ref: Any) -> bool:
+    """Return whether a ``$ref`` value points outside the schema."""
+    return isinstance(ref, str) and not ref.startswith("#")
 
 
 def check_manifest_schemas(manifest: ToolManifest) -> List[ConformanceFinding]:
@@ -101,12 +125,17 @@ def check_manifest_schemas(manifest: ToolManifest) -> List[ConformanceFinding]:
             Draft202012Validator.check_schema(dict(schema))
         except SchemaError as exc:
             findings.append(ConformanceFinding(code, f"{name} is not a valid JSON Schema: {exc.message}"))
+        for ref in sorted(set(_external_refs(schema))):
+            findings.append(ConformanceFinding("OPC-S003", f"{name} references an external schema: {ref}"))
     return findings
 
 
 def _schema_errors(schema: Mapping[str, Any], value: Any) -> List[str]:
     """Return the full-schema validation messages for a value."""
-    return sorted(error.message for error in _validator(schema).iter_errors(value))
+    try:
+        return sorted(error.message for error in _validator(schema).iter_errors(value))
+    except Unresolvable as exc:
+        return [f"unresolvable reference (retrieval is disabled): {exc}"]
 
 
 def _fixture_shape(name: str, fixture: Any) -> List[ConformanceFinding]:

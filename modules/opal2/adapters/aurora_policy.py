@@ -20,17 +20,28 @@ PII_MIN_CONFIDENCE = 0.8
 _CHECKS = ("data_guardian.pii_scan",)
 
 
-def _strings(value: Any, path: str) -> Iterator[tuple[str, str]]:
-    """Yield (json_path, text) for every string in a JSON value, keys included, at any depth."""
+def _scan(detector: Any, value: Any, path: str, min_confidence: float) -> Iterator[tuple[str, str]]:
+    """Yield (pii_type, json_path) for personal data in any string, keys included, at any depth.
+
+    A mapping key that itself carries personal data is written as ``<key#n>`` (its position) in every path, so
+    no reason repeats a detected value.
+    """
     if isinstance(value, str):
-        yield path, value
+        yield from ((m.get("type", "unknown"), path) for m in detector.detect(value, min_confidence))
     elif isinstance(value, Mapping):
-        for key, item in value.items():
-            yield f"{path}.{key}", str(key)
-            yield from _strings(item, f"{path}.{key}")
+        yield from _scan_mapping(detector, value, path, min_confidence)
     elif isinstance(value, (list, tuple)):
         for index, item in enumerate(value):
-            yield from _strings(item, f"{path}[{index}]")
+            yield from _scan(detector, item, f"{path}[{index}]", min_confidence)
+
+
+def _scan_mapping(detector: Any, value: Mapping[str, Any], path: str, min_confidence: float):
+    """Scan a mapping's keys and values; a key carrying personal data is named by position only."""
+    for position, (key, item) in enumerate(value.items()):
+        key_hits = detector.detect(str(key), min_confidence)
+        segment = f"{path}.<key#{position}>" if key_hits else f"{path}.{key}"
+        yield from ((m.get("type", "unknown"), segment) for m in key_hits)
+        yield from _scan(detector, item, segment, min_confidence)
 
 
 class AuroraPolicyAdapter:
@@ -50,12 +61,7 @@ class AuroraPolicyAdapter:
             from modules.data_guardian.detection_rules import PIIDetector
         except ImportError:
             return self._decision(["AUR-P000 data_guardian unavailable; aurora profile fails closed"])
-        detector = PIIDetector()
-        found = {
-            (match.get("type", "unknown"), path)
-            for path, text in _strings(payload, "$")
-            for match in detector.detect(text, self.min_confidence)
-        }
+        found = set(_scan(PIIDetector(), payload, "$", self.min_confidence))
         reasons: List[str] = [f"AUR-P001 {kind} at {path}" for kind, path in sorted(found)]
         return self._decision(reasons)
 

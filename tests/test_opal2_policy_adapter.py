@@ -61,9 +61,10 @@ def test_strings_are_found_at_any_depth():
         RegexWorkshopTool().manifest, {"glyph_data": {"labels": [["x.y@example.com"]], "a.b@example.org": 1}}, AURORA
     )
     assert decision.reasons == (
-        "AUR-P001 email at $.glyph_data.a.b@example.org",
+        "AUR-P001 email at $.glyph_data.<key#1>",
         "AUR-P001 email at $.glyph_data.labels[0][0]",
     )
+    assert "example" not in " ".join(decision.reasons)
 
 
 def test_runs_without_the_profile_are_not_gated():

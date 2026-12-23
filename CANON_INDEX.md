@@ -36,6 +36,7 @@ projection conflict must not override CanonRec canon.
 | L1/L2/L3 layer model | `docs/architecture/LAYER_ARCHITECTURE.md` |
 | Live Orion L1 runtime lifecycle, observation/control semantics, epistemic separation, population typing, quarantines, and canon-status boundary | `docs/architecture/AURORA_L1_RUNTIME_CONTRACT.md` |
 | Earth-side Pilot institutional operator role, communications boundary, operator/persona separation, and no physical L1 representation | `docs/architecture/AURORA_ARCHITECTURE__ADDENDUM__EARTH_PILOT_L1_BOUNDARY__v1.0__2026-08-07.md` |
+| Simulated Earth-side operator of Orion Station: evidence, unknowns and results (run state, not canon) | `docs/architecture/ORION_OPERATOR_SIMULATION.md` |
 | What GUMAS is | `docs/architecture/LAYER_ARCHITECTURE.md` |
 | Relay agents — what layer they exist in | `docs/architecture/LAYER_ARCHITECTURE.md` |
 | Triplex Handshake Protocol | `docs/architecture/LAYER_ARCHITECTURE.md` |

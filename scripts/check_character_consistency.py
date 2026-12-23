@@ -426,7 +426,7 @@ def main() -> int:
             print(f"   Type: {issue_type}")
             print(f"   Issue: {description}")
             if context:
-                print(f"   Context: {context}")
+                print("   Context: [REDACTED]")
             print()
 
         print("=" * 60)

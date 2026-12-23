@@ -6,7 +6,8 @@ read-consistent list of an object's assets (ID, revision, disposition) at one le
 position, with its digest. Nothing is frozen and no checkpoint is captured; the
 request is evidence of what existed when it was made. ``EXPORTTHREAD`` records an
 export request naming the checkpoint, its manifest digest and the policy decision
-that allowed it; no package is produced here. Rows are never edited.
+that allowed it. Packaging a request (phase 6) stores the package receipt, at most
+one per request. Rows are never edited.
 """
 
 from __future__ import annotations
@@ -29,6 +30,8 @@ _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS export_requests ("
     " export_request_id TEXT PRIMARY KEY, tenant TEXT NOT NULL, actor TEXT NOT NULL,"
     " checkpoint_id TEXT NOT NULL, body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS export_packages ("
+    " export_request_id TEXT PRIMARY KEY, tenant TEXT NOT NULL, body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
 )
 
 
@@ -117,8 +120,8 @@ class CommandStore:
     def record_export_request(self, tenant: str, actor: str, fields: Mapping[str, Any]) -> Dict[str, Any]:
         """Append an export request (object, checkpoint, manifest digest, decision, scope) and return it."""
         request = {
-            "export_request_id": new_object_id(),
             **dict(fields),
+            "export_request_id": new_object_id(),
             "requested_by": actor,
             "requested_at": utc_now().isoformat(),
             "status": "recorded",
@@ -143,3 +146,30 @@ class CommandStore:
                 (tenant, checkpoint_id),
             ).fetchall()
         return [json.loads(body) for (body,) in rows]
+
+    def export_request(self, tenant: str, export_request_id: str) -> Optional[Dict[str, Any]]:
+        """Return one of a tenant's export requests, or None."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT body FROM export_requests WHERE tenant = ? AND export_request_id = ?",
+                (tenant, export_request_id),
+            ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def record_export_package(self, tenant: str, receipt: Mapping[str, Any]) -> None:
+        """Store the receipt of a packaged export request; a request can be packaged once."""
+        row = (str(receipt["export_request_id"]), tenant, json.dumps(receipt, sort_keys=True), utc_now().isoformat())
+        try:
+            with self._lock:
+                self._conn.execute("INSERT INTO export_packages VALUES (?, ?, ?, ?)", row)
+        except sqlite3.IntegrityError as exc:
+            raise CommandStoreError("export request already packaged") from exc
+
+    def export_package(self, tenant: str, export_request_id: str) -> Optional[Dict[str, Any]]:
+        """Return the package receipt for one of a tenant's export requests, or None."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT body FROM export_packages WHERE tenant = ? AND export_request_id = ?",
+                (tenant, export_request_id),
+            ).fetchone()
+        return json.loads(row[0]) if row else None

@@ -12,12 +12,12 @@
 # ===================================================================
 # CORE WEB FRAMEWORK
 # ===================================================================
-fastapi>=0.167.0,<1.0.0             # FastAPI web framework (updated for starlette 0.50+ compatibility)
-uvicorn[standard]>=0.56.0,<1.0.0    # ASGI server
+fastapi>=0.168.3,<1.0.0             # FastAPI web framework (updated for starlette 0.50+ compatibility)
+uvicorn[standard]>=0.58.0,<1.0.0    # ASGI server
 starlette>=1.10.0,<2.0.0            # ASGI framework (SECURITY: Fixed GHSA-7f5h-v6xp-fcq8 - Range header DoS)
 pydantic>=2.14.4,<3.0.0             # Data validation (cap at next major; V2->V3 would be breaking)
 pydantic-settings>=2.16.4,<3.0.0    # Settings management via environment variables
-python-multipart>=0.0.34,<1.0.0     # File upload handling
+python-multipart>=0.0.36,<1.0.0     # File upload handling
 
 # ===================================================================
 # HTTP & NETWORKING
@@ -49,7 +49,7 @@ pandas>=3.1.2,<4.0.0                # Data analysis
 # CONFIGURATION & UTILITIES
 # ===================================================================
 python-dotenv>=1.2.4,<2.0.0         # Environment variables
-pyyaml>=6.0.4,<7.0.0                # YAML parsing
+pyyaml>=6.0.5,<7.0.0                # YAML parsing
 click>=8.5.1,<9.0.0                 # CLI interface
 structlog>=23.2.0,<27.0.0           # Structured logging
 python-json-logger>=4.2.0,<5.0.0    # JSON logging
@@ -64,12 +64,12 @@ qiskit-aer>=0.18.4,<1.0.0           # Quantum simulators
 # VISUALIZATION & MONITORING
 # ===================================================================
 plotly>=7.2.0,<8.0.0               # Interactive visualizations
-prometheus-client>=0.26.0,<1.0.0    # Metrics collection
+prometheus-client>=0.27.0,<1.0.0    # Metrics collection
 
 # ===================================================================
 # DATABASE & CACHING
 # ===================================================================
-redis>=8.2.0,<9.0.0                 # Redis client
+redis>=8.2.1,<9.0.0                 # Redis client
 
 # ===================================================================
 # RATE LIMITING & API UTILITIES
@@ -81,7 +81,7 @@ slowapi>=0.1.10,<1.0.0               # Rate limiting for FastAPI
 # AI MODEL INTEGRATIONS
 # ===================================================================
 anthropic>=1.2.0,<2.0.0            # Claude 3.5/4.5 integration
-openai>=3.66.0,<4.0.0               # GPT-4/5 integration
+openai>=3.73.0,<4.0.0               # GPT-4/5 integration
 
 # ===================================================================
 # VALIDATION
@@ -92,7 +92,7 @@ jsonschema>=4.17.0,<5.0.0           # JSON Schema validation (MCP tool inputSche
 # SYSTEM UTILITIES
 # ===================================================================
 requests>=2.34.2,<3.0.0             # HTTP library
-urllib3>=2.8.0,<3.0.0               # HTTP connection pooling
+urllib3>=2.8.1,<3.0.0               # HTTP connection pooling
 certifi>=2026.11.20                   # SSL certificates
 charset-normalizer>=3.5.3,<4.0.0    # Character encoding detection
 idna>=3.22,<4.0.0                   # Internationalized domain names

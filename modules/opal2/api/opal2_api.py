@@ -40,7 +40,8 @@ from modules.opal2.tool_contract import (
     ToolOutputError,
     json_ready,
 )
-from modules.opal2.tool_registry import ToolNotFoundError, ToolRegistry
+from modules.opal2.adapters.aurora_policy import AuroraPolicyAdapter
+from modules.opal2.tool_registry import ToolNotFoundError, ToolPolicyError, ToolRegistry
 from modules.opal2.tools import (
     GLYPH_RENDER_TOOL_ID,
     GlyphRenderTool,
@@ -61,7 +62,9 @@ glyph_cache = GlyphCache()
 quantum_renderer = QuantumRenderer()
 plugin_system = PluginSystem()
 symbolic_core = SymbolicCore()
-tool_registry = ToolRegistry((GlyphRenderTool(quantum_renderer), RegexWorkshopTool()))
+tool_registry = ToolRegistry(
+    (GlyphRenderTool(quantum_renderer), RegexWorkshopTool()), policy_adapters=(AuroraPolicyAdapter(),)
+)
 
 active_connections: List[WebSocket] = []
 
@@ -225,6 +228,7 @@ async def get_tool(tool_id: str) -> Dict[str, Any]:
 @app.post(
     "/tools/{tool_id}/run",
     responses={
+        403: {"description": "Refused by the run's policy profile"},
         404: {"description": "Tool not found"},
         422: {"description": "Tool input contract violation"},
         500: {"description": "Tool output contract violation"},
@@ -243,6 +247,8 @@ async def run_tool(
     )
     try:
         result = await tool_registry.run(tool_id, request.payload, context)
+    except ToolPolicyError as exc:
+        raise HTTPException(status_code=403, detail=exc.decision.to_dict()) from exc
     except ToolNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ToolInputError as exc:

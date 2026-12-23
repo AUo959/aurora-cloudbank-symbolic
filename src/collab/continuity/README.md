@@ -254,6 +254,16 @@ registry's receipt unchanged.
   once per request in the command store, which is the record of truth; the files on disk are written from it through
   a staging directory. If writing them fails (503), the next `POST` rebuilds them from the store; once they verify,
   a repeat is 409. `GET` on the same path returns the stored package receipt. Other tenants get 404.
+- `POST /v1/continuity/commands/checkpoint-requests/{checkpoint_request_id}/capture?namespace=` (phase 7) captures
+  the checkpoint one of the caller's `LOCKMEM` requests asked for (`checkpoint_capture.py`). It takes a
+  read-consistent checkpoint of the object now and accepts it only if the object's assets (ID, revision,
+  disposition) are exactly the ones the request listed; if any asset was added or changed since, the request
+  describes a state that no longer exists and the call is 409 with nothing written (record a new `LOCKMEM` request
+  instead). The ledger position may move because of other objects' events, so the receipt records both positions.
+  The checkpoint lands in the ordinary checkpoint directory, so it can be staged, restored or exported like any
+  other. As with packaging, the capture (receipt, manifest and artifact bytes) is stored once per request and is the
+  record of truth: a failed write (503) or damaged files are rebuilt from it on the next `POST`, and once the files
+  verify a repeat is 409. `GET` on the same path returns the stored capture receipt. Other tenants get 404.
 - Every receipt the route returns is stored (`command_store.py`, append-only SQLite at
   `AURORA_CONTINUITY_COMMAND_DB`, default in memory). `GET /v1/continuity/commands/receipts/{request_id}?namespace=`
   returns it unchanged to the admin and namespace that made the request; anyone else gets 404.
@@ -262,8 +272,7 @@ registry's receipt unchanged.
   `CMD-E005` when a contract has no handler. No mutating, destructive or canonicalizing handler exists.
 - Only admins may call it, because ledger checks report counts across tenants.
 
-Still to do: turning a checkpoint request into a captured checkpoint, signing and delivering export packages,
-and gated commands bound to an allowed policy decision (#1380) once their effects are built.
+Still to do: signing and delivering export packages, and gated commands bound to an allowed policy decision (#1380) once their effects are built.
 
 ## Symbolic presentation profile (issue #1372, phase 1)
 

@@ -1,0 +1,176 @@
+"""Tests for the OPAL2 conformance harness and authoring scaffold (#1304, Phase 2 remainder)."""
+
+import importlib.util
+import json
+
+import pytest
+
+from modules.opal2.tool_conformance import (
+    builtin_conformance,
+    check_fixture_static,
+    check_manifest_schemas,
+    check_package,
+    main,
+    run_conformance_sync,
+)
+from modules.opal2.tool_contract import JsonObject, Opal2Tool, ToolContractError, ToolExecutionContext, ToolManifest
+from modules.opal2.tool_package import build_opaltool_package, export_builtin_tool
+from modules.opal2.tool_scaffold import load_fixtures, module_name_for, scaffold_tool
+from modules.opal2.tools.regex_workshop import REGEX_WORKSHOP_FIXTURES, RegexWorkshopTool
+
+pytestmark = [pytest.mark.unit, pytest.mark.opal2]
+
+INPUT = {
+    "type": "object",
+    "required": ["text"],
+    "additionalProperties": False,
+    "properties": {"text": {"type": "string", "minLength": 2}},
+}
+OUTPUT = {
+    "type": "object",
+    "required": ["length"],
+    "additionalProperties": False,
+    "properties": {"length": {"type": "integer"}},
+}
+
+
+class _Tool(Opal2Tool):
+    """A configurable test tool."""
+
+    def __init__(self, output=None, deterministic=True, input_schema=None, output_schema=None):
+        self.manifest = ToolManifest(
+            "test.conformance.tool",
+            "Test tool",
+            "1.0.0",
+            "",
+            ("test",),
+            input_schema or INPUT,
+            output_schema or OUTPUT,
+            deterministic=deterministic,
+        )
+        self._output = output
+        self._calls = 0
+
+    async def run(self, payload: JsonObject, context: ToolExecutionContext) -> JsonObject:
+        """Return the configured output, or the text length."""
+        self._calls += 1
+        if callable(self._output):
+            return self._output(self._calls)
+        return self._output if self._output is not None else {"length": len(payload["text"])}
+
+
+def _codes(report):
+    """Return the finding codes of a report."""
+    return [finding.code for finding in report.findings]
+
+
+def test_the_shipped_builtin_tool_conforms():
+    """The package-enabled regex workshop passes its own fixtures, including the expected input error."""
+    report = builtin_conformance()["opal2.regex.workshop"]
+    assert report.passed, report.to_dict()
+    assert report.executed is True
+    assert report.fixtures_checked == sorted(REGEX_WORKSHOP_FIXTURES)
+
+
+def test_an_invalid_schema_fails_before_any_fixture_runs():
+    """A manifest schema that is not valid JSON Schema is reported and nothing runs."""
+    tool = _Tool(input_schema={"type": "object", "properties": {"text": {"type": "strng"}}})
+    assert [f.code for f in check_manifest_schemas(tool.manifest)] == ["OPC-S001"]
+    report = run_conformance_sync(tool, {"fixtures/a.json": {"input": {"text": "ab"}}})
+    assert _codes(report) == ["OPC-S001"] and tool._calls == 0
+
+
+@pytest.mark.parametrize(
+    "fixture, code",
+    [
+        ("not an object", "OPC-F001"),
+        ({"input": [1]}, "OPC-F001"),
+        ({"input": {"text": "ab"}, "expected": []}, "OPC-F003"),
+        ({"input": {"text": "ab"}, "expect_error": "output"}, "OPC-F005"),
+        ({"input": {"text": "a"}}, "OPC-F002"),
+        ({"input": {"text": "ab"}, "expected": {"size": 2}}, "OPC-F004"),
+        ({"input": {"text": "ab"}, "expect_error": "input"}, "OPC-F006"),
+    ],
+)
+def test_fixtures_are_checked_against_the_full_schema(fixture, code):
+    """Malformed fixtures, schema-invalid inputs, undeclared expectations and wrong error claims are reported."""
+    assert code in [f.code for f in check_fixture_static(_Tool().manifest, "fixtures/x.json", fixture)]
+
+
+def test_the_harness_finds_the_runtime_validators_gaps():
+    """minLength is outside the runtime subset, so the runtime accepts what the full schema rejects."""
+    report = run_conformance_sync(_Tool(), {"fixtures/short.json": {"input": {"text": "a"}, "expect_error": "input"}})
+    assert _codes(report) == ["OPC-V001"]
+
+
+def test_output_expectations_and_determinism_are_checked():
+    """A wrong expected value, an output outside the schema and a nondeterministic tool are each reported."""
+    fixtures = {"fixtures/a.json": {"input": {"text": "abc"}, "expected": {"length": 4}}}
+    assert _codes(run_conformance_sync(_Tool(), fixtures)) == ["OPC-R003"]
+    changing = _Tool(output=lambda calls: {"length": calls})
+    assert "OPC-R004" in _codes(run_conformance_sync(changing, {"fixtures/a.json": {"input": {"text": "ab"}}}))
+    loose = _Tool(
+        output={"length": 1}, output_schema={**OUTPUT, "properties": {"length": {"type": "integer", "minimum": 2}}}
+    )
+    assert "OPC-R002" in _codes(run_conformance_sync(loose, {"fixtures/a.json": {"input": {"text": "ab"}}}))
+
+
+def test_no_fixtures_is_not_a_pass():
+    """A tool with no fixtures does not pass."""
+    report = run_conformance_sync(_Tool(), {})
+    assert not report.passed and _codes(report) == ["OPC-F000"]
+
+
+def test_a_package_is_checked_without_running_anything(tmp_path):
+    """The exported regex package conforms statically and the report says nothing was executed."""
+    path = tmp_path / "regex.opaltool"
+    export_builtin_tool("opal2.regex.workshop", path)
+    report = check_package(path)
+    assert report.passed and report.executed is False
+    assert main([str(path)]) == 0
+
+
+def test_a_package_with_a_bad_fixture_fails(tmp_path, capsys):
+    """A packaged fixture whose input breaks the schema fails the static check and the CLI exits 1."""
+    path = tmp_path / "bad.opaltool"
+    build_opaltool_package(
+        _Tool(),
+        path,
+        entrypoint="example.tool:Tool",
+        implementation_files={"src/tool.py": "VALUE = 1\n"},
+        fixture_files={"fixtures/short.json": {"input": {"text": "a"}}},
+    )
+    assert _codes(check_package(path)) == ["OPC-F002"]
+    assert main([str(path)]) == 1
+    assert json.loads(capsys.readouterr().out)[0]["passed"] is False
+
+
+def test_the_scaffold_writes_a_tool_that_conforms(tmp_path):
+    """A freshly scaffolded tool imports, runs and passes its own fixtures."""
+    root = tmp_path / "echo"
+    written = scaffold_tool("acme.text.echo", "Acme Echo", root)
+    assert [p.name for p in written] == ["acme_text_echo.py", "basic.json", "rejects_missing_text.json"]
+    spec = importlib.util.spec_from_file_location("acme_text_echo", root / "acme_text_echo.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    report = run_conformance_sync(module.AcmeTextEchoTool(), load_fixtures(root))
+    assert report.passed, report.to_dict()
+
+
+def test_the_scaffold_refuses_bad_ids_and_existing_paths(tmp_path):
+    """Invalid tool IDs, IDs that map to no module name, and existing destinations are refused."""
+    with pytest.raises(ToolContractError):
+        scaffold_tool("Bad ID", "x", tmp_path / "a")
+    with pytest.raises(ToolContractError):
+        scaffold_tool("9tool", "x", tmp_path / "b")
+    with pytest.raises(ToolContractError):
+        scaffold_tool("acme.echo", "x", tmp_path)
+    assert module_name_for("acme.text-echo") == "acme_text_echo"
+
+
+def test_the_regex_workshop_still_exports_the_shared_fixtures(tmp_path):
+    """The exported package carries the same fixtures the harness runs."""
+    receipt = export_builtin_tool("opal2.regex.workshop", tmp_path / "r.opaltool")
+    files = receipt.package_manifest["integrity"]["files"]
+    assert set(REGEX_WORKSHOP_FIXTURES) <= set(files)
+    assert RegexWorkshopTool().manifest.tool_id == receipt.tool_manifest.tool_id

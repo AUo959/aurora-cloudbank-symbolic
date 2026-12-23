@@ -81,6 +81,38 @@ receipt = verify_opaltool_package("/tmp/opal2-regex-workshop.opaltool")
 assert receipt.package_manifest["activation"] == "inspect-only"
 ```
 
+## Conformance fixtures and harness
+
+A package's `fixtures/*.json` members are conformance fixtures. Each is a JSON
+object with an `input` object and either an `expected` object (a subset of the
+output that must match) or `expect_error` set to `"input"` (the input must be
+rejected). `modules/opal2/tool_conformance.py` checks them against the full
+JSON Schema (Draft 2020-12, via `jsonschema`), not only the runtime subset:
+
+| Code | Meaning |
+| --- | --- |
+| `OPC-S000`-`S002` | `jsonschema` missing, or a manifest schema is not valid JSON Schema |
+| `OPC-F000` | no fixtures (a tool with no fixtures does not pass) |
+| `OPC-F001`-`F006` | malformed fixture, input that breaks the schema, undeclared expectation, or a wrong `expect_error` claim |
+| `OPC-R001`-`R005` | run-time failures: error, output outside the schema, expectation mismatch, nondeterminism |
+| `OPC-V001` | the runtime validator accepts input the full schema rejects (a validator gap) |
+
+`check_package(path)` is static: it reads fixtures through
+`read_opaltool_fixtures` without extracting or importing anything, and its
+report says `executed: false`. `run_conformance(tool, fixtures)` runs a trusted,
+registered tool against its fixtures and reruns deterministic tools to compare
+outputs. From the shell:
+
+```bash
+python -m modules.opal2.tool_conformance                # built-in tools
+python -m modules.opal2.tool_conformance tool.opaltool  # static package check
+```
+
+New tools start from `python -m modules.opal2.tool_scaffold <tool_id> <name>
+<directory>`, which writes a tool module and two fixtures that pass the
+harness as generated and refuses to overwrite an existing path. The scaffold
+registers, packages and activates nothing.
+
 ## Deferred version 1.0 requirements
 
 Before the format can be called installable or generally trustworthy, version

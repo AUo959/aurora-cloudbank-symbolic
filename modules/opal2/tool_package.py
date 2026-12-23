@@ -111,6 +111,33 @@ def _validate_package_limits(members: Mapping[str, bytes]) -> None:
 def verify_opaltool_package(path: str | Path) -> VerifiedToolPackage:
     """Verify archive structure and digests without extracting or importing code."""
 
+    return _verified_members(path)[0]
+
+
+def read_opaltool_fixtures(
+    path: str | Path,
+) -> tuple[VerifiedToolPackage, dict[str, Any]]:
+    """Verify a package and return its conformance fixtures from one read of the archive.
+
+    Nothing is extracted, imported or executed. Each fixture is returned by
+    member name; a fixture that is not valid UTF-8 JSON is returned as ``None``
+    so the caller can report it.
+    """
+
+    verified, members = _verified_members(path)
+    fixtures: dict[str, Any] = {}
+    for name in sorted(members):
+        if name.startswith("fixtures/"):
+            try:
+                fixtures[name] = json.loads(members[name])
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                fixtures[name] = None
+    return verified, fixtures
+
+
+def _verified_members(
+    path: str | Path,
+) -> tuple[VerifiedToolPackage, dict[str, bytes]]:
     package_path = Path(path)
     if package_path.suffix != ".opaltool":
         raise ToolPackageError("package path must use the .opaltool suffix")
@@ -130,18 +157,23 @@ def verify_opaltool_package(path: str | Path) -> VerifiedToolPackage:
         raise ToolPackageError("package manifest must be an object")
 
     tool_manifest = _validate_package_manifest(package_manifest, members)
-    return VerifiedToolPackage(
+    verified = VerifiedToolPackage(
         path=package_path,
         package_manifest=dict(package_manifest),
         tool_manifest=tool_manifest,
         archive_sha256=_hash_file(package_path),
     )
+    return verified, members
 
 
 def export_builtin_tool(tool_id: str, destination: str | Path) -> VerifiedToolPackage:
     """Export an explicitly allowlisted built-in tool as an inert package."""
 
-    from .tools.regex_workshop import REGEX_WORKSHOP_TOOL_ID, RegexWorkshopTool
+    from .tools.regex_workshop import (
+        REGEX_WORKSHOP_FIXTURES,
+        REGEX_WORKSHOP_TOOL_ID,
+        RegexWorkshopTool,
+    )
 
     if tool_id != REGEX_WORKSHOP_TOOL_ID:
         raise ToolPackageError(f"built-in tool is not package-enabled: {tool_id}")
@@ -151,22 +183,7 @@ def export_builtin_tool(tool_id: str, destination: str | Path) -> VerifiedToolPa
         destination,
         entrypoint="modules.opal2.tools.regex_workshop:RegexWorkshopTool",
         implementation_files={"src/regex_workshop.py": source_path.read_bytes()},
-        fixture_files={
-            "fixtures/basic.json": {
-                "input": {
-                    "template": "exact",
-                    "value": "station[808]",
-                    "samples": [
-                        {"text": "station[808]", "expected_match": True},
-                        {"text": "station808", "expected_match": False},
-                    ],
-                },
-                "expected": {
-                    "pattern": r"\Astation\[808\]\Z",
-                    "all_expectations_met": True,
-                },
-            }
-        },
+        fixture_files=REGEX_WORKSHOP_FIXTURES,
     )
 
 

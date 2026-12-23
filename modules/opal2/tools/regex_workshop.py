@@ -38,6 +38,28 @@ _FIXED_PATTERNS = {
     ),
     "iso_date": r"\A\d{4}-\d{2}-\d{2}\Z",
 }
+# Conformance fixtures shipped in the exported package and run by
+# ``modules.opal2.tool_conformance``.
+REGEX_WORKSHOP_FIXTURES = {
+    "fixtures/basic.json": {
+        "input": {
+            "template": "exact",
+            "value": "station[808]",
+            "samples": [
+                {"text": "station[808]", "expected_match": True},
+                {"text": "station808", "expected_match": False},
+            ],
+        },
+        "expected": {
+            "pattern": r"\Astation\[808\]\Z",
+            "all_expectations_met": True,
+        },
+    },
+    "fixtures/rejects_unknown_template.json": {
+        "input": {"template": "not-a-template"},
+        "expect_error": "input",
+    },
+}
 _LITERAL_TEMPLATES = {"exact", "contains", "starts_with", "ends_with", "word"}
 _TEMPLATES = sorted(_FIXED_PATTERNS.keys() | _LITERAL_TEMPLATES)
 

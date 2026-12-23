@@ -48,7 +48,7 @@ def test_builtin_regex_package_is_reproducible_and_verifiable(tmp_path):
     assert first_receipt.archive_sha256 == second_receipt.archive_sha256  # nosec B101 - pytest assertion
     assert first_receipt.tool_manifest.tool_id == REGEX_WORKSHOP_TOOL_ID  # nosec B101 - pytest assertion
     assert first_receipt.package_manifest["activation"] == "inspect-only"  # nosec B101 - pytest assertion
-    assert first_receipt.to_dict()["verified_files"] == 4  # nosec B101 - pytest assertion
+    assert first_receipt.to_dict()["verified_files"] == 5  # nosec B101 - pytest assertion
 
 
 @pytest.mark.unit
@@ -67,6 +67,7 @@ def test_package_contains_manifest_schemas_and_implementation(tmp_path):
         "schemas/output.schema.json",
         "src/regex_workshop.py",
         "fixtures/basic.json",
+        "fixtures/rejects_unknown_template.json",
     }
     assert package["format"] == "opaltool"  # nosec B101 - pytest assertion
     assert package["core_api"] == "opal2.core.v1"  # nosec B101 - pytest assertion

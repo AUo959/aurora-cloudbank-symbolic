@@ -489,7 +489,7 @@ surface; the Phase 2.1 service does not yet consume all of them.
 - [x] Deterministic regex workshop as a non-renderer reference tool
 - [x] Deterministic inspect-only `.opaltool` 0.1 export and verification
 - [x] Dedicated standalone container, Compose profile, and fail-closed CI gate
-- [ ] Authoring scaffold and full schema-conformance harness
+- [x] Authoring scaffold and full schema-conformance harness (`tool_scaffold.py`, `tool_conformance.py`; see `docs/architecture/OPAL2_TOOL_PACKAGE_SPEC.md`)
 - [ ] Aurora policy adapter rather than direct runtime imports
 
 ### Phase 3: portability and trust

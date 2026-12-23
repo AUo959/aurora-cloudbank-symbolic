@@ -91,7 +91,7 @@ JSON Schema (Draft 2020-12, via `jsonschema`), not only the runtime subset:
 
 | Code | Meaning |
 | --- | --- |
-| `OPC-S000`-`S003` | `jsonschema` missing, a manifest schema is not valid JSON Schema, or it has an external `$ref` (never fetched: only in-schema references resolve) |
+| `OPC-S000`-`S003` | `jsonschema` missing, a manifest schema is not valid JSON Schema, or it has a `$ref` that does not resolve inside the schema (external references are never fetched; `$ref`-shaped data under `const`, `enum`, `default` or `examples` is not a reference) |
 | `OPC-F000` | no fixtures (a tool with no fixtures does not pass) |
 | `OPC-F001`-`F006` | malformed fixture, input that breaks the schema, undeclared expectation, or a wrong `expect_error` claim |
 | `OPC-R001`-`R005` | run-time failures: error, output outside the schema, expectation mismatch, nondeterminism |

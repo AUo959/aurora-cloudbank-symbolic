@@ -35,6 +35,7 @@ try:  # Optional dependency: the portable core does not need it, the harness doe
     from jsonschema.exceptions import SchemaError
     from referencing import Registry
     from referencing.exceptions import NoSuchResource, Unresolvable
+    from referencing.jsonschema import DRAFT202012
 
     JSONSCHEMA_AVAILABLE = True
 except ImportError:  # pragma: no cover - exercised only where jsonschema is absent
@@ -96,20 +97,41 @@ def _validator(schema: Mapping[str, Any]):
     return Draft202012Validator(dict(schema), registry=Registry(retrieve=_refuse_retrieval))
 
 
-def _external_refs(value: Any) -> List[str]:
-    """Return every ``$ref`` in a schema that points outside it (anything not starting with '#')."""
-    if isinstance(value, list):
-        return [ref for item in value for ref in _external_refs(item)]
-    if not isinstance(value, Mapping):
+_LITERAL_KEYWORDS = frozenset({"const", "enum", "default", "examples"})
+_SCHEMA_MAP_KEYWORDS = frozenset({"properties", "patternProperties", "$defs", "definitions", "dependentSchemas"})
+
+
+def _schema_refs(node: Any) -> List[str]:
+    """Return the ``$ref`` values in schema positions only (literal data under const/enum/... is not walked)."""
+    if isinstance(node, list):
+        return [ref for item in node for ref in _schema_refs(item)]
+    if not isinstance(node, Mapping):
         return []
-    own = value.get("$ref")
-    refs = [own] if _is_external(own) else []
-    return refs + [ref for item in value.values() for ref in _external_refs(item)]
+    refs = [node["$ref"]] if isinstance(node.get("$ref"), str) else []
+    for key, value in node.items():
+        refs.extend(_child_refs(key, value))
+    return refs
 
 
-def _is_external(ref: Any) -> bool:
-    """Return whether a ``$ref`` value points outside the schema."""
-    return isinstance(ref, str) and not ref.startswith("#")
+def _child_refs(key: str, value: Any) -> List[str]:
+    """Return the refs under one keyword of a schema object."""
+    if key in _LITERAL_KEYWORDS:
+        return []
+    if key in _SCHEMA_MAP_KEYWORDS and isinstance(value, Mapping):
+        return [ref for sub in value.values() for ref in _schema_refs(sub)]
+    return _schema_refs(value)
+
+
+def _unresolvable_refs(schema: Mapping[str, Any]) -> List[str]:
+    """Return refs that cannot be resolved inside the schema itself (external ones are never fetched)."""
+    resolver = Registry(retrieve=_refuse_retrieval).resolver_with_root(DRAFT202012.create_resource(dict(schema)))
+    broken = []
+    for ref in sorted(set(_schema_refs(schema))):
+        try:
+            resolver.lookup(ref)
+        except Unresolvable:
+            broken.append(ref)
+    return broken
 
 
 def check_manifest_schemas(manifest: ToolManifest) -> List[ConformanceFinding]:
@@ -125,8 +147,11 @@ def check_manifest_schemas(manifest: ToolManifest) -> List[ConformanceFinding]:
             Draft202012Validator.check_schema(dict(schema))
         except SchemaError as exc:
             findings.append(ConformanceFinding(code, f"{name} is not a valid JSON Schema: {exc.message}"))
-        for ref in sorted(set(_external_refs(schema))):
-            findings.append(ConformanceFinding("OPC-S003", f"{name} references an external schema: {ref}"))
+        else:
+            findings.extend(
+                ConformanceFinding("OPC-S003", f"{name} has an unresolvable or external reference: {ref}")
+                for ref in _unresolvable_refs(schema)
+            )
     return findings
 
 

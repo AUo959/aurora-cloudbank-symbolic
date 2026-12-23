@@ -112,6 +112,19 @@ def test_external_references_are_reported_and_never_fetched(monkeypatch):
     assert [f.code for f in findings] == ["OPC-F002"] and "retrieval is disabled" in findings[0].message
 
 
+def test_broken_local_refs_fail_and_literal_refs_do_not():
+    """A missing local $ref is a schema finding; a $ref-shaped literal under const is data, not a reference."""
+    broken = _Tool(input_schema={"type": "object", "properties": {"x": {"$ref": "#/$defs/missing"}}})
+    assert [f.code for f in check_manifest_schemas(broken.manifest)] == ["OPC-S003"]
+    assert _codes(run_conformance_sync(broken, {"fixtures/e.json": {"input": {"x": 1}, "expect_error": "input"}})) == [
+        "OPC-S003"
+    ]
+    literal = {"type": "object", "properties": {"x": {"const": {"$ref": "literal text"}}, "$ref": {"type": "string"}}}
+    assert check_manifest_schemas(_Tool(input_schema=literal).manifest) == []
+    local = {"type": "object", "$defs": {"t": {"type": "string"}}, "properties": {"text": {"$ref": "#/$defs/t"}}}
+    assert check_manifest_schemas(_Tool(input_schema=local).manifest) == []
+
+
 def test_pattern_properties_declare_expected_fields():
     """An expected key matched by patternProperties is declared even with additionalProperties false."""
     schema = {"type": "object", "additionalProperties": False, "patternProperties": {"^label_": {"type": "string"}}}

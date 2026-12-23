@@ -60,6 +60,19 @@ def cargo_scenario(model: Dict[str, Any], interval: Optional[int], people: int, 
     return replace(base, lines=lines, initial_complement=people, settle_days=settle)
 
 
+def _worst_results(runs: List[Dict[str, Any]], pipeline_kg: float) -> Dict[str, Any]:
+    """Keep the worst value of each measure across seeds."""
+    backlog = max(run["spares_backlog_kg"] for run in runs)
+    return {
+        "worst_food_short_days": max(run["food_short_days"] for run in runs),
+        "worst_water_short_days": max(run["water_short_days"] for run in runs),
+        "worst_spares_backlog_kg": backlog,
+        "worst_spares_met_share": min(run["spares_met_share"] for run in runs),
+        "spares_keep_up": backlog <= pipeline_kg,
+        "replay_digests": [run["replay_digest"] for run in runs],
+    }
+
+
 def cargo_cases(model: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Run every case and keep the worst result across seeds."""
     rows = []
@@ -67,25 +80,17 @@ def cargo_cases(model: Dict[str, Any]) -> List[Dict[str, Any]]:
         scenario = cargo_scenario(model, interval, people, lost)
         plan = cargo_plan(model, load or None, policy)
         runs = [CargoOperatorSimulation(replace(scenario, seed=seed), plan).run() for seed in SEEDS]
-        backlog = max(run["spares_backlog_kg"] for run in runs)
         # Spares still on order for one interval plus one transit are not a growing backlog.
         pipeline = plan.spares_kg_per_day * (scenario.transit_days[1] + (interval or scenario.lines[0].interval_days))
-        rows.append(
-            {
-                "case": name,
-                "second_line_interval_days": interval,
-                "second_line_load_kg": load or None,
-                "policy": policy,
-                "people": people,
-                "one_launch_lost": lost,
-                "worst_food_short_days": max(run["food_short_days"] for run in runs),
-                "worst_water_short_days": max(run["water_short_days"] for run in runs),
-                "worst_spares_backlog_kg": backlog,
-                "worst_spares_met_share": min(run["spares_met_share"] for run in runs),
-                "spares_keep_up": backlog <= pipeline,
-                "replay_digests": [run["replay_digest"] for run in runs],
-            }
-        )
+        case = {
+            "case": name,
+            "second_line_interval_days": interval,
+            "second_line_load_kg": load or None,
+            "policy": policy,
+            "people": people,
+            "one_launch_lost": lost,
+        }
+        rows.append({**case, **_worst_results(runs, pipeline)})
     return rows
 
 

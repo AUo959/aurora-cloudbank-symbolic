@@ -1,4 +1,4 @@
-"""HTTP routes for continuity commands (issue #1373, phases 2-4); the handlers live in ``commands.py``."""
+"""HTTP routes for continuity commands (issue #1373, phases 2-5); the handlers live in ``commands.py``."""
 
 from __future__ import annotations
 
@@ -22,7 +22,8 @@ logger = logging.getLogger(__name__)
 
 commands_router = APIRouter(prefix="/commands")
 CHECKPOINT_PERMISSION = "continuity:checkpoint"
-ADMIN_PERMISSIONS = frozenset({READ_PERMISSION, CHECKPOINT_PERMISSION})
+EXPORT_PERMISSION = "continuity:export"
+ADMIN_PERMISSIONS = frozenset({READ_PERMISSION, CHECKPOINT_PERMISSION, EXPORT_PERMISSION})
 COMMAND_DB_ENV = "AURORA_CONTINUITY_COMMAND_DB"
 REQUEST_ID_PATTERN = r"^[0-9a-f-]{36}$"
 
@@ -67,7 +68,8 @@ async def run_command(payload: CommandRun, request: Request, user: Annotated[Use
         tenant=tenant,
         dry_run=payload.dry_run,
     )
-    receipt = command_registry().run(command, {"tenant": tenant, "actor": user.username})
+    state = {"tenant": tenant, "actor": user.username, "namespace": payload.namespace}
+    receipt = command_registry().run(command, state)
     get_command_store().record_receipt(receipt)
     logger.info("continuity command receipt %s status %s", receipt["request_id"], receipt["status"])
     return receipt

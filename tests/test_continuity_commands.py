@@ -6,6 +6,7 @@ import secrets
 import subprocess
 import sys
 import tempfile
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ from src.collab.continuity.commands import (  # noqa: E402
     REPO_ROOT,
     asset_snapshot,
     diagnow_handler,
+    export_handler,
     ledger_check,
     lockmem_handler,
     tagtrace_handler,
@@ -39,13 +41,25 @@ from src.collab.continuity.entity_sources import (  # noqa: E402
     file_digest,
 )
 from src.collab.continuity.identity import ContinuityIdentityRegistry, ObjectKind  # noqa: E402
+from src.collab.continuity.ids import utc_now  # noqa: E402
 from src.collab.continuity.policy_api import set_policy_store  # noqa: E402
 from src.collab.continuity.policy_ledger import ledger_sink  # noqa: E402
 from src.collab.continuity.policy_store import PolicyStore  # noqa: E402
+from src.collab.continuity.restore import RestoreJournal  # noqa: E402
+from src.collab.continuity.restore_api import configure_restore_state  # noqa: E402
 from src.middleware.fastapi_security import generate_csrf_token, limiter  # noqa: E402
 from src.security.oauth2 import OAuth2Handler  # noqa: E402
 
 BASE = "/v1/continuity/commands"
+SENSITIVE = [
+    "personal_data",
+    "private_communications",
+    "identity_linked_memory",
+    "confidential_work",
+    "cross_user_context",
+    "restricted_ip",
+    "sensitive_operational",
+]
 NS = "aurora-project"
 
 
@@ -61,6 +75,7 @@ class _Server:
         set_registries(self.identity, self.assets)
         self.commands = CommandStore()
         set_command_store(self.commands)
+        configure_restore_state(Path(tmpdir) / "checkpoints", RestoreJournal(path=Path(tmpdir) / "journal.json"))
         self.sink = {"fail": False}
         self.store = PolicyStore(audit=self._audit)
         set_policy_store(self.store, self.policy_ledger)
@@ -90,6 +105,53 @@ class _Server:
         """GET a stored receipt and return the response."""
         url = f"{BASE}/receipts/{request_id}"
         return self.client.get(url, params={"namespace": namespace}, headers=self._headers(user, role))
+
+    def post(self, path, body, user="root", role="admin"):
+        """POST to another continuity route as the given caller."""
+        return self.client.post(f"/v1/continuity{path}", json=body, headers=self._headers(user, role))
+
+    def checkpoint(self):
+        """Create root's object and a stored checkpoint of it; return (object_id, checkpoint_id)."""
+        obj = self.post("/objects", {"namespace": NS, "object_kind": "thread", "title": "T"}).json()
+        resp = self.post("/checkpoints", {"namespace": NS, "object_id": obj["object_id"]})
+        assert resp.status_code == 201, resp.text
+        return obj["object_id"], resp.json()["checkpoint_id"]
+
+    def copy_decision(self, cp, authorized=True):
+        """Record root's copy decision for a checkpoint, with full authority when asked; return its ID."""
+        body = {"namespace": NS, "checkpoint_id": cp, "operation": "copy", "purpose": "cold storage export"}
+        if authorized:
+            body.update(self._authority(cp, self.post("/policy/decisions", body).json()["revision"]))
+        resp = self.post("/policy/decisions", body)
+        assert resp.status_code == 201, resp.text
+        return resp.json()["decision_id"]
+
+    def _authority(self, cp, revision):
+        """Issue root a grant, consent and (from a second admin) confirmation for copying this revision."""
+        later = (utc_now() + timedelta(days=1)).isoformat()
+        scope = {"namespace": NS, "checkpoint_id": cp}
+        grant = self.post("/policy/grants", {**scope, "actor": "root", "operations": ["copy"], "valid_until": later})
+        consent = self.post(
+            "/policy/consents",
+            {
+                **scope,
+                "purpose": "cold storage export",
+                "permitted_operations": ["copy"],
+                "covered_classes": SENSITIVE,
+                "authority_basis": "data subject",
+                "expires_at": later,
+            },
+        )
+        confirmation = self.post(
+            "/policy/confirmations",
+            {**scope, "actor": "root", "operation": "copy", "revision": revision, "expires_at": later},
+            user="admin2",
+        )
+        return {
+            "grant_id": grant.json()["grant_id"],
+            "consent_id": consent.json()["consent_id"],
+            "confirmation_id": confirmation.json()["confirmation_id"],
+        }
 
     def thread(self, user="root"):
         """Create a continuity object in the caller's storage namespace and return its ID."""
@@ -176,7 +238,7 @@ def test_unknown_scope_runs_nothing_and_is_not_success(server):
     [
         ("NOTACOMMAND", {}, {}, "refused", "CMD-E001"),
         ("DIAGNOW", {}, {}, "refused", "CMD-E003"),
-        ("EXPORTTHREAD", {"object_id": "x", "scope": "s"}, {}, "refused", "CMD-E002"),
+        ("T1", {"object_id": "x", "scope": "s"}, {}, "not_executed", "CMD-E005"),
         ("RESETCORE", {}, {}, "refused", "CMD-E002"),
     ],
 )
@@ -405,3 +467,68 @@ def test_lockmem_handler_reads_under_the_projection_lock(server):
     assert snapshot == {"ledger_position": server.assets.event_count, "assets": []}
     assert output["result"]["checkpoint_request"]["requested_by"] == "root"
     assert entries.read_bytes() == before
+
+
+def _export(server, object_id, cp, decision_id):
+    """Run EXPORTTHREAD for real and return the receipt."""
+    inputs = {"object_id": object_id, "scope": "cold-storage", "checkpoint_id": cp, "decision_id": decision_id}
+    return server.run("EXPORTTHREAD", inputs, dry_run=False).json()
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_exportthread_records_a_request_under_an_allowed_copy_decision(server):
+    """An allowed copy decision is re-evaluated and the request names the checkpoint, digest and new decision."""
+    object_id, cp = server.checkpoint()
+    receipt = _export(server, object_id, cp, server.copy_decision(cp))
+    assert receipt["status"] == "completed", receipt
+    assert receipt["effects"] == ["export_request_recorded"]
+    check = _checks(receipt)["policy_decision"]
+    request = receipt["result"]["export_request"]
+    assert request["decision_id"] == check["decision_id"]
+    assert request["manifest_digest"] == check["revision"] == receipt["result"]["manifest_digest"]
+    assert request["object_id"] == object_id
+    assert server.commands.export_requests(tenant_for("root", NS), cp) == [request]
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_exportthread_refuses_a_denied_decision_and_records_nothing(server):
+    """A copy decision without authority stays denied at run time; its problem codes are reported."""
+    object_id, cp = server.checkpoint()
+    receipt = _export(server, object_id, cp, server.copy_decision(cp, authorized=False))
+    check = _checks(receipt)["policy_decision"]
+    assert check["passed"] is False
+    assert check["status"] == 403
+    assert check["problem_codes"]
+    assert receipt["effects"] == []
+    assert server.commands.export_requests(tenant_for("root", NS), cp) == []
+
+
+@pytest.mark.unit
+@pytest.mark.api
+@pytest.mark.parametrize("case", ["missing_decision", "other_object", "bad_checkpoint"])
+def test_exportthread_needs_the_objects_own_checkpoint_and_a_decision(server, case):
+    """A missing decision, another object's checkpoint or a malformed checkpoint ID records nothing."""
+    object_id, cp = server.checkpoint()
+    decision = server.copy_decision(cp)
+    other_object, _ = server.checkpoint()
+    args = {
+        "missing_decision": (object_id, cp, ""),
+        "other_object": (other_object, cp, decision),
+        "bad_checkpoint": (object_id, "not-a-checkpoint", decision),
+    }[case]
+    receipt = _export(server, *args)
+    assert receipt["result"]["recorded"] is False
+    assert receipt["effects"] == []
+    assert server.commands.export_requests(tenant_for("root", NS), cp) == []
+
+
+@pytest.mark.unit
+def test_export_handler_writes_only_when_authorized():
+    """The handler records nothing when its authorization check fails."""
+    store = CommandStore()
+    denied = export_handler(lambda i, s: {"check": "policy_decision", "passed": False}, lambda: store)
+    output = denied({"checkpoint_id": "cp"}, {"tenant": "t"})
+    assert output["result"] == {"recorded": False, "reason": "policy_decision"}
+    assert store.export_requests("t", "cp") == []

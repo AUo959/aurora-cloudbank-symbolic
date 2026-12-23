@@ -1,4 +1,4 @@
-"""Live continuity commands over the #1373 operation contracts (issue #1373, phases 2-4).
+"""Live continuity commands over the #1373 operation contracts (issue #1373, phases 2-5).
 
 Phase 1 defined contracts and a registry that refuses unsupported heads, enforces
 permissions, inputs, tenant and approval, plans gated commands as dry runs and
@@ -19,6 +19,13 @@ authenticated route that runs requests through that registry unchanged:
   read under the projection lock at one ledger position, with a digest. It does
   not freeze model memory and captures no checkpoint; an unknown object records
   nothing.
+- ``EXPORTTHREAD`` (export request, phase 5) records an export request for one
+  stored checkpoint of the object. The policy names no separate export
+  operation; exporting copies a package revision, so the caller's stored
+  ``copy`` decision for that checkpoint is re-evaluated now (and the
+  re-evaluation recorded), exactly as restore apply does. Nothing is packaged
+  or written outside the command store; a refused or unknown checkpoint
+  records nothing.
 - ``POST /v1/continuity/commands`` (``commands_api.py``) takes a head (or legacy alias), inputs and an
   optional dry-run flag and returns the registry's receipt, which is stored;
   ``GET /v1/continuity/commands/receipts/{request_id}`` returns it again to the
@@ -166,6 +173,84 @@ def lockmem_handler(
     return run
 
 
+def _http_failure(check: str, exc: Any) -> Dict[str, Any]:
+    """Turn an HTTP-layer refusal into a failed check that keeps its status and problem codes."""
+    detail = getattr(exc, "detail", None)
+    codes = sorted(detail.get("problems", [])) if isinstance(detail, dict) else []
+    return {"check": check, "passed": False, "status": getattr(exc, "status_code", None), "problem_codes": codes}
+
+
+def _checkpoint_of_object(tenant: str, checkpoint_id: str, object_id: str) -> Dict[str, Any]:
+    """Report whether the tenant's stored checkpoint exists and captures this object."""
+    from fastapi import HTTPException
+
+    from .checkpoint import read_checkpoint
+    from .restore_api import checkpoint_dir
+
+    try:
+        loaded = read_checkpoint(checkpoint_dir(tenant, checkpoint_id))
+    except HTTPException as exc:
+        return _http_failure("checkpoint_of_object", exc)
+    except (OSError, ValueError) as exc:
+        return {"check": "checkpoint_of_object", "passed": False, "error": type(exc).__name__}
+    found = loaded is not None and loaded["manifest"].get("object_id") == object_id
+    return {"check": "checkpoint_of_object", "passed": found}
+
+
+def authorize_export(inputs: Mapping[str, Any], state: Mapping[str, Any]) -> Dict[str, Any]:
+    """Re-evaluate the caller's stored copy decision for the checkpoint now; report it as one check."""
+    from fastapi import HTTPException
+
+    from .policy_api import require_allowed
+    from .policy_decision import Operation
+
+    tenant, checkpoint_id = state.get("tenant", ""), str(inputs.get("checkpoint_id", ""))
+    owned = _checkpoint_of_object(tenant, checkpoint_id, str(inputs.get("object_id", "")))
+    if not owned["passed"]:
+        return owned
+    try:
+        decision_id, revision = require_allowed(
+            tenant,
+            str(state.get("actor", "")),
+            str(state.get("namespace", "")),
+            str(inputs.get("decision_id", "")),
+            Operation.COPY,
+            checkpoint_id,
+        )
+    except HTTPException as exc:
+        return _http_failure("policy_decision", exc)
+    return {"check": "policy_decision", "passed": True, "decision_id": decision_id, "revision": revision}
+
+
+def export_handler(
+    authorize: Callable[[Mapping, Mapping], Dict[str, Any]], store: Callable[[], CommandStore]
+) -> Handler:
+    """Return the EXPORTTHREAD handler: record an export request only under an allowed copy decision."""
+
+    def run(inputs: Mapping[str, Any], state: Mapping[str, Any]) -> Mapping[str, Any]:
+        check = authorize(inputs, state)
+        if not check["passed"]:
+            return {"checks_ran": [check], "result": {"recorded": False, "reason": check["check"]}}
+        request = store().record_export_request(
+            str(state.get("tenant", "")),
+            str(state.get("actor", "")),
+            {
+                "object_id": str(inputs.get("object_id", "")),
+                "checkpoint_id": str(inputs.get("checkpoint_id", "")),
+                "manifest_digest": check["revision"],
+                "decision_id": check["decision_id"],
+                "scope": str(inputs.get("scope", "")),
+            },
+        )
+        return {
+            "checks_ran": [check],
+            "effects": ["export_request_recorded"],
+            "result": {"recorded": True, "export_request": request, "manifest_digest": check["revision"]},
+        }
+
+    return run
+
+
 def _identity_registry() -> Any:
     """Return the shared identity registry (imported here so this module never imports the HTTP layer)."""
     from .api import get_identity_registry
@@ -208,5 +293,6 @@ def command_registry() -> CommandContractRegistry:
         "DIAGNOW": diagnow_handler(_continuity_ledgers, _pending_audit),
         "TAGTRACE": tagtrace_handler(),
         "LOCKMEM": lockmem_handler(_identity_registry, _asset_registry, _command_store),
+        "EXPORTTHREAD": export_handler(authorize_export, _command_store),
     }
     return CommandContractRegistry(handlers=handlers)

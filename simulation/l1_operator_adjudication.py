@@ -298,7 +298,7 @@ def build_receipt(model: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "design_study_passenger_service": passenger_service_cases,
         "design_study_cargo_mass": cargo_mass_cases,
     }
-    # Forking a process that already runs threads, such as a test session, can deadlock the workers.
+    # Forked workers inherit the coverage tracer of a test session and run many times slower.
     with ProcessPoolExecutor(mp_context=get_context("spawn")) as pool:
         results = {name: build(model, pool.map) for name, build in sections.items()}
     return {

@@ -8,7 +8,8 @@ request is evidence of what existed when it was made. ``EXPORTTHREAD`` records a
 export request naming the checkpoint, its manifest digest and the policy decision
 that allowed it. Packaging a request (phase 6) stores the package receipt, at most
 one per request. Capturing a checkpoint request (phase 7) stores the captured
-checkpoint, at most one per request. Rows are never edited.
+checkpoint, at most one per request. Every manual offline relay plan (#1379, phase 2) is stored with
+its custody events, refused or not. Rows are never edited.
 """
 
 from __future__ import annotations
@@ -37,6 +38,9 @@ _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS checkpoint_captures ("
     " checkpoint_request_id TEXT PRIMARY KEY, tenant TEXT NOT NULL, checkpoint_id TEXT NOT NULL,"
     " body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS relay_plans ("
+    " plan_id TEXT PRIMARY KEY, tenant TEXT NOT NULL, actor TEXT NOT NULL, relay_id TEXT,"
+    " status TEXT NOT NULL, body TEXT NOT NULL, recorded_at TEXT NOT NULL)",
 )
 
 
@@ -251,3 +255,25 @@ class CommandStore:
         """Return the capture receipt for one of a tenant's checkpoint requests, or None."""
         contents = self.checkpoint_capture_contents(tenant, checkpoint_request_id)
         return contents["receipt"] if contents else None
+
+    def record_relay_plan(self, tenant: str, actor: str, plan: Mapping[str, Any]) -> None:
+        """Append one offline relay plan (receipt, custody events and policy decision); plans are never edited."""
+        row = (
+            str(plan["plan_id"]),
+            tenant,
+            actor,
+            plan.get("relay_id"),
+            str(plan["status"]),
+            json.dumps(plan, sort_keys=True),
+            utc_now().isoformat(),
+        )
+        with self._lock:
+            self._conn.execute("INSERT INTO relay_plans VALUES (?, ?, ?, ?, ?, ?, ?)", row)
+
+    def relay_plan(self, tenant: str, plan_id: str) -> Optional[Dict[str, Any]]:
+        """Return one of a tenant's relay plans, or None."""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT body FROM relay_plans WHERE tenant = ? AND plan_id = ?", (tenant, plan_id)
+            ).fetchone()
+        return json.loads(row[0]) if row else None

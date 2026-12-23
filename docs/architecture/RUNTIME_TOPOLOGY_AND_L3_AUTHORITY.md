@@ -115,14 +115,18 @@ The six-step `INTER_NODE_EXCHANGE_v1.0` flow documented in
 `QGIA_L1_NODE_REGISTRATION.md` does not have a separately verified transport
 surface that enforces the full consent, provenance, ethics, and symmetric-
 sovereignty protocol. Do not relabel `/qgia` as that transport without a
-reviewed adapter and inventory update. Issue #1141 remains the tracker for the
-exchange-router disposition and related inventory work.
+reviewed adapter and inventory update. The router disposition is decided (#1231):
+the exchange belongs on the constellation contract surface
+(`constellation-contracts/openapi/constellation-api.yaml`, which already declares
+`/api/qgia/*` with node, correlation and Caelion-anchor headers), not on a new
+FastAPI router. Issue #1897 tracks the adapter that enforces the protocol there.
 
 `agents/qgia_agent_registry_full.json` is now committed, so the earlier
 "pending commit" statement is stale. Its metadata declares `total_agents: 551`,
 but the committed `agents` array currently materializes 10 records. Treat the
-551-agent population as a declared/generated model, not a fully verified
-materialized registry, until #1141 reconciles that evidence.
+551-agent population as a declared model generated at runtime by
+`modules/qgia/population_generator.py`; the committed file is a partial snapshot,
+not a materialized registry.
 
 QGIA-to-L2 flow remains mediated through L1 as defined by
 `QGIA_SIM_BRIDGE.md`: QGIA produces analytical signals, L1 crew and relay

@@ -40,8 +40,8 @@ Three different uses of "node" must remain separate in scaling decisions:
 | L2 GUMAS chain | `LAYER_ARCHITECTURE.md` and `simulation/ORION_STATION_MASTER_DOSSIER_v2.6.md` describe a nine-node simulation network | Simulation topology; it does not substitute for CloudBank pod, database, or region capacity evidence. |
 
 The `/qgia` router is a current forecast-engine surface, not a verified generic
-inter-node exchange transport. The six-step exchange protocol remains a
-separate design concern under issue #1141. QGIA-to-L2 tasking must remain
+inter-node exchange transport. The six-step exchange protocol belongs on the
+constellation contract surface; its enforcing adapter is tracked in issue #1897. QGIA-to-L2 tasking must remain
 mediated through L1 crew and relay judgment as defined by
 `QGIA_SIM_BRIDGE.md`; scaling must not introduce autonomous QGIA-to-L2 writes.
 

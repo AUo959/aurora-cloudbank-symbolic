@@ -374,11 +374,8 @@ def _spawn(
     return _read_reply(out_path, completed.returncode, limits)
 
 
-def _run_worker(
-    root: Path, payload: bytes, out: Any, environment: str, limits: IsolationLimits
-) -> subprocess.CompletedProcess[bytes]:
-    """Start the staged worker.py (run from ``root``) inside new user and network namespaces."""
-    options: dict[str, Any] = {
+def _worker_options(root: Path, payload: bytes, out: Any, limits: IsolationLimits) -> dict[str, Any]:
+    return {
         "input": payload,
         "stdout": out,
         "stderr": subprocess.DEVNULL,
@@ -387,6 +384,13 @@ def _run_worker(
         "timeout": limits.wall_seconds,
         "check": False,
     }
+
+
+def _run_worker(
+    root: Path, payload: bytes, out: Any, environment: str, limits: IsolationLimits
+) -> subprocess.CompletedProcess[bytes]:
+    """Start the staged worker.py (run from ``root``) inside new user, network, IPC, mount and PID namespaces."""
+    options = _worker_options(root, payload, out, limits)
     if environment == "neutral":
         return subprocess.run(  # nosec B603 - fixed argv, no shell, empty environment
             [

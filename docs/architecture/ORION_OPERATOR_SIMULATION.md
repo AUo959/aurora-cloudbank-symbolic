@@ -17,13 +17,16 @@ Everything it produces is run state. It names nobody, asserts no organization na
 | Shared cargo holds | `simulation/l1_operator_cargo.py`, `simulation/l1_operator_cargo_adjudication.py` |
 | Link to the station runtime | `simulation/l1_operator_runtime.py` |
 | Cargo and runtime results | `simulation/receipts/ORION_L1__RECEIPT__OPERATOR_CARGO_AND_RUNTIME__v1.0__2026-12-23.json` |
-| Tests | `tests/test_l1_operator_simulation.py`, `tests/test_l1_operator_cargo.py` |
+| Station feedback | `simulation/l1_operator_feedback.py`, `simulation/l1_operator_feedback_adjudication.py` |
+| Feedback results | `simulation/receipts/ORION_L1__RECEIPT__OPERATOR_FEEDBACK__v1.0__2026-12-24.json` |
+| Tests | `tests/test_l1_operator_simulation.py`, `tests/test_l1_operator_cargo.py`, `tests/test_l1_operator_feedback.py` |
 
 Reproduce the results in about a minute on four cores:
 
 ```bash
 python simulation/l1_operator_adjudication.py --output receipt.json
 PYTHONPATH=. python simulation/l1_operator_cargo_adjudication.py --output cargo-receipt.json
+PYTHONPATH=. python simulation/l1_operator_feedback_adjudication.py > feedback-receipt.json
 ```
 
 ## Why an operator exists
@@ -147,6 +150,35 @@ The receipts attached to those changes are simulated consent. The binding theref
 disk and any run already under way, and it leaves the station's real crew complement unasserted. The runtime contract
 is unchanged.
 
+## When the station answers back
+
+Parts now wear out aboard. The station finds the wear when its maintenance queue moves forward, fits a part from its shelf
+and orders a replacement by message. Earth reads the order the next day and loads it on the next ship, inside the mass
+already set aside for spares. Each case ran on three seeds over 1,080 days with 78 people and a 45 t ship every 28 days. Between
+531 and 557 faults were found in each run.
+
+| Parts aboard at the start | Station orders: faults that waited | Longest wait | Fixed schedule: faults that waited | Longest wait |
+| --- | --- | --- | --- | --- |
+| None | Nearly all | 98 days | 396 to 513 | 262 days |
+| 60 days' worth | 310 to 323 | 63 days | 136 to 303 | 204 days |
+| 120 days' worth | 7 to 10 | 27 days | 15 to 73 | 145 days |
+| 180 days' worth | None | None | 0 to 51 | 101 days |
+
+- **Half a year of parts aboard is enough, if the station orders its own.** Nothing waits, even when one ship is lost.
+  That stock is about 14 t.
+- **A fixed schedule never catches up with bad luck.** Earth sends what an average station would use, so a system that
+  wears faster than average stays short. With a small shelf it does make fewer faults wait, because it does not wait for
+  a fault to be found first, but the worst waits are much longer.
+- **The station can say no to growth.** It refuses when the food store would not last between ships, or while life
+  support is waiting for a part. Starting with no parts, it accepted the first six people before anything had worn, then
+  refused 22 to 27 times and never grew again. With half a year of parts it accepted all three groups of six.
+- **It runs with the live station.** The runtime's own maintenance events trigger the inspections, and every order,
+  proposal and answer travels through its communications queue. The operator writes as `earth.operator`, never as the
+  Pilot. A 360-day joint run matches a standalone run given the same inspection days.
+
+The part masses and wear rates come from a Codex draft whose figures are synthetic, so the numbers show how the two
+sides behave and are not facts about Orion.
+
 ## Limits
 
 - Tour length, seats, food mass, recruiting speed and early departures are assumptions with no station source. Each is
@@ -158,5 +190,7 @@ is unchanged.
 - Packaging, volume and unloading time are not modeled, and spare parts are one bulk mass. One missing part could stop a
   system even when the total keeps up.
 - Money is not modeled, because no source gives a budget or a funder.
-- Station events do not yet change what the operator does. A fault aboard creates no order for parts, and operator
-  proposals do not travel through the station's communications.
+- Only four systems wear out, and each worn part counts as a fault. Shared failures and repairs aboard are not modeled.
+- Refusing growth while life support waits for a part is an assumed rule. No source gives the station's own test.
+- The runtime files every message to Earth as something the Pilot could read, so parts orders appear there during a joint
+  run. That run is never saved.

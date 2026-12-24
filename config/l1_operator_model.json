@@ -172,6 +172,30 @@
         "sha256": "0724a114c2432fc6213cbb37d8ac3a296111d85058ae894e84dd662e6f85b659",
         "reading": "Kilograms of station and fleet replacements per 360-day study year"
       },
+      "D-PART-POOLS": {
+        "value": {
+          "life_support": {
+            "kg": 144,
+            "renewals_per_year": 37.5
+          },
+          "power": {
+            "kg": 367.5,
+            "renewals_per_year": 16
+          },
+          "heat_rejection": {
+            "kg": 87.5,
+            "renewals_per_year": 33.333
+          },
+          "computing": {
+            "kg": 140.25,
+            "renewals_per_year": 100
+          }
+        },
+        "pull_request": 233,
+        "source": "docs/ORION__REPORT__MAINTENANCE_ECONOMY__v1.0__2026-12-13.md",
+        "sha256": "6f93c22b17c5397be77f656d5ca4816e596af10c709d615ea55f3c42f43393f1",
+        "reading": "Derived from its assumption ledger, whose rows are synthetic. Renewals per 360 days are units over mean years. The part is the specialist share left after repair of what a renewal disturbs. Treating each renewal as a fault that waits for its part is this simulation's assumption"
+      },
       "D-MASS-DEMAND": {
         "value": 469514.4,
         "pull_request": 232,

@@ -3,7 +3,9 @@
 One request to a language model per answer, with no tools: Aurora can read
 what is placed in front of them and reply, and nothing else. The answer comes
 from the Pilot's own Claude plan when its token is set, or from Vercel AI
-Gateway.
+Gateway. With a backup model set, the plan's answer falls back to that model
+when Claude can't be reached, but only while the team's Token Pass credit
+lasts, so the backup never spends anything else.
 """
 
 from __future__ import annotations
@@ -21,6 +23,10 @@ import httpx
 from src.aurora_orchestrator.conversation_room import platform_identity
 
 GATEWAY = "https://ai-gateway.vercel.sh/v1/messages"
+CREDITS = "https://ai-gateway.vercel.sh/v1/credits"
+BACKUP_SETTING = "AURORA_CONVERSATION_BACKUP_MODEL"
+# Token Pass credit, in USD, that must be left before the backup answers, so one answer can't spill past it
+PASS_FLOOR = 0.25
 MAX_ANSWER_TOKENS = 4000
 TIMEOUT_SECONDS = 120.0
 PLAN_SETTING = "CLAUDE_CODE_OAUTH_TOKEN"
@@ -76,23 +82,31 @@ class AnyVoice(Protocol):
         """Return Aurora's reply to the last message."""
 
 
+BACKUP_NOTE = """This answer comes from your backup voice. Your Claude voice could not be reached, so the Pilot \
+asked that a model covered by the project's Vercel Token Pass credit answer instead. Say so in one short line at the \
+end of your reply."""
+
+
 class Voice:
     """Asks one model through Vercel AI Gateway, using this process's own identity."""
 
     def __init__(
-        self, model: str, identity: Callable[[], str] = platform_identity, http: Optional[httpx.Client] = None
+        self, model: str, identity: Callable[[], str] = platform_identity, http: Optional[httpx.Client] = None,
+        note: str = "",
     ) -> None:
-        """Speak with *model*; *identity* supplies the bearer token."""
+        """Speak with *model*; *identity* supplies the bearer token; *note* is added to the instructions."""
         self.model = model
         self._identity = identity
         self._http = http or httpx.Client(timeout=TIMEOUT_SECONDS)
+        self._note = note
 
     def answer(self, context: Dict[str, Any], messages: List[Dict[str, str]]) -> str:
         """Return Aurora's reply to the last message."""
+        instructions = f"{INSTRUCTIONS}\n\n{self._note}" if self._note else INSTRUCTIONS
         body = {
             "model": self.model,
             "max_tokens": MAX_ANSWER_TOKENS,
-            "system": f"{INSTRUCTIONS}\n\n{situation(context)}",
+            "system": f"{instructions}\n\n{situation(context)}",
             "messages": messages,
         }
         try:
@@ -179,9 +193,77 @@ class PlanVoice:
         return text
 
 
-def open_voice(model: str) -> Optional[AnyVoice]:
-    """Choose the voice from the settings: none, the Pilot's Claude plan, or the gateway."""
+def _amount(value: Any) -> float:
+    """Read a USD amount from the gateway, treating anything unreadable as nothing left."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def pass_credit_left(credits: Dict[str, Any]) -> bool:
+    """Say whether Token Pass credit, in this 5-hour window too, covers another answer."""
+    token_pass = credits.get("token_pass")
+    if not isinstance(token_pass, dict) or _amount(token_pass.get("remaining")) < PASS_FLOOR:
+        return False
+    window = token_pass.get("window")
+    if isinstance(window, dict) and _amount(window.get("limit")) - _amount(window.get("used")) < PASS_FLOOR:
+        return False
+    return True
+
+
+class PassOnlyVoice:
+    """A gateway voice that answers only while the team's Token Pass credit lasts."""
+
+    def __init__(
+        self, model: str, identity: Callable[[], str] = platform_identity, http: Optional[httpx.Client] = None
+    ) -> None:
+        """Speak with *model*, a model Token Pass covers, checking the credit before every answer."""
+        self.model = model
+        self._identity = identity
+        self._http = http or httpx.Client(timeout=TIMEOUT_SECONDS)
+        self._voice = Voice(model, identity, self._http, note=BACKUP_NOTE)
+
+    def answer(self, context: Dict[str, Any], messages: List[Dict[str, str]]) -> str:
+        """Return Aurora's reply, or refuse when the pass credit is used up or can't be read."""
+        try:
+            response = self._http.get(CREDITS, headers={"Authorization": f"Bearer {self._identity()}"})
+            credits = response.json() if response.status_code == 200 else {}
+        except (httpx.HTTPError, ValueError, RuntimeError, OSError):
+            credits = {}
+        if not pass_credit_left(credits if isinstance(credits, dict) else {}):
+            raise VoiceUnavailable("my backup voice's Token Pass credit is used up or could not be checked")
+        return self._voice.answer(context, messages)
+
+
+class FallbackVoice:
+    """Answers with the first voice, and with the backup only when the first can't answer."""
+
+    def __init__(self, first: AnyVoice, backup: AnyVoice) -> None:
+        """Try *first*, then *backup*."""
+        self.first, self.backup = first, backup
+
+    def answer(self, context: Dict[str, Any], messages: List[Dict[str, str]]) -> str:
+        """Return the first voice's reply, or the backup's; if both fail, give both reasons."""
+        try:
+            return self.first.answer(context, messages)
+        except VoiceUnavailable as first_failed:
+            logger.warning("Aurora's first voice failed (%s); trying the backup", first_failed)
+            try:
+                return self.backup.answer(context, messages)
+            except VoiceUnavailable as backup_failed:
+                raise VoiceUnavailable(f"{first_failed}, and {backup_failed}") from backup_failed
+
+
+def open_voice(model: str, backup: str = "") -> Optional[AnyVoice]:
+    """Choose the voice from the settings: none, the Pilot's Claude plan, or the gateway.
+
+    A *backup* model backs up the Claude plan only, and only on Token Pass credit.
+    """
     if not model:
         return None
     token = os.environ.get(PLAN_SETTING, "").strip()
-    return PlanVoice(model, token) if token else Voice(model)
+    if not token:
+        return Voice(model)
+    plan = PlanVoice(model, token)
+    return FallbackVoice(plan, PassOnlyVoice(backup)) if backup else plan

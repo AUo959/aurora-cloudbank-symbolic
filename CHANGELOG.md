@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - OPAL2 `.opaltool` spec 0.2 (issue #1304 Phase 3): publisher identity and
   Ed25519 package signatures, a host trust store with key revocation, a pinned
   dependency lock and CycloneDX SBOM, and a fail-closed activation gate.
+- OPAL2 isolated activation and clean-room conformance (issue #1304 Phase 3):
+  packages run only in a child process with user and network namespaces,
+  resource limits and an audit hook, and must give matching outputs and
+  digests in neutral and Aurora environments before the activation gate opens.
 
 ### Fixed
 

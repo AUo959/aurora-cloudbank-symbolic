@@ -203,14 +203,96 @@ the revocation state it used.
 | `OPT-T007` | envelope covers a different manifest |
 | `OPT-T008` | signature does not verify |
 
+### Isolated activation
+
+`modules/opal2/tool_isolation.py` runs a verified package's code in a child
+process, never in the host:
+
+- new user, network, IPC, mount and PID namespaces (`unshare --user
+  --map-root-user --net --ipc --mount --pid --fork --kill-child`), so the child has
+  no reachable network interface and nothing it starts can outlive it;
+- a read-only host filesystem: before anything else (while it is still
+  single-threaded) the worker bind-mounts the staging directory, remounts every
+  other mount except `/proc` read-only, then pivots into a fresh root that
+  holds only a copy of the staging directory on a size-limited tmpfs
+  (writable, at most `disk_bytes` and a matching inode count), the system library and
+  interpreter paths (`/usr`, `/lib*`, `sys.prefix`, `sys.path`, read-only) and
+  `/dev/null`, `/dev/zero`, `/dev/random`, `/dev/urandom`. Other host files,
+  including FIFOs and pathname sockets, and `/proc` are not visible at all. It
+  then enters a nested user and mount namespace, which locks those mounts so
+  code in the child cannot change them. If any step fails the run is refused
+  (`OPI-I005`);
+- `python -I` in a fresh staging directory holding only the package's `src/`
+  members, an OPAL2 core and the worker (`isolation_worker.py`), with an empty
+  environment and no bytecode writes;
+- hard `setrlimit` limits on CPU seconds, address space (`memory_bytes` on
+  top of what the trusted runtime has already reserved when the limits are
+  set), file size and open files, no core dumps, a staging quota (`disk_bytes`) and a host-enforced
+  wall-clock timeout
+  (`IsolationLimits`);
+- an audit hook that refuses sockets, new processes, `ctypes`, tracing hooks
+  and writes outside the staging directory. Every path a file event changes is
+  checked (both ends of a rename, link or copy); changes relative to a directory
+  descriptor, metadata changes through an open descriptor and relative
+  `os.open()` writes are refused, because the hook cannot resolve them. In the
+  aurora environment the trusted `modules.opal2` core (and whatever it imports)
+  is loaded before the hook is installed. The hook is a policy layer on top of
+  the namespaces and limits, not a boundary by itself; the read-only mounts
+  and the seccomp filter are what hold when a package disables the hook;
+- a seccomp filter, installed with `no_new_privs` before package code is
+  imported, that the kernel enforces and the child cannot remove: it refuses new
+  processes, `exec`, mounts, namespace changes and `ptrace` (threads are
+  allowed), and kills the worker on an unexpected architecture;
+- each fixture's output is snapshotted as JSON before the next fixture runs;
+- the tool's coroutine is driven without an event loop, so a tool that awaits
+  real I/O fails (`OPI-R002`).
+
+`isolation_support()` probes the host by running the worker's filesystem lock
+in a scratch directory and checking that it cannot write outside it. If the
+host cannot create the namespaces or lock the filesystem, every run is refused
+(`OPI-I000`);
+nothing falls back to running in-process. Packages with locked third-party
+dependencies are refused (`OPI-I003`) until dependencies can be provisioned
+into the staging directory.
+
+| Code | Meaning |
+| --- | --- |
+| `OPI-I000`-`I005` | isolation unavailable, unknown environment, package failed verification, locked dependencies, entrypoint module not packaged, host filesystem could not be locked read-only |
+| `OPI-B001`, `B002` | a blocked operation or a write outside staging, reported in a result's error |
+| `OPI-R001`-`R005` | wall-clock timeout, awaited I/O, worker killed by a limit with no reply, package failed to load, reply without exactly one well-formed result per input |
+| `OPI-C001`-`C008` | clean-room findings (below) |
+
+### Clean-room conformance
+
+`clean_room_conformance(path)` runs the package's fixtures in two isolated
+environments:
+
+- **neutral**: `python -I -S` (no site packages) with a copy of the stdlib-only
+  `tool_contract.py` as its whole core;
+- **aurora**: the repository's `modules.opal2` core, its `ToolRegistry` and the
+  Aurora policy adapter, with the `aurora` profile when the tool declares it.
+
+It passes only when the package's schemas and fixtures pass the full JSON
+Schema checks of `check_package` (`OPC-*` findings; without `jsonschema` this
+fails closed), every isolated output validates against the full output schema
+(`OPC-R002`), a tool that declares `deterministic` returns the same result when
+each fixture is run again on the same instance (`OPI-C008`), and, for every
+fixture, both environments produce the same
+output (or, for an `expect_error: input` fixture, both reject it with
+`ToolInputError`; anything else is `OPI-C007`), the output meets the fixture's
+expectation, both environments report the packaged manifest's SHA-256, and the
+SHA-256 of the outputs matches across environments. The report records the
+archive, manifest, core and output digests of each environment.
+
 ### Activation gate
 
-`evaluate_activation(path, store)` reports five gates: `structure` (OPA-G001),
-`signature` (OPA-G002), `supply_chain` (OPA-G003), `isolation` (OPA-G004) and
-`clean_room_conformance` (OPA-G005). Activation is allowed only when all pass.
-The isolation and clean-room gates have no implementation yet and always fail,
-and every package still declares `activation: inspect-only`, so no `.opaltool`
-is activated.
+`evaluate_activation(path, store, clean_room=report)` reports five gates:
+`structure` (OPA-G001), `signature` (OPA-G002), `supply_chain` (OPA-G003),
+`isolation` (OPA-G004, the host can create the namespaces) and
+`clean_room_conformance` (OPA-G005, a passing report for this exact archive).
+Activation is allowed only when all five pass, and an allowed package is still
+run only through `run_isolated`. The `activation: inspect-only` field in the
+package format is unchanged: no package is ever imported into the host.
 
 ## Deferred version 1.0 requirements
 
@@ -220,7 +302,9 @@ Before the format can be called installable or generally trustworthy, version
 1. publisher identity and an asymmetric signature envelope (done in 0.2);
 2. dependency lock and SBOM members (done in 0.2);
 3. fixture digests and a conformance result contract;
-4. a neutral OPAL2 core distribution;
-5. isolated activation with CPU, memory, time, network, and filesystem limits;
+4. a neutral OPAL2 core distribution (the stdlib-only `tool_contract.py` serves
+   as the neutral core for isolated runs);
+5. isolated activation with CPU, memory, time, network, and filesystem limits
+   (done: `tool_isolation.py`);
 6. revocation and registry provenance (revocation done in 0.2; registry
    provenance remains).

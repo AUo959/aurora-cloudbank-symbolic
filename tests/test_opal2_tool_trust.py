@@ -244,14 +244,30 @@ def test_structural_failures_report_t000(signed, key):
 
 @pytest.mark.unit
 @pytest.mark.opal2
-def test_activation_stays_fail_closed_even_when_signed_and_trusted(signed, key):
-    """Trust and supply chain can pass, but isolation and clean-room gates keep activation off."""
+def test_activation_stays_fail_closed_without_clean_room_evidence(signed, key):
+    """Trust and supply chain can pass, but without a clean-room report activation stays off."""
     decision = evaluate_activation(signed, _store((PUBLISHER, key))).to_dict()
     assert decision["allowed"] is False
     gates = decision["gates"]
     assert gates["structure"]["passed"] and gates["signature"]["passed"] and gates["supply_chain"]["passed"]
-    assert gates["isolation"]["reason"].startswith("OPA-G004")
-    assert gates["clean_room_conformance"]["reason"].startswith("OPA-G005")
+    assert gates["clean_room_conformance"]["reason"] == "OPA-G005 no clean-room conformance report"
+
+
+@pytest.mark.unit
+@pytest.mark.opal2
+@pytest.mark.parametrize(
+    ("report", "reason"),
+    [
+        ({"passed": True, "archive_sha256": "0" * 64}, "OPA-G005 clean-room report is for a different archive"),
+        ({"passed": False}, "OPA-G005 clean-room conformance did not pass"),
+    ],
+)
+def test_clean_room_report_must_match_the_archive_and_pass(signed, key, report, reason):
+    """A report for another archive, or a failing one, does not open the gate."""
+    archive = verify_opaltool_package(signed).archive_sha256
+    report = {"archive_sha256": archive, **report}
+    gates = evaluate_activation(signed, _store((PUBLISHER, key)), clean_room=report).to_dict()["gates"]
+    assert gates["clean_room_conformance"]["reason"] == reason
 
 
 @pytest.mark.unit

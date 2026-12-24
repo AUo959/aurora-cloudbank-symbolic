@@ -78,7 +78,8 @@
         {
           "year": 1993,
           "form": "Corporation",
-          "name": "Large Binocular Telescope Corporation"
+          "name": "Large Binocular Telescope Corporation",
+          "follows_new_facility_name": true
         }
       ],
       "observed_until": 2026,

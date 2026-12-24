@@ -13,10 +13,11 @@ Results are run state, not canon. The institution's name is `UNKNOWN`.
 | Engine | `simulation/l1_builder.py` |
 | Sponsors | `simulation/l1_builder_charter.py` |
 | Founding and naming | `simulation/l1_builder_founding.py` |
+| Descent from Project Reflex | `simulation/l1_builder_lineage.py` |
 | Real foundings it draws on | `config/l1_founding_cases.json` |
 | Source tests | `simulation/l1_builder_adjudication.py` |
 | Recorded results | `simulation/receipts/ORION_L1__RECEIPT__BUILDER_INSTITUTION__v1.0__2026-12-24.json` |
-| Tests | `tests/test_l1_builder_simulation.py` |
+| Tests | `tests/test_l1_builder_simulation.py`, `tests/test_l1_builder_lineage.py` |
 
 Reproduce the build results in about a second:
 
@@ -116,9 +117,41 @@ The first score is flattering, because the cases were sorted by purpose with the
   its partners' languages. A proper name such as "Orion" can cross languages. A word such as "Consortium" gets translated.
 - **One fact would decide most of it:** whether the institution was founded for Orion alone or for wider work that came to
   include it. Whether the station was already called Orion at the founding matters as well.
-- **There is one lead toward wider work.** The v2.6 station dossier says Orion "descends directly from Project Reflex
-  (2038)", an ethics arbiter that came before the station. It names no organization, and its date conflicts with station
-  records from 2024 and 2025, so the simulation does not use it.
+- **Project Reflex is a lead toward wider work.** It is tested in the next section.
+
+## Whether Orion grew out of Project Reflex
+
+The v2.6 station dossier says Orion "descends directly from Project Reflex (2038)", an ethics arbiter whose design
+"evolved from proof-of-concept core to self-sustaining moral habitat". It names no organization.
+
+**The dates conflict, and the conflict stays open.** Two groups of records keep different clocks:
+
+| Clock | Project Reflex | Station described | Years between | Room for a 16 to 78 year build? |
+| --- | ---: | ---: | ---: | --- |
+| The dossier's own date, Earth Synclock 2147.312 | 2038 | 2147 | 109 | Yes, with 31 to 93 years spare |
+| Fleet records and the technical readout | 2038 | 2025 | -13 | No |
+
+The dossier agrees with itself. The lineage fails only when its 2038 is set beside the 2023 to 2025 dates of the fleet
+records and the readout. Reading 2147 as a calendar year is an inference, and nothing here shows which clock is right. The
+clocks are not merged, and no date is changed.
+
+Three histories were run on the dossier's clock, 3,000 runs each:
+
+| History | Named after Orion | Named after Reflex | Neither |
+| --- | ---: | ---: | ---: |
+| Founded for Reflex, then builds Orion | 3% to 11% | 76% to 84% | 13% to 14% |
+| A new body founded for Orion | 86% to 88% | 0% | 12% to 14% |
+| A body founded for the whole nine-node chain | 3% to 11% | 0% | 89% to 97% |
+
+- **No history settles a name.** The commonest full outcome never passes 31%, so the name stays `UNKNOWN`.
+- **A name containing "Orion" is likely in only one of the three.** If the body is older than Orion, or wider than it, its
+  name probably comes from something else.
+- **Canon leans toward wider work without proving it.** It calls Orion Node 7 of 9 in an orbital chain. No source says who
+  built the other nodes, or whether they are crewed sites.
+
+Only one of the six real renamings followed a new facility's name, so the 3% to 11% rests on a single case. Reproduce with
+`python simulation/l1_builder_lineage.py`. The result is recorded in
+`simulation/receipts/ORION_L1__RECEIPT__BUILDER_LINEAGE__v1.0__2026-12-24.json`.
 
 ## Limits
 

@@ -1,0 +1,171 @@
+{
+  "canon_status": "run_state",
+  "clocks": [
+    {
+      "clock": "dossier",
+      "reflex": 2038,
+      "reflex_can_precede_the_build": true,
+      "spare_years": {
+        "longest": 30.6,
+        "reference": 85.9,
+        "shortest": 92.7
+      },
+      "station_described": 2147,
+      "years_available": 109
+    },
+    {
+      "clock": "fleet_and_readout",
+      "reflex": 2038,
+      "reflex_can_precede_the_build": false,
+      "spare_years": {
+        "longest": -91.4,
+        "reference": -36.1,
+        "shortest": -29.3
+      },
+      "station_described": 2025,
+      "years_available": -13
+    }
+  ],
+  "date_conflict": "OPEN: Project Reflex is dated 2038 and the fleet records and readout 2023 to 2025",
+  "layer": "L1",
+  "outcomes": [
+    {
+      "build_years": 78.4,
+      "commonest_outcome": {
+        "form": "none",
+        "named_after": "Reflex",
+        "share": 0.225
+      },
+      "history": "founded_for_reflex",
+      "named_after": {
+        "Orion": 0.113,
+        "Reflex": 0.756,
+        "neither": 0.131
+      },
+      "settled": false
+    },
+    {
+      "build_years": 23.1,
+      "commonest_outcome": {
+        "form": "none",
+        "named_after": "Reflex",
+        "share": 0.234
+      },
+      "history": "founded_for_reflex",
+      "named_after": {
+        "Orion": 0.038,
+        "Reflex": 0.836,
+        "neither": 0.126
+      },
+      "settled": false
+    },
+    {
+      "build_years": 16.3,
+      "commonest_outcome": {
+        "form": "none",
+        "named_after": "Reflex",
+        "share": 0.246
+      },
+      "history": "founded_for_reflex",
+      "named_after": {
+        "Orion": 0.032,
+        "Reflex": 0.826,
+        "neither": 0.142
+      },
+      "settled": false
+    },
+    {
+      "build_years": 78.4,
+      "commonest_outcome": {
+        "form": "none",
+        "named_after": "Orion",
+        "share": 0.24
+      },
+      "history": "founded_for_orion",
+      "named_after": {
+        "Orion": 0.876,
+        "Reflex": 0.0,
+        "neither": 0.124
+      },
+      "settled": false
+    },
+    {
+      "build_years": 23.1,
+      "commonest_outcome": {
+        "form": "none",
+        "named_after": "Orion",
+        "share": 0.293
+      },
+      "history": "founded_for_orion",
+      "named_after": {
+        "Orion": 0.871,
+        "Reflex": 0.0,
+        "neither": 0.129
+      },
+      "settled": false
+    },
+    {
+      "build_years": 16.3,
+      "commonest_outcome": {
+        "form": "none",
+        "named_after": "Orion",
+        "share": 0.265
+      },
+      "history": "founded_for_orion",
+      "named_after": {
+        "Orion": 0.857,
+        "Reflex": 0.0,
+        "neither": 0.143
+      },
+      "settled": false
+    },
+    {
+      "build_years": 78.4,
+      "commonest_outcome": {
+        "form": "Organization",
+        "named_after": "neither",
+        "share": 0.305
+      },
+      "history": "founded_for_the_chain",
+      "named_after": {
+        "Orion": 0.109,
+        "Reflex": 0.0,
+        "neither": 0.891
+      },
+      "settled": false
+    },
+    {
+      "build_years": 23.1,
+      "commonest_outcome": {
+        "form": "Organization",
+        "named_after": "neither",
+        "share": 0.309
+      },
+      "history": "founded_for_the_chain",
+      "named_after": {
+        "Orion": 0.03,
+        "Reflex": 0.0,
+        "neither": 0.97
+      },
+      "settled": false
+    },
+    {
+      "build_years": 16.3,
+      "commonest_outcome": {
+        "form": "Organization",
+        "named_after": "neither",
+        "share": 0.298
+      },
+      "history": "founded_for_the_chain",
+      "named_after": {
+        "Orion": 0.028,
+        "Reflex": 0.0,
+        "neither": 0.972
+      },
+      "settled": false
+    }
+  ],
+  "receipt_id": "ORION_L1__RECEIPT__BUILDER_LINEAGE__v1.0__2026-12-24",
+  "runs_per_case": 1000,
+  "settles_on_a_name": false
+}

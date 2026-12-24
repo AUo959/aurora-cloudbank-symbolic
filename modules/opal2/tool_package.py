@@ -11,9 +11,22 @@ from typing import Any, Mapping
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 from .tool_contract import JsonObject, Opal2Tool, ToolManifest
+from .tool_supply_chain import (
+    LOCK_PATH,
+    SBOM_PATH,
+    SupplyChainPolicyError,
+    build_lock,
+    build_sbom,
+    locked_dependencies,
+    validate_supply_chain,
+)
 
 PACKAGE_FORMAT = "opaltool"
 PACKAGE_SPEC_VERSION = "0.1"
+SIGNED_SPEC_VERSION = "0.2"
+SUPPORTED_SPEC_VERSIONS = frozenset({PACKAGE_SPEC_VERSION, SIGNED_SPEC_VERSION})
+SIGNATURE_PATH = "signature.json"
+SUPPLY_CHAIN_PATHS = frozenset({LOCK_PATH, SBOM_PATH})
 CORE_API = "opal2.core.v1"
 PACKAGE_MANIFEST_PATH = "opaltool.json"
 INPUT_SCHEMA_PATH = "schemas/input.schema.json"
@@ -59,25 +72,27 @@ def build_opaltool_package(
     entrypoint: str,
     implementation_files: Mapping[str, bytes | str],
     fixture_files: Mapping[str, Mapping[str, Any]] | None = None,
+    dependencies: Any = None,
+    signer: Any = None,
 ) -> VerifiedToolPackage:
-    """Build a reproducible package without granting it execution trust."""
+    """Build a reproducible package without granting it execution trust.
+
+    With ``signer`` (a ``modules.opal2.tool_trust.PackageSigner``) the package is
+    spec 0.2: it carries a dependency lock, an SBOM, the publisher identity and
+    a signature over ``opaltool.json``. Without one it is an unsigned 0.1
+    package, which cannot carry dependencies.
+    """
 
     package_path = _validated_destination(destination, entrypoint)
+    if signer is None and dependencies:
+        raise ToolPackageError("dependencies need a signed (0.2) package: pass a signer")
     payloads = _prepare_payloads(tool, implementation_files, fixture_files or {})
-    integrity = {
-        name: {"sha256": _sha256(data), "size": len(data)}
-        for name, data in sorted(payloads.items())
-    }
-    package_manifest = {
-        "format": PACKAGE_FORMAT,
-        "spec_version": PACKAGE_SPEC_VERSION,
-        "core_api": CORE_API,
-        "entrypoint": entrypoint,
-        "activation": "inspect-only",
-        "tool": tool.manifest.to_dict(),
-        "integrity": {"algorithm": "sha256", "files": integrity},
-    }
-    members = {PACKAGE_MANIFEST_PATH: _json_bytes(package_manifest), **payloads}
+    if signer is not None:
+        payloads.update(_supply_chain_payloads(tool, dependencies))
+    manifest_bytes = _json_bytes(_package_manifest(tool, entrypoint, payloads, signer))
+    members = {PACKAGE_MANIFEST_PATH: manifest_bytes, **payloads}
+    if signer is not None:
+        members[SIGNATURE_PATH] = _json_bytes(signer.envelope(manifest_bytes))
     _validate_package_limits(members)
 
     package_path.parent.mkdir(parents=True, exist_ok=True)
@@ -85,6 +100,27 @@ def build_opaltool_package(
         for name, data in sorted(members.items()):
             archive.writestr(_zip_info(name), data)
     return verify_opaltool_package(package_path)
+
+
+def _package_manifest(
+    tool: Opal2Tool, entrypoint: str, payloads: Mapping[str, bytes], signer: Any
+) -> dict[str, Any]:
+    integrity = {
+        name: {"sha256": _sha256(data), "size": len(data)}
+        for name, data in sorted(payloads.items())
+    }
+    package_manifest = {
+        "format": PACKAGE_FORMAT,
+        "spec_version": PACKAGE_SPEC_VERSION if signer is None else SIGNED_SPEC_VERSION,
+        "core_api": CORE_API,
+        "entrypoint": entrypoint,
+        "activation": "inspect-only",
+        "tool": tool.manifest.to_dict(),
+        "integrity": {"algorithm": "sha256", "files": integrity},
+    }
+    if signer is not None:
+        package_manifest["publisher"] = signer.publisher_block()
+    return package_manifest
 
 
 def _validated_destination(destination: str | Path, entrypoint: str) -> Path:
@@ -112,6 +148,18 @@ def verify_opaltool_package(path: str | Path) -> VerifiedToolPackage:
     """Verify archive structure and digests without extracting or importing code."""
 
     return _verified_members(path)[0]
+
+
+def read_verified_members(
+    path: str | Path,
+) -> tuple[VerifiedToolPackage, dict[str, bytes]]:
+    """Verify a package and return its member bytes, without extracting or importing.
+
+    The trust layer uses this to check the signature over the exact manifest
+    bytes that were verified.
+    """
+
+    return _verified_members(path)
 
 
 def read_opaltool_fixtures(
@@ -209,6 +257,18 @@ def _prepare_payloads(
     return payloads
 
 
+def _supply_chain_payloads(tool: Opal2Tool, dependencies: Any) -> dict[str, bytes]:
+    try:
+        pinned = locked_dependencies(dependencies)
+    except SupplyChainPolicyError as exc:
+        raise ToolPackageError(f"dependency policy: {exc}") from exc
+    manifest = tool.manifest
+    return {
+        LOCK_PATH: _json_bytes(build_lock(pinned)),
+        SBOM_PATH: _json_bytes(build_sbom(manifest.tool_id, manifest.version, pinned)),
+    }
+
+
 def _read_members(archive: ZipFile) -> dict[str, bytes]:
     infos = archive.infolist()
     if len(infos) > MAX_PACKAGE_FILES:
@@ -258,13 +318,56 @@ def _validate_package_manifest(
         or output_schema != tool_manifest.output_schema
     ):
         raise ToolPackageError("packaged schemas do not match the tool manifest")
+    if _is_signed(package):
+        _validate_publisher_block(package.get("publisher"))
+        _validate_packaged_supply_chain(members, tool_manifest)
     return tool_manifest
+
+
+def _is_signed(package: Mapping[str, Any]) -> bool:
+    return package.get("spec_version") == SIGNED_SPEC_VERSION
+
+
+def _validate_publisher_block(publisher: Any) -> None:
+    if not isinstance(publisher, Mapping) or set(publisher) != {
+        "publisher_id",
+        "key_id",
+        "algorithm",
+    }:
+        raise ToolPackageError(
+            "signed package publisher must have publisher_id, key_id and algorithm"
+        )
+    if publisher["algorithm"] != "ed25519":
+        raise ToolPackageError("signed package algorithm must be ed25519")
+    for field_name in ("publisher_id", "key_id"):
+        if not isinstance(publisher[field_name], str) or not publisher[field_name]:
+            raise ToolPackageError(f"publisher.{field_name} must be a non-empty string")
+
+
+def _validate_packaged_supply_chain(
+    members: Mapping[str, bytes], tool_manifest: ToolManifest
+) -> None:
+    try:
+        lock = json.loads(members[LOCK_PATH])
+        sbom = json.loads(members[SBOM_PATH])
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ToolPackageError("lock and SBOM must be valid UTF-8 JSON") from exc
+    try:
+        validate_supply_chain(
+            lock,
+            sbom,
+            tool_id=tool_manifest.tool_id,
+            tool_version=tool_manifest.version,
+        )
+    except SupplyChainPolicyError as exc:
+        raise ToolPackageError(f"dependency policy: {exc}") from exc
 
 
 def _validate_package_header(package: Mapping[str, Any]) -> None:
     if package.get("format") != PACKAGE_FORMAT:
         raise ToolPackageError(f"unsupported package format: {package.get('format')}")
-    if package.get("spec_version") != PACKAGE_SPEC_VERSION:
+    spec_version = package.get("spec_version")
+    if not isinstance(spec_version, str) or spec_version not in SUPPORTED_SPEC_VERSIONS:
         raise ToolPackageError(
             f"unsupported package spec version: {package.get('spec_version')}"
         )
@@ -284,27 +387,38 @@ def _declared_integrity_files(
     declared_files = integrity.get("files")
     if not isinstance(declared_files, Mapping):
         raise ToolPackageError("package integrity files must be an object")
-    if set(members) != {PACKAGE_MANIFEST_PATH, *declared_files}:
-        raise ToolPackageError("package contents do not match the integrity manifest")
+    signed = _is_signed(package)
+    _validate_member_set(declared_files, members, signed)
     if not REQUIRED_SCHEMA_PATHS.issubset(declared_files):
         raise ToolPackageError("package is missing required schema members")
-    _validate_payload_layout(declared_files)
+    if signed and not SUPPLY_CHAIN_PATHS.issubset(declared_files):
+        raise ToolPackageError("signed package requires a dependency lock and an SBOM")
+    _validate_payload_layout(declared_files, signed)
     return declared_files
 
 
-def _validate_payload_layout(declared_files: Mapping[str, Any]) -> None:
+def _validate_member_set(
+    declared_files: Mapping[str, Any], members: Mapping[str, bytes], signed: bool
+) -> None:
+    undeclared = {PACKAGE_MANIFEST_PATH, SIGNATURE_PATH} if signed else {PACKAGE_MANIFEST_PATH}
+    if SIGNATURE_PATH in declared_files or set(members) != {*undeclared, *declared_files}:
+        raise ToolPackageError("package contents do not match the integrity manifest")
+
+
+def _validate_payload_layout(declared_files: Mapping[str, Any], signed: bool) -> None:
     if not any(name.startswith("src/") for name in declared_files):
         raise ToolPackageError("package requires at least one implementation member")
     unsupported = [
-        name for name in declared_files if not _is_supported_payload_name(name)
+        name for name in declared_files if not _is_supported_payload_name(name, signed)
     ]
     if unsupported:
         raise ToolPackageError(f"unsupported package payload: {min(unsupported)}")
 
 
-def _is_supported_payload_name(name: str) -> bool:
+def _is_supported_payload_name(name: str, signed: bool) -> bool:
     return (
         name in REQUIRED_SCHEMA_PATHS
+        or (signed and name in SUPPLY_CHAIN_PATHS)
         or name.startswith("src/")
         or name.startswith("fixtures/")
     )

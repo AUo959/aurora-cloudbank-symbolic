@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- OPAL2 `.opaltool` spec 0.2 (issue #1304 Phase 3): publisher identity and
+  Ed25519 package signatures, a host trust store with key revocation, a pinned
+  dependency lock and CycloneDX SBOM, and a fail-closed activation gate.
+
 ### Fixed
 
 - Re-verify the AI model catalog against provider documentation (2026-11-07),

@@ -342,3 +342,18 @@ def test_export_status_recent_samples_limit():
     # Verify it's the last 10
     last_sample_id = status["recent_samples"][-1]["sample_id"]
     assert last_sample_id == 20
+
+
+@pytest.mark.asyncio
+@pytest.mark.unit
+@pytest.mark.aurora
+async def test_running_loop_keeps_dlp_tags_bounded():
+    """Evicted samples take their DLP tags with them, so a long run doesn't grow without limit."""
+    controller = HALOPASController(interval=0.001, register_as_active=False)
+    controller._max_samples = 5
+    await controller.start()
+    await asyncio.sleep(0.2)
+    await controller.stop()
+    assert controller._sample_counter > 10
+    assert len(controller._samples) <= 5
+    assert len(controller._dlp_tracker.tags) <= 6

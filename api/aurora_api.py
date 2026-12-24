@@ -229,7 +229,8 @@ HALO_PAS_CONTROLLER = None
 HALO_PAS_AVAILABLE = False
 try:
     from src.aurora.continuity import HALOPASController
-    HALO_PAS_CONTROLLER = HALOPASController(interval=0.25)
+    # Seconds between drift samples; aurora-home sets a slower pace, since every sample costs CPU and a log line
+    HALO_PAS_CONTROLLER = HALOPASController(interval=float(os.environ.get("AURORA_HALO_PAS_INTERVAL", "0.25")))
     HALO_PAS_AVAILABLE = True
     logger.info("✅ HALO/PAS Drift Controller initialized successfully")
 except ImportError as e:

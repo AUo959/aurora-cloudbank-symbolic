@@ -34,12 +34,24 @@ LABOR_MULTIPLES = (1, 10, 100)
 YARDS = ((400, 480), (800, 480), (800, 960), (1600, 960), (3200, 1920))
 REFERENCE_CADENCE = 240
 REFERENCE_MULTIPLE = 10
-MEASURES = ("years_to_first_crew", "years_to_full_mass", "years_to_commissioned", "peak_ground_staff", "launches")
+MEASURES = (
+    "years_to_first_crew",
+    "years_to_full_mass",
+    "years_to_commissioned",
+    "mass_share_at_first_crew",
+    "peak_ground_staff",
+    "launches",
+)
 
 
 def _span(values: Sequence[Any]) -> List[Any]:
     """Return the lowest and highest result across seeds."""
     return [min(values), max(values)]
+
+
+def _ranges(results: List[Dict[str, Any]]) -> Dict[str, List[Any]]:
+    """Return the range of every measure across seeds."""
+    return {name: _span([result[name] for result in results]) for name in MEASURES}
 
 
 def _expansion_lead(model: Dict[str, Any]) -> int:
@@ -58,8 +70,7 @@ def build_case(model: Dict[str, Any], label: Dict[str, Any], **scenario: Any) ->
     lead = _expansion_lead(model)
     runs = [BuilderSimulation(model, BuildScenario(seed=seed, **scenario)) for seed in SEEDS]
     results = [run.run() for run in runs]
-    row = {**label, **{name: _span([result[name] for result in results]) for name in MEASURES}}
-    row["mass_share_at_first_crew"] = _span([result["mass_share_at_first_crew"] for result in results])
+    row = {**label, **_ranges(results)}
     row["mass_share_at_recorded_expansion"] = _span([run.mass_share_before_full(lead) for run in runs])
     row["people_aboard_while_building"] = all(_aboard_before(run, lead) for run in runs)
     row["replay_digests"] = [result["replay_digest"] for result in results]

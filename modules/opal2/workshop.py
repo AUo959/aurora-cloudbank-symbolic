@@ -11,6 +11,7 @@ One entry point for an author's whole loop::
     python -m modules.opal2.workshop enqueue <archive_sha256> input.json --queue jobs.db
     python -m modules.opal2.workshop work --queue jobs.db --registry ./registry --trust-store trust.json --once
     python -m modules.opal2.workshop export opal2.regex.workshop regex.opaltool
+    python -m modules.opal2.workshop core-wheel ./dist                 # independent opal2-core wheel
 
 ``build`` and ``test`` on a source directory import the author's module in this
 process: they are authoring steps for code the author wrote. Everything that
@@ -33,6 +34,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
 from .artifact_registry import ArtifactRegistry, DirectoryStorage, PublishedArtifact, RegistryError
+from .core_package import build_core_wheel
 from .tool_conformance import check_package, run_conformance_sync
 from .tool_contract import Opal2Tool, ToolContractError
 from .tool_isolation import IsolationLimits, clean_room_conformance, run_isolated
@@ -199,6 +201,11 @@ def _cmd_work(args: argparse.Namespace) -> Any:
     return {"jobs": done}
 
 
+def _cmd_core_wheel(args: argparse.Namespace) -> Any:
+    path, digest = build_core_wheel(Path(args.directory))
+    return {"wheel": str(path), "sha256": digest}
+
+
 def _cmd_status(args: argparse.Namespace) -> Any:
     return WorkerQueue(args.queue).status(args.job_id)
 
@@ -224,6 +231,7 @@ def _parser() -> argparse.ArgumentParser:
         work_cmd.add_argument(option, required=True)
     work_cmd.add_argument("--once", action="store_true", help="handle at most one job")
     _add(sub, "status", _cmd_status, "job_id").add_argument("--queue", required=True)
+    _add(sub, "core-wheel", _cmd_core_wheel, "directory")
     return parser
 
 

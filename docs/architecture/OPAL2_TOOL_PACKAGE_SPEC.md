@@ -310,6 +310,7 @@ package format is unchanged: no package is ever imported into the host.
 | `enqueue <archive_sha256> <inputs.json> --queue Q` | adds a job for a published package |
 | `work --queue Q --registry R --trust-store T [--once]` | claims jobs and runs each in a fresh isolated worker |
 | `status <job_id> --queue Q` | job status and result |
+| `core-wheel <dir>` | builds the independent `opal2-core` wheel (below) |
 
 `build` and `test <dir>` import the author's own module in process; every
 command that takes a package runs tool code only through `run_isolated`.
@@ -331,6 +332,19 @@ fetches the archive from the registry and re-checks the publisher signature
 against the current trust store, so a revoked key stops new runs. Codes:
 `OPQ-Q001` not in the registry, `OPQ-Q002` publisher no longer trusted,
 `OPQ-Q003` attempts exhausted, `OPQ-Q004` isolated run refused or failed.
+
+### Independent neutral core
+
+The neutral core is `modules/opal2/tool_contract.py`, the same file the clean
+room stages for the `neutral` environment. `modules/opal2/core_package.py`
+builds it into `opal2_core-0.1.0-py3-none-any.whl` (`import opal2_core`), byte
+for byte as `opal2_core/contract.py`, with fixed timestamps so two builds match.
+The builder refuses a core with relative imports (`OPK-K001`) or anything
+outside the standard library (`OPK-K002`). The test suite runs a tool in a
+clean `python -I -S` interpreter that has only the wheel on its path and checks
+that nothing from this repository was loaded. The wheel is a build output, not
+a second copy, so the core stays in one place. Moving it to its own repository
+is an owner decision; the wheel works the same either way.
 
 ## Deferred version 1.0 requirements
 

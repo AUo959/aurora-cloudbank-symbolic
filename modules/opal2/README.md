@@ -18,7 +18,8 @@ plugin, and WebSocket routes.
 only. Version 0.2 adds publisher signatures, a dependency lock and SBOM, and a
 fail-closed activation decision; packages run only in isolated workers, checked
 in clean neutral and Aurora environments. `python -m modules.opal2.workshop`
-covers scaffold, build, test, run, export, publish and queue-backed workers. The legacy dynamic plugin loader is not a
+covers scaffold, build, test, run, export, publish and queue-backed workers;
+`core-wheel` builds the neutral contract as an independent `opal2-core` wheel. The legacy dynamic plugin loader is not a
 trusted package-installation boundary. See
 [OPAL2 Tool Package Specification](../../docs/architecture/OPAL2_TOOL_PACKAGE_SPEC.md).
 

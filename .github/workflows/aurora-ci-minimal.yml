@@ -146,7 +146,8 @@ jobs:
             tests/test_opal2_tool_package.py \
             tests/test_opal2_tool_trust.py \
             tests/test_opal2_tool_isolation.py \
-            tests/test_opal2_workshop.py
+            tests/test_opal2_workshop.py \
+            tests/test_opal2_core_package.py
 
       # CRITICAL TESTS - must pass, fail closed
       # Only fails on actual test FAILURES, not on collection errors from

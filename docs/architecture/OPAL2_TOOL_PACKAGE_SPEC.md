@@ -294,6 +294,58 @@ Activation is allowed only when all five pass, and an allowed package is still
 run only through `run_isolated`. The `activation: inspect-only` field in the
 package format is unchanged: no package is ever imported into the host.
 
+## Workshop, registry and queue-backed workers
+
+`python -m modules.opal2.workshop` runs the author's loop (#1304, Phase 4):
+
+| Command | What it does |
+| --- | --- |
+| `scaffold <tool_id> <name> <dir>` | writes a conforming tool module and two fixtures |
+| `test <dir>` | runs the conformance harness on the source in process (authoring only) |
+| `build <dir> <out> [--key K --publisher P]` | packages the module and `fixtures/`; with a key, a signed spec 0.2 package |
+| `test <package>` | `check_package` plus clean-room conformance in both environments |
+| `run <package> <inputs.json>` | one isolated run |
+| `export <tool_id> <out>` | exports an allowlisted built-in tool |
+| `publish <package> --registry R --trust-store T` | clean room, then all five activation gates; stores the package only when every gate passes |
+| `enqueue <archive_sha256> <inputs.json> --queue Q` | adds a job for a published package |
+| `work --queue Q --registry R --trust-store T [--once]` | claims jobs and runs each in a fresh isolated worker |
+| `status <job_id> --queue Q` | job status and result |
+| `core-wheel <dir>` | builds the independent `opal2-core` wheel (below) |
+
+`build` and `test <dir>` import the author's own module in process; every
+command that takes a package runs tool code only through `run_isolated`.
+
+The artifact registry (`modules/opal2/artifact_registry.py`) is content
+addressed: archives live at `blobs/sha256/<digest>.opaltool`, the clean-room
+report at `evidence/<digest>/clean_room.json` and one record per tool version at
+`index/<tool_id>/<version>.json` with the activation decision. A version is
+published once (`OPR-R002` for a different archive), every fetch re-checks the
+digest (`OPR-R004`), and storage is a small `Storage` interface;
+`DirectoryStorage` works on a local or mounted volume. Codes: `OPR-R001`
+activation refused, `OPR-R002` version conflict, `OPR-R003` not found,
+`OPR-R004` digest mismatch, `OPR-R005` malformed record or unsafe name.
+
+The worker queue (`modules/opal2/worker_queue.py`) is SQLite with leases:
+expired leases are claimed again up to `max_attempts` (`OPQ-Q003`), and a
+worker that lost its lease cannot record a result. Before each run the worker
+fetches the archive from the registry and re-checks the publisher signature
+against the current trust store, so a revoked key stops new runs. Codes:
+`OPQ-Q001` not in the registry, `OPQ-Q002` publisher no longer trusted,
+`OPQ-Q003` attempts exhausted, `OPQ-Q004` isolated run refused or failed.
+
+### Independent neutral core
+
+The neutral core is `modules/opal2/tool_contract.py`, the same file the clean
+room stages for the `neutral` environment. `modules/opal2/core_package.py`
+builds it into `opal2_core-0.1.0-py3-none-any.whl` (`import opal2_core`), byte
+for byte as `opal2_core/contract.py`, with fixed timestamps so two builds match.
+The builder refuses a core with relative imports (`OPK-K001`) or anything
+outside the standard library (`OPK-K002`). The test suite runs a tool in a
+clean `python -I -S` interpreter that has only the wheel on its path and checks
+that nothing from this repository was loaded. The wheel is a build output, not
+a second copy, so the core stays in one place. Moving it to its own repository
+is an owner decision; the wheel works the same either way.
+
 ## Deferred version 1.0 requirements
 
 Before the format can be called installable or generally trustworthy, version

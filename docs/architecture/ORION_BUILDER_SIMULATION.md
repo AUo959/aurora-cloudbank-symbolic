@@ -15,11 +15,12 @@ and [it is tested below](#a-recovered-founding-story).
 | Sponsors | `simulation/l1_builder_charter.py` |
 | Founding and naming | `simulation/l1_builder_founding.py` |
 | Descent from Project Reflex | `simulation/l1_builder_lineage.py` |
+| Reading the station's dates | `simulation/l1_builder_calendar.py` |
 | Recovered founding story | `config/l1_builder_history.json`, `simulation/l1_builder_history.py` |
 | Real foundings it draws on | `config/l1_founding_cases.json` |
 | Source tests | `simulation/l1_builder_adjudication.py` |
 | Recorded results | `simulation/receipts/ORION_L1__RECEIPT__BUILDER_INSTITUTION__v1.0__2026-12-24.json` |
-| Tests | `tests/test_l1_builder_simulation.py`, `tests/test_l1_builder_lineage.py`, `tests/test_l1_builder_history.py` |
+| Tests | `tests/test_l1_builder_simulation.py`, `tests/test_l1_builder_lineage.py`, `tests/test_l1_builder_history.py`, `tests/test_l1_builder_calendar.py` |
 
 Reproduce the build results in about a second:
 
@@ -126,7 +127,8 @@ The first score is flattering, because the cases were sorted by purpose with the
 The v2.6 station dossier says Orion "descends directly from Project Reflex (2038)", an ethics arbiter whose design
 "evolved from proof-of-concept core to self-sustaining moral habitat". It names no organization.
 
-**The dates conflict, and the conflict stays open.** Two groups of records keep different clocks:
+**Taken as written, the dates conflict.** [A later section](#one-station-two-ways-of-dating-it) reconciles them. Two
+groups of records keep different clocks:
 
 | Clock | Project Reflex | Station described | Years between | Room for a 16 to 78 year build? |
 | --- | ---: | ---: | ---: | --- |
@@ -175,7 +177,8 @@ archives and Google Drive, and found no other named builder.
 - **The whole station was not finished in 2084.** Full mass comes between about 2086 and 2148, depending on the pace.
 - **It agrees with the dossier's 2147 date** except in the slowest builds, which end about a year later.
 - **It cannot be squared with the 2023 to 2025 dates** in the fleet records and the readout. Two accounts now place the
-  station after 2038 and none of the builder accounts places it in the 2020s. The conflict stays open and no date is changed.
+  station after 2038 and none of the builder accounts places it in the 2020s.
+  The [next section](#one-station-two-ways-of-dating-it) resolves this.
 - **The name is recovered, not derived.** It belongs to a body with wider work, whose name would leave out the station in
   every simulated founding, against 13% for a body founded for one station. That makes the name ordinary. It does not
   prove it.
@@ -188,6 +191,35 @@ just rejected and was never accepted, so it is set aside. The nine-node chain ha
 
 Reproduce with `python simulation/l1_builder_history.py`. The result is recorded in
 `simulation/receipts/ORION_L1__RECEIPT__BUILDER_RECOVERED_HISTORY__v1.0__2026-12-24.json`.
+
+## One station, two ways of dating it
+
+The Pilot's guidance, 24 December 2026: "think of Orion's station as existing throughout a cross-section of space-time". It
+is read here as one station whose records carry either the reader's year or the station's own. The dossier shows both on
+itself: Earth Synclock 2147.312, and a document date of 9 November 2025.
+
+- **The two dates are the same day, 122 years apart, to within one day.** 9 November is day 313 of the year. Read as a year
+  and day number, 2147.312 is day 312 of 2147. A match that close has about a 1% chance by luck. Read as a decimal year it
+  misses by 199 days.
+- **The offset settles the builder's conflict.** As written, none of the eight build teams fits the 2024 expansion and the
+  2025 readout. Moved by 122 years, to late 2146 and late 2147, seven of eight fit. Only 60 launches a year is too slow.
+- **It does not move every date.** Project Reflex (2038) and the first platforms (2081) are already in the station's own
+  years. Shifted, they would fall after the dossier that looks back on them.
+
+| Record | As written | Station's own year |
+| --- | --- | --- |
+| Project Reflex | 2038 | 2038 |
+| First platforms, activation | 2081, 2084 | 2081, 2084 |
+| Habitat expansion | 29 October 2024 | 2146 |
+| Technical readout | 18 November 2025 | 2147 |
+
+**Where it does not hold.** The station cannot have been physically standing in the 2020s, because its parts first flew in
+2081. The offset rests on one document. Any offset of 65 years or more would also let some build fit, so the builds support
+122 but cannot single it out. References to real history, such as the Pioneer probes of the 1970s, keep their dates. No
+record is edited: this is a rule for reading them.
+
+Reproduce with `python simulation/l1_builder_calendar.py`. The result is recorded in
+`simulation/receipts/ORION_L1__RECEIPT__BUILDER_CALENDAR__v1.0__2026-12-24.json`.
 
 ## Limits
 

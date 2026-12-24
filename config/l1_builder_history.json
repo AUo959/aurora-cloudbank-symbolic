@@ -58,6 +58,12 @@
       "response": "Told to proceed, and that the Pilot liked the track, 2025-06-24T15:46Z"
     }
   },
+  "calendar": {
+    "synclock": "2147.312",
+    "document_date": "2025-11-09",
+    "source": "simulation/ORION_STATION_MASTER_DOSSIER_v2.6.md:494-495 and ORION_STATION_TECHNICAL_REGISTER_v2.6.json (date_compiled, document_date)",
+    "reading": "Reading 2147.312 as day 312 of 2147 is an inference. The dossier was committed on 2025-11-09, day 313 of 2025"
+  },
   "set_aside": {
     "Galactic Union Academic Consortium": "Rejected by the Pilot as L2 drift, 2025-06-24T15:12Z",
     "Galactic Union Research Accord": "Written 2025-06-25 with the wording the Pilot had rejected the day before; never accepted. A later list calls it an Authority, and the Pilot rejected that list's framing"

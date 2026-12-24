@@ -39,7 +39,7 @@ from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping
 
-from .tool_conformance import _subset_mismatches
+from .tool_conformance import ConformanceFinding, _output_findings, _subset_mismatches, check_package
 from .tool_package import ToolPackageError, VerifiedToolPackage, read_opaltool_fixtures, read_verified_members
 from .tool_supply_chain import LOCK_PATH
 
@@ -187,7 +187,8 @@ def clean_room_conformance(path: str | Path, *, limits: IsolationLimits = Isolat
         raise IsolationError("OPI-C001", "clean-room conformance needs well-formed fixtures")
     inputs = [fixtures[name].get("input", {}) for name in names]
     runs = {env: run_isolated(path, inputs, environment=env, limits=limits) for env in ENVIRONMENTS}
-    findings = _compare_runs(names, fixtures, runs, _manifest_digest(verified))
+    findings = _static_findings(path) + _compare_runs(names, fixtures, runs, _manifest_digest(verified))
+    findings += _schema_findings(verified, names, runs["neutral"])
     return {
         "passed": not findings,
         "archive_sha256": verified.archive_sha256,
@@ -196,6 +197,25 @@ def clean_room_conformance(path: str | Path, *, limits: IsolationLimits = Isolat
         "findings": findings,
         "environments": {env: run.to_dict() for env, run in runs.items()},
     }
+
+
+def _format(finding: ConformanceFinding) -> str:
+    where = f" {finding.fixture}" if finding.fixture else ""
+    return f"{finding.code}{where}: {finding.message}"
+
+
+def _static_findings(path: str | Path) -> list[str]:
+    """Full JSON Schema checks of the packaged schemas and fixtures (nothing runs; no jsonschema fails closed)."""
+    return [_format(finding) for finding in check_package(path).findings]
+
+
+def _schema_findings(verified: VerifiedToolPackage, names: list[str], run: IsolatedRun) -> list[str]:
+    """Check every isolated output against the full output schema, not just the runtime's subset."""
+    findings: list[str] = []
+    for name, result in zip(names, run.results):
+        if "output" in result:
+            findings.extend(_format(item) for item in _output_findings(verified.tool_manifest, name, result["output"]))
+    return findings
 
 
 def _manifest_digest(verified: VerifiedToolPackage) -> str:

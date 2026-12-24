@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -262,3 +263,14 @@ def test_expect_error_fixture_must_fail_with_an_input_error_in_both_environments
     assert tool_isolation._compare_fixture("neg", fixture, input_error, input_error) == []
     assert tool_isolation._compare_fixture("neg", fixture, accepted, accepted)[0].startswith("OPI-C007")
     assert tool_isolation._compare_fixture("neg", fixture, input_error, other_error)[0].startswith("OPI-C007")
+
+
+@pytest.mark.unit
+@pytest.mark.opal2
+def test_clean_room_checks_outputs_against_the_full_output_schema():
+    """An output the runtime subset accepts but the full schema rejects is a clean-room finding."""
+    schema = {"type": "object", "properties": {"x": {"type": "integer", "minimum": 10}}}
+    verified = SimpleNamespace(tool_manifest=SimpleNamespace(output_schema=schema))
+    run = SimpleNamespace(results=[{"output": {"x": 1}}, {"output": {"x": 12}}, {"error": {"type": "X"}}])
+    findings = tool_isolation._schema_findings(verified, ["low", "ok", "failed"], run)
+    assert len(findings) == 1 and findings[0].startswith("OPC-R002 low: output violates the output schema")

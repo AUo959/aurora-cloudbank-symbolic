@@ -213,8 +213,9 @@ process, never in the host:
 - `python -I` in a fresh staging directory holding only the package's `src/`
   members, an OPAL2 core and the worker (`isolation_worker.py`), with an empty
   environment and no bytecode writes;
-- hard `setrlimit` limits on CPU seconds, address space, file size and open
-  files, no core dumps, and a host-enforced wall-clock timeout
+- hard `setrlimit` limits on CPU seconds, address space (`memory_bytes` on
+  top of what the trusted runtime has already reserved when the limits are
+  set), file size and open files, no core dumps, and a host-enforced wall-clock timeout
   (`IsolationLimits`);
 - an audit hook that refuses sockets, new processes, `ctypes`, tracing hooks
   and writes outside the staging directory. Every path a file event changes is
@@ -250,7 +251,10 @@ environments:
 - **aurora**: the repository's `modules.opal2` core, its `ToolRegistry` and the
   Aurora policy adapter, with the `aurora` profile when the tool declares it.
 
-It passes only when, for every fixture, both environments produce the same
+It passes only when the package's schemas and fixtures pass the full JSON
+Schema checks of `check_package` (`OPC-*` findings; without `jsonschema` this
+fails closed), every isolated output validates against the full output schema
+(`OPC-R002`), and, for every fixture, both environments produce the same
 output (or, for an `expect_error: input` fixture, both reject it with
 `ToolInputError`; anything else is `OPI-C007`), the output meets the fixture's
 expectation, both environments report the packaged manifest's SHA-256, and the

@@ -78,10 +78,23 @@ class AwaitedIOError(RuntimeError):
     """Raised when a tool awaits real I/O, which an isolated run does not provide."""
 
 
+def _address_space_in_use() -> int:
+    """Return this process's current virtual size in bytes (0 when /proc is unavailable)."""
+    try:
+        with open("/proc/self/status", encoding="ascii") as status:
+            for line in status:
+                if line.startswith("VmSize:"):
+                    return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        return 0
+    return 0
+
+
 def _apply_limits(limits: dict) -> None:
+    # memory_bytes is the package's allowance on top of what the trusted runtime already reserved.
     pairs = (
         (resource.RLIMIT_CPU, limits["cpu_seconds"]),
-        (resource.RLIMIT_AS, limits["memory_bytes"]),
+        (resource.RLIMIT_AS, _address_space_in_use() + limits["memory_bytes"]),
         (resource.RLIMIT_FSIZE, limits["file_bytes"]),
         (resource.RLIMIT_NOFILE, limits["open_files"]),
         (resource.RLIMIT_CORE, 0),

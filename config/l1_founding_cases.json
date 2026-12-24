@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "purpose": "How real bodies with several sponsors were named when they were founded to build or run large science facilities",
+  "scope_rule": "one_facility: founded for a single facility. wider_mission: founded for a field of work, whatever it went on to build. The sorting is a judgment made for this study",
+  "form_rule": "The word for the kind of body. Bodies whose name is only the facility's name plus a legal suffix count as none",
+  "cases": [
+    {
+      "id": "ITER",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 2007,
+          "form": "Organization",
+          "name": "ITER Organization"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://www.iter.org/proj/ITERHistory"
+    },
+    {
+      "id": "SKA",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 2011,
+          "form": "Organization",
+          "name": "SKA Organisation"
+        },
+        {
+          "year": 2021,
+          "form": "Observatory",
+          "name": "SKA Observatory"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://www.skao.int/fr/node/91"
+    },
+    {
+      "id": "ESRF",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 1988,
+          "form": "none",
+          "name": "European Synchrotron Radiation Facility"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://www.esrf.fr/home/about/History.html"
+    },
+    {
+      "id": "JET",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 1978,
+          "form": "Joint Undertaking",
+          "name": "JET Joint Undertaking"
+        }
+      ],
+      "observed_until": null,
+      "source": "https://en.wikipedia.org/wiki/Joint_european_torus"
+    },
+    {
+      "id": "LBT",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 1992,
+          "form": "Project",
+          "name": "Columbus Project"
+        },
+        {
+          "year": 1993,
+          "form": "Corporation",
+          "name": "Large Binocular Telescope Corporation",
+          "follows_new_facility_name": true
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://rescorp.org/2024/06/large-binocular-telescope-a-long-term-investment-for-rcsa/"
+    },
+    {
+      "id": "GMT",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 2008,
+          "form": "Corporation",
+          "name": "GMTO Corporation"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://giantmagellan.org/timeline/"
+    },
+    {
+      "id": "TMT",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 2004,
+          "form": "Corporation",
+          "name": "TMT Observatory Corporation"
+        },
+        {
+          "year": 2014,
+          "form": "Observatory",
+          "name": "TMT International Observatory"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://www.tmt.org/news/tmt20140728"
+    },
+    {
+      "id": "SESAME",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 2004,
+          "form": "none",
+          "name": "Synchrotron-light for Experimental Science and Applications in the Middle East"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://en.wikipedia.org/wiki/Synchrotron-Light_for_Experimental_Science_and_Applications_in_the_Middle_East"
+    },
+    {
+      "id": "ESS",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 2010,
+          "form": "none",
+          "name": "ESS AB"
+        },
+        {
+          "year": 2015,
+          "form": "none",
+          "name": "European Spallation Source ERIC"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://ess.eu/node/4"
+    },
+    {
+      "id": "XFEL",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 2009,
+          "form": "none",
+          "name": "European XFEL GmbH"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://en.wikipedia.org/wiki/European_XFEL"
+    },
+    {
+      "id": "FAIR",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 2010,
+          "form": "none",
+          "name": "Facility for Antiproton and Ion Research in Europe GmbH"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://en.wikipedia.org/wiki/Facility_for_Antiproton_and_Ion_Research"
+    },
+    {
+      "id": "CTAO",
+      "scope": "one_facility",
+      "carries_facility_name": true,
+      "names": [
+        {
+          "year": 2025,
+          "form": "Observatory",
+          "name": "Cherenkov Telescope Array Observatory ERIC"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://eur-lex.europa.eu/eli/C/2025/211/oj/eng"
+    },
+    {
+      "id": "ILL",
+      "scope": "one_facility",
+      "carries_facility_name": false,
+      "names": [
+        {
+          "year": 1967,
+          "form": "Institute",
+          "name": "Institut Max von Laue - Paul Langevin"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://www.ill.eu/en/about-the-ill/history/founders-and-pioneers/"
+    },
+    {
+      "id": "ARC",
+      "scope": "one_facility",
+      "carries_facility_name": false,
+      "names": [
+        {
+          "year": 1984,
+          "form": "Consortium",
+          "name": "Astrophysical Research Consortium"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://arc.apo.nmsu.edu/ARC-History.pdf"
+    },
+    {
+      "id": "CERN",
+      "scope": "wider_mission",
+      "carries_facility_name": false,
+      "names": [
+        {
+          "year": 1952,
+          "form": "Council",
+          "name": "Conseil Européen pour la Recherche Nucléaire"
+        },
+        {
+          "year": 1954,
+          "form": "Organization",
+          "name": "Organisation européenne pour la recherche nucléaire"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://en.wikipedia.org/wiki/CERN"
+    },
+    {
+      "id": "ESO",
+      "scope": "wider_mission",
+      "carries_facility_name": false,
+      "names": [
+        {
+          "year": 1962,
+          "form": "Organization",
+          "name": "European Organisation for Astronomical Research in the Southern Hemisphere"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://en.wikipedia.org/wiki/European_Southern_Observatory"
+    },
+    {
+      "id": "ESRO",
+      "scope": "wider_mission",
+      "carries_facility_name": false,
+      "names": [
+        {
+          "year": 1964,
+          "form": "Organization",
+          "name": "European Space Research Organisation"
+        }
+      ],
+      "observed_until": 1975,
+      "source": "https://en.wikipedia.org/wiki/ESRO"
+    },
+    {
+      "id": "EMBL",
+      "scope": "wider_mission",
+      "carries_facility_name": false,
+      "names": [
+        {
+          "year": 1974,
+          "form": "Laboratory",
+          "name": "European Molecular Biology Laboratory"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://embl.org/about/history/timeline/"
+    },
+    {
+      "id": "AURA",
+      "scope": "wider_mission",
+      "carries_facility_name": false,
+      "names": [
+        {
+          "year": 1957,
+          "form": "Association",
+          "name": "Association of Universities for Research in Astronomy"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://en.wikipedia.org/wiki/Association_of_Universities_for_Research_in_Astronomy"
+    },
+    {
+      "id": "JINR",
+      "scope": "wider_mission",
+      "carries_facility_name": false,
+      "names": [
+        {
+          "year": 1956,
+          "form": "Institute",
+          "name": "Joint Institute for Nuclear Research"
+        }
+      ],
+      "observed_until": 2026,
+      "source": "https://en.wikipedia.org/wiki/JINR"
+    },
+    {
+      "id": "INTELSAT",
+      "scope": "wider_mission",
+      "carries_facility_name": false,
+      "names": [
+        {
+          "year": 1964,
+          "form": "Consortium",
+          "name": "International Telecommunications Satellite Consortium"
+        },
+        {
+          "year": 1973,
+          "form": "Organization",
+          "name": "International Telecommunications Satellite Organization"
+        }
+      ],
+      "observed_until": 2001,
+      "source": "https://snaccooperative.org/view/34551488"
+    }
+  ]
+}

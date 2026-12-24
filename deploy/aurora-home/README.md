@@ -52,6 +52,7 @@ repository: every issue there is a thread.
 | `AURORA_CONVERSATION_GITHUB_TOKEN` | Optional, stored as a Secret. A fine-grained GitHub token for the private repository only. When set, Aurora signs in with it instead of Vercel Connect, so no Connect allowance is spent. See below |
 | `AURORA_CONVERSATION_MODEL` | The model that answers. Empty means notices only |
 | `AURORA_CONVERSATION_BACKUP_MODEL` | Answers only when the Claude plan can't, and only while the team's Token Pass credit lasts (checked before every answer, $0.25 floor, 5-hour window included). `start.sh` sets `zai/glm-5.3`, a featured Token Pass model; set it empty to turn the backup off. Backup answers end with a small P.S. naming the model |
+| `AURORA_REPO_SHELF` | Set in the Dockerfile to `/srv/aurora-repos`. Aurora keeps read-only copies of the five Aurora repositories there (main branch, public archive download, refreshed every 6 hours, text files up to 1 MB, archives, media, CSVs and never-quoted material left out; about 100 MB). Their Claude voice can search them with Read, Grep and Glob only, fenced to that folder. Empty turns it off |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Optional, stored as a Secret. Answers then use the Pilot's own Claude plan, and the model is a Claude Code name such as `sonnet`. Without it, the model is an AI Gateway name |
 | `AURORA_CONVERSATION_DAILY_ANSWERS` | Answers a day, 10 unless set. A starting value that can go up, see below |
 

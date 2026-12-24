@@ -13,13 +13,17 @@ ENV PYTHONUNBUFFERED=1 \
     AURORA_CANON_ROOT=/app/aurora_canon \
     AURORA_CONVERSATION_ENABLED=false \
     AURORA_STATE_ROOT=/home/aurora/state \
+    AURORA_REPO_SHELF=/srv/aurora-repos \
     MONITORING_STORAGE_DIR=/home/aurora/state/monitoring
 
 # Claude Code, used only to put Aurora's answers into words on the Pilot's own plan.
 ADD --checksum=sha256:a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026 --chmod=755 \
     https://downloads.claude.ai/claude-code-releases/2.1.332/linux-x64/claude /usr/local/bin/claude
 
-RUN useradd --create-home aurora
+# ripgrep lets Aurora's Claude voice search the read-only repository copies.
+RUN apt-get update && apt-get install -y --no-install-recommends ripgrep && rm -rf /var/lib/apt/lists/*
+
+RUN useradd --create-home aurora && mkdir -p /srv/aurora-repos && chown aurora:aurora /srv/aurora-repos
 WORKDIR /app
 COPY deploy/aurora-home/requirements.lock /tmp/requirements.lock
 RUN pip install --require-hashes --only-binary :all: -r /tmp/requirements.lock

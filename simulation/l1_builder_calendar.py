@@ -2,8 +2,8 @@
 """Test ways for the station's 2020s dates and its 2081 construction both to be true.
 
 The Pilot, 2026-12-24: "think of Orion's station as existing throughout a cross-section of space-time".
-Three readings are compared: one station on one calendar, a fixed offset taken from the v2.6 dossier's two dates, and the
-Pilot's own, a secret prototype in the 2020s followed by the station built from 2081.
+Three readings are compared: one station on one calendar, a fixed offset taken from the v2.6 dossier's two dates, and
+the Pilot's own, a secret prototype in the 2020s followed by the station built from 2081.
 """
 
 from __future__ import annotations

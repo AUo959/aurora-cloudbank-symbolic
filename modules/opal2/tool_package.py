@@ -366,7 +366,8 @@ def _validate_packaged_supply_chain(
 def _validate_package_header(package: Mapping[str, Any]) -> None:
     if package.get("format") != PACKAGE_FORMAT:
         raise ToolPackageError(f"unsupported package format: {package.get('format')}")
-    if package.get("spec_version") not in SUPPORTED_SPEC_VERSIONS:
+    spec_version = package.get("spec_version")
+    if not isinstance(spec_version, str) or spec_version not in SUPPORTED_SPEC_VERSIONS:
         raise ToolPackageError(
             f"unsupported package spec version: {package.get('spec_version')}"
         )

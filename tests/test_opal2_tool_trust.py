@@ -302,14 +302,24 @@ def test_lock_policy_rejects_duplicates_after_normalization():
 
 @pytest.mark.unit
 @pytest.mark.opal2
-def test_sbom_that_disagrees_with_the_lock_fails_structure(tmp_path, key):
-    """A package whose SBOM lists a different digest than its lock is rejected, even with matching file digests."""
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda c: c["hashes"][0].update(content="b" * 64),
+        lambda c: c.update(name="other-lib"),
+        lambda c: c.update(version="9.9.9"),
+        lambda c: c.pop("type"),
+    ],
+    ids=["hash", "name", "version", "missing-type"],
+)
+def test_sbom_that_disagrees_with_the_lock_fails_structure(tmp_path, key, change):
+    """An SBOM component that differs from its lock entry in any field is rejected, even when re-signed."""
     path = tmp_path / "s.opaltool"
     signer = PackageSigner(PUBLISHER, key)
     _build(path, signer, [DEPENDENCY])
     members = _members(path)
     sbom = json.loads(members[SBOM_PATH])
-    sbom["components"][0]["hashes"][0]["content"] = "b" * 64
+    change(sbom["components"][0])
     sbom_bytes = json.dumps(sbom, sort_keys=True, separators=(",", ":")).encode()
     members[SBOM_PATH] = sbom_bytes
     manifest = json.loads(members[PACKAGE_MANIFEST_PATH])
@@ -323,6 +333,20 @@ def test_sbom_that_disagrees_with_the_lock_fails_structure(tmp_path, key):
     _rewrite(path, members)
     with pytest.raises(ToolPackageError, match="SBOM components do not match"):
         verify_opaltool_package(path)
+
+
+@pytest.mark.unit
+@pytest.mark.opal2
+@pytest.mark.parametrize("spec_version", [["0.2"], {"v": "0.2"}, 2])
+def test_non_string_spec_version_is_a_structural_failure(signed, key, spec_version):
+    """A list, object or number spec_version gives OPT-T000, not an uncaught error."""
+    members = _members(signed)
+    manifest = json.loads(members[PACKAGE_MANIFEST_PATH])
+    manifest["spec_version"] = spec_version
+    members[PACKAGE_MANIFEST_PATH] = json.dumps(manifest).encode()
+    _rewrite(signed, members)
+    assert verify_package_trust(signed, _store((PUBLISHER, key))).code == "OPT-T000"
+    assert evaluate_activation(signed, _store((PUBLISHER, key))).allowed is False
 
 
 @pytest.mark.unit

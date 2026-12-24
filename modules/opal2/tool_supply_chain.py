@@ -88,8 +88,8 @@ def validate_supply_chain(lock: Any, sbom: Any, *, tool_id: str, tool_version: s
     """Check a packaged lock and SBOM against the 0.2 policy and each other."""
     dependencies = _parse_lock(lock)
     _check_sbom_header(sbom, tool_id, tool_version)
-    listed = _sbom_dependencies(sbom)
-    if listed != {dep.purl: dep.sha256 for dep in dependencies}:
+    # Every component must equal the one the lock implies: type, name, version, purl and hash.
+    if _sbom_components(sbom) != {dep.purl: _sbom_component(dep) for dep in dependencies}:
         raise SupplyChainPolicyError("SBOM components do not match the dependency lock")
     return dependencies
 
@@ -141,33 +141,18 @@ def _check_sbom_header(sbom: Any, tool_id: str, tool_version: str) -> None:
         raise SupplyChainPolicyError("SBOM metadata component must name this tool and version")
 
 
-def _sbom_dependencies(sbom: Mapping[str, Any]) -> dict[str, str]:
+def _sbom_components(sbom: Mapping[str, Any]) -> dict[str, Any]:
     components = sbom.get("components")
     if not isinstance(components, list):
         raise SupplyChainPolicyError("SBOM components must be a list")
-    listed: dict[str, str] = {}
+    listed: dict[str, Any] = {}
     for component in components:
-        purl, digest = _sbom_component_identity(component)
-        if purl in listed:
-            raise SupplyChainPolicyError(f"SBOM lists a component twice: {purl}")
-        listed[purl] = digest
+        if not isinstance(component, Mapping) or not isinstance(component.get("purl"), str):
+            raise SupplyChainPolicyError("each SBOM component needs a purl")
+        if component["purl"] in listed:
+            raise SupplyChainPolicyError(f"SBOM lists a component twice: {component['purl']}")
+        listed[component["purl"]] = dict(component)
     return listed
-
-
-def _sbom_component_identity(component: Any) -> tuple[str, str]:
-    if not isinstance(component, Mapping) or not isinstance(component.get("purl"), str):
-        raise SupplyChainPolicyError("each SBOM component needs a purl")
-    digest = _single_sha256(component.get("hashes"))
-    if digest is None:
-        raise SupplyChainPolicyError(f"SBOM component needs exactly one SHA-256 hash: {component['purl']}")
-    return component["purl"], digest
-
-
-def _single_sha256(hashes: Any) -> str | None:
-    if not isinstance(hashes, list):
-        return None
-    digests = [item.get("content") for item in hashes if isinstance(item, Mapping) and item.get("alg") == "SHA-256"]
-    return digests[0] if len(digests) == 1 and isinstance(digests[0], str) else None
 
 
 def _sbom_component(dep: LockedDependency) -> dict[str, Any]:

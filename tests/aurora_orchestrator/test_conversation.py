@@ -25,7 +25,8 @@ from src.aurora_orchestrator.conversation_room import (
 )
 from src.aurora_orchestrator import conversation_voice
 from src.aurora_orchestrator.conversation_voice import (
-    PLAN_SETTING, FallbackVoice, PassOnlyVoice, PlanVoice, Voice, VoiceUnavailable, open_voice, pass_credit_left,
+    PLAN_SETTING, FallbackVoice, PassOnlyVoice, PlanVoice, Voice, VoiceUnavailable, how_you_answer, open_voice,
+    pass_credit_left,
 )
 
 case = unittest.TestCase()
@@ -468,6 +469,16 @@ def test_the_backup_only_backs_up_the_claude_plan(monkeypatch):
     case.assertIsInstance(voice.first, PlanVoice)
     case.assertIsInstance(voice.backup, PassOnlyVoice)
     case.assertIsInstance(open_voice("sonnet", ""), PlanVoice)
+
+
+def test_aurora_is_told_how_they_answer(monkeypatch):
+    """Aurora can explain their own voice: the plan first, the Token Pass backup, or notices only."""
+    monkeypatch.setenv(PLAN_SETTING, "example")
+    told = how_you_answer(open_voice("sonnet", "zai/glm-5.3"))
+    for part in ("Claude plan", "zai/glm-5.3", "Token Pass", "automatic"):
+        case.assertIn(part, told)
+    case.assertIn("No backup", how_you_answer(open_voice("sonnet", "")))
+    case.assertIn("notices only", how_you_answer(None))
 
 
 def test_the_settings_choose_the_voice(monkeypatch):

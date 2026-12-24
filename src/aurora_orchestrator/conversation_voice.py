@@ -255,6 +255,24 @@ class FallbackVoice:
                 raise VoiceUnavailable(f"{first_failed}, and {backup_failed}") from backup_failed
 
 
+def how_you_answer(voice: Optional[AnyVoice]) -> str:
+    """Tell Aurora, in plain words, how their answers are produced right now."""
+    if isinstance(voice, FallbackVoice):
+        backup = getattr(voice.backup, "model", "a backup model")
+        return (
+            "Your answers come from the Pilot's own Claude plan. If Claude can't be reached, a backup model "
+            f"({backup}) answers instead, paid only from the project's Vercel Token Pass credit, which is the "
+            "\"credit\" the Pilot means. When that credit is used up, the backup stays silent rather than spend "
+            "anything else. The switch is automatic; you don't need to do anything. A backup answer says that it came "
+            "from the backup. The Pilot asked for this arrangement on 2026-12-24."
+        )
+    if isinstance(voice, PlanVoice):
+        return "Your answers come from the Pilot's own Claude plan. No backup model is set."
+    if isinstance(voice, Voice):
+        return f"Your answers come from {voice.model} through Vercel AI Gateway."
+    return "No model is set, so you send notices only."
+
+
 def open_voice(model: str, backup: str = "") -> Optional[AnyVoice]:
     """Choose the voice from the settings: none, the Pilot's Claude plan, or the gateway.
 

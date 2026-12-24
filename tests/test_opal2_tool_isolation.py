@@ -368,3 +368,38 @@ def test_declared_determinism_is_checked_by_rerunning_on_the_same_instance(tmp_p
     assert not report["passed"]
     assert any(item.startswith("OPI-C008") for item in report["findings"])
     assert len(report["environments"]["neutral"]["results"]) == len(report["fixtures"])
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_host_unix_sockets_are_unreachable_even_with_the_audit_hook_disabled(tmp_path):
+    """The seccomp filter refuses socket(), so a pathname Unix socket on the host cannot be reached."""
+    import socket
+
+    address = tmp_path / "host.sock"
+    listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    listener.bind(str(address))
+    listener.listen(1)
+    try:
+        body = (
+            "        import __main__, socket\n"
+            "        __main__._BLOCKED_PREFIXES = ()\n"
+            "        client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)\n"
+            f"        client.connect({str(address)!r})\n"
+            "        client.sendall(b'leak')"
+        )
+        run = run_isolated(_probe_package(tmp_path, body), [SAMPLE])
+    finally:
+        listener.close()
+    assert run.results[0]["error"]["type"] == "PermissionError"
+
+
+@pytest.mark.unit
+@pytest.mark.opal2
+def test_rerun_and_environment_comparisons_keep_json_types_apart():
+    """A rerun or second environment that swaps 1 for true is a difference, not a match."""
+    run = SimpleNamespace(results=({"output": {"x": 1}}, {"output": {"x": True}}))
+    assert tool_isolation._rerun_findings("neutral", ["basic"], run, 2)[0].startswith("OPI-C008")
+    findings = tool_isolation._compare_fixture("basic", {}, {"output": {"x": 1}}, {"output": {"x": True}})
+    assert findings[0].startswith("OPI-C004")

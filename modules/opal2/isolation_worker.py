@@ -94,10 +94,12 @@ _KEPT_FLAGS = (
 )
 
 
-# seccomp: syscalls refused with EPERM once package code can run, by architecture
+# seccomp: syscalls refused with EPERM once package code can run, by architecture: new processes,
+# mounts, namespaces, ptrace, pivot_root, socket() (a pathname Unix socket ignores the network namespace;
+# socketpair stays allowed for asyncio) and io_uring_setup (which can open sockets without socket()).
 _SECCOMP_ARCHES = {
-    "x86_64": (0xC000003E, {"clone": 56, "clone3": 435}, (57, 58, 59, 322, 165, 166, 272, 308, 101, 155)),
-    "aarch64": (0xC00000B7, {"clone": 220, "clone3": 435}, (221, 281, 40, 39, 97, 268, 117, 41)),
+    "x86_64": (0xC000003E, {"clone": 56, "clone3": 435}, (57, 58, 59, 322, 165, 166, 272, 308, 101, 155, 41, 425)),
+    "aarch64": (0xC00000B7, {"clone": 220, "clone3": 435}, (221, 281, 40, 39, 97, 268, 117, 41, 198, 425)),
 }
 _CLONE_THREAD = 0x10000
 _RET_ALLOW, _RET_KILL = 0x7FFF0000, 0x80000000

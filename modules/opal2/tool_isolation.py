@@ -39,7 +39,7 @@ from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping
 
-from .tool_conformance import ConformanceFinding, _output_findings, _subset_mismatches, check_package
+from .tool_conformance import ConformanceFinding, _json_equal, _output_findings, _subset_mismatches, check_package
 from .tool_package import ToolPackageError, VerifiedToolPackage, read_opaltool_fixtures, read_verified_members
 from .tool_supply_chain import LOCK_PATH
 
@@ -256,7 +256,7 @@ def _rerun_findings(env: str, names: list[str], run: IsolatedRun, repeats: int) 
     return [
         f"OPI-C008 {name}: {env} rerun on the same instance differs, but the tool declares deterministic"
         for name, left, right in zip(names, first, second)
-        if left != right
+        if not _json_equal(left, right)
     ]
 
 
@@ -305,7 +305,7 @@ def _compare_fixture(
 ) -> list[str]:
     if fixture.get("expect_error") or "error" in neutral or "error" in aurora:
         return _compare_errors(name, fixture, neutral, aurora)
-    if neutral["output"] != aurora["output"]:
+    if not _json_equal(neutral["output"], aurora["output"]):
         return [f"OPI-C004 {name}: outputs differ between neutral and aurora"]
     expected = fixture.get("expected")
     if isinstance(expected, Mapping) and _subset_mismatches(expected, neutral["output"]):

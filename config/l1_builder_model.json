@@ -6,10 +6,10 @@
   "subject": "The institution that designed, launched and assembled Orion Station",
   "canonrec_revision": "715fc0f3924b1a1247dd5b66af2c0764eb573efa",
   "unknown": {
-    "name": "UNKNOWN: the founding simulation does not settle on one, and no source gives one",
+    "name": "UNKNOWN to the simulation, which does not settle on one; a recovered name is tested in config/l1_builder_history.json",
     "calendar": "UNKNOWN: station records are dated 2023 to 2025 while Codex's industrial studies start from 2026; durations are simulated and dates are not",
     "construction_site": "UNKNOWN: canon fixes a Lagrange point without naming which",
-    "member_bodies": "UNKNOWN: no source names a sponsor, member or founder",
+    "member_bodies": "UNKNOWN to the simulation; recovered member names are listed in config/l1_builder_history.json",
     "headquarters": "UNKNOWN",
     "officers": "UNKNOWN",
     "package_masses": "UNKNOWN: only the total mass is sourced, so three different splits are run"

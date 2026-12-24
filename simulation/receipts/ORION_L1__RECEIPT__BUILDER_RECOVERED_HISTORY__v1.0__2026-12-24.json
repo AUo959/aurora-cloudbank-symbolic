@@ -1,0 +1,229 @@
+{
+  "canon_status": "run_state",
+  "dates": {
+    "after_project_reflex": true,
+    "always_finished_by_the_dossier_clock": false,
+    "core_verified_by_activation_in_some_builds": true,
+    "first_crew_possible_between": [
+      2085.2,
+      2135.7
+    ],
+    "fits_the_fleet_and_readout_clock": false,
+    "full_mass_reached_between": [
+      2085.7,
+      2148.2
+    ],
+    "whole_station_finished_by_activation_in_some_builds": false,
+    "work_must_have_begun_between": [
+      2069.8,
+      2077.8
+    ],
+    "years_from_first_platforms_to_activation": 3.25
+  },
+  "layer": "L1",
+  "name": {
+    "chance_it_still_has_its_founding_name": 0.56,
+    "name": "Global Cooperative Scientific Initiative",
+    "origin": "recovered, not derived",
+    "share_of_foundings_whose_name_omits_the_station": {
+      "one_station": 0.131,
+      "wider_work": 1.0
+    },
+    "years_to_the_dossier_clock": 67
+  },
+  "receipt_id": "ORION_L1__RECEIPT__BUILDER_RECOVERED_HISTORY__v1.0__2026-12-24",
+  "timings": [
+    {
+      "builders": 400,
+      "launches_per_year": 60,
+      "mass_share_at_activation": [
+        0.0,
+        0.01
+      ],
+      "years_from_opening_to_first_launch": [
+        3.25,
+        11.17
+      ],
+      "years_to_first_crew": [
+        25.92,
+        54.67
+      ],
+      "years_to_full_mass": [
+        65.67,
+        67.25
+      ],
+      "years_to_verified_core": [
+        12.83,
+        41.5
+      ]
+    },
+    {
+      "builders": 400,
+      "launches_per_year": 120,
+      "mass_share_at_activation": [
+        0.03,
+        0.03
+      ],
+      "years_from_opening_to_first_launch": [
+        3.25,
+        11.17
+      ],
+      "years_to_first_crew": [
+        13.58,
+        26.83
+      ],
+      "years_to_full_mass": [
+        30.75,
+        33.5
+      ],
+      "years_to_verified_core": [
+        7.42,
+        20.67
+      ]
+    },
+    {
+      "builders": 400,
+      "launches_per_year": 240,
+      "mass_share_at_activation": [
+        0.07,
+        0.07
+      ],
+      "years_from_opening_to_first_launch": [
+        3.25,
+        11.17
+      ],
+      "years_to_first_crew": [
+        8.92,
+        16.25
+      ],
+      "years_to_full_mass": [
+        15.92,
+        18.75
+      ],
+      "years_to_verified_core": [
+        5.08,
+        12.58
+      ]
+    },
+    {
+      "builders": 400,
+      "launches_per_year": 480,
+      "mass_share_at_activation": [
+        0.15,
+        0.16
+      ],
+      "years_from_opening_to_first_launch": [
+        3.25,
+        11.17
+      ],
+      "years_to_first_crew": [
+        6.83,
+        12.58
+      ],
+      "years_to_full_mass": [
+        13.08,
+        14.17
+      ],
+      "years_to_verified_core": [
+        3.67,
+        9.42
+      ]
+    },
+    {
+      "builders": 800,
+      "launches_per_year": 480,
+      "mass_share_at_activation": [
+        0.15,
+        0.15
+      ],
+      "years_from_opening_to_first_launch": [
+        3.25,
+        11.17
+      ],
+      "years_to_first_crew": [
+        5.92,
+        10.75
+      ],
+      "years_to_full_mass": [
+        9.25,
+        13.42
+      ],
+      "years_to_verified_core": [
+        3.75,
+        7.58
+      ]
+    },
+    {
+      "builders": 800,
+      "launches_per_year": 960,
+      "mass_share_at_activation": [
+        0.17,
+        0.31
+      ],
+      "years_from_opening_to_first_launch": [
+        3.25,
+        11.17
+      ],
+      "years_to_first_crew": [
+        5.0,
+        9.0
+      ],
+      "years_to_full_mass": [
+        7.58,
+        9.25
+      ],
+      "years_to_verified_core": [
+        2.83,
+        6.33
+      ]
+    },
+    {
+      "builders": 1600,
+      "launches_per_year": 960,
+      "mass_share_at_activation": [
+        0.17,
+        0.3
+      ],
+      "years_from_opening_to_first_launch": [
+        3.25,
+        11.17
+      ],
+      "years_to_first_crew": [
+        4.5,
+        7.75
+      ],
+      "years_to_full_mass": [
+        5.92,
+        11.0
+      ],
+      "years_to_verified_core": [
+        2.92,
+        5.58
+      ]
+    },
+    {
+      "builders": 3200,
+      "launches_per_year": 1920,
+      "mass_share_at_activation": [
+        0.15,
+        0.39
+      ],
+      "years_from_opening_to_first_launch": [
+        3.25,
+        11.17
+      ],
+      "years_to_first_crew": [
+        4.17,
+        8.58
+      ],
+      "years_to_full_mass": [
+        4.67,
+        8.08
+      ],
+      "years_to_verified_core": [
+        2.83,
+        4.83
+      ]
+    }
+  ]
+}

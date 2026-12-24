@@ -20,7 +20,7 @@ and [it is tested below](#a-recovered-founding-story).
 | Real foundings it draws on | `config/l1_founding_cases.json` |
 | Source tests | `simulation/l1_builder_adjudication.py` |
 | Recorded results | `simulation/receipts/ORION_L1__RECEIPT__BUILDER_INSTITUTION__v1.0__2026-12-24.json` |
-| Tests | `tests/test_l1_builder_simulation.py`, `tests/test_l1_builder_lineage.py`, `tests/test_l1_builder_history.py`, `tests/test_l1_builder_calendar.py` |
+| Tests | `tests/test_l1_builder_simulation.py`, `tests/test_l1_builder_lineage.py`, `tests/test_l1_builder_history.py`, `tests/test_l1_builder_calendar.py`, `tests/test_l1_prototype_secrecy.py` |
 
 Reproduce the build results in about a second:
 
@@ -217,6 +217,36 @@ wherever we look", so crew dates do not limit the timeline. No date is edited or
 Reproduce with `python simulation/l1_builder_calendar.py`. The result is recorded in
 `simulation/receipts/ORION_L1__RECEIPT__BUILDER_CALENDAR__v1.0__2026-12-24.json`.
 
+## What kind of body could have built the prototype in secret
+
+The records name four firms that equip the 2020s station, and none is recorded as its builder. So the simulation asks what
+kind of body could have built it and stayed hidden. It runs the same builds and gives each person who knows a small
+yearly chance of exposing the work, using published rates.
+
+**The launches are harder to hide than the people.** Every ordinary build needs about 3,200 to 3,800 launches. That is 43% to 51%
+of the 7,431 orbital launch attempts on public record since 1957. The busiest year on record had 329.
+
+| Labor per tonne | Most people at once | Odds of secrecy, everyone knows | One in ten knows | One in a hundred knows |
+| --- | --- | --- | --- | --- |
+| Like an aircraft carrier | 2,100 to 18,800 | 77% to 86% | 97% to 98% | over 99% |
+| 10 times that | 17,700 to 159,000 | 20% to 31% | 85% to 88% | 98% to 99% |
+| 100 times that | 173,000 to 1.6 million | 1% or less | 22% to 34% | 86% to 88% |
+
+These use the lowest published leak rate. At the highest one, no build keeps better than even odds unless one person in a
+hundred knows, and then only at carrier-like labor.
+
+At the lowest rate, about 1,260 people can know for 10 years, or 420 for 30 years, with a 95% chance of holding.
+
+What follows, `INFERRED_FROM_CANON` and the prototype reading:
+
+- The secret technology most likely covers how the mass got to orbit, or a source of mass off Earth. Thousands of ordinary
+  rocket launches would have been seen.
+- A large workforce is possible only if few of its members knew what they were building.
+- **The builder's name is still `UNKNOWN`.** This describes a kind of body. It does not identify one.
+
+Reproduce with `python simulation/l1_prototype_secrecy.py`. The result is recorded in
+`simulation/receipts/ORION_L1__RECEIPT__PROTOTYPE_SECRECY__v1.0__2026-12-24.json`.
+
 ## Limits
 
 - The real foundings were chosen by hand, and sorting them into one facility or wider work is a judgment. CERN and ILL are
@@ -229,9 +259,14 @@ Reproduce with `python simulation/l1_builder_calendar.py`. The result is recorde
 - The split of mass between assemblies is unknown. Three splits were tried, and the livable-core result holds in each.
 - Hiring speed, launch losses, gate failures, yard mass and staff overheads are assumptions listed in the model file.
 - Money is not modeled.
+- The published leak rates come only from secrets that got out, so they may be too high. The secrecy odds cover the build
+  and leave out the years of running the prototype, which would lower them.
 
 ## Sources outside the project
 
+- [Grimes 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4728076/) and its
+  [correction](https://pmc.ncbi.nlm.nih.gov/articles/PMC4773114/): how fast shared secrets leak
+- [Orbital launches by year](https://datahub.io/core/orbital-launches), from J. McDowell's catalog
 - [GAO-17-575](https://www.gao.gov/assets/gao-17-575.pdf), Table 5: 49.0 million labor hours for CVN 78 (estimated)
 - [GlobalSecurity](https://www.globalsecurity.org/military/systems/ship/cvn-78-specs.htm): about 100,000 long tons
 - [The Planetary Society](https://www.planetary.org/space-missions/apollo): 400,000 people at Apollo's peak

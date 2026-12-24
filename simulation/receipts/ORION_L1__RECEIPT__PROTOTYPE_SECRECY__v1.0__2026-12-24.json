@@ -1,0 +1,518 @@
+{
+  "builder": "UNKNOWN",
+  "canon_status": "run_state",
+  "largest_circle_that_can_know": {
+    "highest_published": {
+      "0.5": {
+        "10": 293,
+        "20": 143,
+        "30": 95,
+        "50": 56
+      },
+      "0.95": {
+        "10": 20,
+        "20": 10,
+        "30": 6,
+        "50": 4
+      }
+    },
+    "lowest_published": {
+      "0.5": {
+        "10": 17563,
+        "20": 8623,
+        "30": 5715,
+        "50": 3413
+      },
+      "0.95": {
+        "10": 1257,
+        "20": 627,
+        "30": 418,
+        "50": 250
+      }
+    }
+  },
+  "launches": {
+    "launches_needed": [
+      3208,
+      3807
+    ],
+    "rates_above_the_world_record": [
+      480,
+      960,
+      1920
+    ],
+    "share_of_all_launches_on_record": [
+      0.43,
+      0.51
+    ],
+    "world_record_year": 329,
+    "yearly_rates_tested": [
+      60,
+      120,
+      240,
+      480,
+      960,
+      1920
+    ]
+  },
+  "layer": "L1",
+  "ordinary_builds": [
+    {
+      "builders": 400,
+      "labor_multiple": 1,
+      "launches": 3802,
+      "launches_per_year": 60,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.852,
+          "0.1": 0.204,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.997,
+          "0.1": 0.974,
+          "1.0": 0.765
+        }
+      },
+      "peak_people": 2128
+    },
+    {
+      "builders": 400,
+      "labor_multiple": 10,
+      "launches": 3802,
+      "launches_per_year": 60,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.375,
+          "0.1": 0.0,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.984,
+          "0.1": 0.848,
+          "1.0": 0.196
+        }
+      },
+      "peak_people": 17680
+    },
+    {
+      "builders": 400,
+      "labor_multiple": 100,
+      "launches": 3807,
+      "launches_per_year": 60,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.0,
+          "0.1": 0.0,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.857,
+          "0.1": 0.217,
+          "1.0": 0.0
+        }
+      },
+      "peak_people": 173204
+    },
+    {
+      "builders": 400,
+      "labor_multiple": 1,
+      "launches": 3416,
+      "launches_per_year": 120,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.887,
+          "0.1": 0.308,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.998,
+          "0.1": 0.98,
+          "1.0": 0.819
+        }
+      },
+      "peak_people": 2616
+    },
+    {
+      "builders": 400,
+      "labor_multiple": 10,
+      "launches": 3417,
+      "launches_per_year": 120,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.416,
+          "0.1": 0.0,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.985,
+          "0.1": 0.862,
+          "1.0": 0.235
+        }
+      },
+      "peak_people": 22555
+    },
+    {
+      "builders": 400,
+      "labor_multiple": 100,
+      "launches": 3422,
+      "launches_per_year": 120,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.001,
+          "0.1": 0.0,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.867,
+          "0.1": 0.246,
+          "1.0": 0.0
+        }
+      },
+      "peak_people": 221953
+    },
+    {
+      "builders": 400,
+      "labor_multiple": 1,
+      "launches": 3253,
+      "launches_per_year": 240,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.903,
+          "0.1": 0.368,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.998,
+          "0.1": 0.983,
+          "1.0": 0.843
+        }
+      },
+      "peak_people": 3591
+    },
+    {
+      "builders": 400,
+      "labor_multiple": 10,
+      "launches": 3253,
+      "launches_per_year": 240,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.437,
+          "0.1": 0.001,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.986,
+          "0.1": 0.868,
+          "1.0": 0.257
+        }
+      },
+      "peak_people": 32305
+    },
+    {
+      "builders": 400,
+      "labor_multiple": 100,
+      "launches": 3262,
+      "launches_per_year": 240,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.001,
+          "0.1": 0.0,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.87,
+          "0.1": 0.263,
+          "1.0": 0.0
+        }
+      },
+      "peak_people": 319452
+    },
+    {
+      "builders": 400,
+      "labor_multiple": 1,
+      "launches": 3209,
+      "launches_per_year": 480,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.91,
+          "0.1": 0.4,
+          "1.0": 0.001
+        },
+        "lowest_published": {
+          "0.01": 0.998,
+          "0.1": 0.984,
+          "1.0": 0.855
+        }
+      },
+      "peak_people": 3976
+    },
+    {
+      "builders": 400,
+      "labor_multiple": 10,
+      "launches": 3208,
+      "launches_per_year": 480,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.467,
+          "0.1": 0.003,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.987,
+          "0.1": 0.878,
+          "1.0": 0.288
+        }
+      },
+      "peak_people": 36157
+    },
+    {
+      "builders": 400,
+      "labor_multiple": 100,
+      "launches": 3209,
+      "launches_per_year": 480,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.003,
+          "0.1": 0.0,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.88,
+          "0.1": 0.295,
+          "1.0": 0.0
+        }
+      },
+      "peak_people": 357970
+    },
+    {
+      "builders": 800,
+      "labor_multiple": 1,
+      "launches": 3272,
+      "launches_per_year": 480,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.898,
+          "0.1": 0.359,
+          "1.0": 0.001
+        },
+        "lowest_published": {
+          "0.01": 0.998,
+          "0.1": 0.982,
+          "1.0": 0.837
+        }
+      },
+      "peak_people": 5940
+    },
+    {
+      "builders": 800,
+      "labor_multiple": 10,
+      "launches": 3276,
+      "launches_per_year": 480,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.45,
+          "0.1": 0.004,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.986,
+          "0.1": 0.871,
+          "1.0": 0.275
+        }
+      },
+      "peak_people": 52205
+    },
+    {
+      "builders": 800,
+      "labor_multiple": 100,
+      "launches": 3308,
+      "launches_per_year": 480,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.004,
+          "0.1": 0.0,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.873,
+          "0.1": 0.281,
+          "1.0": 0.001
+        }
+      },
+      "peak_people": 514849
+    },
+    {
+      "builders": 800,
+      "labor_multiple": 1,
+      "launches": 3216,
+      "launches_per_year": 960,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.905,
+          "0.1": 0.388,
+          "1.0": 0.002
+        },
+        "lowest_published": {
+          "0.01": 0.998,
+          "0.1": 0.983,
+          "1.0": 0.847
+        }
+      },
+      "peak_people": 6711
+    },
+    {
+      "builders": 800,
+      "labor_multiple": 10,
+      "launches": 3219,
+      "launches_per_year": 960,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.473,
+          "0.1": 0.007,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.987,
+          "0.1": 0.878,
+          "1.0": 0.298
+        }
+      },
+      "peak_people": 59909
+    },
+    {
+      "builders": 800,
+      "labor_multiple": 100,
+      "launches": 3219,
+      "launches_per_year": 960,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.008,
+          "0.1": 0.0,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.88,
+          "0.1": 0.308,
+          "1.0": 0.002
+        }
+      },
+      "peak_people": 591885
+    },
+    {
+      "builders": 1600,
+      "labor_multiple": 1,
+      "launches": 3306,
+      "launches_per_year": 960,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.892,
+          "0.1": 0.346,
+          "1.0": 0.002
+        },
+        "lowest_published": {
+          "0.01": 0.998,
+          "0.1": 0.981,
+          "1.0": 0.827
+        }
+      },
+      "peak_people": 10640
+    },
+    {
+      "builders": 1600,
+      "labor_multiple": 10,
+      "launches": 3320,
+      "launches_per_year": 960,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.474,
+          "0.1": 0.013,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.987,
+          "0.1": 0.876,
+          "1.0": 0.305
+        }
+      },
+      "peak_people": 86421
+    },
+    {
+      "builders": 1600,
+      "labor_multiple": 100,
+      "launches": 3370,
+      "launches_per_year": 960,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.015,
+          "0.1": 0.0,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.881,
+          "0.1": 0.319,
+          "1.0": 0.005
+        }
+      },
+      "peak_people": 841834
+    },
+    {
+      "builders": 3200,
+      "labor_multiple": 1,
+      "launches": 3407,
+      "launches_per_year": 1920,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.872,
+          "0.1": 0.289,
+          "1.0": 0.002
+        },
+        "lowest_published": {
+          "0.01": 0.998,
+          "0.1": 0.977,
+          "1.0": 0.797
+        }
+      },
+      "peak_people": 18800
+    },
+    {
+      "builders": 3200,
+      "labor_multiple": 10,
+      "launches": 3401,
+      "launches_per_year": 1920,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.471,
+          "0.1": 0.018,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.986,
+          "0.1": 0.872,
+          "1.0": 0.308
+        }
+      },
+      "peak_people": 159198
+    },
+    {
+      "builders": 3200,
+      "labor_multiple": 100,
+      "launches": 3425,
+      "launches_per_year": 1920,
+      "odds_kept_secret": {
+        "highest_published": {
+          "0.01": 0.026,
+          "0.1": 0.0,
+          "1.0": 0.0
+        },
+        "lowest_published": {
+          "0.01": 0.881,
+          "0.1": 0.335,
+          "1.0": 0.011
+        }
+      },
+      "peak_people": 1563175
+    }
+  ],
+  "receipt_id": "ORION_L1__RECEIPT__PROTOTYPE_SECRECY__v1.0__2026-12-24"
+}

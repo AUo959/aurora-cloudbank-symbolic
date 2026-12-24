@@ -2,7 +2,7 @@
 
 **Format:** `.opaltool`
 
-**Specification version:** `0.1`
+**Specification versions:** `0.1` (unsigned) and `0.2` (signed)
 
 **Activation status:** inspect-only
 
@@ -138,14 +138,89 @@ value (`AUR-P001 email at $.samples[0].text`). It imports Aurora code lazily and
 fails closed (`AUR-P000`) if the detector is unavailable. A test checks that no
 neutral core module imports the adapters package or Aurora runtime modules.
 
+## Signed packages (spec 0.2)
+
+`build_opaltool_package(..., signer=PackageSigner(publisher_id, ed25519_key),
+dependencies=[...])` writes a 0.2 package. On top of the 0.1 layout it adds:
+
+```text
+lock/dependencies.json   # declared, digest-covered
+sbom/bom.cdx.json        # declared, digest-covered
+signature.json           # not in integrity: it signs opaltool.json
+```
+
+- **Publisher identity.** `opaltool.json` gains `publisher: {publisher_id,
+  key_id, algorithm: "ed25519"}`. The key id is `ed25519:` plus the SHA-256 of
+  the raw public key.
+- **Signature.** `signature.json` holds an Ed25519 signature over
+  `opal2.opaltool.signature.v1\n` followed by the exact `opaltool.json` bytes,
+  plus the manifest's SHA-256. The manifest already lists the SHA-256 of every
+  other member, so one signature covers the whole package. Ed25519 is
+  deterministic, so the same key and inputs give the same archive.
+- **Dependency lock.** Every third-party dependency is pinned to one exact
+  version (no ranges or wildcards) and the SHA-256 of its distribution file,
+  with PEP 503 names, no duplicates, sorted by name, and at most 64 entries.
+  An unsigned package cannot carry dependencies.
+- **SBOM.** A deterministic CycloneDX 1.5 document (no timestamp or serial
+  number) whose metadata component is the tool and whose components are
+  exactly the locked dependencies, each with a `pkg:pypi` purl and one SHA-256.
+  The structural verifier rejects a lock and SBOM that disagree.
+
+`modules/opal2/tool_supply_chain.py` holds the lock and SBOM policy. It only
+reads JSON and never resolves, downloads or installs anything.
+
+### Trust store and revocation
+
+Trust never comes from the package. `modules/opal2/tool_trust.py` checks a
+package against a host `TrustStore`:
+
+```json
+{
+  "trust_store_version": 1,
+  "publishers": {"opal2.workshop": {"keys": {"ed25519:<hex>": "<base64 raw public key>"}}},
+  "revocations": [
+    {"key_id": "ed25519:<hex>", "publisher_id": "opal2.workshop",
+     "revoked_at": "2026-12-24T00:00:00Z", "reason": "key exposed", "recorded_by": "opal2-registry"}
+  ]
+}
+```
+
+A revoked key is refused for every package, because a package carries no
+trusted signing time. `verify_package_trust(path, store)` returns a report with
+the archive, manifest and trust-store SHA-256 digests, the publisher and key,
+and for a revoked key the revocation record, so each verdict can be traced to
+the revocation state it used.
+
+| Code | Meaning |
+| --- | --- |
+| `OPT-T000` | package failed structural verification |
+| `OPT-T001` | package is unsigned (spec 0.1) |
+| `OPT-T002` | signature envelope is malformed |
+| `OPT-T003` | envelope publisher or key differs from the manifest |
+| `OPT-T004` | publisher is not in the trust store |
+| `OPT-T005` | key is not trusted for this publisher |
+| `OPT-T006` | key is revoked |
+| `OPT-T007` | envelope covers a different manifest |
+| `OPT-T008` | signature does not verify |
+
+### Activation gate
+
+`evaluate_activation(path, store)` reports five gates: `structure` (OPA-G001),
+`signature` (OPA-G002), `supply_chain` (OPA-G003), `isolation` (OPA-G004) and
+`clean_room_conformance` (OPA-G005). Activation is allowed only when all pass.
+The isolation and clean-room gates have no implementation yet and always fail,
+and every package still declares `activation: inspect-only`, so no `.opaltool`
+is activated.
+
 ## Deferred version 1.0 requirements
 
 Before the format can be called installable or generally trustworthy, version
 1.0 must add:
 
-1. publisher identity and an asymmetric signature envelope;
-2. dependency lock and SBOM members;
+1. publisher identity and an asymmetric signature envelope (done in 0.2);
+2. dependency lock and SBOM members (done in 0.2);
 3. fixture digests and a conformance result contract;
 4. a neutral OPAL2 core distribution;
 5. isolated activation with CPU, memory, time, network, and filesystem limits;
-6. revocation and registry provenance.
+6. revocation and registry provenance (revocation done in 0.2; registry
+   provenance remains).

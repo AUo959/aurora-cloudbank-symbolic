@@ -30,7 +30,7 @@ from src.aurora_orchestrator.conversation_room import (
     parse_time,
     quiet,
 )
-from src.aurora_orchestrator.conversation_voice import AnyVoice, VoiceUnavailable, open_voice
+from src.aurora_orchestrator.conversation_voice import AnyVoice, VoiceUnavailable, how_you_answer, open_voice
 from src.aurora_orchestrator.repo_watch import RepoWatch
 
 logger = logging.getLogger(__name__)
@@ -206,6 +206,7 @@ class Conversation:
             "current_reading": self.journal.last,
             "memory": {**self.journal.summary(), "recent_changes": noticing.changes(self.journal.recent(200))[-20:]},
             "said_in_other_threads": self._elsewhere(number, recent),
+            "how_you_answer": how_you_answer(self.voice),
         }
 
     def speak_up(self, now: datetime) -> None:

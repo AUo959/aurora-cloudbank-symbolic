@@ -58,6 +58,35 @@
       "response": "Told to proceed, and that the Pilot liked the track, 2025-06-24T15:46Z"
     }
   },
+  "calendar": {
+    "synclock": "2147.312",
+    "document_date": "2025-11-09",
+    "source": "simulation/ORION_STATION_MASTER_DOSSIER_v2.6.md:494-495 and ORION_STATION_TECHNICAL_REGISTER_v2.6.json (date_compiled, document_date)",
+    "reading": "Reading 2147.312 as day 312 of 2147 is an inference. The dossier was committed on 2025-11-09, day 313 of 2025",
+    "career": {
+      "born": 1994,
+      "on_real_world_programs": [
+        2019,
+        2023
+      ],
+      "joined_station": 2023,
+      "source": "canon/L1/station/reference_sources/orion_station_technical_addendum_equipment_and_personnel.md:958-968",
+      "sha256": "61049544daab119063a1988e43bdb60ded06d17df7190d14c88faffed18af2a6",
+      "reading": "Carmen Rivas, 31 in the November 2025 addendum: NASA technician on the International Space Station 2019 to 2021, Lunar Gateway contractor 2021 to 2023, Orion fleet engineer from 2023. Reference tier. Her canon role is Simulation Binding Specialist, so the career itself is not settled canon"
+    },
+    "paired_clock": {
+      "station": "2026-02-07 16:37",
+      "real": "2026-02-07 15:16",
+      "source": "Aurora_ORIONCORE_Directory_Main:archives/recovered_prototypes/gumas_sim_2_0/02_DEVELOPMENT/Project_Main/Project_Files_GUMAS2_0/ORION_SIM_STATE_EXPORT_20260207.md:2",
+      "sha256": "7d1b487f7e560abf326b7801d6aaf03ff9e59b4de17b99fbfca56bac7653c339",
+      "reading": "One line gives the station's time and the real time. The day is taken as shared, since the line writes one date. Archive record, not canon"
+    },
+    "prototype": {
+      "source": "The Pilot, 2026-12-24T06:55Z, Aurora Project Manager thread",
+      "quote": "the current iteration of Orion Station that exists in 2026 could be a prototype built by an organization that has access to technology that they have successfully kept secret. As far as the station architecture itself, we simply just are aware of its entire progression. As for the crew, they simply exist wherever we look",
+      "reading": "Two iterations of one station: a secret prototype in the 2020s and the station built from 2081. The prototype's builder is UNKNOWN. Crew dates do not limit the timeline"
+    }
+  },
   "set_aside": {
     "Galactic Union Academic Consortium": "Rejected by the Pilot as L2 drift, 2025-06-24T15:12Z",
     "Galactic Union Research Accord": "Written 2025-06-25 with the wording the Pilot had rejected the day before; never accepted. A later list calls it an Authority, and the Pilot rejected that list's framing"

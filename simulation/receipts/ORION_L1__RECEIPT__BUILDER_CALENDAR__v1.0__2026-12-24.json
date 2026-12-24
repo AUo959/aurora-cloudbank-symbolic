@@ -1,0 +1,142 @@
+{
+  "canon_status": "run_state",
+  "career_as_written": {
+    "age_on_joining": 29,
+    "joined_station": 2023,
+    "left_real_programs": 2023,
+    "one_lifetime": true
+  },
+  "career_with_the_offset": {
+    "age_on_joining": 151,
+    "joined_station": 2145,
+    "left_real_programs": 2023,
+    "one_lifetime": false
+  },
+  "dates_that_must_not_shift": {
+    "first_platforms": {
+      "as_written": 2081,
+      "if_shifted": 2203,
+      "shift_puts_it_after_the_dossier": true
+    },
+    "project_reflex": {
+      "as_written": 2038,
+      "if_shifted": 2160,
+      "shift_puts_it_after_the_dossier": true
+    }
+  },
+  "dossier": {
+    "chance_of_so_close_a_day_by_luck": 0.008,
+    "days_apart_read_as_a_day_number": 1,
+    "days_apart_read_as_a_decimal_year": 199,
+    "document_date": "2025-11-09",
+    "document_day_number": 313,
+    "offset_years": 122,
+    "synclock": "2147.312"
+  },
+  "layer": "L1",
+  "paired_clock": {
+    "minutes_apart": 81,
+    "years_apart": 0
+  },
+  "prototype_must_start_by": [
+    {
+      "builders": 400,
+      "launches_per_year": 60,
+      "start_by": 1958
+    },
+    {
+      "builders": 400,
+      "launches_per_year": 120,
+      "start_by": 1992
+    },
+    {
+      "builders": 400,
+      "launches_per_year": 240,
+      "start_by": 2006
+    },
+    {
+      "builders": 400,
+      "launches_per_year": 480,
+      "start_by": 2010
+    },
+    {
+      "builders": 800,
+      "launches_per_year": 480,
+      "start_by": 2012
+    },
+    {
+      "builders": 800,
+      "launches_per_year": 960,
+      "start_by": 2014
+    },
+    {
+      "builders": 1600,
+      "launches_per_year": 960,
+      "start_by": 2014
+    },
+    {
+      "builders": 3200,
+      "launches_per_year": 1920,
+      "start_by": 2014
+    }
+  ],
+  "readings": {
+    "fixed_offset": {
+      "career_fits": false,
+      "construction_fits": true
+    },
+    "one_station_one_calendar": {
+      "career_fits": true,
+      "construction_fits": false
+    },
+    "prototype_then_station": {
+      "career_fits": true,
+      "construction_fits": true
+    }
+  },
+  "receipt_id": "ORION_L1__RECEIPT__BUILDER_CALENDAR__v1.0__2026-12-24",
+  "records_as_written": {
+    "expansion": 2024.8,
+    "offset_years": 0,
+    "readout": 2025.9,
+    "teams_tested": 8,
+    "teams_that_fit": []
+  },
+  "records_with_the_offset": {
+    "expansion": 2146.8,
+    "offset_years": 122,
+    "readout": 2147.9,
+    "teams_tested": 8,
+    "teams_that_fit": [
+      [
+        400,
+        120
+      ],
+      [
+        400,
+        240
+      ],
+      [
+        400,
+        480
+      ],
+      [
+        800,
+        480
+      ],
+      [
+        800,
+        960
+      ],
+      [
+        1600,
+        960
+      ],
+      [
+        3200,
+        1920
+      ]
+    ]
+  },
+  "smallest_offset_that_fits_any_team": 65
+}

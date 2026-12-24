@@ -15,11 +15,12 @@ and [it is tested below](#a-recovered-founding-story).
 | Sponsors | `simulation/l1_builder_charter.py` |
 | Founding and naming | `simulation/l1_builder_founding.py` |
 | Descent from Project Reflex | `simulation/l1_builder_lineage.py` |
+| Reading the station's dates | `simulation/l1_builder_calendar.py` |
 | Recovered founding story | `config/l1_builder_history.json`, `simulation/l1_builder_history.py` |
 | Real foundings it draws on | `config/l1_founding_cases.json` |
 | Source tests | `simulation/l1_builder_adjudication.py` |
 | Recorded results | `simulation/receipts/ORION_L1__RECEIPT__BUILDER_INSTITUTION__v1.0__2026-12-24.json` |
-| Tests | `tests/test_l1_builder_simulation.py`, `tests/test_l1_builder_lineage.py`, `tests/test_l1_builder_history.py` |
+| Tests | `tests/test_l1_builder_simulation.py`, `tests/test_l1_builder_lineage.py`, `tests/test_l1_builder_history.py`, `tests/test_l1_builder_calendar.py` |
 
 Reproduce the build results in about a second:
 
@@ -126,7 +127,8 @@ The first score is flattering, because the cases were sorted by purpose with the
 The v2.6 station dossier says Orion "descends directly from Project Reflex (2038)", an ethics arbiter whose design
 "evolved from proof-of-concept core to self-sustaining moral habitat". It names no organization.
 
-**The dates conflict, and the conflict stays open.** Two groups of records keep different clocks:
+**Taken as written, the dates conflict.** [A later section](#one-station-two-ways-of-dating-it) reconciles them. Two
+groups of records keep different clocks:
 
 | Clock | Project Reflex | Station described | Years between | Room for a 16 to 78 year build? |
 | --- | ---: | ---: | ---: | --- |
@@ -175,7 +177,8 @@ archives and Google Drive, and found no other named builder.
 - **The whole station was not finished in 2084.** Full mass comes between about 2086 and 2148, depending on the pace.
 - **It agrees with the dossier's 2147 date** except in the slowest builds, which end about a year later.
 - **It cannot be squared with the 2023 to 2025 dates** in the fleet records and the readout. Two accounts now place the
-  station after 2038 and none of the builder accounts places it in the 2020s. The conflict stays open and no date is changed.
+  station after 2038 and none of the builder accounts places it in the 2020s.
+  The [next section](#one-station-two-ways-of-dating-it) resolves this.
 - **The name is recovered, not derived.** It belongs to a body with wider work, whose name would leave out the station in
   every simulated founding, against 13% for a body founded for one station. That makes the name ordinary. It does not
   prove it.
@@ -188,6 +191,31 @@ just rejected and was never accepted, so it is set aside. The nine-node chain ha
 
 Reproduce with `python simulation/l1_builder_history.py`. The result is recorded in
 `simulation/receipts/ORION_L1__RECEIPT__BUILDER_RECOVERED_HISTORY__v1.0__2026-12-24.json`.
+
+## How the 2020s dates and the 2081 build are both true
+
+The Pilot, 24 December 2026: "the current iteration of Orion Station that exists in 2026 could be a prototype built by an
+organization that has access to technology that they have successfully kept secret."
+
+So Orion has two iterations. The prototype stands now, which is what the 2023 to 2026 records describe. The station this
+simulation builds flies its first platforms in 2081. The project knows the whole progression, and the crew "simply exist
+wherever we look", so crew dates do not limit the timeline. No date is edited or converted.
+
+| Reading | Fits the build | Fits a crew member's career |
+| --- | --- | --- |
+| One station on one calendar | No, 0 of 8 teams | Yes |
+| Add 122 years to the 2020s dates | Yes, 7 of 8 teams | No, she would join at 151 |
+| A secret prototype now, the station from 2081 | Yes | Yes |
+
+- **The prototype's builder is `UNKNOWN`.** The Global Cooperative Scientific Initiative is recorded only for the later
+  station. No record says the two are the same body.
+- **When it was begun is `UNKNOWN`.** With the simulated teams and ordinary launches, work would have started by 2014 at
+  the latest. Secret technology could shorten that.
+- **The 122 years is not a rule.** It is only the gap between the two dates the v2.6 dossier gives itself, 9 November 2025
+  and Earth Synclock 2147.312.
+
+Reproduce with `python simulation/l1_builder_calendar.py`. The result is recorded in
+`simulation/receipts/ORION_L1__RECEIPT__BUILDER_CALENDAR__v1.0__2026-12-24.json`.
 
 ## Limits
 

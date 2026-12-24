@@ -428,10 +428,11 @@ def test_pass_credit_must_cover_an_answer(credits, left):
 
 
 def test_pass_only_voice_answers_on_pass_credit_and_says_so():
-    """With credit left, the backup answers and is told to say it is the backup."""
+    """With credit left, the backup answers, and a postscript names its model."""
     seen = []
     voice = PassOnlyVoice("zai/glm-5.3", lambda: "id", pass_gateway({"token_pass": {"remaining": "3"}}, seen))
-    case.assertEqual(voice.answer({"aurora_record": "REC"}, [{"role": "user", "content": "?"}]), "Backup.")
+    answer = voice.answer({"aurora_record": "REC"}, [{"role": "user", "content": "?"}])
+    case.assertEqual(answer, "Backup.\n\n<sub>P.S. Answered by zai/glm-5.3, my backup voice.</sub>")
     body = json.loads(seen[1].content)
     case.assertEqual(body["model"], "zai/glm-5.3")
     case.assertIn("backup voice", body["system"])

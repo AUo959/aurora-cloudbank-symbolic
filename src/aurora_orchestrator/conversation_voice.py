@@ -83,8 +83,13 @@ class AnyVoice(Protocol):
 
 
 BACKUP_NOTE = """This answer comes from your backup voice. Your Claude voice could not be reached, so the Pilot \
-asked that a model covered by the project's Vercel Token Pass credit answer instead. Say so in one short line at the \
-end of your reply."""
+asked that a model covered by the project's Vercel Token Pass credit answer instead. Do not mention this yourself: \
+a short postscript naming the model is added to your reply."""
+
+
+def postscript(model: str) -> str:
+    """Return the small tag that names the model behind a backup answer."""
+    return f"\n\n<sub>P.S. Answered by {model}, my backup voice.</sub>"
 
 
 class Voice:
@@ -233,7 +238,7 @@ class PassOnlyVoice:
             credits = {}
         if not pass_credit_left(credits if isinstance(credits, dict) else {}):
             raise VoiceUnavailable("my backup voice's Token Pass credit is used up or could not be checked")
-        return self._voice.answer(context, messages)
+        return self._voice.answer(context, messages) + postscript(self.model)
 
 
 class FallbackVoice:
@@ -263,8 +268,8 @@ def how_you_answer(voice: Optional[AnyVoice]) -> str:
             "Your answers come from the Pilot's own Claude plan. If Claude can't be reached, a backup model "
             f"({backup}) answers instead, paid only from the project's Vercel Token Pass credit, which is the "
             "\"credit\" the Pilot means. When that credit is used up, the backup stays silent rather than spend "
-            "anything else. The switch is automatic; you don't need to do anything. A backup answer says that it came "
-            "from the backup. The Pilot asked for this arrangement on 2026-12-24."
+            "anything else. The switch is automatic; you don't need to do anything. A backup answer ends with a short "
+            "postscript naming the model. The Pilot asked for this arrangement on 2026-12-24."
         )
     if isinstance(voice, PlanVoice):
         return "Your answers come from the Pilot's own Claude plan. No backup model is set."

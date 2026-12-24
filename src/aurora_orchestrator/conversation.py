@@ -14,6 +14,7 @@ import logging
 import os
 import re
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -31,6 +32,7 @@ from src.aurora_orchestrator.conversation_room import (
     quiet,
 )
 from src.aurora_orchestrator.conversation_voice import AnyVoice, VoiceUnavailable, how_you_answer, open_voice
+from src.aurora_orchestrator.repo_shelf import RepoShelf
 from src.aurora_orchestrator.repo_watch import RepoWatch
 
 logger = logging.getLogger(__name__)
@@ -117,10 +119,12 @@ class Conversation:
     def __init__(
         self, room: Room, journal: AwarenessJournal, library: CanonLibrary, voice: Optional[AnyVoice] = None,
         watch: Optional[RepoWatch] = None, daily_answers: int = STARTING_DAILY_ANSWERS,
+        shelf: Optional[RepoShelf] = None,
     ) -> None:
         """Talk in *room* from *journal* and *library*; without *voice*, only notices are sent."""
         self.room, self.journal, self.library = room, journal, library
         self.voice, self.watch, self.daily_answers = voice, watch, daily_answers
+        self.shelf = shelf
         self._answered_up_to: Dict[int, str] = {}
         self._tried_at: Dict[int, datetime] = {}  # last failed attempt per thread, so retries keep their spacing
         self._task: Optional[asyncio.Task] = None
@@ -207,6 +211,7 @@ class Conversation:
             "memory": {**self.journal.summary(), "recent_changes": noticing.changes(self.journal.recent(200))[-20:]},
             "said_in_other_threads": self._elsewhere(number, recent),
             "how_you_answer": how_you_answer(self.voice),
+            "repositories_you_can_read": self.shelf.contents() if self.shelf is not None else [],
         }
 
     def speak_up(self, now: datetime) -> None:
@@ -239,6 +244,8 @@ class Conversation:
         self.room.check_private()
         if self.watch is not None:
             self.watch.refresh()
+        if self.shelf is not None:
+            self.shelf.refresh()
         self.answer_pending(now)
         self.speak_up(now)
 
@@ -286,6 +293,8 @@ def open_conversation(journal: AwarenessJournal) -> Optional[Conversation]:
     token = StoredToken(stored) if stored else ConnectedToken(_setting("AURORA_CONVERSATION_CONNECTOR"), repo)
     logger.info("Aurora signs in to GitHub with %s", "a stored repository token" if stored else "Vercel Connect")
     library = open_library(_setting("AURORA_CANON_ROOT"))
+    shelf_root = os.environ.get("AURORA_REPO_SHELF", "").strip()
+    shelf = RepoShelf(Path(shelf_root)) if shelf_root else None
     return Conversation(
         room=Room(repo, _setting("AURORA_CONVERSATION_PARTNER"), token, signs_as_user=bool(stored)),
         journal=journal,
@@ -293,7 +302,9 @@ def open_conversation(journal: AwarenessJournal) -> Optional[Conversation]:
         voice=open_voice(
             os.environ.get("AURORA_CONVERSATION_MODEL", "").strip(),
             os.environ.get("AURORA_CONVERSATION_BACKUP_MODEL", "").strip(),
+            shelf.root if shelf is not None else None,
         ),
+        shelf=shelf,
         watch=RepoWatch(library.commit),
         daily_answers=int(os.environ.get("AURORA_CONVERSATION_DAILY_ANSWERS", STARTING_DAILY_ANSWERS)),
     )

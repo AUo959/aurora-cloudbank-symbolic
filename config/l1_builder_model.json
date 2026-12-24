@@ -1,0 +1,314 @@
+{
+  "schema_version": 1,
+  "model_id": "ORION_L1_BUILDER_MODEL",
+  "layer": "L1",
+  "canon_status": "run_state",
+  "subject": "The institution that designed, launched and assembled Orion Station",
+  "canonrec_revision": "715fc0f3924b1a1247dd5b66af2c0764eb573efa",
+  "unknown": {
+    "calendar": "UNKNOWN: station records are dated 2023 to 2025 while Codex's industrial studies start from 2026; durations are simulated and dates are not",
+    "construction_site": "UNKNOWN: canon fixes a Lagrange point without naming which",
+    "member_bodies": "UNKNOWN: no source names a sponsor, member or founder",
+    "headquarters": "UNKNOWN",
+    "officers": "UNKNOWN",
+    "package_masses": "UNKNOWN: only the total mass is sourced, so three different splits are run"
+  },
+  "evidence": {
+    "B-MASS": {
+      "value": 84000,
+      "source": "canon/L1/station/reference_sources/orion_station_full_technical_readout.md:11",
+      "sha256": "066232e5ecea676c27197f2eb17cddcdff82ea8db17afa3553a9c22961d19636",
+      "reading": "Total station mass in tonnes, readout dated 2025-11-18"
+    },
+    "B-PACKAGES": {
+      "value": [
+        "core",
+        "docking",
+        "rotating_joint",
+        "ring",
+        "power_thermal",
+        "life_support"
+      ],
+      "source": "canon/L1/station/physical_space/DATA__OrionStationPhysicalSpace__v1.0__2026-02-15.md:194-199",
+      "sha256": "91cf1c4be24a077bf86c51ca8ffd5b1c8635337c186c328d9f6f9d627ca5c3be",
+      "reading": "Construction build graph A0 to A5 with a verification gate on each assembly"
+    },
+    "B-PURPOSE": {
+      "value": "research",
+      "source": "canon/L1/station/STATION_PURPOSE_DEFINITION.md",
+      "sha256": "d993965f82fef80b63be3c9233473e9f21004c043e2c1bc42e4cea23f141e6d4",
+      "reading": "The station exists to run high-fidelity simulations; the whole facility is a chassis for that work (CANON)"
+    },
+    "B-ARCHITECT": {
+      "value": "before crew",
+      "source": "canon/L1/characters/ORION.ENTITY.0040__varya-lin.md:50-55",
+      "sha256": "27bef25ed4d8dcb12057c826201fc78dceefe26b8af75c35a34cda3f92d2846c",
+      "reading": "The core structural logic was designed before Orion was crewed, by an architect outside the crew"
+    },
+    "B-GROUND": {
+      "value": "proposes",
+      "source": "canon/L1/station/POWERED_WATCH_AND_GROUND_SEGMENT.md section 2",
+      "sha256": "710eceefc5c09f17864ea845469d7d6725d19ed4cf560108dcb542e4a2d1bc4c",
+      "reading": "Earth-side mission control proposes and does not command the station (CANON)"
+    },
+    "B-SUPPLIER": {
+      "value": "Northrop-Shimizu Autonomous Systems Division",
+      "source": "canon/L1/station/reference_sources/orion_station_technical_addendum_equipment_and_personnel.md:148-192",
+      "sha256": "61049544daab119063a1988e43bdb60ded06d17df7190d14c88faffed18af2a6",
+      "reading": "Equipment is bought from an outside manufacturer under price and warranty"
+    },
+    "B-FLEET-COMMAND": {
+      "value": "Fleet Command",
+      "source": "canon/L1/station/ORION_STATION_CANONICAL_STAFF_REGISTRY.json:24",
+      "sha256": "cecf431841a208527ed6543e8171315974d8e1ba1052e751268e8973ddaaa7ef",
+      "reading": "The Station Commander reports to Fleet Command"
+    },
+    "B-EXPANSION": {
+      "value": "2024-10-29",
+      "source": "aurora-cloudbank-symbolic:simulation/fleet/ORS-03_ARCHIMEDES.json:464",
+      "sha256": "5d593e34389b3f0d2b2447c79cbc5f74036a58cae5c2d735d187753a7fbeceb8",
+      "reading": "First new habitat expansion, flown by a station shuttle"
+    },
+    "B-BREACH": {
+      "value": "2024-12-05",
+      "source": "aurora-cloudbank-symbolic:simulation/fleet/ORS-03_ARCHIMEDES.json:466",
+      "sha256": "5d593e34389b3f0d2b2447c79cbc5f74036a58cae5c2d735d187753a7fbeceb8",
+      "reading": "A hull breach is repaired with zero casualties, so people were aboard"
+    },
+    "B-POWER": {
+      "value": "2025-02-18",
+      "source": "aurora-cloudbank-symbolic:simulation/fleet/ORS-03_ARCHIMEDES.json:467",
+      "sha256": "5d593e34389b3f0d2b2447c79cbc5f74036a58cae5c2d735d187753a7fbeceb8",
+      "reading": "A solar array expansion doubles station power"
+    },
+    "B-FOUNDING-CREW": {
+      "value": 4,
+      "source": "canon/L1/characters/ORION.ENTITY.0040__varya-lin.md:54",
+      "sha256": "27bef25ed4d8dcb12057c826201fc78dceefe26b8af75c35a34cda3f92d2846c",
+      "reading": "The founding crew is Rivers, Sorensen, Zhao and Thorne"
+    },
+    "B-READOUT-DATE": {
+      "value": "2025-11-18",
+      "source": "canon/L1/station/reference_sources/orion_station_full_technical_readout.md:2",
+      "sha256": "066232e5ecea676c27197f2eb17cddcdff82ea8db17afa3553a9c22961d19636",
+      "reading": "Date of the readout that gives the full mass"
+    }
+  },
+  "fleet_records": [
+    "simulation/fleet/ORS-01_HELIOS.json",
+    "simulation/fleet/ORS-02_LIORA.json",
+    "simulation/fleet/ORS-03_ARCHIMEDES.json",
+    "simulation/fleet/ORS-04_PIONEER.json",
+    "simulation/fleet/ORS-05_LACEWING.json",
+    "simulation/fleet/ORP-2_BETA_ARRAY.json"
+  ],
+  "design_studies": {
+    "status": "PROPOSED: Codex planning studies in unmerged draft pull requests; not canon and not station evidence",
+    "repository": "AUo959/Aurora_ORIONCORE_Directory_Main",
+    "revision": "7b731d8d4afc6dbab76ae50beacc3d7e74e940e1",
+    "inputs": {
+      "D-LAUNCH-MASS": {
+        "value": 100,
+        "source": "docs/ORION__REPORT__INDUSTRIAL_CAPACITY__v1.0__2026-12-12.md",
+        "sha256": "1522c7d4052fc2e42537e4ff6cea9f4d5d8a68594aa34d8d3eb41a87b7c253ea",
+        "reading": "Tonnes placed in parking orbit by one launch, transfer hardware and propellant included"
+      },
+      "D-DELIVERED-SHARE": {
+        "value": 0.293,
+        "source": "docs/ORION__REPORT__INDUSTRIAL_CAPACITY__v1.0__2026-12-12.md",
+        "sha256": "1522c7d4052fc2e42537e4ff6cea9f4d5d8a68594aa34d8d3eb41a87b7c253ea",
+        "reading": "Share of parking-orbit mass that reaches the site: 469.5 t delivered from 1,602 t"
+      },
+      "D-RETENTION": {
+        "value": 0.95,
+        "source": "docs/ORION__REPORT__INDUSTRIAL_CAPACITY__v1.0__2026-12-12.md",
+        "sha256": "1522c7d4052fc2e42537e4ff6cea9f4d5d8a68594aa34d8d3eb41a87b7c253ea",
+        "reading": "Share of delivered mass that ends up in the structure"
+      },
+      "D-YARD-HOURS": {
+        "value": 80,
+        "source": "docs/ORION__REPORT__INDUSTRIAL_CAPACITY__v1.0__2026-12-12.md",
+        "sha256": "1522c7d4052fc2e42537e4ff6cea9f4d5d8a68594aa34d8d3eb41a87b7c253ea",
+        "reading": "Assembly labor hours per retained tonne"
+      },
+      "D-WORK-YEAR": {
+        "value": 1600,
+        "source": "docs/ORION__REPORT__INDUSTRIAL_CAPACITY__v1.0__2026-12-12.md",
+        "sha256": "1522c7d4052fc2e42537e4ff6cea9f4d5d8a68594aa34d8d3eb41a87b7c253ea",
+        "reading": "Labor hours per worker-year"
+      },
+      "D-YARD-CREW": {
+        "value": 400,
+        "source": "docs/ORION__REPORT__INDUSTRIAL_CAPACITY__v1.0__2026-12-12.md",
+        "sha256": "1522c7d4052fc2e42537e4ff6cea9f4d5d8a68594aa34d8d3eb41a87b7c253ea",
+        "reading": "Full-time equivalents at the 8,000 t per year installation limit"
+      },
+      "D-COMMISSIONING": {
+        "value": 24,
+        "source": "docs/ORION__REPORT__INDUSTRIAL_CAPACITY__v1.0__2026-12-12.md",
+        "sha256": "1522c7d4052fc2e42537e4ff6cea9f4d5d8a68594aa34d8d3eb41a87b7c253ea",
+        "reading": "Months of commissioning after the last tonne"
+      }
+    }
+  },
+  "benchmarks": {
+    "X-CARRIER-HOURS": {
+      "value": 49000000,
+      "source": "https://www.gao.gov/assets/gao-17-575.pdf (Table 5)",
+      "reading": "Estimated labor hours to build the aircraft carrier CVN 78"
+    },
+    "X-CARRIER-MASS": {
+      "value": 101605,
+      "source": "https://www.globalsecurity.org/military/systems/ship/cvn-78-specs.htm",
+      "reading": "About 100,000 long tons at full load, in tonnes; fuel and stores included, so hours per built tonne are a low figure"
+    },
+    "X-APOLLO-PEAK": {
+      "value": 400000,
+      "source": "https://www.planetary.org/space-missions/apollo",
+      "reading": "People employed by Apollo at its peak"
+    },
+    "X-ISS": {
+      "value": [
+        419.725,
+        42
+      ],
+      "source": "https://www.nasa.gov/international-space-station/space-station-facts-and-figures/",
+      "reading": "Mass in tonnes and number of assembly flights of the International Space Station"
+    }
+  },
+  "assumptions": {
+    "design_share": {
+      "value": 0.2,
+      "why": "No source; share of ground labor spent on design before fabrication"
+    },
+    "support_share": {
+      "value": 0.15,
+      "why": "No source; launch, training, safety and administration staff on top of design and fabrication"
+    },
+    "opening_staff": {
+      "value": 200,
+      "why": "No source; people employed in the first month"
+    },
+    "staff_growth_per_year": {
+      "value": 0.6,
+      "why": "No source; fastest yearly growth the institution can absorb"
+    },
+    "design_years": {
+      "value": 5,
+      "why": "No source; design staff are sized to finish in this time once hired"
+    },
+    "launch_ramp_years": {
+      "value": 5,
+      "why": "No source; time from first launch to full cadence"
+    },
+    "launch_loss_rate": {
+      "value": 0.01,
+      "why": "No source; lost loads are built again"
+    },
+    "yard_mass_t": {
+      "value": 1000,
+      "why": "No source; assembly yard and builders' quarters, launched before any station mass"
+    },
+    "gate_months": {
+      "value": 6,
+      "why": "No source; verification of each assembly"
+    },
+    "gate_failure_rate": {
+      "value": 0.2,
+      "why": "No source; a failed gate repeats the verification period"
+    },
+    "builder_kg_per_day": {
+      "value": 2.28,
+      "why": "Food and makeup water per person in the operator model"
+    },
+    "sponsor_replacement_months": {
+      "value": [
+        12,
+        48
+      ],
+      "why": "No source; time to replace a sponsor that leaves"
+    },
+    "funding_floor": {
+      "value": 0.5,
+      "why": "No source; share of sponsors that must be paying for work to continue"
+    },
+    "funding_grace_months": {
+      "value": 24,
+      "why": "No source; how long the institution survives below the floor"
+    }
+  },
+  "forms": {
+    "Accord": [
+      "treaty"
+    ],
+    "Compact": [
+      "treaty"
+    ],
+    "Concord": [
+      "treaty"
+    ],
+    "Pact": [
+      "treaty"
+    ],
+    "Assembly": [
+      "deliberative"
+    ],
+    "Synod": [
+      "deliberative"
+    ],
+    "Council": [
+      "deliberative"
+    ],
+    "League": [
+      "political"
+    ],
+    "Union": [
+      "political"
+    ],
+    "Alliance": [
+      "political"
+    ],
+    "Authority": [
+      "executes",
+      "persists",
+      "commands"
+    ],
+    "Command": [
+      "executes",
+      "persists",
+      "commands"
+    ],
+    "Program": [
+      "executes"
+    ],
+    "Project": [
+      "executes"
+    ],
+    "Foundation": [
+      "persists"
+    ],
+    "Agency": [
+      "executes",
+      "persists",
+      "one_sponsor"
+    ],
+    "Corporation": [
+      "executes",
+      "persists",
+      "one_sponsor"
+    ],
+    "Institute": [
+      "executes",
+      "persists"
+    ],
+    "Organization": [
+      "executes",
+      "persists"
+    ],
+    "Consortium": [
+      "executes",
+      "persists",
+      "many_sponsors"
+    ]
+  }
+}

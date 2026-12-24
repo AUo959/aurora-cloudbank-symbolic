@@ -1,0 +1,1217 @@
+{
+  "body": {
+    "build_years_tested": {
+      "longest": 78.9,
+      "reference": 23.2,
+      "shortest": 16.3
+    },
+    "fleet_designations": {
+      "ORP-2_BETA_ARRAY": "Orion Research Probe",
+      "ORS-01_HELIOS": "Orion Research Fleet - Auxiliary Craft",
+      "ORS-02_LIORA": "Orion Research Fleet - Science Variant",
+      "ORS-03_ARCHIMEDES": "Orion Research Fleet - Engineering Variant",
+      "ORS-04_PIONEER": "Orion Research Fleet - Logistics Variant",
+      "ORS-05_LACEWING": "Orion Research Fleet - Exploration Variant"
+    },
+    "forms": [
+      {
+        "form": "Accord",
+        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Compact",
+        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Concord",
+        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Pact",
+        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Assembly",
+        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Synod",
+        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Council",
+        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "League",
+        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Union",
+        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Alliance",
+        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Authority",
+        "reason": "Mission control proposes and the station disposes",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Command",
+        "reason": "Mission control proposes and the station disposes",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Program",
+        "reason": "Resupply, relief and mission control continue after the station is finished",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Project",
+        "reason": "Resupply, relief and mission control continue after the station is finished",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Foundation",
+        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
+        "verdict": "ruled_out"
+      },
+      {
+        "form": "Agency",
+        "reason": "One sponsor does not reliably outlast the build in most funding cases",
+        "verdict": "disfavored"
+      },
+      {
+        "form": "Corporation",
+        "reason": "One sponsor does not reliably outlast the build in most funding cases",
+        "verdict": "disfavored"
+      },
+      {
+        "form": "Institute",
+        "reason": "Fits, but the word does not say that several bodies sponsor it",
+        "verdict": "possible"
+      },
+      {
+        "form": "Organization",
+        "reason": "Fits, but the word does not say that several bodies sponsor it",
+        "verdict": "possible"
+      },
+      {
+        "form": "Consortium",
+        "reason": "The word itself means several bodies pooling resources, which the build requires",
+        "verdict": "implied"
+      }
+    ],
+    "funding": {
+      "longest": [
+        {
+          "fewest_sponsors_for_90_percent": 2,
+          "finish_rate_by_sponsors": {
+            "1": 0.58,
+            "2": 0.991,
+            "3": 0.976,
+            "4": 1.0,
+            "5": 0.999,
+            "6": 1.0,
+            "7": 1.0,
+            "8": 1.0
+          },
+          "one_sponsor_finishes": 0.58,
+          "sponsor_withdrawals_per_year": 0.01
+        },
+        {
+          "fewest_sponsors_for_90_percent": 2,
+          "finish_rate_by_sponsors": {
+            "1": 0.371,
+            "2": 0.975,
+            "3": 0.927,
+            "4": 0.997,
+            "5": 0.997,
+            "6": 1.0,
+            "7": 1.0,
+            "8": 1.0
+          },
+          "one_sponsor_finishes": 0.371,
+          "sponsor_withdrawals_per_year": 0.02
+        },
+        {
+          "fewest_sponsors_for_90_percent": 4,
+          "finish_rate_by_sponsors": {
+            "1": 0.09,
+            "2": 0.885,
+            "3": 0.646,
+            "4": 0.971,
+            "5": 0.94,
+            "6": 0.998,
+            "7": 0.981,
+            "8": 0.998
+          },
+          "one_sponsor_finishes": 0.09,
+          "sponsor_withdrawals_per_year": 0.05
+        },
+        {
+          "fewest_sponsors_for_90_percent": 8,
+          "finish_rate_by_sponsors": {
+            "1": 0.009,
+            "2": 0.647,
+            "3": 0.253,
+            "4": 0.837,
+            "5": 0.618,
+            "6": 0.933,
+            "7": 0.813,
+            "8": 0.971
+          },
+          "one_sponsor_finishes": 0.009,
+          "sponsor_withdrawals_per_year": 0.1
+        }
+      ],
+      "reference": [
+        {
+          "fewest_sponsors_for_90_percent": 2,
+          "finish_rate_by_sponsors": {
+            "1": 0.875,
+            "2": 0.999,
+            "3": 0.994,
+            "4": 1.0,
+            "5": 1.0,
+            "6": 1.0,
+            "7": 1.0,
+            "8": 1.0
+          },
+          "one_sponsor_finishes": 0.875,
+          "sponsor_withdrawals_per_year": 0.01
+        },
+        {
+          "fewest_sponsors_for_90_percent": 2,
+          "finish_rate_by_sponsors": {
+            "1": 0.749,
+            "2": 0.995,
+            "3": 0.982,
+            "4": 1.0,
+            "5": 0.997,
+            "6": 1.0,
+            "7": 1.0,
+            "8": 1.0
+          },
+          "one_sponsor_finishes": 0.749,
+          "sponsor_withdrawals_per_year": 0.02
+        },
+        {
+          "fewest_sponsors_for_90_percent": 4,
+          "finish_rate_by_sponsors": {
+            "1": 0.521,
+            "2": 0.967,
+            "3": 0.893,
+            "4": 0.992,
+            "5": 0.979,
+            "6": 0.998,
+            "7": 0.998,
+            "8": 0.999
+          },
+          "one_sponsor_finishes": 0.521,
+          "sponsor_withdrawals_per_year": 0.05
+        },
+        {
+          "fewest_sponsors_for_90_percent": 6,
+          "finish_rate_by_sponsors": {
+            "1": 0.227,
+            "2": 0.891,
+            "3": 0.661,
+            "4": 0.938,
+            "5": 0.893,
+            "6": 0.981,
+            "7": 0.948,
+            "8": 0.997
+          },
+          "one_sponsor_finishes": 0.227,
+          "sponsor_withdrawals_per_year": 0.1
+        }
+      ],
+      "shortest": [
+        {
+          "fewest_sponsors_for_90_percent": 1,
+          "finish_rate_by_sponsors": {
+            "1": 0.92,
+            "2": 0.999,
+            "3": 0.998,
+            "4": 1.0,
+            "5": 1.0,
+            "6": 1.0,
+            "7": 1.0,
+            "8": 1.0
+          },
+          "one_sponsor_finishes": 0.92,
+          "sponsor_withdrawals_per_year": 0.01
+        },
+        {
+          "fewest_sponsors_for_90_percent": 2,
+          "finish_rate_by_sponsors": {
+            "1": 0.831,
+            "2": 0.992,
+            "3": 0.979,
+            "4": 0.999,
+            "5": 0.999,
+            "6": 1.0,
+            "7": 1.0,
+            "8": 1.0
+          },
+          "one_sponsor_finishes": 0.831,
+          "sponsor_withdrawals_per_year": 0.02
+        },
+        {
+          "fewest_sponsors_for_90_percent": 2,
+          "finish_rate_by_sponsors": {
+            "1": 0.613,
+            "2": 0.976,
+            "3": 0.909,
+            "4": 0.994,
+            "5": 0.991,
+            "6": 0.999,
+            "7": 0.995,
+            "8": 1.0
+          },
+          "one_sponsor_finishes": 0.613,
+          "sponsor_withdrawals_per_year": 0.05
+        },
+        {
+          "fewest_sponsors_for_90_percent": 4,
+          "finish_rate_by_sponsors": {
+            "1": 0.411,
+            "2": 0.922,
+            "3": 0.77,
+            "4": 0.969,
+            "5": 0.926,
+            "6": 0.99,
+            "7": 0.969,
+            "8": 0.995
+          },
+          "one_sponsor_finishes": 0.411,
+          "sponsor_withdrawals_per_year": 0.1
+        }
+      ]
+    },
+    "name_root": "Orion Research",
+    "one_sponsor": {
+      "best_finish_rate": 0.92,
+      "cases": 12,
+      "cases_cleared": 1,
+      "many_sponsors_needed": true,
+      "mean_finish_rate": 0.516
+    }
+  },
+  "build_orders": [
+    {
+      "launches": [
+        3245,
+        3251
+      ],
+      "mass_share_at_first_crew": [
+        0.745,
+        0.789
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.897,
+        0.937
+      ],
+      "mass_split": "even",
+      "order": "livable_core_first",
+      "peak_ground_staff": [
+        31905,
+        31905
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "67f3f54ba1337388e6bc76b150daa7d0920c190e9f72ce603f13b88ffe4669ec",
+        "92656ee5e865a3eec2178bf2b08bf9050a30ae4d89b61c6774713ac37cb8324a",
+        "98fe30b6a50410ee395ce73719116df2ef3825928dc0f617d1cce4d9e2268016"
+      ],
+      "years_to_commissioned": [
+        25.7,
+        26.7
+      ],
+      "years_to_first_crew": [
+        19.7,
+        20.2
+      ],
+      "years_to_full_mass": [
+        23.2,
+        24.2
+      ]
+    },
+    {
+      "launches": [
+        3246,
+        3252
+      ],
+      "mass_share_at_first_crew": [
+        0.4,
+        0.4
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.926,
+        0.932
+      ],
+      "mass_split": "ring_heavy",
+      "order": "livable_core_first",
+      "peak_ground_staff": [
+        31905,
+        31905
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "2610a638bdb9b56e968b7cc73993184fe0b5cf49640eedf870757cb4749340be",
+        "f29b860132464d5e6ac68654ccda92b742d874ef78aeea97b2d1871b47f97e37",
+        "cb46988aeaa3b82efd67ee3113a9f7c0f671451d88a98b99a9fcb2a2371f7ce1"
+      ],
+      "years_to_commissioned": [
+        25.7,
+        26.2
+      ],
+      "years_to_first_crew": [
+        15.6,
+        16.4
+      ],
+      "years_to_full_mass": [
+        23.2,
+        23.6
+      ]
+    },
+    {
+      "launches": [
+        3245,
+        3251
+      ],
+      "mass_share_at_first_crew": [
+        0.85,
+        0.85
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.898,
+        0.937
+      ],
+      "mass_split": "core_heavy",
+      "order": "livable_core_first",
+      "peak_ground_staff": [
+        31905,
+        31905
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "1ea9c1250530306b5a2a3453286cc772596dc4dda86dd9e7953ac7faac49cc1e",
+        "9bbaf1e6c0f7a2fb124a99f8232c79fea72b834d3892c9d108d4a6f44c12a818",
+        "4e1f6eac4ab362754c31348515a4fb9091bf19d618a36915cf05e374a6cabaff"
+      ],
+      "years_to_commissioned": [
+        25.7,
+        26.2
+      ],
+      "years_to_first_crew": [
+        21.5,
+        21.6
+      ],
+      "years_to_full_mass": [
+        23.2,
+        23.7
+      ]
+    },
+    {
+      "launches": [
+        3245,
+        3251
+      ],
+      "mass_share_at_first_crew": [
+        1.0,
+        1.0
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.897,
+        0.937
+      ],
+      "mass_split": "even",
+      "order": "ring_first",
+      "peak_ground_staff": [
+        31905,
+        31905
+      ],
+      "people_aboard_while_building": false,
+      "replay_digests": [
+        "6d76332f9cdec24658e702c7cfc5d842c7db465f403c21958ad9ab46a21baec6",
+        "dd3a86945d562a78b7ab8dbb60a367f0b35c6c737a472969e8a908f60a5bee31",
+        "3db3b8cddff60b6172b482f4dc21e974bf4b315327fd61eb45b8670adde2bb9c"
+      ],
+      "years_to_commissioned": [
+        25.7,
+        26.7
+      ],
+      "years_to_first_crew": [
+        23.7,
+        24.7
+      ],
+      "years_to_full_mass": [
+        23.2,
+        24.2
+      ]
+    },
+    {
+      "launches": [
+        3247,
+        3251
+      ],
+      "mass_share_at_first_crew": [
+        1.0,
+        1.0
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.95,
+        0.95
+      ],
+      "mass_split": "ring_heavy",
+      "order": "ring_first",
+      "peak_ground_staff": [
+        31905,
+        31905
+      ],
+      "people_aboard_while_building": false,
+      "replay_digests": [
+        "bff8e8117836058e8aff6fa1e37c80d4510ece9b45c799228bf3d930f5cd5e42",
+        "12d776e476d4ea36c2a11f1535065341776273fb7e6d9742304811f026256280",
+        "3eb7e3e4a38ed4229be472ea8a84b76669949e66c7c4ef29077197801ab0e411"
+      ],
+      "years_to_commissioned": [
+        26.0,
+        26.6
+      ],
+      "years_to_first_crew": [
+        24.0,
+        24.6
+      ],
+      "years_to_full_mass": [
+        23.5,
+        23.6
+      ]
+    },
+    {
+      "launches": [
+        3244,
+        3251
+      ],
+      "mass_share_at_first_crew": [
+        1.0,
+        1.0
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.95,
+        0.95
+      ],
+      "mass_split": "core_heavy",
+      "order": "ring_first",
+      "peak_ground_staff": [
+        31905,
+        31905
+      ],
+      "people_aboard_while_building": false,
+      "replay_digests": [
+        "6c3dd46755a35368cc50510d7204eed82a6d49b99d40e45ed370c37a507b3667",
+        "13c2ae17cd0ad961c18e4b1709c83f6017b75f453953a3d0d813d31eaffc4308",
+        "bc04182f443ea6b426f37b62106d76b6bfa21df15b76899db94f0ee6ea6c89fe"
+      ],
+      "years_to_commissioned": [
+        26.1,
+        26.5
+      ],
+      "years_to_first_crew": [
+        24.1,
+        24.5
+      ],
+      "years_to_full_mass": [
+        23.6,
+        24.0
+      ]
+    }
+  ],
+  "canon_status": "run_state",
+  "canonrec_revision": "715fc0f3924b1a1247dd5b66af2c0764eb573efa",
+  "carrier_hours_per_tonne": 482.3,
+  "design_studies": {
+    "repository": "AUo959/Aurora_ORIONCORE_Directory_Main",
+    "revision": "7b731d8d4afc6dbab76ae50beacc3d7e74e940e1",
+    "status": "PROPOSED: Codex planning studies in unmerged draft pull requests; not canon and not station evidence"
+  },
+  "execution_mode": "l1_simulated_institutional_rehearsal",
+  "handover": {
+    "founding_crew": 4,
+    "founding_crew_days_on_one_food_store": 1755,
+    "station_upkeep_t_per_year": 515,
+    "upkeep_launches_per_year": 17.6
+  },
+  "institution_sizes": [
+    {
+      "labor_multiple_of_aircraft_carrier": 1,
+      "launches": [
+        3780,
+        3803
+      ],
+      "launches_per_year": 60,
+      "mass_share_at_first_crew": [
+        0.684,
+        0.7
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.983,
+        0.985
+      ],
+      "peak_ground_staff": [
+        1728,
+        1728
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "df65d4e3452e5576939c0dcd32f397e420efe7f75af91866014171ca9363cf1c",
+        "294a567daf65c389abf740ff0b1cb8f9a9bb3f161e52e7de70fcdaa1ec2af78e",
+        "a5b23fd88c3a75f10c2f4de459b81c320596c708defda1f09b26df46de7b4999"
+      ],
+      "years_to_commissioned": [
+        71.2,
+        71.6
+      ],
+      "years_to_first_crew": [
+        49.2,
+        50.2
+      ],
+      "years_to_full_mass": [
+        68.7,
+        69.1
+      ]
+    },
+    {
+      "labor_multiple_of_aircraft_carrier": 10,
+      "launches": [
+        3780,
+        3803
+      ],
+      "launches_per_year": 60,
+      "mass_share_at_first_crew": [
+        0.684,
+        0.7
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.984,
+        0.989
+      ],
+      "peak_ground_staff": [
+        17280,
+        17280
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "54d3bd5a6dca475366037e022db6d9323cf1d7692d275bd2f451f5b79dfe48a4",
+        "a1065881a74432fd8ccb763d8afa9027f01f0627cf668a605a97853e09b27c7d",
+        "025e77b430b325d140fb03d7fd9935eda3a32521884dd80e63105496c9697e00"
+      ],
+      "years_to_commissioned": [
+        75.1,
+        75.8
+      ],
+      "years_to_first_crew": [
+        53.1,
+        54.1
+      ],
+      "years_to_full_mass": [
+        72.6,
+        73.2
+      ]
+    },
+    {
+      "labor_multiple_of_aircraft_carrier": 100,
+      "launches": [
+        3780,
+        3803
+      ],
+      "launches_per_year": 60,
+      "mass_share_at_first_crew": [
+        0.684,
+        0.7
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.984,
+        1.0
+      ],
+      "peak_ground_staff": [
+        172804,
+        172804
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "7cfc1a811b087d39db2030ba5dbf02502bb6e7857f74c793f4f4fc396a9baf19",
+        "d8f84ba6644b697db50bffcd39614ab6a2db360b53cd6a342114164e7e392d49",
+        "b18bb9aeec4bc6f7840910baa2dc67289256fc93687c99412f29c9271d1937db"
+      ],
+      "years_to_commissioned": [
+        79.1,
+        81.4
+      ],
+      "years_to_first_crew": [
+        57.1,
+        58.1
+      ],
+      "years_to_full_mass": [
+        76.6,
+        78.9
+      ]
+    },
+    {
+      "labor_multiple_of_aircraft_carrier": 1,
+      "launches": [
+        3411,
+        3418
+      ],
+      "launches_per_year": 120,
+      "mass_share_at_first_crew": [
+        0.703,
+        0.725
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.963,
+        0.964
+      ],
+      "peak_ground_staff": [
+        2216,
+        2216
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "185ce875c5aaeb8392ed9eda775115b208fc6451994bac04472a89a22ca6777b",
+        "9a438208bb818730924506f5d148be86e750f3af0096d55bb7fdeee04d6aa156",
+        "800670120996ac7b0c399b76209149705fcd076a1dcf672cdb18647378eb3781"
+      ],
+      "years_to_commissioned": [
+        36.7,
+        37.1
+      ],
+      "years_to_first_crew": [
+        25.8,
+        26.3
+      ],
+      "years_to_full_mass": [
+        34.1,
+        34.2
+      ]
+    },
+    {
+      "labor_multiple_of_aircraft_carrier": 10,
+      "launches": [
+        3412,
+        3419
+      ],
+      "launches_per_year": 120,
+      "mass_share_at_first_crew": [
+        0.703,
+        0.725
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.964,
+        0.973
+      ],
+      "peak_ground_staff": [
+        22155,
+        22155
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "f162c510c76ad2f59513bc7ba32e40f2701e21fc478eac9cc0c798f58a701733",
+        "ff03f20de3a2e67bbf11589d0ba4d1d97c02476e776bc9f64e4436552742ec08",
+        "3029d0204dd1628c7934ee92533068174ec582b0dff75113bf84602575e7d70c"
+      ],
+      "years_to_commissioned": [
+        40.6,
+        40.8
+      ],
+      "years_to_first_crew": [
+        29.7,
+        30.2
+      ],
+      "years_to_full_mass": [
+        38.1,
+        38.3
+      ]
+    },
+    {
+      "labor_multiple_of_aircraft_carrier": 100,
+      "launches": [
+        3417,
+        3423
+      ],
+      "launches_per_year": 120,
+      "mass_share_at_first_crew": [
+        0.703,
+        0.725
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.964,
+        1.0
+      ],
+      "peak_ground_staff": [
+        221553,
+        221553
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "f35508a95559e8ba15e563158321926e7674caa546c07f03d4ab433aa3f86217",
+        "1132f1ed424835adc9bd20dd30b08ee02adc32ee398685fef62b880a0a9826ed",
+        "bc901576240eea086697c1c0976c3b19dfaa8e441aae7895ff03a3abc29f2659"
+      ],
+      "years_to_commissioned": [
+        44.6,
+        47.0
+      ],
+      "years_to_first_crew": [
+        33.7,
+        34.2
+      ],
+      "years_to_full_mass": [
+        42.1,
+        44.5
+      ]
+    },
+    {
+      "labor_multiple_of_aircraft_carrier": 1,
+      "launches": [
+        3244,
+        3248
+      ],
+      "launches_per_year": 240,
+      "mass_share_at_first_crew": [
+        0.745,
+        0.789
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.897,
+        0.897
+      ],
+      "peak_ground_staff": [
+        3191,
+        3191
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "2f98714f08b05012a39152257a7fcb493aba4fc5cd540fdfc8c67fb0823f9dda",
+        "3a13d04a7b879abc6863bb1c30daa1ed2f7513410d54f61ae56a456237299b66",
+        "d2e94f993732405062d795356aa6ef1e4ea0307507ed1d9d3a20cf982daadf43"
+      ],
+      "years_to_commissioned": [
+        21.8,
+        22.8
+      ],
+      "years_to_first_crew": [
+        15.8,
+        16.3
+      ],
+      "years_to_full_mass": [
+        19.2,
+        20.2
+      ]
+    },
+    {
+      "labor_multiple_of_aircraft_carrier": 10,
+      "launches": [
+        3245,
+        3251
+      ],
+      "launches_per_year": 240,
+      "mass_share_at_first_crew": [
+        0.745,
+        0.789
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.897,
+        0.937
+      ],
+      "peak_ground_staff": [
+        31905,
+        31905
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "67f3f54ba1337388e6bc76b150daa7d0920c190e9f72ce603f13b88ffe4669ec",
+        "92656ee5e865a3eec2178bf2b08bf9050a30ae4d89b61c6774713ac37cb8324a",
+        "98fe30b6a50410ee395ce73719116df2ef3825928dc0f617d1cce4d9e2268016"
+      ],
+      "years_to_commissioned": [
+        25.7,
+        26.7
+      ],
+      "years_to_first_crew": [
+        19.7,
+        20.2
+      ],
+      "years_to_full_mass": [
+        23.2,
+        24.2
+      ]
+    },
+    {
+      "labor_multiple_of_aircraft_carrier": 100,
+      "launches": [
+        3245,
+        3261
+      ],
+      "launches_per_year": 240,
+      "mass_share_at_first_crew": [
+        0.745,
+        0.789
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.96,
+        1.0
+      ],
+      "peak_ground_staff": [
+        319052,
+        319052
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "c7d5e50cbe8dd2f8cde2c269d5dc703acca71df5e8e6d1d8ddda2e3ce09d95ce",
+        "713c4454fba56b46ba82a14d5c7f669850cec57a64cdd35a2ab896eb39f6a727",
+        "85f2c184e3783ef1b138826b80a81a9fccf7f978128bf41abc3d970b95678491"
+      ],
+      "years_to_commissioned": [
+        31.3,
+        32.4
+      ],
+      "years_to_first_crew": [
+        23.7,
+        24.2
+      ],
+      "years_to_full_mass": [
+        28.8,
+        29.9
+      ]
+    },
+    {
+      "labor_multiple_of_aircraft_carrier": 1,
+      "launches": [
+        3204,
+        3210
+      ],
+      "launches_per_year": 480,
+      "mass_share_at_first_crew": [
+        0.762,
+        0.762
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.897,
+        0.897
+      ],
+      "peak_ground_staff": [
+        3576,
+        3576
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "1cf55281a1fc2f0075ad76e4e07805ebeb494b542bbf709b3e0264c402c4a82e",
+        "eb56dedd3ee42023604403c0696be791bda8f7eb8d3f44accd0d08a086516a8a",
+        "8a2518bde3ae4f4404195e9c498fe0280f48cf24e8b93e2b22676d51d5db5c14"
+      ],
+      "years_to_commissioned": [
+        18.8,
+        20.3
+      ],
+      "years_to_first_crew": [
+        13.3,
+        14.3
+      ],
+      "years_to_full_mass": [
+        16.3,
+        17.3
+      ]
+    },
+    {
+      "labor_multiple_of_aircraft_carrier": 10,
+      "launches": [
+        3204,
+        3209
+      ],
+      "launches_per_year": 480,
+      "mass_share_at_first_crew": [
+        0.762,
+        0.833
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.897,
+        0.897
+      ],
+      "peak_ground_staff": [
+        35757,
+        35757
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "f07e5d7a18fad053f0a3d5785e5ebb407a37bfa7afbec06e5b1bf66aa91a8d11",
+        "47f09935f3e01daaf06067da001a92258151b607eb0e19cd40e6cd963abb9f5b",
+        "6961d0002cca384ab090d12b8c2ef4d04c2e20022eb844bb034b6f772a5a89fb"
+      ],
+      "years_to_commissioned": [
+        22.8,
+        24.2
+      ],
+      "years_to_first_crew": [
+        17.8,
+        18.3
+      ],
+      "years_to_full_mass": [
+        20.2,
+        21.2
+      ]
+    },
+    {
+      "labor_multiple_of_aircraft_carrier": 100,
+      "launches": [
+        3201,
+        3209
+      ],
+      "launches_per_year": 480,
+      "mass_share_at_first_crew": [
+        0.762,
+        0.81
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.897,
+        0.897
+      ],
+      "peak_ground_staff": [
+        357570,
+        357570
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "216589cd25c38f48cdca692f09e63f02f5188f3ae68f88907ea52dec64d92316",
+        "2156ab83f488a63a808e47a67ead0f5aeab3acff3d7bcd069a9c911b68065adb",
+        "5d915d9443defbd627fdc3d793ceb8d449cce34a10e0f368547fc500e7cde1c1"
+      ],
+      "years_to_commissioned": [
+        26.8,
+        27.8
+      ],
+      "years_to_first_crew": [
+        21.3,
+        22.2
+      ],
+      "years_to_full_mass": [
+        24.2,
+        25.2
+      ]
+    }
+  ],
+  "layer": "L1",
+  "receipt_id": "ORION_L1__RECEIPT__BUILDER_INSTITUTION__v1.0__2026-12-24",
+  "seeds": [
+    7,
+    42,
+    99
+  ],
+  "yard_sizes": [
+    {
+      "builders_in_orbit": 400,
+      "launches": [
+        3204,
+        3209
+      ],
+      "launches_per_year": 480,
+      "mass_share_at_first_crew": [
+        0.762,
+        0.833
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.897,
+        0.897
+      ],
+      "peak_ground_staff": [
+        35757,
+        35757
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "f07e5d7a18fad053f0a3d5785e5ebb407a37bfa7afbec06e5b1bf66aa91a8d11",
+        "47f09935f3e01daaf06067da001a92258151b607eb0e19cd40e6cd963abb9f5b",
+        "6961d0002cca384ab090d12b8c2ef4d04c2e20022eb844bb034b6f772a5a89fb"
+      ],
+      "years_to_commissioned": [
+        22.8,
+        24.2
+      ],
+      "years_to_first_crew": [
+        17.8,
+        18.3
+      ],
+      "years_to_full_mass": [
+        20.2,
+        21.2
+      ]
+    },
+    {
+      "builders_in_orbit": 800,
+      "launches": [
+        3272,
+        3278
+      ],
+      "launches_per_year": 480,
+      "mass_share_at_first_crew": [
+        0.833,
+        0.833
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.833,
+        0.833
+      ],
+      "peak_ground_staff": [
+        51405,
+        51405
+      ],
+      "people_aboard_while_building": false,
+      "replay_digests": [
+        "2b84f006093907ec7b14526fe6a27b5209c69716ecf9a105a74ff5759bf733df",
+        "6eddf7ff5dc5b08102b2e3ebaf59ab655dada571f96469db9402b212e1a5a0c5",
+        "237b9ac41a63a6e45415706ed20612f062d8065f01f4d0178823813d87230b34"
+      ],
+      "years_to_commissioned": [
+        19.2,
+        19.3
+      ],
+      "years_to_first_crew": [
+        15.2,
+        15.8
+      ],
+      "years_to_full_mass": [
+        16.7,
+        16.8
+      ]
+    },
+    {
+      "builders_in_orbit": 800,
+      "launches": [
+        3215,
+        3221
+      ],
+      "launches_per_year": 960,
+      "mass_share_at_first_crew": [
+        0.833,
+        0.833
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.833,
+        0.833
+      ],
+      "peak_ground_staff": [
+        59109,
+        59109
+      ],
+      "people_aboard_while_building": true,
+      "replay_digests": [
+        "07691382d9f756e9017a3120bc2e2c4a5ab6313623a45764da230702fd10c867",
+        "9c5ecc1b8a2544900b3eb232391a537ef0e7c0e8ab1e17aa0e696fbec5088f17",
+        "baa67949307a9c7f3ea4d4a3a8f1a07e0e5ce7ebf39be3d8a2ec1f06cb223733"
+      ],
+      "years_to_commissioned": [
+        17.6,
+        18.6
+      ],
+      "years_to_first_crew": [
+        13.8,
+        13.8
+      ],
+      "years_to_full_mass": [
+        15.1,
+        15.6
+      ]
+    },
+    {
+      "builders_in_orbit": 1600,
+      "launches": [
+        3300,
+        3319
+      ],
+      "launches_per_year": 960,
+      "mass_share_at_first_crew": [
+        0.833,
+        1.0
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.667,
+        0.833
+      ],
+      "peak_ground_staff": [
+        84821,
+        84821
+      ],
+      "people_aboard_while_building": false,
+      "replay_digests": [
+        "5f0d59cc2c8a60c19746ef072430f785d7a79e4e9befba5c48d8bb3c0424348c",
+        "949b9a5ba632f72f27cecc99a317be090512e8fb80195367d1a0dcf339d62dc6",
+        "9aef46af93f3013d71401449f30728c152ed4716b186a7407ae36784a32db4f7"
+      ],
+      "years_to_commissioned": [
+        16.0,
+        16.5
+      ],
+      "years_to_first_crew": [
+        12.9,
+        13.7
+      ],
+      "years_to_full_mass": [
+        13.5,
+        14.0
+      ]
+    },
+    {
+      "builders_in_orbit": 3200,
+      "launches": [
+        3389,
+        3403
+      ],
+      "launches_per_year": 1920,
+      "mass_share_at_first_crew": [
+        1.0,
+        1.0
+      ],
+      "mass_share_at_recorded_expansion": [
+        0.537,
+        0.539
+      ],
+      "peak_ground_staff": [
+        155998,
+        155998
+      ],
+      "people_aboard_while_building": false,
+      "replay_digests": [
+        "279de9bfb5f39a345ca1294bdb8cfc685c514d8ec5ce0adaebc478ca58dcc09b",
+        "c9e687f83f76f88e8a14ab5a4893760583d9f594b0c8c4eaa9acdc41e78be5be",
+        "c3391ed2ac0876edfb4f8a9d825c9ae22a6a2550a63ad3fb507bf390915b1b37"
+      ],
+      "years_to_commissioned": [
+        14.5,
+        14.9
+      ],
+      "years_to_first_crew": [
+        12.0,
+        12.5
+      ],
+      "years_to_full_mass": [
+        11.9,
+        11.9
+      ]
+    }
+  ]
+}

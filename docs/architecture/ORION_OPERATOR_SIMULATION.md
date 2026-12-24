@@ -3,6 +3,8 @@
 A deterministic L1 simulation of the Earth-side institution that operates Orion Station. The operator recruits people,
 launches supplies and proposes growth. The station decides what to accept.
 
+The institution that built the station is simulated in [ORION_BUILDER_SIMULATION.md](ORION_BUILDER_SIMULATION.md).
+
 Everything it produces is run state. It names nobody, asserts no organization name and promotes nothing to canon.
 
 | Piece | Path |

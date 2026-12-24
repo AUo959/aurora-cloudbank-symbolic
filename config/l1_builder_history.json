@@ -90,5 +90,35 @@
   "set_aside": {
     "Galactic Union Academic Consortium": "Rejected by the Pilot as L2 drift, 2025-06-24T15:12Z",
     "Galactic Union Research Accord": "Written 2025-06-25 with the wording the Pilot had rejected the day before; never accepted. A later list calls it an Authority, and the Pilot rejected that list's framing"
+  },
+  "prototype_secrecy": {
+    "leak_rates": {
+      "lowest_published": {
+        "per_person_per_year": 4.09e-06,
+        "case": "NSA PRISM: 30,000 people, 6 years"
+      },
+      "highest_published": {
+        "per_person_per_year": 0.000245,
+        "case": "FBI forensics: 500 people, 6 years"
+      }
+    },
+    "leak_source": "Grimes 2016, On the Viability of Conspiratorial Beliefs, PLOS ONE, Table 1, https://pmc.ncbi.nlm.nih.gov/articles/PMC4728076/ with the correction at https://pmc.ncbi.nlm.nih.gov/articles/PMC4773114/",
+    "leak_reading": "All three published cases were exposed, so secrets that held are missing and the rates may be too high. The paper itself calls the lowest one its best case",
+    "orbital_launches": {
+      "all_time": 7431,
+      "busiest_year": 329
+    },
+    "launch_source": "https://datahub.io/core/orbital-launches, from J. McDowell's General Catalog of Artificial Space Objects 1.8.9: 7,431 attempts from 1957 to 19 November 2026; 329 in 2025, the busiest year",
+    "suppliers": {
+      "names": [
+        "Northrop-Shimizu Autonomous Systems Division",
+        "Kratos-Fujikura Aerospace Diagnostics",
+        "Solaris-Voestalpine Aerospace Welding Systems",
+        "Collins Aerospace"
+      ],
+      "source": "CanonRec:canon/L1/station/reference_sources/orion_station_technical_addendum_equipment_and_personnel.md:148,202,285,382",
+      "sha256": "61049544daab119063a1988e43bdb60ded06d17df7190d14c88faffed18af2a6",
+      "reading": "Reference tier. These firms equip the 2020s station and service it by contract. None is recorded as its builder"
+    }
   }
 }

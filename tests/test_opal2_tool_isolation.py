@@ -1,11 +1,12 @@
 """Tests for isolated activation and clean-room conformance of OPAL2 packages (#1304 Phase 3)."""
 
+import os
 from pathlib import Path
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from modules.opal2 import tool_isolation
+from modules.opal2 import isolation_worker, tool_isolation
 from modules.opal2.tool_isolation import (
     IsolationError,
     IsolationLimits,
@@ -101,13 +102,23 @@ def test_clean_room_conformance_passes_for_the_builtin_package(builtin):
         ("        open({escape!r}, 'w')", "OPI-B002"),
         ("        import subprocess\n        subprocess.run(['true'])", "OPI-B001 blocked in isolation: subprocess."),
         ("        import asyncio\n        await asyncio.sleep(0)", "OPI-R002"),
+        ("        import os\n        os.open({escape!r}, os.O_WRONLY | os.O_CREAT)", "OPI-B002 write outside"),
+        (
+            "        import os\n        open('inside.txt', 'w').close()\n        os.rename('inside.txt', {escape!r})",
+            "OPI-B002 write outside",
+        ),
+        (
+            "        import os\n        fd = os.open({parent!r}, os.O_RDONLY)\n"
+            "        os.open('escape.txt', os.O_WRONLY | os.O_CREAT, dir_fd=fd)",
+            "OPI-B002 relative os.open() write",
+        ),
     ],
-    ids=["socket", "write-outside", "subprocess", "awaited-io"],
+    ids=["socket", "write-outside", "subprocess", "awaited-io", "os-open", "rename-out", "dir-fd-open"],
 )
 def test_isolated_code_cannot_reach_the_network_processes_or_host_files(tmp_path, body, fragment):
     """Sockets, new processes, writes outside staging and awaited I/O fail inside the run."""
     escape = tmp_path / "escape.txt"
-    run = run_isolated(_probe_package(tmp_path, body.format(escape=str(escape))), [SAMPLE])
+    run = run_isolated(_probe_package(tmp_path, body.format(escape=str(escape), parent=str(tmp_path))), [SAMPLE])
     assert fragment in run.results[0]["error"]["message"]
     assert not escape.exists()
 
@@ -216,3 +227,38 @@ def test_signed_package_with_clean_room_evidence_passes_every_gate(tmp_path):
     )
     decision = evaluate_activation(path, store, clean_room=clean_room_conformance(path))
     assert decision.allowed, decision.to_dict()
+
+
+@pytest.mark.unit
+@pytest.mark.opal2
+@pytest.mark.parametrize(
+    ("event", "args", "problem"),
+    [
+        ("open", ("/stage/a.txt", "w", 0), None),
+        ("open", ("/host/a.txt", None, os.O_WRONLY), "write outside the staging directory"),
+        ("open", ("/host/a.txt", "r", 0), None),
+        ("os.rename", ("/stage/a", "/host/b", -1, -1), "write outside the staging directory"),
+        ("os.mkdir", ("x", 0o755, 3), "descriptor-relative path operation"),
+        ("os.chmod", (4, 0o777, -1), "operation on an open descriptor"),
+        ("os.truncate", (4, 0), None),
+        ("os.symlink", ("/stage/a", "/host/link", -1), "write outside the staging directory"),
+        ("shutil.copyfile", ("/stage/a", "/host/b"), "write outside the staging directory"),
+    ],
+)
+def test_worker_write_policy_checks_every_changed_path(monkeypatch, event, args, problem):
+    """Every path an event changes is checked, and descriptor-relative changes are refused."""
+    monkeypatch.setattr(isolation_worker.os.path, "realpath", lambda path: path)
+    assert isolation_worker._write_problem(event, args, "/stage") == problem
+
+
+@pytest.mark.unit
+@pytest.mark.opal2
+def test_expect_error_fixture_must_fail_with_an_input_error_in_both_environments():
+    """A negative fixture that both environments accept, or reject with another error, is a finding."""
+    fixture = {"input": {}, "expect_error": "input"}
+    accepted = {"output": {"ok": True}, "policy_decision": None}
+    input_error = {"error": {"type": "ToolInputError", "message": "bad"}}
+    other_error = {"error": {"type": "ValueError", "message": "bad"}}
+    assert tool_isolation._compare_fixture("neg", fixture, input_error, input_error) == []
+    assert tool_isolation._compare_fixture("neg", fixture, accepted, accepted)[0].startswith("OPI-C007")
+    assert tool_isolation._compare_fixture("neg", fixture, input_error, other_error)[0].startswith("OPI-C007")

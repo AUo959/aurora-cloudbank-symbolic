@@ -221,7 +221,7 @@ def _compare_runs(
 def _compare_fixture(
     name: str, fixture: Mapping[str, Any], neutral: Mapping[str, Any], aurora: Mapping[str, Any]
 ) -> list[str]:
-    if "error" in neutral or "error" in aurora:
+    if fixture.get("expect_error") or "error" in neutral or "error" in aurora:
         return _compare_errors(name, fixture, neutral, aurora)
     if neutral["output"] != aurora["output"]:
         return [f"OPI-C004 {name}: outputs differ between neutral and aurora"]
@@ -231,12 +231,18 @@ def _compare_fixture(
     return []
 
 
+def _is_input_error(result: Mapping[str, Any]) -> bool:
+    error = result.get("error")
+    return isinstance(error, Mapping) and error.get("type") == "ToolInputError"
+
+
 def _compare_errors(
     name: str, fixture: Mapping[str, Any], neutral: Mapping[str, Any], aurora: Mapping[str, Any]
 ) -> list[str]:
-    both_failed = "error" in neutral and "error" in aurora
-    if both_failed and fixture.get("expect_error") == "input":
-        return []
+    if fixture.get("expect_error") == "input":
+        if _is_input_error(neutral) and _is_input_error(aurora):
+            return []
+        return [f"OPI-C007 {name}: expected an input error, got neutral={_summary(neutral)} aurora={_summary(aurora)}"]
     return [f"OPI-C003 {name}: neutral={_summary(neutral)} aurora={_summary(aurora)}"]
 
 

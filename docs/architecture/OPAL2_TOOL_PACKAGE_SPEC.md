@@ -217,8 +217,14 @@ process, never in the host:
   files, no core dumps, and a host-enforced wall-clock timeout
   (`IsolationLimits`);
 - an audit hook that refuses sockets, new processes, `ctypes`, tracing hooks
-  and writes outside the staging directory. The hook is a policy layer on top
-  of the namespaces and limits, not a boundary by itself;
+  and writes outside the staging directory. Every path a file event changes is
+  checked (both ends of a rename, link or copy); changes relative to a directory
+  descriptor, metadata changes through an open descriptor and relative
+  `os.open()` writes are refused, because the hook cannot resolve them. In the
+  aurora environment the trusted `modules.opal2` core (and whatever it imports)
+  is loaded before the hook is installed. The hook is a policy layer on top of
+  the namespaces and limits, not a boundary by itself: the child still sees
+  the host filesystem, and only the hook keeps it from writing there;
 - the tool's coroutine is driven without an event loop, so a tool that awaits
   real I/O fails (`OPI-R002`).
 
@@ -232,7 +238,7 @@ into the staging directory.
 | `OPI-I000`-`I004` | isolation unavailable, unknown environment, package failed verification, locked dependencies, entrypoint module not packaged |
 | `OPI-B001`, `B002` | a blocked operation or a write outside staging, reported in a result's error |
 | `OPI-R001`-`R004` | wall-clock timeout, awaited I/O, worker killed by a limit with no reply, package failed to load |
-| `OPI-C001`-`C006` | clean-room findings (below) |
+| `OPI-C001`-`C007` | clean-room findings (below) |
 
 ### Clean-room conformance
 
@@ -245,7 +251,8 @@ environments:
   Aurora policy adapter, with the `aurora` profile when the tool declares it.
 
 It passes only when, for every fixture, both environments produce the same
-output (or both reject an `expect_error` input), the output meets the fixture's
+output (or, for an `expect_error: input` fixture, both reject it with
+`ToolInputError`; anything else is `OPI-C007`), the output meets the fixture's
 expectation, both environments report the packaged manifest's SHA-256, and the
 SHA-256 of the outputs matches across environments. The report records the
 archive, manifest, core and output digests of each environment.

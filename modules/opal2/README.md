@@ -15,8 +15,10 @@ under `/tools` while preserving the existing `/generate`, `/render`, cache,
 plugin, and WebSocket routes.
 
 `.opaltool` version 0.1 supports deterministic export and integrity inspection
-only. Package activation, publisher signatures, isolated workers, and the
-Aurora adapter remain planned work. The legacy dynamic plugin loader is not a
+only. Version 0.2 adds publisher signatures, a dependency lock and SBOM, and a
+fail-closed activation decision; packages run only in isolated workers, checked
+in clean neutral and Aurora environments. `python -m modules.opal2.workshop`
+covers scaffold, build, test, run, export, publish and queue-backed workers. The legacy dynamic plugin loader is not a
 trusted package-installation boundary. See
 [OPAL2 Tool Package Specification](../../docs/architecture/OPAL2_TOOL_PACKAGE_SPEC.md).
 

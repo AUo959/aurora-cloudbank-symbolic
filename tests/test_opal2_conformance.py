@@ -1,6 +1,5 @@
 """Tests for the OPAL2 conformance harness and authoring scaffold (#1304, Phase 2 remainder)."""
 
-import importlib.util
 import json
 
 import pytest
@@ -17,6 +16,7 @@ from modules.opal2.tool_contract import JsonObject, Opal2Tool, ToolContractError
 from modules.opal2.tool_package import build_opaltool_package, export_builtin_tool
 from modules.opal2.tool_scaffold import load_fixtures, module_name_for, scaffold_tool
 from modules.opal2.tools.regex_workshop import REGEX_WORKSHOP_FIXTURES, RegexWorkshopTool
+from modules.opal2.workshop import load_tool
 
 pytestmark = [pytest.mark.unit, pytest.mark.opal2]
 
@@ -241,10 +241,9 @@ def test_the_scaffold_writes_a_tool_that_conforms(tmp_path):
     root = tmp_path / "echo"
     written = scaffold_tool("acme.text.echo", "Acme Echo", root)
     assert [p.name for p in written] == ["acme_text_echo.py", "basic.json", "rejects_missing_text.json"]
-    spec = importlib.util.spec_from_file_location("acme_text_echo", root / "acme_text_echo.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    report = run_conformance_sync(module.AcmeTextEchoTool(), load_fixtures(root))
+    tool = load_tool(root)[0]
+    assert type(tool).__name__ == "AcmeTextEchoTool"
+    report = run_conformance_sync(tool, load_fixtures(root))
     assert report.passed, report.to_dict()
 
 

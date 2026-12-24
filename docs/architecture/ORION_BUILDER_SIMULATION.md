@@ -4,17 +4,18 @@ A deterministic L1 simulation of the institution that designed, launched and ass
 fabricates, launches, assembles and verifies month by month until the station is commissioned. The body that operates the
 finished station is simulated in [ORION_OPERATOR_SIMULATION.md](ORION_OPERATOR_SIMULATION.md).
 
-Results are run state. The name derived below becomes canon only through a CanonRec commit.
+Results are run state, not canon. The institution's name is `UNKNOWN`.
 
 | Piece | Path |
 | --- | --- |
 | Evidence, benchmarks, assumptions and unknowns | `config/l1_builder_model.json` |
 | Scenario inputs | `simulation/l1_builder_model.py` |
 | Engine | `simulation/l1_builder.py` |
-| Kind of body and name | `simulation/l1_builder_charter.py`, `simulation/l1_builder_name_screen.py` |
+| Sponsors | `simulation/l1_builder_charter.py` |
+| Founding and naming | `simulation/l1_builder_founding.py` |
+| Real foundings it draws on | `config/l1_founding_cases.json` |
 | Source tests | `simulation/l1_builder_adjudication.py` |
 | Recorded results | `simulation/receipts/ORION_L1__RECEIPT__BUILDER_INSTITUTION__v1.0__2026-12-24.json` |
-| Recorded name screen | `simulation/receipts/ORION_L1__RECEIPT__BUILDER_NAME_SCREEN__v1.0__2026-12-24.json` |
 | Tests | `tests/test_l1_builder_simulation.py` |
 
 Reproduce the build results in about a second:
@@ -73,37 +74,56 @@ instead. The two calendars are not reconciled, so this simulation gives duration
 One opening food store lasts the founding crew of four for 1,755 days. The Earth-side operator could therefore begin as a
 small part of the builder and grow as the crew did.
 
-## What kind of body, and its name
+## One sponsor or several
 
-**First half.** Five shuttle records and a probe record name what they belong to. All six open with "Orion Research", as
-in "Orion Research Fleet". The root is read from those records, not chosen.
+Sponsors leave at 1% to 10% a year and take one to four years to replace, over the shortest, reference and longest
+builds. One sponsor finishes the station 52% of the time on average and reaches 90% in only one of 12 cases. Two to eight
+sponsors reach 90% in the others. Several sponsors is therefore the likelier history, not a certain one.
 
-**Second half.** Twenty kinds of body were judged by the same rules:
+## What its founding would have named it
 
-| Evidence | Rules out |
-| --- | --- |
-| It built a station, bought equipment under warranty and flies a fleet | Treaties, councils, leagues, foundations |
-| Its work continues after construction | Program, Project |
-| Mission control proposes and the station disposes | Authority, Command |
+An earlier version of this study read "Orion Research" off the vessel records and picked a word that fitted. That was a
+deduction from labels made after the ships existed, so it could not show what the founders called themselves. This one
+simulates the founding.
 
-Whether one sponsor could have carried the work was simulated. Sponsors leave at 1% to 10% a year and take one to four
-years to replace, over the shortest, reference and longest builds. One sponsor finishes the station 52% of the time on
-average and reaches 90% in only one of 12 cases. Two to eight sponsors reach 90% in the others. That counts against
-Agency and Corporation without excluding them.
+1. Two to eight sponsors each send a delegate. There is no station yet.
+2. Each delegate thinks they are founding either one station or a body with wider work. Canon does not say which, so the
+   share is swept from none to all.
+3. Each proposes a name the way a real body with that purpose was named. The study uses 21 real foundings, 14 for one
+   facility and 7 for wider work.
+4. Delegates take up one another's proposals until all agree.
+5. The body lives through the build and may be renamed, at the rate the real bodies were (about 0.9% a year).
 
-Consortium is the only remaining word that itself means several bodies pooling resources. Institute and Organization still
-fit but say nothing about sponsors. All five surviving names were screened with NameService against 245 reserved names and
-the full text of canon. None collides. The derived name is **Orion Research Consortium**.
+| Delegates founding one station | Body takes the station's name | Commonest single outcome |
+| ---: | ---: | ---: |
+| None | 0% | 27% to 30% |
+| Half | 41% to 43% | 16% to 20% |
+| All | 86% | 24% to 33% |
 
-"Fleet Command", which the Station Commander reports to, then reads naturally as the command of the Orion Research Fleet.
-The Constancy record calls that ship the Fleet Command vessel. This is an inference and no source states it.
+**No name is derived.** A name would count at 90% of foundings, and no case comes near it. The word for the kind of body is
+the least certain part: "Consortium" never passes 12%, and the word changes during the build in 10% to 44% of runs.
+
+**The method was checked on the real cases.** Predicting each from the others gets 19 of 21 right on whether the body took
+its facility's name, and only 5 of 21 right on the word for the kind of body.
+The first score is flattering, because the cases were sorted by purpose with their names already known.
+
+### What this says about the evidence
+
+- **"Orion Research Fleet" does not name the parent.** It can be read as the research fleet of Orion Station. The craft
+  are also designated Orion Research Shuttle and Orion Research Probe, where "Research" describes the craft.
+- **English is not evidence either.** Station records are in English, but no source gives the founders' languages. CERN's
+  initials come from a French name. When NASA sought a station name in 1988, it asked for one that would translate into
+  its partners' languages. A proper name such as "Orion" can cross languages. A word such as "Consortium" gets translated.
+- **One fact would decide most of it:** whether the institution was founded for Orion alone or for wider work that came to
+  include it. Whether the station was already called Orion at the founding matters as well.
 
 ## Limits
 
-- "Orion Research" is better supported than "Consortium". The meanings given to the 20 words are declared in the model
-  file, and the funding result depends on assumed replacement times and an assumed 50% funding floor.
-- The parent body could have used a different name from its fleet. No source shows one.
-- Members, founders, officers, headquarters, site and founding year stay `UNKNOWN`. Nothing in the simulation tells
+- The real foundings were chosen by hand, and sorting them into one facility or wider work is a judgment. CERN and ILL are
+  arguable. The list is small and mostly European and American.
+- Delegates copy precedent. The simulation shows how such bodies tend to be named and cannot invent an unusual name.
+- The funding result depends on assumed replacement times and an assumed 50% funding floor.
+- The name, members, founders, officers, headquarters, site and founding year stay `UNKNOWN`. Nothing in the simulation tells
   candidates apart, so it does not supply them.
 - Only Earth supply is modeled. Codex's lunar supply option would cut Earth launches.
 - The split of mass between assemblies is unknown. Three splits were tried, and the livable-core result holds in each.
@@ -116,3 +136,6 @@ The Constancy record calls that ship the Fleet Command vessel. This is an infere
 - [GlobalSecurity](https://www.globalsecurity.org/military/systems/ship/cvn-78-specs.htm): about 100,000 long tons
 - [The Planetary Society](https://www.planetary.org/space-missions/apollo): 400,000 people at Apollo's peak
 - [NASA](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/): 42 assembly flights
+- [CERN](https://en.wikipedia.org/wiki/CERN) and
+  [NASA's 1988 naming memo](https://spaceflighthistory.blogspot.com/2016/09/naming-space-station-1988.html) on names and
+  languages. Each real founding carries its own source in `config/l1_founding_cases.json`

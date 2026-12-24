@@ -5,116 +5,379 @@
       "reference": 23.1,
       "shortest": 16.3
     },
-    "fleet_designations": {
-      "ORP-2_BETA_ARRAY": "Orion Research Probe",
-      "ORS-01_HELIOS": "Orion Research Fleet - Auxiliary Craft",
-      "ORS-02_LIORA": "Orion Research Fleet - Science Variant",
-      "ORS-03_ARCHIMEDES": "Orion Research Fleet - Engineering Variant",
-      "ORS-04_PIONEER": "Orion Research Fleet - Logistics Variant",
-      "ORS-05_LACEWING": "Orion Research Fleet - Exploration Variant"
+    "founding": {
+      "correct_on_real_foundings": {
+        "cases": 21,
+        "form": 5,
+        "whether_it_takes_the_facility_name": 19
+      },
+      "foundings_per_case": 1000,
+      "outcomes": [
+        {
+          "build_years": 16.3,
+          "commonest_outcome": {
+            "form": "Organization",
+            "share": 0.268,
+            "takes_the_stations_name": false
+          },
+          "delegates_founding_one_station": 0.0,
+          "form_changed_during_build": 0.133,
+          "forms": {
+            "Association": 0.118,
+            "Consortium": 0.115,
+            "Corporation": 0.02,
+            "Council": 0.133,
+            "Institute": 0.136,
+            "Laboratory": 0.132,
+            "Observatory": 0.053,
+            "Organization": 0.268,
+            "none": 0.025
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.0
+        },
+        {
+          "build_years": 23.1,
+          "commonest_outcome": {
+            "form": "Organization",
+            "share": 0.276,
+            "takes_the_stations_name": false
+          },
+          "delegates_founding_one_station": 0.0,
+          "form_changed_during_build": 0.169,
+          "forms": {
+            "Association": 0.135,
+            "Consortium": 0.119,
+            "Corporation": 0.023,
+            "Council": 0.125,
+            "Institute": 0.12,
+            "Laboratory": 0.103,
+            "Observatory": 0.064,
+            "Organization": 0.276,
+            "none": 0.035
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.0
+        },
+        {
+          "build_years": 78.4,
+          "commonest_outcome": {
+            "form": "Organization",
+            "share": 0.295,
+            "takes_the_stations_name": false
+          },
+          "delegates_founding_one_station": 0.0,
+          "form_changed_during_build": 0.434,
+          "forms": {
+            "Association": 0.085,
+            "Consortium": 0.083,
+            "Corporation": 0.081,
+            "Council": 0.061,
+            "Institute": 0.08,
+            "Laboratory": 0.082,
+            "Observatory": 0.151,
+            "Organization": 0.295,
+            "none": 0.082
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.0
+        },
+        {
+          "build_years": 16.3,
+          "commonest_outcome": {
+            "form": "Organization",
+            "share": 0.24,
+            "takes_the_stations_name": false
+          },
+          "delegates_founding_one_station": 0.25,
+          "form_changed_during_build": 0.126,
+          "forms": {
+            "Association": 0.089,
+            "Consortium": 0.107,
+            "Corporation": 0.043,
+            "Council": 0.084,
+            "Institute": 0.109,
+            "Joint Undertaking": 0.019,
+            "Laboratory": 0.076,
+            "Observatory": 0.068,
+            "Organization": 0.285,
+            "Project": 0.015,
+            "none": 0.105
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.229
+        },
+        {
+          "build_years": 23.1,
+          "commonest_outcome": {
+            "form": "Organization",
+            "share": 0.231,
+            "takes_the_stations_name": false
+          },
+          "delegates_founding_one_station": 0.25,
+          "form_changed_during_build": 0.183,
+          "forms": {
+            "Association": 0.079,
+            "Consortium": 0.117,
+            "Corporation": 0.065,
+            "Council": 0.077,
+            "Institute": 0.118,
+            "Joint Undertaking": 0.016,
+            "Laboratory": 0.075,
+            "Observatory": 0.072,
+            "Organization": 0.28,
+            "Project": 0.008,
+            "none": 0.093
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.211
+        },
+        {
+          "build_years": 78.4,
+          "commonest_outcome": {
+            "form": "Organization",
+            "share": 0.237,
+            "takes_the_stations_name": false
+          },
+          "delegates_founding_one_station": 0.25,
+          "form_changed_during_build": 0.444,
+          "forms": {
+            "Association": 0.048,
+            "Consortium": 0.07,
+            "Corporation": 0.085,
+            "Council": 0.035,
+            "Institute": 0.072,
+            "Joint Undertaking": 0.007,
+            "Laboratory": 0.064,
+            "Observatory": 0.176,
+            "Organization": 0.293,
+            "Project": 0.005,
+            "none": 0.145
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.21
+        },
+        {
+          "build_years": 16.3,
+          "commonest_outcome": {
+            "form": "none",
+            "share": 0.157,
+            "takes_the_stations_name": true
+          },
+          "delegates_founding_one_station": 0.5,
+          "form_changed_during_build": 0.108,
+          "forms": {
+            "Association": 0.066,
+            "Consortium": 0.112,
+            "Corporation": 0.082,
+            "Council": 0.057,
+            "Institute": 0.102,
+            "Joint Undertaking": 0.033,
+            "Laboratory": 0.061,
+            "Observatory": 0.069,
+            "Organization": 0.211,
+            "Project": 0.034,
+            "none": 0.173
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.414
+        },
+        {
+          "build_years": 23.1,
+          "commonest_outcome": {
+            "form": "none",
+            "share": 0.162,
+            "takes_the_stations_name": true
+          },
+          "delegates_founding_one_station": 0.5,
+          "form_changed_during_build": 0.173,
+          "forms": {
+            "Association": 0.069,
+            "Consortium": 0.085,
+            "Corporation": 0.089,
+            "Council": 0.059,
+            "Institute": 0.086,
+            "Joint Undertaking": 0.031,
+            "Laboratory": 0.062,
+            "Observatory": 0.096,
+            "Organization": 0.22,
+            "Project": 0.027,
+            "none": 0.176
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.42
+        },
+        {
+          "build_years": 78.4,
+          "commonest_outcome": {
+            "form": "Organization",
+            "share": 0.197,
+            "takes_the_stations_name": false
+          },
+          "delegates_founding_one_station": 0.5,
+          "form_changed_during_build": 0.424,
+          "forms": {
+            "Association": 0.026,
+            "Consortium": 0.044,
+            "Corporation": 0.13,
+            "Council": 0.037,
+            "Institute": 0.051,
+            "Joint Undertaking": 0.025,
+            "Laboratory": 0.033,
+            "Observatory": 0.158,
+            "Organization": 0.298,
+            "Project": 0.027,
+            "none": 0.171
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.434
+        },
+        {
+          "build_years": 16.3,
+          "commonest_outcome": {
+            "form": "none",
+            "share": 0.255,
+            "takes_the_stations_name": true
+          },
+          "delegates_founding_one_station": 0.75,
+          "form_changed_during_build": 0.115,
+          "forms": {
+            "Association": 0.047,
+            "Consortium": 0.074,
+            "Corporation": 0.118,
+            "Council": 0.036,
+            "Institute": 0.063,
+            "Joint Undertaking": 0.037,
+            "Laboratory": 0.033,
+            "Observatory": 0.096,
+            "Organization": 0.183,
+            "Project": 0.05,
+            "none": 0.263
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.631
+        },
+        {
+          "build_years": 23.1,
+          "commonest_outcome": {
+            "form": "none",
+            "share": 0.231,
+            "takes_the_stations_name": true
+          },
+          "delegates_founding_one_station": 0.75,
+          "form_changed_during_build": 0.154,
+          "forms": {
+            "Association": 0.029,
+            "Consortium": 0.07,
+            "Corporation": 0.108,
+            "Council": 0.041,
+            "Institute": 0.083,
+            "Joint Undertaking": 0.046,
+            "Laboratory": 0.023,
+            "Observatory": 0.104,
+            "Organization": 0.21,
+            "Project": 0.045,
+            "none": 0.241
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.631
+        },
+        {
+          "build_years": 78.4,
+          "commonest_outcome": {
+            "form": "none",
+            "share": 0.202,
+            "takes_the_stations_name": true
+          },
+          "delegates_founding_one_station": 0.75,
+          "form_changed_during_build": 0.407,
+          "forms": {
+            "Association": 0.019,
+            "Consortium": 0.038,
+            "Corporation": 0.13,
+            "Council": 0.014,
+            "Institute": 0.048,
+            "Joint Undertaking": 0.031,
+            "Laboratory": 0.022,
+            "Observatory": 0.185,
+            "Organization": 0.256,
+            "Project": 0.03,
+            "none": 0.227
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.654
+        },
+        {
+          "build_years": 16.3,
+          "commonest_outcome": {
+            "form": "none",
+            "share": 0.327,
+            "takes_the_stations_name": true
+          },
+          "delegates_founding_one_station": 1.0,
+          "form_changed_during_build": 0.1,
+          "forms": {
+            "Consortium": 0.07,
+            "Corporation": 0.134,
+            "Institute": 0.057,
+            "Joint Undertaking": 0.059,
+            "Observatory": 0.105,
+            "Organization": 0.168,
+            "Project": 0.077,
+            "none": 0.33
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.857
+        },
+        {
+          "build_years": 23.1,
+          "commonest_outcome": {
+            "form": "none",
+            "share": 0.319,
+            "takes_the_stations_name": true
+          },
+          "delegates_founding_one_station": 1.0,
+          "form_changed_during_build": 0.154,
+          "forms": {
+            "Consortium": 0.066,
+            "Corporation": 0.146,
+            "Institute": 0.049,
+            "Joint Undertaking": 0.058,
+            "Observatory": 0.118,
+            "Organization": 0.18,
+            "Project": 0.061,
+            "none": 0.322
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.858
+        },
+        {
+          "build_years": 78.4,
+          "commonest_outcome": {
+            "form": "none",
+            "share": 0.243,
+            "takes_the_stations_name": true
+          },
+          "delegates_founding_one_station": 1.0,
+          "form_changed_during_build": 0.418,
+          "forms": {
+            "Consortium": 0.033,
+            "Corporation": 0.148,
+            "Institute": 0.036,
+            "Joint Undertaking": 0.032,
+            "Observatory": 0.215,
+            "Organization": 0.247,
+            "Project": 0.033,
+            "none": 0.256
+          },
+          "settled": false,
+          "takes_the_stations_name": 0.855
+        }
+      ],
+      "renamings_per_year": 0.0086,
+      "settles_on_a_name": false,
+      "share_needed_to_settle": 0.9
     },
-    "forms": [
-      {
-        "form": "Accord",
-        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Compact",
-        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Concord",
-        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Pact",
-        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Assembly",
-        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Synod",
-        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Council",
-        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "League",
-        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Union",
-        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Alliance",
-        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Authority",
-        "reason": "Mission control proposes and the station disposes",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Command",
-        "reason": "Mission control proposes and the station disposes",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Program",
-        "reason": "Resupply, relief and mission control continue after the station is finished",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Project",
-        "reason": "Resupply, relief and mission control continue after the station is finished",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Foundation",
-        "reason": "It built a station, bought equipment and flies a fleet, so it employs and owns",
-        "verdict": "ruled_out"
-      },
-      {
-        "form": "Agency",
-        "reason": "One sponsor does not reliably outlast the build in most funding cases",
-        "verdict": "disfavored"
-      },
-      {
-        "form": "Corporation",
-        "reason": "One sponsor does not reliably outlast the build in most funding cases",
-        "verdict": "disfavored"
-      },
-      {
-        "form": "Institute",
-        "reason": "Fits, but the word does not say that several bodies sponsor it",
-        "verdict": "possible"
-      },
-      {
-        "form": "Organization",
-        "reason": "Fits, but the word does not say that several bodies sponsor it",
-        "verdict": "possible"
-      },
-      {
-        "form": "Consortium",
-        "reason": "The word itself means several bodies pooling resources, which the build requires",
-        "verdict": "implied"
-      }
-    ],
     "funding": {
       "longest": [
         {
@@ -303,7 +566,6 @@
         }
       ]
     },
-    "name_root": "Orion Research",
     "one_sponsor": {
       "best_finish_rate": 0.91,
       "cases": 12,

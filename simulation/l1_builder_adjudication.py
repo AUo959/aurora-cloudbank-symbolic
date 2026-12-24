@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from l1_builder import BuilderSimulation
-from l1_builder_charter import fleet_designations, funding_table, judge_forms, one_sponsor_record, shared_root
+from l1_builder_charter import funding_table, one_sponsor_record
+from l1_builder_founding import founding_study
 from l1_builder_model import (
     DAYS_PER_MONTH,
     MASS_SPLITS,
@@ -144,7 +145,7 @@ def handover(model: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def body(model: Dict[str, Any], sizes: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Derive the kind of body and the first half of its name."""
+    """Test how many sponsors the build needs and what name its founding would produce."""
     spans = [row["years_to_full_mass"] for row in sizes]
     lengths = {
         "shortest": min(low for low, _ in spans),
@@ -158,14 +159,11 @@ def body(model: Dict[str, Any], sizes: List[Dict[str, Any]]) -> Dict[str, Any]:
     }
     tables = {name: funding_table(model, round(length * MONTHS_PER_YEAR)) for name, length in lengths.items()}
     record = one_sponsor_record(tables.values())
-    designations = fleet_designations(model)
     return {
         "build_years_tested": lengths,
         "funding": tables,
         "one_sponsor": record,
-        "forms": judge_forms(model, record["many_sponsors_needed"]),
-        "fleet_designations": designations,
-        "name_root": shared_root(designations.values()),
+        "founding": founding_study(tuple(lengths.values())),
     }
 
 

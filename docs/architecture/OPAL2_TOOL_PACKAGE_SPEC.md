@@ -214,7 +214,8 @@ process, never in the host:
 - a read-only host filesystem: before anything else (while it is still
   single-threaded) the worker bind-mounts the staging directory, remounts every
   other mount except `/proc` read-only, then pivots into a fresh root that
-  holds only the staging directory (writable), the system library and
+  holds only a copy of the staging directory on a size-limited tmpfs
+  (writable, at most `disk_bytes` and a matching inode count), the system library and
   interpreter paths (`/usr`, `/lib*`, `sys.prefix`, `sys.path`, read-only) and
   `/dev/null`, `/dev/zero`, `/dev/random`, `/dev/urandom`. Other host files,
   including FIFOs and pathname sockets, and `/proc` are not visible at all. It
@@ -226,7 +227,8 @@ process, never in the host:
   environment and no bytecode writes;
 - hard `setrlimit` limits on CPU seconds, address space (`memory_bytes` on
   top of what the trusted runtime has already reserved when the limits are
-  set), file size and open files, no core dumps, and a host-enforced wall-clock timeout
+  set), file size and open files, no core dumps, a staging quota (`disk_bytes`) and a host-enforced
+  wall-clock timeout
   (`IsolationLimits`);
 - an audit hook that refuses sockets, new processes, `ctypes`, tracing hooks
   and writes outside the staging directory. Every path a file event changes is

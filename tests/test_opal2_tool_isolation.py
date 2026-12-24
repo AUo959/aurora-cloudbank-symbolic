@@ -462,3 +462,18 @@ def test_host_system_v_shared_memory_is_unreachable(tmp_path):
     finally:
         libc.shmctl(segment, 0, None)  # IPC_RMID
     assert run.results[0]["error"]["type"] == "PermissionError"
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_staging_has_an_aggregate_size_quota(tmp_path):
+    """Many files under the per-file limit still stop at the staging quota, and nothing reaches the host."""
+    body = (
+        "        for index in range(64):\n"
+        "            with open(f'fill-{index}.bin', 'wb') as handle:\n"
+        "                handle.write(b'x' * 4096)"
+    )
+    limits = IsolationLimits(file_bytes=4096, disk_bytes=128 * 1024)
+    run = run_isolated(_probe_package(tmp_path, body), [SAMPLE], limits=limits)
+    assert "No space left on device" in run.results[0]["error"]["message"]

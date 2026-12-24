@@ -70,6 +70,7 @@ class IsolationLimits:
     file_bytes: int = 4 * 1024 * 1024
     open_files: int = 64
     wall_seconds: float = 30.0
+    disk_bytes: int = 32 * 1024 * 1024  # total size of the worker's staging directory (a size-limited tmpfs)
 
     def to_dict(self) -> dict[str, Any]:
         """Return the limits as JSON-compatible data."""
@@ -79,6 +80,7 @@ class IsolationLimits:
             "file_bytes": self.file_bytes,
             "open_files": self.open_files,
             "wall_seconds": self.wall_seconds,
+            "disk_bytes": self.disk_bytes,
         }
 
 

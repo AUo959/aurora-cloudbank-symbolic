@@ -34,6 +34,7 @@ import json
 import os
 import re
 import resource
+import shutil
 import sys
 import traceback
 
@@ -136,9 +137,10 @@ def _skipped(point: str, root: str) -> bool:
     return any(point == base or point.startswith(base.rstrip("/") + "/") for base in (root, "/proc"))
 
 
-def _mount(libc, source: str | None, target: str, flags: int, kind: str | None = None) -> None:
+def _mount(libc, source: str | None, target: str, flags: int, kind: str | None = None, data: str = "") -> None:
     encoded = None if source is None else source.encode()
-    if libc.mount(encoded, target.encode(), None if kind is None else kind.encode(), flags, None) != 0:
+    options = data.encode() or None
+    if libc.mount(encoded, target.encode(), None if kind is None else kind.encode(), flags, options) != 0:
         errno = ctypes.get_errno()
         raise IsolationSetupError(f"OPI-I005 cannot mount {target}: {os.strerror(errno)}")
 
@@ -185,15 +187,25 @@ def _show(libc, view: str, path: str) -> None:
     _mount(libc, None, target, _MS_REMOUNT | _MS_BIND | _MS_RDONLY | _kept_flags(path))
 
 
-def _enter_view(libc, root: str, visible: list[str]) -> None:
-    """Pivot into a fresh root that holds only staging (writable) and ``visible`` (read-only)."""
+def _stage_copy(libc, root: str, target: str, disk_bytes: int) -> None:
+    """Give staging a size-limited tmpfs, so package code cannot fill the host disk, and copy staging into it."""
+    os.makedirs(target, exist_ok=True)
+    inodes = max(256, disk_bytes // 4096)
+    _mount(libc, "tmpfs", target, 0, "tmpfs", f"size={disk_bytes},nr_inodes={inodes},mode=0700")
+    try:
+        shutil.copytree(root, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns(_VIEW_DIR))
+    except OSError as exc:
+        raise IsolationSetupError(f"OPI-I005 staging does not fit in {disk_bytes} bytes: {exc}") from exc
+
+
+def _enter_view(libc, root: str, visible: list[str], disk_bytes: int) -> None:
+    """Pivot into a fresh root holding a size-limited copy of staging (writable) and ``visible`` (read-only)."""
     view = os.path.join(root, _VIEW_DIR)
     os.makedirs(view, exist_ok=True)
     _mount(libc, "tmpfs", view, 0, "tmpfs")
     for path in [*visible, *_DEVICES]:
         _show(libc, view, path)
-    os.makedirs(view + root, exist_ok=True)
-    _mount(libc, root, view + root, _MS_BIND)  # not recursive: the view itself is left out
+    _stage_copy(libc, root, view + root, disk_bytes)
     _mount(libc, None, view, _MS_REMOUNT | _MS_RDONLY, "tmpfs")
     os.chdir(view)
     number = _PIVOT_ROOT.get(os.uname().machine)
@@ -202,7 +214,7 @@ def _enter_view(libc, root: str, visible: list[str]) -> None:
     os.chdir(root)
 
 
-def _lock_filesystem(root: str) -> None:
+def _lock_filesystem(root: str, disk_bytes: int) -> None:
     """Pivot into a read-only view of the host without /proc or other host files, then lock it."""
     libc = ctypes.CDLL(None, use_errno=True)
     _PROC["self"] = os.open("/proc/self", os.O_RDONLY | os.O_DIRECTORY)
@@ -212,7 +224,7 @@ def _lock_filesystem(root: str) -> None:
     for point in _mount_points():
         if not _skipped(point, root):
             _mount(libc, None, point, _MS_REMOUNT | _MS_BIND | _MS_RDONLY | _kept_flags(point))
-    _enter_view(libc, root, visible)
+    _enter_view(libc, root, visible, disk_bytes)
     try:
         os.unshare(os.CLONE_NEWUSER | os.CLONE_NEWNS)
         _write_proc("setgroups", "deny")
@@ -461,7 +473,7 @@ def _fork_allowed() -> bool:
 def _probe() -> dict:
     """Check, in the current directory, that this host lets the worker lock the filesystem read-only."""
     root = os.path.realpath(os.getcwd())
-    _lock_filesystem(root)
+    _lock_filesystem(root, 4 * 1024 * 1024)
     _close_proc()
     _install_seccomp()
     if _fork_allowed():
@@ -481,7 +493,9 @@ def _run_request(request: dict) -> dict:
     for path in request["extra_paths"]:
         sys.path.insert(0, path)
     sys.path.insert(0, root)
-    _lock_filesystem(root)  # first: unshare(CLONE_NEWUSER) needs a single-threaded process
+    _lock_filesystem(
+        root, request["limits"]["disk_bytes"]
+    )  # first: unshare(CLONE_NEWUSER) needs a single-threaded process
     if request["environment"] == "aurora":
         _preload_aurora_core()
     _apply_limits(request["limits"])

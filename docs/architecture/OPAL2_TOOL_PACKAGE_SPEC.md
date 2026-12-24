@@ -213,9 +213,14 @@ process, never in the host:
   no reachable network interface and nothing it starts can outlive it;
 - a read-only host filesystem: before anything else (while it is still
   single-threaded) the worker bind-mounts the staging directory, remounts every
-  other mount except `/proc` read-only, and then enters a nested user and mount
-  namespace, which locks those read-only mounts so code in the child cannot
-  remount them writable. If any step fails the run is refused (`OPI-I005`);
+  other mount except `/proc` read-only, then pivots into a fresh root that
+  holds only the staging directory (writable), the system library and
+  interpreter paths (`/usr`, `/lib*`, `sys.prefix`, `sys.path`, read-only) and
+  `/dev/null`, `/dev/zero`, `/dev/random`, `/dev/urandom`. Other host files,
+  including FIFOs and pathname sockets, and `/proc` are not visible at all. It
+  then enters a nested user and mount namespace, which locks those mounts so
+  code in the child cannot change them. If any step fails the run is refused
+  (`OPI-I005`);
 - `python -I` in a fresh staging directory holding only the package's `src/`
   members, an OPAL2 core and the worker (`isolation_worker.py`), with an empty
   environment and no bytecode writes;

@@ -1,6 +1,7 @@
 """Tests for isolated activation and clean-room conformance of OPAL2 packages (#1304 Phase 3)."""
 
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -119,7 +120,7 @@ def test_clean_room_conformance_passes_for_the_builtin_package(builtin):
 def test_isolated_code_cannot_reach_the_network_processes_or_host_files(tmp_path, body, fragment):
     """Sockets, new processes, writes outside staging and awaited I/O fail inside the run."""
     escape = tmp_path / "escape.txt"
-    run = run_isolated(_probe_package(tmp_path, body.format(escape=str(escape), parent=str(tmp_path))), [SAMPLE])
+    run = run_isolated(_probe_package(tmp_path, body.format(escape=str(escape), parent="..")), [SAMPLE])
     assert fragment in run.results[0]["error"]["message"]
     assert not escape.exists()
 
@@ -137,11 +138,27 @@ def test_isolated_code_cannot_reach_the_network_processes_or_host_files(tmp_path
     ids=["disabled-hook-open", "disabled-hook-mkdir"],
 )
 def test_host_files_stay_read_only_even_with_the_audit_hook_disabled(tmp_path, body):
-    """The read-only mount namespace, not the Python hook, keeps package code from writing host files."""
-    escape = tmp_path / "escape"
+    """The read-only mount namespace, not the Python hook, keeps package code from writing visible host paths."""
+    escape = Path(sys.prefix) / f"opal-escape-{tmp_path.name}"
     run = run_isolated(_probe_package(tmp_path, body.format(escape=str(escape))), [SAMPLE])
     assert "Read-only file system" in run.results[0]["error"]["message"]
     assert not escape.exists()
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_host_fifos_and_other_host_files_are_not_visible(tmp_path):
+    """Outside staging the worker sees only system and interpreter paths, so a host FIFO cannot be opened."""
+    fifo = tmp_path / "host.fifo"
+    os.mkfifo(fifo)
+    body = (
+        "        import __main__, os\n"
+        "        __main__._write_problem = lambda *args: None\n"
+        f"        os.open({str(fifo)!r}, os.O_WRONLY | os.O_NONBLOCK)"
+    )
+    run = run_isolated(_probe_package(tmp_path, body), [SAMPLE])
+    assert run.results[0]["error"]["type"] == "FileNotFoundError"
 
 
 @NEEDS_ISOLATION

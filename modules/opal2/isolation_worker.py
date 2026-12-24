@@ -9,10 +9,13 @@ rest of the repository.
 Before it imports any package code it:
 
 * first, while it is still single-threaded, makes every mount read-only except
-  the staging directory (the host starts it in a new mount namespace), then enters a nested user and mount namespace so
-  those read-only mounts are locked and cannot be remounted writable;
+  the staging directory (the host starts it in a new mount namespace), pivots into
+  a fresh root that shows only staging, the system library and interpreter paths
+  and a few devices (no /proc, no other host files), then enters a nested user and
+  mount namespace so those mounts are locked;
 * installs a seccomp filter (enforced by the kernel, irremovable) that refuses
-  new processes, exec, mounts, namespace changes and ptrace, allowing threads;
+  new processes, exec, mounts, namespace changes, ptrace, socket() and io_uring,
+  allowing threads;
 * sets hard resource limits (CPU seconds, address space, file size, open files,
   no core dumps);
 * installs an audit hook that refuses sockets, new processes, ``ctypes``,
@@ -133,26 +136,83 @@ def _skipped(point: str, root: str) -> bool:
     return any(point == base or point.startswith(base.rstrip("/") + "/") for base in (root, "/proc"))
 
 
-def _mount(libc, source: str | None, target: str, flags: int) -> None:
+def _mount(libc, source: str | None, target: str, flags: int, kind: str | None = None) -> None:
     encoded = None if source is None else source.encode()
-    if libc.mount(encoded, target.encode(), None, flags, None) != 0:
+    if libc.mount(encoded, target.encode(), None if kind is None else kind.encode(), flags, None) != 0:
         errno = ctypes.get_errno()
-        raise IsolationSetupError(f"OPI-I005 cannot make {target} read-only: {os.strerror(errno)}")
+        raise IsolationSetupError(f"OPI-I005 cannot mount {target}: {os.strerror(errno)}")
+
+
+_VIEW_DIR = ".opal_view"
+# host paths that stay visible (read-only) inside the worker's root besides the interpreter's own paths
+_SYSTEM_PATHS = ("/usr", "/lib", "/lib64", "/lib32", "/libx32")
+_DEVICES = ("/dev/null", "/dev/zero", "/dev/random", "/dev/urandom")
+_PIVOT_ROOT = {"x86_64": 155, "aarch64": 41}
+_MNT_DETACH = 0x2
+_PROC: dict[str, int] = {}  # /proc/self of this process, opened before the root changes; closed before tool code
 
 
 def _write_proc(name: str, text: str) -> None:
-    with open(f"/proc/self/{name}", "w", encoding="ascii") as handle:
+    descriptor = os.open(name, os.O_WRONLY, dir_fd=_PROC["self"])
+    with open(descriptor, "w", encoding="ascii") as handle:
         handle.write(text)
 
 
+def _visible_paths(root: str) -> list[str]:
+    """Return the host paths the worker may still read: system libraries, the interpreter and its sys.path."""
+    candidates = {sys.prefix, sys.base_prefix, sys.exec_prefix, *_SYSTEM_PATHS, *sys.path}
+    inside = root.rstrip("/") + "/"
+    paths = {path for path in candidates if path and os.path.isabs(path) and os.path.lexists(path)}
+    return sorted(path for path in paths if path != root and not path.startswith(inside))
+
+
+def _show(libc, view: str, path: str) -> None:
+    """Make ``path`` visible at the same place inside ``view``: a symlink stays a symlink, the rest is bound."""
+    target = view + path
+    if os.path.islink(path):
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        if not os.path.lexists(target):
+            os.symlink(os.readlink(path), target)
+        return
+    if os.path.isdir(path):
+        os.makedirs(target, exist_ok=True)
+    elif os.path.exists(path):
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        open(target, "a", encoding="ascii").close()  # a bind target for a single file
+    else:
+        return
+    _mount(libc, path, target, _MS_BIND | _MS_REC)
+    _mount(libc, None, target, _MS_REMOUNT | _MS_BIND | _MS_RDONLY | _kept_flags(path))
+
+
+def _enter_view(libc, root: str, visible: list[str]) -> None:
+    """Pivot into a fresh root that holds only staging (writable) and ``visible`` (read-only)."""
+    view = os.path.join(root, _VIEW_DIR)
+    os.makedirs(view, exist_ok=True)
+    _mount(libc, "tmpfs", view, 0, "tmpfs")
+    for path in [*visible, *_DEVICES]:
+        _show(libc, view, path)
+    os.makedirs(view + root, exist_ok=True)
+    _mount(libc, root, view + root, _MS_BIND)  # not recursive: the view itself is left out
+    _mount(libc, None, view, _MS_REMOUNT | _MS_RDONLY, "tmpfs")
+    os.chdir(view)
+    number = _PIVOT_ROOT.get(os.uname().machine)
+    if number is None or libc.syscall(number, b".", b".") != 0 or libc.umount2(b".", _MNT_DETACH) != 0:
+        raise IsolationSetupError(f"OPI-I005 cannot change the worker's root: {os.strerror(ctypes.get_errno())}")
+    os.chdir(root)
+
+
 def _lock_filesystem(root: str) -> None:
-    """Remount everything except staging read-only, then lock those mounts in a nested namespace."""
+    """Pivot into a read-only view of the host without /proc or other host files, then lock it."""
     libc = ctypes.CDLL(None, use_errno=True)
+    _PROC["self"] = os.open("/proc/self", os.O_RDONLY | os.O_DIRECTORY)
+    visible = _visible_paths(root)
     _mount(libc, root, root, _MS_BIND | _MS_REC)
     os.chdir(root)  # the old working directory still points into the mount that becomes read-only
     for point in _mount_points():
         if not _skipped(point, root):
             _mount(libc, None, point, _MS_REMOUNT | _MS_BIND | _MS_RDONLY | _kept_flags(point))
+    _enter_view(libc, root, visible)
     try:
         os.unshare(os.CLONE_NEWUSER | os.CLONE_NEWNS)
         _write_proc("setgroups", "deny")
@@ -160,6 +220,12 @@ def _lock_filesystem(root: str) -> None:
         _write_proc("gid_map", "0 0 1")
     except OSError as exc:
         raise IsolationSetupError(f"OPI-I005 cannot lock the read-only mounts: {exc}") from exc
+
+
+def _close_proc() -> None:
+    descriptor = _PROC.pop("self", None)
+    if descriptor is not None:
+        os.close(descriptor)
 
 
 def _seccomp_program(arch: int, clone: int, clone3: int, denied: tuple) -> list[tuple[int, int, int, int]]:
@@ -211,11 +277,11 @@ def _install_seccomp() -> None:
 def _address_space_in_use() -> int:
     """Return this process's current virtual size in bytes (0 when /proc is unavailable)."""
     try:
-        with open("/proc/self/status", encoding="ascii") as status:
+        with open(os.open("status", os.O_RDONLY, dir_fd=_PROC["self"]), encoding="ascii") as status:
             for line in status:
                 if line.startswith("VmSize:"):
                     return int(line.split()[1]) * 1024
-    except (OSError, ValueError, IndexError):
+    except (OSError, ValueError, IndexError, KeyError):
         return 0
     return 0
 
@@ -387,6 +453,7 @@ def _probe() -> dict:
     """Check, in the current directory, that this host lets the worker lock the filesystem read-only."""
     root = os.path.realpath(os.getcwd())
     _lock_filesystem(root)
+    _close_proc()
     _install_seccomp()
     if _fork_allowed():
         return {"ok": False, "error": {"type": "IsolationSetupError", "message": "OPI-I005 fork was not refused"}}
@@ -409,6 +476,7 @@ def _run_request(request: dict) -> dict:
     if request["environment"] == "aurora":
         _preload_aurora_core()
     _apply_limits(request["limits"])
+    _close_proc()  # tool code gets no handle on /proc
     _install_seccomp()
     _install_hook(root)
     module = __import__(f"opal2_pkg.tools.{request['module']}", fromlist=[request["class"]])

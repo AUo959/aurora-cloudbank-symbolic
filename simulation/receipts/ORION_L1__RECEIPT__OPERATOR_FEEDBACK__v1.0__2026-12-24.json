@@ -1,0 +1,396 @@
+{
+  "canon_status": "run_state",
+  "growth_cases": [
+    {
+      "by_seed": [
+        {
+          "accepted_on_days": [
+            1
+          ],
+          "refusals": [
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts"
+          ]
+        },
+        {
+          "accepted_on_days": [
+            1
+          ],
+          "refusals": [
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts"
+          ]
+        },
+        {
+          "accepted_on_days": [
+            1
+          ],
+          "refusals": [
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts",
+            "life_support_waiting_for_parts"
+          ]
+        }
+      ],
+      "shelf_days": 0,
+      "waves_proposed": [
+        6,
+        6,
+        6
+      ]
+    },
+    {
+      "by_seed": [
+        {
+          "accepted_on_days": [
+            1,
+            271,
+            601
+          ],
+          "refusals": []
+        },
+        {
+          "accepted_on_days": [
+            1,
+            271,
+            601
+          ],
+          "refusals": []
+        },
+        {
+          "accepted_on_days": [
+            1,
+            421,
+            811
+          ],
+          "refusals": []
+        }
+      ],
+      "shelf_days": 180,
+      "waves_proposed": [
+        6,
+        6,
+        6
+      ]
+    }
+  ],
+  "layer": "L1",
+  "live_station": {
+    "days": 360,
+    "inspections": 77,
+    "matches_standalone_run": true,
+    "messages_through_the_station": 192,
+    "operator_summary": {
+      "arrivals": 36,
+      "arrived_without_room_kg": 72774,
+      "complement_end": 84,
+      "complement_start": 78,
+      "days": 360,
+      "event_counts": {
+        "crew_departed": 30,
+        "crew_joined": 36,
+        "expansion_accepted": 2,
+        "expansion_proposed": 2,
+        "fault_found": 188,
+        "launched": 15,
+        "personnel_approved": 78,
+        "personnel_deferred": 3,
+        "personnel_requested": 79,
+        "shipment_received": 13
+      },
+      "faults_still_waiting": 0,
+      "faults_that_waited": 0,
+      "first_food_short_day": null,
+      "food_short_days": 0,
+      "loaded_kg": {
+        "food": 66417,
+        "spares": 551594,
+        "water": 17811
+      },
+      "longest_wait_days": {
+        "computing": 0,
+        "heat_rejection": 0,
+        "life_support": 0,
+        "power": 0
+      },
+      "median_days_to_fill": 246,
+      "min_food_cover_days": 42.3,
+      "overdue_person_days": 1698,
+      "parts_replaced": 188,
+      "replay_digest": "1c0584d332959455cda39f813031345926729253929cd86809be86d526e97cd6",
+      "scenario": "sourced-baseline",
+      "seed": 42,
+      "spares_backlog_kg": 36250,
+      "spares_met_share": 0.919,
+      "vacant_person_days": 2248,
+      "water_short_days": 0
+    }
+  },
+  "parts_cases": [
+    {
+      "faults_found": [
+        542,
+        557,
+        531
+      ],
+      "faults_that_waited": [
+        542,
+        556,
+        531
+      ],
+      "longest_wait_days": 98,
+      "one_launch_lost": false,
+      "replay_digests": [
+        "09d38b312dd43b93ee38b0966a21dcac545dde09d7c70437a040586fde6ce813",
+        "3f338a23ba2a43cecf75be286bf380ddb2473a0b3e7311d888bf735f15c4252e",
+        "b6a60e440a7c1a0a72cdbc5bd31fcb903bc573a134a7b09522b5e1dae4f90dd5"
+      ],
+      "shelf_days": 0,
+      "supply": "ordered"
+    },
+    {
+      "faults_found": [
+        542,
+        557,
+        531
+      ],
+      "faults_that_waited": [
+        310,
+        323,
+        320
+      ],
+      "longest_wait_days": 63,
+      "one_launch_lost": false,
+      "replay_digests": [
+        "0a08baab8baa8ebf6067f0056feb246b69725267ab1b4e28d4f4a9cd3c185d04",
+        "28836afcd2d54e61d8d3f42bc3e09cc7a28d4f73f6e8cfc264f7f35b049f764d",
+        "305a22e7af253e9e49a270db33b497b42adff5a2f13496adeaa590b08919318a"
+      ],
+      "shelf_days": 60,
+      "supply": "ordered"
+    },
+    {
+      "faults_found": [
+        542,
+        557,
+        531
+      ],
+      "faults_that_waited": [
+        10,
+        10,
+        7
+      ],
+      "longest_wait_days": 27,
+      "one_launch_lost": false,
+      "replay_digests": [
+        "e7ddd483dd27fbbc5b6bedb0e8c782d66b448775a66c5b5ef1b0cb63ec598277",
+        "3c193fd5d3de4be9cf342295416fb7ed357e9fd18311c42d2a3fe942ab23a4f5",
+        "cf99d01c2113c9fd29b0347b0bbfdf6265590a947dc9a9fc583d28c81674d74c"
+      ],
+      "shelf_days": 120,
+      "supply": "ordered"
+    },
+    {
+      "faults_found": [
+        542,
+        557,
+        531
+      ],
+      "faults_that_waited": [
+        0,
+        0,
+        0
+      ],
+      "longest_wait_days": 0,
+      "one_launch_lost": false,
+      "replay_digests": [
+        "47570af508b117523381f0da2c12d57515e7fa5870ef85cbaa8a95a18eab95f5",
+        "a8c5fb203038bd39b7a86ccd92041d32e702f252b87cdbf5f7c3f835b3f43462",
+        "40f0abe627bbf874e63a917b3278c11eeb57113afa2fe9f46d3b411baac8edea"
+      ],
+      "shelf_days": 180,
+      "supply": "ordered"
+    },
+    {
+      "faults_found": [
+        542,
+        557,
+        531
+      ],
+      "faults_that_waited": [
+        513,
+        499,
+        396
+      ],
+      "longest_wait_days": 262,
+      "one_launch_lost": false,
+      "replay_digests": [
+        "5159d0dd3c35f6516b96ae79fd5553269f04d876e4a99a1a59a33100c790b216",
+        "c0c1b6780df3b8d882074b8a3334cde2beb3342fe1675075fa1b6a5de7372a5a",
+        "5f157ff42a1d3c4371b5758b09f1eec41c9a2f21329a4f85ec87273cf257bf7e"
+      ],
+      "shelf_days": 0,
+      "supply": "scheduled"
+    },
+    {
+      "faults_found": [
+        542,
+        557,
+        531
+      ],
+      "faults_that_waited": [
+        240,
+        303,
+        136
+      ],
+      "longest_wait_days": 204,
+      "one_launch_lost": false,
+      "replay_digests": [
+        "ee7c86158f7125f76eb4be893f82cce7db641bd3e900e91f90d02d6ad8c41f75",
+        "93aad81e5ed7bfeb477f282266d4769eba3617fa67b4bbea66a30f476dc77e54",
+        "10827fe95476252256f9b5d03d38c2df8578775ccf51f0f4f4b040658c371ece"
+      ],
+      "shelf_days": 60,
+      "supply": "scheduled"
+    },
+    {
+      "faults_found": [
+        542,
+        557,
+        531
+      ],
+      "faults_that_waited": [
+        70,
+        73,
+        15
+      ],
+      "longest_wait_days": 145,
+      "one_launch_lost": false,
+      "replay_digests": [
+        "5d44dce2bdbcc2115e0aff422d8fb2327fabffe1ae52b19e96b2e40347d0213c",
+        "5b9f5f2746a94341338b0e175da8848ddbf500eb72907024642801e88410341c",
+        "dbd996cac8c553a560b94e6bdfa9dec2f531b1bdf1be71955c6564329afdb27a"
+      ],
+      "shelf_days": 120,
+      "supply": "scheduled"
+    },
+    {
+      "faults_found": [
+        542,
+        557,
+        531
+      ],
+      "faults_that_waited": [
+        38,
+        51,
+        0
+      ],
+      "longest_wait_days": 101,
+      "one_launch_lost": false,
+      "replay_digests": [
+        "5e009b6d0e5b8eaf40bdbb0b2cdc4425c589b35645c1ceae529eff67471b20eb",
+        "ae741660df1ed1e7e158bed6cd49bbeb8a3ce86b9a2174324d96a37da29e9df6",
+        "9177f371b02212b1251520030e54cbe4d7b5b8972979d3e3df111df75ca1af36"
+      ],
+      "shelf_days": 180,
+      "supply": "scheduled"
+    },
+    {
+      "faults_found": [
+        542,
+        557,
+        531
+      ],
+      "faults_that_waited": [
+        0,
+        0,
+        0
+      ],
+      "longest_wait_days": 0,
+      "one_launch_lost": true,
+      "replay_digests": [
+        "ff5200782913bf4f1ac8aee3290485ff1e3b98b7137f0dcd413a228d04f66fe2",
+        "65ec8b4f99e086954177a082c3d9fe315ce228eb70695f1a35196306de623e20",
+        "36af90636f32a1e1efe0d78211590d51dca9a05ecc61da69ff399c25b2d43237"
+      ],
+      "shelf_days": 180,
+      "supply": "ordered"
+    }
+  ],
+  "parts_kg_per_year": 28222,
+  "receipt_id": "ORION_L1__RECEIPT__OPERATOR_FEEDBACK__v1.0__2026-12-24",
+  "seeds": [
+    7,
+    42,
+    99
+  ]
+}

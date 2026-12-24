@@ -253,7 +253,7 @@ into the staging directory.
 | `OPI-I000`-`I005` | isolation unavailable, unknown environment, package failed verification, locked dependencies, entrypoint module not packaged, host filesystem could not be locked read-only |
 | `OPI-B001`, `B002` | a blocked operation or a write outside staging, reported in a result's error |
 | `OPI-R001`-`R005` | wall-clock timeout, awaited I/O, worker killed by a limit with no reply, package failed to load, reply without exactly one well-formed result per input |
-| `OPI-C001`-`C007` | clean-room findings (below) |
+| `OPI-C001`-`C008` | clean-room findings (below) |
 
 ### Clean-room conformance
 
@@ -268,7 +268,9 @@ environments:
 It passes only when the package's schemas and fixtures pass the full JSON
 Schema checks of `check_package` (`OPC-*` findings; without `jsonschema` this
 fails closed), every isolated output validates against the full output schema
-(`OPC-R002`), and, for every fixture, both environments produce the same
+(`OPC-R002`), a tool that declares `deterministic` returns the same result when
+each fixture is run again on the same instance (`OPI-C008`), and, for every
+fixture, both environments produce the same
 output (or, for an `expect_error: input` fixture, both reject it with
 `ToolInputError`; anything else is `OPI-C007`), the output meets the fixture's
 expectation, both environments report the packaged manifest's SHA-256, and the

@@ -34,7 +34,7 @@ import shutil
 import subprocess  # nosec B404 - argv is a fixed list; nothing is passed to a shell
 import sys
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping
@@ -220,8 +220,9 @@ def clean_room_conformance(path: str | Path, *, limits: IsolationLimits = Isolat
     if not names or any(not isinstance(fixtures[name], Mapping) for name in names):
         raise IsolationError("OPI-C001", "clean-room conformance needs well-formed fixtures")
     inputs = [fixtures[name].get("input", {}) for name in names]
-    runs = {env: run_isolated(path, inputs, environment=env, limits=limits) for env in ENVIRONMENTS}
-    findings = _static_findings(path) + _compare_runs(names, fixtures, runs, _manifest_digest(verified))
+    repeats = 2 if verified.tool_manifest.deterministic else 1  # a deterministic tool must repeat itself
+    runs, findings = _run_environments(path, names, inputs, repeats, limits)
+    findings += _static_findings(path) + _compare_runs(names, fixtures, runs, _manifest_digest(verified))
     findings += _schema_findings(verified, names, runs["neutral"])
     return {
         "passed": not findings,
@@ -231,6 +232,32 @@ def clean_room_conformance(path: str | Path, *, limits: IsolationLimits = Isolat
         "findings": findings,
         "environments": {env: run.to_dict() for env, run in runs.items()},
     }
+
+
+def _run_environments(
+    path: str | Path, names: list[str], inputs: list[Any], repeats: int, limits: IsolationLimits
+) -> tuple[dict[str, IsolatedRun], list[str]]:
+    """Run the inputs (``repeats`` times over) in each environment; return first-pass runs and rerun findings."""
+    runs: dict[str, IsolatedRun] = {}
+    findings: list[str] = []
+    for env in ENVIRONMENTS:
+        run = run_isolated(path, inputs * repeats, environment=env, limits=limits)
+        findings += _rerun_findings(env, names, run, repeats)
+        runs[env] = replace(run, results=run.results[: len(names)])
+    return runs, findings
+
+
+def _rerun_findings(env: str, names: list[str], run: IsolatedRun, repeats: int) -> list[str]:
+    """Compare each fixture's second run on the same tool instance with its first."""
+    if repeats == 1:
+        return []
+    count = len(names)
+    first, second = run.results[:count], run.results[count:]
+    return [
+        f"OPI-C008 {name}: {env} rerun on the same instance differs, but the tool declares deterministic"
+        for name, left, right in zip(names, first, second)
+        if left != right
+    ]
 
 
 def _format(finding: ConformanceFinding) -> str:

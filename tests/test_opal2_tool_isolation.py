@@ -352,3 +352,19 @@ def test_worker_replies_without_one_result_per_fixture_are_refused(tmp_path):
     with pytest.raises(IsolationError) as caught:
         run_isolated(path, [SAMPLE, SAMPLE])
     assert caught.value.code == "OPI-R005"
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_declared_determinism_is_checked_by_rerunning_on_the_same_instance(tmp_path):
+    """A tool that declares deterministic but changes between calls fails clean room with OPI-C008."""
+    body = (
+        "        self.calls = getattr(self, 'calls', 0) + 1\n"
+        "        result = await RegexWorkshopTool.run(self, payload, context)\n"
+        "        return {**result, 'warnings': [f'call {self.calls}']}"
+    )
+    report = clean_room_conformance(_probe_package(tmp_path, body))
+    assert not report["passed"]
+    assert any(item.startswith("OPI-C008") for item in report["findings"])
+    assert len(report["environments"]["neutral"]["results"]) == len(report["fixtures"])

@@ -81,27 +81,10 @@
       "sha256": "7d1b487f7e560abf326b7801d6aaf03ff9e59b4de17b99fbfca56bac7653c339",
       "reading": "One line gives the station's time and the real time. The day is taken as shared, since the line writes one date. Archive record, not canon"
     },
-    "running_model": {
-      "sources": [
-        {
-          "source": "Aurora_ORIONCORE_Directory_Main:archives/recovered_prototypes/aurora_sim_architecture_2025/Sim Architecture V3_doc3.md:62",
-          "sha256": "002ac4aecebca633925d952bc245013f2945c57f6202d73e9441f3dd58fced6d",
-          "says": "L1 is a detailed simulation of our current reality, and Orion Station is in it. Draft, archived"
-        },
-        {
-          "source": "docs/architecture/AURORA_ARCHITECTURE__ADDENDUM__EARTH_PILOT_L1_BOUNDARY__v1.0__2026-08-07.md:188,257",
-          "says": "Orion Station is the subject of the L1 simulation, and L1 world state is what exists in the run. Proposed canon"
-        },
-        {
-          "source": "modules/continuity/README.md:13",
-          "says": "L1 runs on wall-clock time, the base timeline"
-        }
-      ],
-      "against": "docs/architecture/LAYER_ARCHITECTURE.md:30-45 calls L1 physical reality, and the draft requires temporal continuity"
-    },
-    "time_dilation": {
-      "source": "canon/L2/map/GUMAS_Physical_Galaxy_Packet_v0.1.md:69-73",
-      "reading": "Canon names it only as an L2 research frontier. No L1 record has it"
+    "prototype": {
+      "source": "The Pilot, 2026-12-24T06:55Z, Aurora Project Manager thread",
+      "quote": "the current iteration of Orion Station that exists in 2026 could be a prototype built by an organization that has access to technology that they have successfully kept secret. As far as the station architecture itself, we simply just are aware of its entire progression. As for the crew, they simply exist wherever we look",
+      "reading": "Two iterations of one station: a secret prototype in the 2020s and the station built from 2081. The prototype's builder is UNKNOWN. Crew dates do not limit the timeline"
     }
   },
   "set_aside": {

@@ -33,7 +33,12 @@
     "offset_years": 122,
     "synclock": "2147.312"
   },
-  "earlier_station_must_start_by": [
+  "layer": "L1",
+  "paired_clock": {
+    "minutes_apart": 81,
+    "years_apart": 0
+  },
+  "prototype_must_start_by": [
     {
       "builders": 400,
       "launches_per_year": 60,
@@ -75,31 +80,18 @@
       "start_by": 2014
     }
   ],
-  "layer": "L1",
-  "paired_clock": {
-    "minutes_apart": 81,
-    "years_apart": 0
-  },
   "readings": {
-    "earlier_station": {
-      "career_fits": true,
-      "construction_fits": true,
-      "has_a_source": false
-    },
     "fixed_offset": {
       "career_fits": false,
-      "construction_fits": true,
-      "has_a_source": true
+      "construction_fits": true
     },
-    "one_calendar_as_written": {
+    "one_station_one_calendar": {
       "career_fits": true,
-      "construction_fits": false,
-      "has_a_source": true
+      "construction_fits": false
     },
-    "runs_now_and_is_built_later": {
+    "prototype_then_station": {
       "career_fits": true,
-      "construction_fits": true,
-      "has_a_source": true
+      "construction_fits": true
     }
   },
   "receipt_id": "ORION_L1__RECEIPT__BUILDER_CALENDAR__v1.0__2026-12-24",

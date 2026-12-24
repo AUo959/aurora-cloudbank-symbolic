@@ -192,37 +192,27 @@ just rejected and was never accepted, so it is set aside. The nine-node chain ha
 Reproduce with `python simulation/l1_builder_history.py`. The result is recorded in
 `simulation/receipts/ORION_L1__RECEIPT__BUILDER_RECOVERED_HISTORY__v1.0__2026-12-24.json`.
 
-## How the 2020s dates and the 2081 build can both be true
+## How the 2020s dates and the 2081 build are both true
 
-The Pilot, 24 December 2026: "think of Orion's station as existing throughout a cross-section of space-time". Records place
-the station in 2023 to 2026, while its first platforms fly in 2081. Four readings were tested:
+The Pilot, 24 December 2026: "the current iteration of Orion Station that exists in 2026 could be a prototype built by an
+organization that has access to technology that they have successfully kept secret."
 
-| Reading | Fits the build | Fits a crew member's career | Has a source |
-| --- | --- | --- | --- |
-| One calendar, as written | No, 0 of 8 teams | Yes | Yes |
-| Add 122 years to the 2020s dates | Yes, 7 of 8 teams | No | One document |
-| An earlier station stood before the 2081 one | Only if work began by 2014 at the latest | Yes | No |
-| The station runs now as a simulation and is built later | Yes | Yes | Yes, none of it settled canon |
+So Orion has two iterations. The prototype stands now, which is what the 2023 to 2026 records describe. The station this
+simulation builds flies its first platforms in 2081. The project knows the whole progression, and the crew "simply exist
+wherever we look", so crew dates do not limit the timeline. No date is edited or converted.
 
-**The last reading is the best supported, as an inference.** In it, the 2020s dates are literal dates in the running L1
-station, and 2081 to 2147 are literal dates in the life of the station it models. Neither set needs converting.
+| Reading | Fits the build | Fits a crew member's career |
+| --- | --- | --- |
+| One station on one calendar | No, 0 of 8 teams | Yes |
+| Add 122 years to the 2020s dates | Yes, 7 of 8 teams | No, she would join at 151 |
+| A secret prototype now, the station from 2081 | Yes | Yes |
 
-- An archived architecture draft defines L1 as "a detailed simulation of our current reality" with Orion Station in it.
-- The Pilot boundary addendum (proposed canon) calls Orion "the subject of the L1 simulation".
-- The continuity module runs L1 on wall-clock time.
-- A session export of 7 February 2026 gives station time and real time on one line, 81 minutes apart, in the same year.
-
-**What counts against it.** `LAYER_ARCHITECTURE.md` calls L1 physical reality, and the architecture draft requires temporal
-continuity. The last two rows of the table fit both checks by design, so only their sources separate them.
-
-**Why the 122-year offset is not a rule.** The v2.6 dossier dates itself Earth Synclock 2147.312 and 9 November 2025. Read
-as year and day number, they are the same day to within one day, 122 years apart, which has about a 1% chance by luck. That
-stands as a fact about the dossier. Applied to the crew it fails: Carmen Rivas leaves the Lunar Gateway in 2023 and would
-join Orion in 2145, aged 151. Her career is reference tier and does not match her canon role, so it weighs against the
-offset without settling it.
-
-**Set aside.** Time dilation is in canon only as an L2 research frontier, and it carries people forward, so it cannot put a
-station built in 2081 into 2023. No date is edited under any reading.
+- **The prototype's builder is `UNKNOWN`.** The Global Cooperative Scientific Initiative is recorded only for the later
+  station. No record says the two are the same body.
+- **When it was begun is `UNKNOWN`.** With the simulated teams and ordinary launches, work would have started by 2014 at
+  the latest. Secret technology could shorten that.
+- **The 122 years is not a rule.** It is only the gap between the two dates the v2.6 dossier gives itself, 9 November 2025
+  and Earth Synclock 2147.312.
 
 Reproduce with `python simulation/l1_builder_calendar.py`. The result is recorded in
 `simulation/receipts/ORION_L1__RECEIPT__BUILDER_CALENDAR__v1.0__2026-12-24.json`.

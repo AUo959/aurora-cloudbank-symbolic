@@ -2,9 +2,8 @@
 """Test ways for the station's 2020s dates and its 2081 construction both to be true.
 
 The Pilot, 2026-12-24: "think of Orion's station as existing throughout a cross-section of space-time".
-Four readings are compared: one calendar as written, a fixed offset taken from the v2.6 dossier's two dates, an earlier
-station that stood before the 2081 one, and a station that runs now as a simulation and is built later. Each is tested
-against the build simulation, one crew member's career, and a record that gives station time and real time together.
+Three readings are compared: one station on one calendar, a fixed offset taken from the v2.6 dossier's two dates, and the
+Pilot's own, a secret prototype in the 2020s followed by the station built from 2081.
 """
 
 from __future__ import annotations
@@ -102,10 +101,11 @@ def paired_clock_offset(clock: Dict[str, str]) -> Dict[str, Any]:
     return {"years_apart": station.year - real.year, "minutes_apart": round((station - real).total_seconds() / 60)}
 
 
-def earlier_station_starts(
-    evidence: Dict[str, Any], timings: List[Dict[str, Any]], joined: int
-) -> List[Dict[str, Any]]:
-    """Return the latest year each team could start and still have a crewed station in 2023, complete in 2025."""
+def prototype_starts(evidence: Dict[str, Any], timings: List[Dict[str, Any]], joined: int) -> List[Dict[str, Any]]:
+    """Return the latest year each team could start a prototype crewed in 2023 and complete in 2025.
+
+    This assumes ordinary launch capacity. Secret technology could shorten it.
+    """
     readout = _year(evidence["B-READOUT-DATE"]["value"])
     return [
         {
@@ -118,25 +118,13 @@ def earlier_station_starts(
 
 
 def readings(offset_fits: Dict[int, bool], careers: Dict[int, Dict[str, Any]], offset: int) -> Dict[str, Any]:
-    """Judge each way of reading the dates.
-
-    The first two are computed. The last two free the 2020s dates from the 2081 build, so they fit both checks by
-    design, and what separates them is whether any record supports them.
-    """
-    return {
-        "one_calendar_as_written": {
-            "construction_fits": offset_fits[0],
-            "career_fits": careers[0]["one_lifetime"],
-            "has_a_source": True,
-        },
-        "fixed_offset": {
-            "construction_fits": offset_fits[offset],
-            "career_fits": careers[offset]["one_lifetime"],
-            "has_a_source": True,
-        },
-        "earlier_station": {"construction_fits": True, "career_fits": True, "has_a_source": False},
-        "runs_now_and_is_built_later": {"construction_fits": True, "career_fits": True, "has_a_source": True},
+    """Judge each reading. The prototype keeps the 2020s dates and the 2081 build apart, so it fits both by design."""
+    judged = {
+        name: {"construction_fits": offset_fits[shift], "career_fits": careers[shift]["one_lifetime"]}
+        for name, shift in (("one_station_one_calendar", 0), ("fixed_offset", offset))
     }
+    judged["prototype_then_station"] = {"construction_fits": True, "career_fits": True}
+    return judged
 
 
 def build_receipt() -> Dict[str, Any]:
@@ -159,7 +147,7 @@ def build_receipt() -> Dict[str, Any]:
         "career_as_written": careers[0],
         "career_with_the_offset": careers[derived["offset_years"]],
         "paired_clock": paired_clock_offset(dates["paired_clock"]),
-        "earlier_station_must_start_by": earlier_station_starts(evidence, timings, dates["career"]["joined_station"]),
+        "prototype_must_start_by": prototype_starts(evidence, timings, dates["career"]["joined_station"]),
         "readings": readings(
             {shift: bool(result["teams_that_fit"]) for shift, result in results.items()}, careers, shifts[1]
         ),

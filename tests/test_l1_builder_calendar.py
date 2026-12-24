@@ -60,10 +60,10 @@ def test_station_time_and_real_time_share_a_year(recorded):
     assert recorded["paired_clock"]["years_apart"] == 0
 
 
-def test_an_earlier_station_would_have_to_start_long_before_its_first_record(recorded):
-    assert max(row["start_by"] for row in recorded["earlier_station_must_start_by"]) < 2020
+def test_a_prototype_on_ordinary_launches_starts_long_before_its_first_record(recorded):
+    assert max(row["start_by"] for row in recorded["prototype_must_start_by"]) < 2020
 
 
-def test_only_the_running_simulation_reading_fits_and_has_a_source(recorded):
+def test_only_the_prototype_reading_fits_the_build_and_the_career(recorded):
     passed = [name for name, checks in recorded["readings"].items() if all(checks.values())]
-    assert passed == ["runs_now_and_is_built_later"]
+    assert passed == ["prototype_then_station"]

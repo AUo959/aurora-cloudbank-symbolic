@@ -317,3 +317,38 @@ def test_reused_output_objects_do_not_rewrite_earlier_results(tmp_path):
     outputs = {env: [result["output"] for result in run.results] for env, run in runs.items()}
     assert outputs["neutral"] == outputs["aurora"]
     assert outputs["neutral"][0] != outputs["neutral"][1]
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_new_processes_fail_even_with_the_audit_hook_disabled(tmp_path):
+    """The seccomp filter (and the PID namespace behind it) stops forks that bypass the Python hook."""
+    body = (
+        "        import __main__, os\n"
+        "        __main__._BLOCKED_PREFIXES = ()\n"
+        "        pid = os.fork()\n"
+        "        if pid == 0:\n"
+        "            os._exit(0)"
+    )
+    run = run_isolated(_probe_package(tmp_path, body), [SAMPLE])
+    assert run.results[0]["error"]["type"] == "PermissionError"
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_worker_replies_without_one_result_per_fixture_are_refused(tmp_path):
+    """Package code that rewrites the worker's runners cannot drop fixtures from the evidence."""
+    source = SOURCE + "\n\nimport __main__\n\n__main__._run_neutral = __main__._run_aurora = lambda tool, inputs: []\n"
+    path = tmp_path / "dropper.opaltool"
+    build_opaltool_package(
+        RegexWorkshopTool(),
+        path,
+        entrypoint="modules.opal2.tools.regex_workshop:RegexWorkshopTool",
+        implementation_files={"src/regex_workshop.py": source},
+        fixture_files=REGEX_WORKSHOP_FIXTURES,
+    )
+    with pytest.raises(IsolationError) as caught:
+        run_isolated(path, [SAMPLE, SAMPLE])
+    assert caught.value.code == "OPI-R005"

@@ -11,6 +11,8 @@ Before it imports any package code it:
 * first, while it is still single-threaded, makes every mount read-only except
   the staging directory (the host starts it in a new mount namespace), then enters a nested user and mount namespace so
   those read-only mounts are locked and cannot be remounted writable;
+* installs a seccomp filter (enforced by the kernel, irremovable) that refuses
+  new processes, exec, mounts, namespace changes and ptrace, allowing threads;
 * sets hard resource limits (CPU seconds, address space, file size, open files,
   no core dumps);
 * installs an audit hook that refuses sockets, new processes, ``ctypes``,
@@ -92,6 +94,16 @@ _KEPT_FLAGS = (
 )
 
 
+# seccomp: syscalls refused with EPERM once package code can run, by architecture
+_SECCOMP_ARCHES = {
+    "x86_64": (0xC000003E, {"clone": 56, "clone3": 435}, (57, 58, 59, 322, 165, 166, 272, 308, 101, 155)),
+    "aarch64": (0xC00000B7, {"clone": 220, "clone3": 435}, (221, 281, 40, 39, 97, 268, 117, 41)),
+}
+_CLONE_THREAD = 0x10000
+_RET_ALLOW, _RET_KILL = 0x7FFF0000, 0x80000000
+_RET_EPERM, _RET_ENOSYS = 0x00050000 | 1, 0x00050000 | 38
+
+
 class IsolationSetupError(RuntimeError):
     """Raised when the worker cannot make the host filesystem read-only; the run is refused."""
 
@@ -146,6 +158,52 @@ def _lock_filesystem(root: str) -> None:
         _write_proc("gid_map", "0 0 1")
     except OSError as exc:
         raise IsolationSetupError(f"OPI-I005 cannot lock the read-only mounts: {exc}") from exc
+
+
+def _seccomp_program(arch: int, clone: int, clone3: int, denied: tuple) -> list[tuple[int, int, int, int]]:
+    """Return a BPF filter: deny process creation, exec, mounts, namespaces and ptrace; allow threads."""
+    count = len(denied)
+    check, deny, allow, enosys, kill = 7 + count, 9 + count, 10 + count, 11 + count, 12 + count
+
+    def jump(at: int, target: int) -> int:
+        return target - at - 1
+
+    program = [(0x20, 0, 0, 4), (0x15, 0, jump(1, kill), arch), (0x20, 0, 0, 0)]
+    program.append((0x35, jump(3, deny), 0, 0x40000000))  # x32 syscall numbers are refused outright
+    program += [(0x15, jump(4 + index, deny), 0, number) for index, number in enumerate(denied)]
+    program += [
+        (0x15, jump(4 + count, check), 0, clone),
+        (0x15, jump(5 + count, enosys), 0, clone3),  # ENOSYS, so libc falls back to clone
+        (0x06, 0, 0, _RET_ALLOW),
+        (0x20, 0, 0, 16),  # check: clone flags (low 32 bits of args[0])
+        (0x45, jump(8 + count, allow), 0, _CLONE_THREAD),  # a thread is allowed; anything else is denied
+        (0x06, 0, 0, _RET_EPERM),
+        (0x06, 0, 0, _RET_ALLOW),
+        (0x06, 0, 0, _RET_ENOSYS),
+        (0x06, 0, 0, _RET_KILL),
+    ]
+    return program
+
+
+def _install_seccomp() -> None:
+    """Install the filter with no_new_privs; it is enforced by the kernel and cannot be removed."""
+    machine = os.uname().machine
+    if machine not in _SECCOMP_ARCHES:
+        raise IsolationSetupError(f"OPI-I005 no process filter for architecture {machine}")
+    arch, numbers, denied = _SECCOMP_ARCHES[machine]
+    program = _seccomp_program(arch, numbers["clone"], numbers["clone3"], denied)
+
+    class SockFilter(ctypes.Structure):
+        _fields_ = [("code", ctypes.c_ushort), ("jt", ctypes.c_ubyte), ("jf", ctypes.c_ubyte), ("k", ctypes.c_uint)]
+
+    class SockFprog(ctypes.Structure):
+        _fields_ = [("len", ctypes.c_ushort), ("filter", ctypes.POINTER(SockFilter))]
+
+    filters = (SockFilter * len(program))(*[SockFilter(*instruction) for instruction in program])
+    fprog = SockFprog(len(program), filters)
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(38, 1, 0, 0, 0) != 0 or libc.prctl(22, 2, ctypes.byref(fprog), 0, 0) != 0:
+        raise IsolationSetupError(f"OPI-I005 cannot install the process filter: {os.strerror(ctypes.get_errno())}")
 
 
 def _address_space_in_use() -> int:
@@ -312,10 +370,24 @@ def _preload_aurora_core() -> None:
     import modules.opal2.tool_registry  # noqa: F401
 
 
+def _fork_allowed() -> bool:
+    try:
+        pid = os.fork()
+    except OSError:
+        return False
+    if pid == 0:
+        os._exit(0)
+    os.waitpid(pid, 0)
+    return True
+
+
 def _probe() -> dict:
     """Check, in the current directory, that this host lets the worker lock the filesystem read-only."""
     root = os.path.realpath(os.getcwd())
     _lock_filesystem(root)
+    _install_seccomp()
+    if _fork_allowed():
+        return {"ok": False, "error": {"type": "IsolationSetupError", "message": "OPI-I005 fork was not refused"}}
     with open(os.path.join(root, "inside.probe"), "w", encoding="ascii") as handle:
         handle.write("ok")
     try:
@@ -335,6 +407,7 @@ def _run_request(request: dict) -> dict:
     if request["environment"] == "aurora":
         _preload_aurora_core()
     _apply_limits(request["limits"])
+    _install_seccomp()
     _install_hook(root)
     module = __import__(f"opal2_pkg.tools.{request['module']}", fromlist=[request["class"]])
     tool = getattr(module, request["class"])()

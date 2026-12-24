@@ -125,6 +125,9 @@ def isolation_support() -> tuple[bool, str]:
                     "--map-root-user",
                     "--net",
                     "--mount",
+                    "--pid",
+                    "--fork",
+                    "--kill-child",
                     "--",
                     sys.executable,
                     "-I",
@@ -154,7 +157,7 @@ def _probe_verdict(returncode: int, stdout: bytes, escaped: bool) -> tuple[bool,
     if escaped or not reply.get("ok"):
         error = reply.get("error") or {}
         return False, f"the host filesystem cannot be locked read-only: {error.get('message', 'probe wrote outside')}"
-    return True, "user, network and mount namespaces available; host filesystem locked read-only"
+    return True, "namespaces available; host filesystem locked read-only; process filter installed"
 
 
 def outputs_sha256(results: Any) -> str:
@@ -196,6 +199,7 @@ def run_isolated(
             "limits": limits.to_dict(),
         }
         reply = _spawn(Path(staging), root, request, environment, limits)
+    _check_reply_shape(reply, len(inputs))
     return IsolatedRun(
         environment=environment,
         archive_sha256=verified.archive_sha256,
@@ -363,6 +367,9 @@ def _run_worker(
                 "--map-root-user",
                 "--net",
                 "--mount",
+                "--pid",
+                "--fork",
+                "--kill-child",
                 "--",
                 sys.executable,
                 "-I",
@@ -372,9 +379,41 @@ def _run_worker(
             **options,
         )
     return subprocess.run(  # nosec B603 - fixed argv, no shell, empty environment
-        ["/usr/bin/unshare", "--user", "--map-root-user", "--net", "--mount", "--", sys.executable, "-I", "worker.py"],
+        [
+            "/usr/bin/unshare",
+            "--user",
+            "--map-root-user",
+            "--net",
+            "--mount",
+            "--pid",
+            "--fork",
+            "--kill-child",
+            "--",
+            sys.executable,
+            "-I",
+            "worker.py",
+        ],
         **options,
     )
+
+
+def _well_formed(result: Any) -> bool:
+    if not isinstance(result, dict):
+        return False
+    if set(result) == {"error"}:
+        error = result["error"]
+        return isinstance(error, dict) and isinstance(error.get("type"), str)
+    return set(result) == {"output", "policy_decision"} and isinstance(result["output"], dict)
+
+
+def _check_reply_shape(reply: Mapping[str, Any], expected: int) -> None:
+    """The reply comes from an interpreter running package code: require one well-formed result per input."""
+    results = reply.get("results")
+    digest = reply.get("manifest_sha256")
+    if not isinstance(digest, str) or not isinstance(results, list) or len(results) != expected:
+        raise IsolationError("OPI-R005", f"worker reply does not hold exactly {expected} results and a manifest digest")
+    if not all(_well_formed(result) for result in results):
+        raise IsolationError("OPI-R005", "worker reply holds a malformed result")
 
 
 def _read_reply(out_path: Path, returncode: int, limits: IsolationLimits) -> dict[str, Any]:

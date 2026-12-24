@@ -48,7 +48,6 @@ _REPO_ROOT = _HERE.parent.parent
 _NEUTRAL_CORE = _HERE / "tool_contract.py"
 _WORKER = _HERE / "isolation_worker.py"
 _AURORA_SHIM = b"from modules.opal2.tool_contract import *  # noqa: F401,F403\n"
-_UNSHARE_ARGV = ("unshare", "--user", "--map-root-user", "--net", "--")
 ENVIRONMENTS = ("neutral", "aurora")
 
 
@@ -111,12 +110,14 @@ def isolation_support() -> tuple[bool, str]:
     """Return whether this host can create the user and network namespaces, and why not."""
     if not sys.platform.startswith("linux"):
         return False, "isolation needs Linux namespaces"
-    unshare = shutil.which("unshare")
-    if unshare is None:
+    if shutil.which("unshare") is None:
         return False, "unshare is not installed"
     try:
         probe = subprocess.run(  # nosec B603 - fixed argv, no shell
-            [unshare, *_UNSHARE_ARGV[1:], "true"], capture_output=True, timeout=10, check=False
+            ["unshare", "--user", "--map-root-user", "--net", "--", "true"],
+            capture_output=True,
+            timeout=10,
+            check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, f"unshare probe failed: {exc}"
@@ -275,24 +276,37 @@ def _stage(root: Path, members: Mapping[str, bytes], environment: str) -> bytes:
 def _spawn(
     staging: Path, root: Path, request: Mapping[str, Any], environment: str, limits: IsolationLimits
 ) -> dict[str, Any]:
-    flags = ["-I", "-S"] if environment == "neutral" else ["-I"]
-    argv = [*_UNSHARE_ARGV, sys.executable, *flags, str(root / "worker.py")]
     out_path = staging / "reply.json"
     with open(out_path, "wb") as out:
         try:
-            completed = subprocess.run(  # nosec B603 - fixed argv, no shell, empty environment
-                argv,
-                input=json.dumps(request).encode("utf-8"),
-                stdout=out,
-                stderr=subprocess.DEVNULL,
-                cwd=root,
-                env={"PATH": os.defpath},
-                timeout=limits.wall_seconds,
-                check=False,
-            )
+            completed = _run_worker(root, json.dumps(request).encode("utf-8"), out, environment, limits)
         except subprocess.TimeoutExpired as exc:
             raise IsolationError("OPI-R001", f"run exceeded {limits.wall_seconds}s wall time") from exc
     return _read_reply(out_path, completed.returncode, limits)
+
+
+def _run_worker(
+    root: Path, payload: bytes, out: Any, environment: str, limits: IsolationLimits
+) -> subprocess.CompletedProcess[bytes]:
+    """Start the staged worker.py (run from ``root``) inside new user and network namespaces."""
+    options: dict[str, Any] = {
+        "input": payload,
+        "stdout": out,
+        "stderr": subprocess.DEVNULL,
+        "cwd": root,
+        "env": {"PATH": os.defpath},
+        "timeout": limits.wall_seconds,
+        "check": False,
+    }
+    if environment == "neutral":
+        return subprocess.run(  # nosec B603 - fixed argv, no shell, empty environment
+            ["unshare", "--user", "--map-root-user", "--net", "--", sys.executable, "-I", "-S", "worker.py"],
+            **options,
+        )
+    return subprocess.run(  # nosec B603 - fixed argv, no shell, empty environment
+        ["unshare", "--user", "--map-root-user", "--net", "--", sys.executable, "-I", "worker.py"],
+        **options,
+    )
 
 
 def _read_reply(out_path: Path, returncode: int, limits: IsolationLimits) -> dict[str, Any]:

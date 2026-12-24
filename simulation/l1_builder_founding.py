@@ -2,8 +2,8 @@
 """Simulate the founding of the institution that built Orion Station, to see what name that process produces.
 
 Delegates of the sponsoring bodies meet before there is a station. Each has a view of what they are founding and
-proposes a name the way real bodies with that purpose were named. They talk until all agree. The body then lives through the
-build, during which it may be renamed. A name counts as derived only when nearly every founding ends with it.
+proposes a name the way real bodies with that purpose were named. They talk until all
+agree. The body then lives through the build, during which it may be renamed. A name counts as derived only when nearly every founding ends with it.
 """
 
 from __future__ import annotations

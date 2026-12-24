@@ -116,6 +116,9 @@ The first score is flattering, because the cases were sorted by purpose with the
   its partners' languages. A proper name such as "Orion" can cross languages. A word such as "Consortium" gets translated.
 - **One fact would decide most of it:** whether the institution was founded for Orion alone or for wider work that came to
   include it. Whether the station was already called Orion at the founding matters as well.
+- **There is one lead toward wider work.** The v2.6 station dossier says Orion "descends directly from Project Reflex
+  (2038)", an ethics arbiter that came before the station. It names no organization, and its date conflicts with station
+  records from 2024 and 2025, so the simulation does not use it.
 
 ## Limits
 

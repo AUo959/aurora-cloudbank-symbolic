@@ -130,7 +130,8 @@ jobs:
           CSRF_SECRET_KEY: opal2-ci-csrf-secret-not-for-production
           WS_AUTH_SECRET: opal2-ci-ws-secret-not-for-production
         run: |
-          pytest -q \
+          python -c "from modules.opal2.tool_isolation import isolation_support; print('isolation:', isolation_support())"
+          pytest -q -rs \
             tests/test_opal2_api_routes.py \
             tests/test_opal2_deployment.py \
             tests/test_opal2_foundry.py \
@@ -142,7 +143,9 @@ jobs:
             tests/test_opal2_simple.py \
             tests/test_opal2_staging_dashboard.py \
             tests/test_opal2_system.py \
-            tests/test_opal2_tool_package.py
+            tests/test_opal2_tool_package.py \
+            tests/test_opal2_tool_trust.py \
+            tests/test_opal2_tool_isolation.py
 
       # CRITICAL TESTS - must pass, fail closed
       # Only fails on actual test FAILURES, not on collection errors from

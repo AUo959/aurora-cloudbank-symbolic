@@ -1,0 +1,218 @@
+"""Tests for isolated activation and clean-room conformance of OPAL2 packages (#1304 Phase 3)."""
+
+from pathlib import Path
+
+import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from modules.opal2 import tool_isolation
+from modules.opal2.tool_isolation import (
+    IsolationError,
+    IsolationLimits,
+    clean_room_conformance,
+    isolation_support,
+    run_isolated,
+)
+from modules.opal2.tool_package import build_opaltool_package, export_builtin_tool
+from modules.opal2.tool_trust import PackageSigner, TrustStore, evaluate_activation, key_id_for, public_key_text
+from modules.opal2.tools.regex_workshop import REGEX_WORKSHOP_FIXTURES, RegexWorkshopTool
+
+SOURCE = Path("modules/opal2/tools/regex_workshop.py").read_text(encoding="utf-8")
+SAMPLE = REGEX_WORKSHOP_FIXTURES["fixtures/basic.json"]["input"]
+NEEDS_ISOLATION = pytest.mark.skipif(not isolation_support()[0], reason=isolation_support()[1])
+
+
+def _probe_package(tmp_path, body, name="probe"):
+    """Build a package whose ProbeTool runs ``body`` (indented code) before the real tool."""
+    probe = (
+        "\n\nclass ProbeTool(RegexWorkshopTool):\n"
+        "    async def run(self, payload, context):\n"
+        f"{body}\n"
+        "        return await RegexWorkshopTool.run(self, payload, context)\n"
+    )
+    path = tmp_path / f"{name}.opaltool"
+    build_opaltool_package(
+        RegexWorkshopTool(),
+        path,
+        entrypoint="modules.opal2.tools.regex_workshop:ProbeTool",
+        implementation_files={"src/regex_workshop.py": SOURCE + probe},
+        fixture_files=REGEX_WORKSHOP_FIXTURES,
+    )
+    return path
+
+
+@pytest.fixture
+def builtin(tmp_path):
+    """Return the exported built-in regex package."""
+    path = tmp_path / "regex.opaltool"
+    export_builtin_tool("opal2.regex.workshop", path)
+    return path
+
+
+@pytest.mark.unit
+@pytest.mark.opal2
+def test_unavailable_isolation_refuses_instead_of_running_in_process(builtin, monkeypatch):
+    """Without namespaces the run is refused (OPI-I000); nothing falls back to the host."""
+    monkeypatch.setattr(tool_isolation, "isolation_support", lambda: (False, "no namespaces here"))
+    with pytest.raises(IsolationError) as caught:
+        run_isolated(builtin, [SAMPLE])
+    assert caught.value.code == "OPI-I000"
+
+
+@pytest.mark.unit
+@pytest.mark.opal2
+def test_unknown_environment_is_refused(builtin):
+    """Only the neutral and aurora environments exist."""
+    with pytest.raises(IsolationError, match="OPI-I001"):
+        run_isolated(builtin, [SAMPLE], environment="host")
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_builtin_package_runs_isolated_with_provenance(builtin):
+    """The neutral run returns the tool's output, the manifest digest and the core digest."""
+    run = run_isolated(builtin, [SAMPLE]).to_dict()
+    assert run["environment"] == "neutral"
+    assert run["results"][0]["output"]["samples"][0]["matched"] is True
+    assert len(run["manifest_sha256"]) == len(run["core_sha256"]) == 64
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_clean_room_conformance_passes_for_the_builtin_package(builtin):
+    """Neutral and aurora runs agree on every fixture, its expectation and the digests."""
+    report = clean_room_conformance(builtin)
+    assert report["passed"], report["findings"]
+    environments = report["environments"]
+    assert environments["neutral"]["outputs_sha256"] == environments["aurora"]["outputs_sha256"]
+    assert environments["neutral"]["core_sha256"] != environments["aurora"]["core_sha256"]
+    assert environments["aurora"]["results"][0]["policy_decision"]["allowed"] is True
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+@pytest.mark.parametrize(
+    ("body", "fragment"),
+    [
+        ("        import socket\n        socket.socket()", "OPI-B001 blocked in isolation: socket."),
+        ("        open({escape!r}, 'w')", "OPI-B002"),
+        ("        import subprocess\n        subprocess.run(['true'])", "OPI-B001 blocked in isolation: subprocess."),
+        ("        import asyncio\n        await asyncio.sleep(0)", "OPI-R002"),
+    ],
+    ids=["socket", "write-outside", "subprocess", "awaited-io"],
+)
+def test_isolated_code_cannot_reach_the_network_processes_or_host_files(tmp_path, body, fragment):
+    """Sockets, new processes, writes outside staging and awaited I/O fail inside the run."""
+    escape = tmp_path / "escape.txt"
+    run = run_isolated(_probe_package(tmp_path, body.format(escape=str(escape))), [SAMPLE])
+    assert fragment in run.results[0]["error"]["message"]
+    assert not escape.exists()
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_memory_limit_stops_large_allocations(tmp_path):
+    """An allocation beyond the address-space limit fails with MemoryError."""
+    path = _probe_package(tmp_path, "        bytearray(768 * 1024 * 1024)")
+    run = run_isolated(path, [SAMPLE], limits=IsolationLimits(memory_bytes=512 * 1024 * 1024))
+    assert run.results[0]["error"]["type"] == "MemoryError"
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_cpu_limit_kills_a_busy_loop(tmp_path):
+    """A busy loop is killed by the CPU limit and reported as OPI-R003."""
+    path = _probe_package(tmp_path, "        while True:\n            pass")
+    with pytest.raises(IsolationError) as caught:
+        run_isolated(path, [SAMPLE], limits=IsolationLimits(cpu_seconds=1, wall_seconds=20))
+    assert caught.value.code == "OPI-R003"
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_wall_clock_limit_stops_a_sleeping_tool(tmp_path):
+    """A tool that sleeps past the wall-clock limit is stopped (OPI-R001)."""
+    path = _probe_package(tmp_path, "        import time\n        time.sleep(10)")
+    with pytest.raises(IsolationError) as caught:
+        run_isolated(path, [SAMPLE], limits=IsolationLimits(wall_seconds=1))
+    assert caught.value.code == "OPI-R001"
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_environment_dependent_output_fails_clean_room(tmp_path):
+    """A tool whose output depends on the environment fails with OPI-C004 and OPI-C006."""
+    body = "        import sys\n        payload = {**payload, 'value': 'station' * (1 + sys.flags.no_site)}"
+    report = clean_room_conformance(_probe_package(tmp_path, body))
+    assert not report["passed"]
+    assert any(item.startswith("OPI-C004") for item in report["findings"])
+    assert "OPI-C006 output digests differ between neutral and aurora" in report["findings"]
+
+
+@pytest.mark.unit
+@pytest.mark.opal2
+def test_missing_entrypoint_module_is_refused(tmp_path, monkeypatch):
+    """An entrypoint whose module is not packaged is OPI-I004."""
+    monkeypatch.setattr(tool_isolation, "isolation_support", lambda: (True, "test"))
+    path = tmp_path / "x.opaltool"
+    build_opaltool_package(
+        RegexWorkshopTool(),
+        path,
+        entrypoint="modules.opal2.tools.elsewhere:RegexWorkshopTool",
+        implementation_files={"src/regex_workshop.py": SOURCE},
+    )
+    with pytest.raises(IsolationError, match="OPI-I004"):
+        run_isolated(path, [SAMPLE])
+
+
+@pytest.mark.unit
+@pytest.mark.opal2
+def test_packages_with_locked_dependencies_are_refused(tmp_path, monkeypatch):
+    """Locked third-party dependencies cannot be provisioned yet (OPI-I003)."""
+    monkeypatch.setattr(tool_isolation, "isolation_support", lambda: (True, "test"))
+    path = tmp_path / "deps.opaltool"
+    build_opaltool_package(
+        RegexWorkshopTool(),
+        path,
+        entrypoint="modules.opal2.tools.regex_workshop:RegexWorkshopTool",
+        implementation_files={"src/regex_workshop.py": SOURCE},
+        dependencies=[{"name": "lib", "version": "1.0", "sha256": "a" * 64}],
+        signer=PackageSigner("opal2.workshop", Ed25519PrivateKey.generate()),
+    )
+    with pytest.raises(IsolationError, match="OPI-I003"):
+        run_isolated(path, [SAMPLE])
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_signed_package_with_clean_room_evidence_passes_every_gate(tmp_path):
+    """A signed, trusted package with a passing clean-room report clears all five gates."""
+    key = Ed25519PrivateKey.generate()
+    path = tmp_path / "signed.opaltool"
+    build_opaltool_package(
+        RegexWorkshopTool(),
+        path,
+        entrypoint="modules.opal2.tools.regex_workshop:RegexWorkshopTool",
+        implementation_files={"src/regex_workshop.py": SOURCE},
+        fixture_files=REGEX_WORKSHOP_FIXTURES,
+        signer=PackageSigner("opal2.workshop", key),
+    )
+    store = TrustStore.from_mapping(
+        {
+            "trust_store_version": 1,
+            "publishers": {
+                "opal2.workshop": {"keys": {key_id_for(key.public_key()): public_key_text(key.public_key())}}
+            },
+            "revocations": [],
+        }
+    )
+    decision = evaluate_activation(path, store, clean_room=clean_room_conformance(path))
+    assert decision.allowed, decision.to_dict()

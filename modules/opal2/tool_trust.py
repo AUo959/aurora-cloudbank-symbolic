@@ -11,9 +11,9 @@ revoked key is refused for every package, because a package carries no trusted
 signing time. The trust report records the digest of the trust store it was
 checked against, so the revocation state behind a verdict can be traced.
 
-:func:`evaluate_activation` keeps activation fail-closed: a package can be
-activated only when every gate passes, and the isolation and clean-room
-conformance gates have no implementation yet, so nothing is activated.
+:func:`evaluate_activation` keeps activation fail-closed: a package may be
+activated only when every gate passes, and activation then means running it
+through ``modules.opal2.tool_isolation.run_isolated``, never in the host.
 """
 
 from __future__ import annotations
@@ -60,11 +60,6 @@ TRUST_CODES = {
     "OPT-T006": "key is revoked",
     "OPT-T007": "signature envelope covers a different manifest",
     "OPT-T008": "signature does not verify",
-}
-
-GATE_UNAVAILABLE = {
-    "isolation": "OPA-G004 isolated activation (CPU, memory, time, network, filesystem limits) is not implemented",
-    "clean_room_conformance": "OPA-G005 clean-room conformance evidence (neutral and Aurora runs) is not implemented",
 }
 
 
@@ -227,8 +222,16 @@ def verify_package_trust(path: str | Path, trust_store: TrustStore) -> TrustRepo
     return _check_signature(envelope, manifest_bytes, trust_store, base)
 
 
-def evaluate_activation(path: str | Path, trust_store: TrustStore) -> ActivationDecision:
-    """Return the fail-closed activation decision for a package."""
+def evaluate_activation(
+    path: str | Path, trust_store: TrustStore, clean_room: Mapping[str, Any] | None = None
+) -> ActivationDecision:
+    """Return the fail-closed activation decision for a package.
+
+    ``clean_room`` is a report from ``tool_isolation.clean_room_conformance`` for
+    this exact archive; without a passing one the clean-room gate fails.
+    """
+    from .tool_isolation import isolation_support
+
     trust = verify_package_trust(path, trust_store)
     structural = trust.code != "OPT-T000"
     gates: dict[str, dict[str, Any]] = {
@@ -239,9 +242,20 @@ def evaluate_activation(path: str | Path, trust_store: TrustStore) -> Activation
             None if trust.code not in {"OPT-T000", "OPT-T001"} else "OPA-G003 no checked dependency lock and SBOM",
         ),
     }
-    for name, reason in GATE_UNAVAILABLE.items():
-        gates[name] = _gate(False, reason)
+    isolated, why = isolation_support()
+    gates["isolation"] = _gate(isolated, None if isolated else f"OPA-G004 {why}")
+    gates["clean_room_conformance"] = _clean_room_gate(clean_room, trust.archive_sha256)
     return ActivationDecision(all(gate["passed"] for gate in gates.values()), gates, trust)
+
+
+def _clean_room_gate(report: Mapping[str, Any] | None, archive_sha256: str | None) -> dict[str, Any]:
+    if not isinstance(report, Mapping):
+        return _gate(False, "OPA-G005 no clean-room conformance report")
+    if archive_sha256 is None or report.get("archive_sha256") != archive_sha256:
+        return _gate(False, "OPA-G005 clean-room report is for a different archive")
+    if report.get("passed") is not True:
+        return _gate(False, "OPA-G005 clean-room conformance did not pass")
+    return _gate(True, None)
 
 
 def _gate(passed: bool, reason: str | None) -> dict[str, Any]:

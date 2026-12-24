@@ -20,8 +20,13 @@ ENV PYTHONUNBUFFERED=1 \
 ADD --checksum=sha256:a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026 --chmod=755 \
     https://downloads.claude.ai/claude-code-releases/2.1.332/linux-x64/claude /usr/local/bin/claude
 
-# ripgrep lets Aurora's Claude voice search the read-only repository copies.
-RUN apt-get update && apt-get install -y --no-install-recommends ripgrep && rm -rf /var/lib/apt/lists/*
+# ripgrep lets Aurora's Claude voice search the read-only repository copies (pinned release, checked by hash).
+ADD --checksum=sha256:4cf9f2741e6c465ffdb7c26f38056a59e2a2544b51f7cc128ef28337eeae4d8e \
+    https://github.com/BurntSushi/ripgrep/releases/download/14.1.1/ripgrep-14.1.1-x86_64-unknown-linux-musl.tar.gz \
+    /tmp/ripgrep.tar.gz
+RUN tar -xzf /tmp/ripgrep.tar.gz -C /tmp ripgrep-14.1.1-x86_64-unknown-linux-musl/rg \
+    && install -m 755 /tmp/ripgrep-14.1.1-x86_64-unknown-linux-musl/rg /usr/local/bin/rg \
+    && rm -rf /tmp/ripgrep.tar.gz /tmp/ripgrep-14.1.1-x86_64-unknown-linux-musl
 
 RUN useradd --create-home aurora && mkdir -p /srv/aurora-repos && chown aurora:aurora /srv/aurora-repos
 WORKDIR /app

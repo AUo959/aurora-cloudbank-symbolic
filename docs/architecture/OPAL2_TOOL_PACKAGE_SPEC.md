@@ -208,8 +208,8 @@ the revocation state it used.
 `modules/opal2/tool_isolation.py` runs a verified package's code in a child
 process, never in the host:
 
-- new user, network, mount and PID namespaces (`unshare --user
-  --map-root-user --net --mount --pid --fork --kill-child`), so the child has
+- new user, network, IPC, mount and PID namespaces (`unshare --user
+  --map-root-user --net --ipc --mount --pid --fork --kill-child`), so the child has
   no reachable network interface and nothing it starts can outlive it;
 - a read-only host filesystem: before anything else (while it is still
   single-threaded) the worker bind-mounts the staging directory, remounts every

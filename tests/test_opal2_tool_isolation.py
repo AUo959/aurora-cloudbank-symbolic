@@ -1,5 +1,6 @@
 """Tests for isolated activation and clean-room conformance of OPAL2 packages (#1304 Phase 3)."""
 
+import ctypes
 import os
 import sys
 from pathlib import Path
@@ -295,7 +296,7 @@ def test_expect_error_fixture_must_fail_with_an_input_error_in_both_environments
     """A negative fixture that both environments accept, or reject with another error, is a finding."""
     fixture = {"input": {}, "expect_error": "input"}
     accepted = {"output": {"ok": True}, "policy_decision": None}
-    input_error = {"error": {"type": "ToolInputError", "message": "bad"}}
+    input_error = {"error": {"type": "SpecificInputError", "message": "bad", "input_error": True}}
     other_error = {"error": {"type": "ValueError", "message": "bad"}}
     assert tool_isolation._compare_fixture("neg", fixture, input_error, input_error) == []
     assert tool_isolation._compare_fixture("neg", fixture, accepted, accepted)[0].startswith("OPI-C007")
@@ -420,3 +421,44 @@ def test_rerun_and_environment_comparisons_keep_json_types_apart():
     assert tool_isolation._rerun_findings("neutral", ["basic"], run, 2)[0].startswith("OPI-C008")
     findings = tool_isolation._compare_fixture("basic", {}, {"output": {"x": 1}}, {"output": {"x": True}})
     assert findings[0].startswith("OPI-C004")
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_input_error_subclasses_satisfy_negative_fixtures(tmp_path):
+    """A ToolInputError subclass counts as an input error in clean room, as it does in trusted conformance."""
+    body = (
+        "        class SpecificInputError(ToolInputError):\n"
+        "            pass\n"
+        "        try:\n"
+        "            return await RegexWorkshopTool.run(self, payload, context)\n"
+        "        except ToolInputError as exc:\n"
+        "            raise SpecificInputError(str(exc)) from exc"
+    )
+    report = clean_room_conformance(_probe_package(tmp_path, body))
+    assert report["passed"], report["findings"]
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_host_system_v_shared_memory_is_unreachable(tmp_path):
+    """The worker has its own IPC namespace, so a host shared-memory segment cannot be attached."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.shmat.restype = ctypes.c_void_p
+    segment = libc.shmget(0, 4096, 0o1600)  # IPC_PRIVATE, IPC_CREAT | 0600
+    assert segment >= 0
+    try:
+        body = (
+            "        import __main__, ctypes\n"
+            "        __main__._BLOCKED_PREFIXES = ()\n"
+            "        libc = ctypes.CDLL(None, use_errno=True)\n"
+            "        libc.shmat.restype = ctypes.c_void_p\n"
+            f"        if libc.shmat({segment}, None, 0) in (None, ctypes.c_void_p(-1).value):\n"
+            "            raise PermissionError(f'shmat refused: {ctypes.get_errno()}')"
+        )
+        run = run_isolated(_probe_package(tmp_path, body), [SAMPLE])
+    finally:
+        libc.shmctl(segment, 0, None)  # IPC_RMID
+    assert run.results[0]["error"]["type"] == "PermissionError"

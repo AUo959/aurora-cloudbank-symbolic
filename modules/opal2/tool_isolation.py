@@ -124,6 +124,7 @@ def isolation_support() -> tuple[bool, str]:
                     "--user",
                     "--map-root-user",
                     "--net",
+                    "--ipc",
                     "--mount",
                     "--pid",
                     "--fork",
@@ -315,7 +316,7 @@ def _compare_fixture(
 
 def _is_input_error(result: Mapping[str, Any]) -> bool:
     error = result.get("error")
-    return isinstance(error, Mapping) and error.get("type") == "ToolInputError"
+    return isinstance(error, Mapping) and error.get("input_error") is True
 
 
 def _compare_errors(
@@ -393,6 +394,7 @@ def _run_worker(
                 "--user",
                 "--map-root-user",
                 "--net",
+                "--ipc",
                 "--mount",
                 "--pid",
                 "--fork",
@@ -411,6 +413,7 @@ def _run_worker(
             "--user",
             "--map-root-user",
             "--net",
+            "--ipc",
             "--mount",
             "--pid",
             "--fork",

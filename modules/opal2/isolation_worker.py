@@ -388,8 +388,17 @@ def _manifest_sha256(manifest: dict) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _is_input_error(exc: BaseException) -> bool:
+    """True for ToolInputError and its subclasses, as the trusted conformance harness counts them."""
+    try:
+        from opal2_pkg.tool_contract import ToolInputError
+    except ImportError:
+        return False
+    return isinstance(exc, ToolInputError)
+
+
 def _error(exc: BaseException) -> dict:
-    return {"type": type(exc).__name__, "message": str(exc)[:500]}
+    return {"type": type(exc).__name__, "message": str(exc)[:500], "input_error": _is_input_error(exc)}
 
 
 def _snapshot(value):

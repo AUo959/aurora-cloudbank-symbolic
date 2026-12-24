@@ -4,7 +4,8 @@ A deterministic L1 simulation of the institution that designed, launched and ass
 fabricates, launches, assembles and verifies month by month until the station is commissioned. The body that operates the
 finished station is simulated in [ORION_OPERATOR_SIMULATION.md](ORION_OPERATOR_SIMULATION.md).
 
-Results are run state, not canon. The institution's name is `UNKNOWN`.
+Results are run state, not canon. The simulation does not derive the institution's name. An old chat export does give one,
+and [it is tested below](#a-recovered-founding-story).
 
 | Piece | Path |
 | --- | --- |
@@ -14,10 +15,11 @@ Results are run state, not canon. The institution's name is `UNKNOWN`.
 | Sponsors | `simulation/l1_builder_charter.py` |
 | Founding and naming | `simulation/l1_builder_founding.py` |
 | Descent from Project Reflex | `simulation/l1_builder_lineage.py` |
+| Recovered founding story | `config/l1_builder_history.json`, `simulation/l1_builder_history.py` |
 | Real foundings it draws on | `config/l1_founding_cases.json` |
 | Source tests | `simulation/l1_builder_adjudication.py` |
 | Recorded results | `simulation/receipts/ORION_L1__RECEIPT__BUILDER_INSTITUTION__v1.0__2026-12-24.json` |
-| Tests | `tests/test_l1_builder_simulation.py`, `tests/test_l1_builder_lineage.py` |
+| Tests | `tests/test_l1_builder_simulation.py`, `tests/test_l1_builder_lineage.py`, `tests/test_l1_builder_history.py` |
 
 Reproduce the build results in about a second:
 
@@ -143,7 +145,7 @@ Three histories were run on the dossier's clock, 3,000 runs each:
 | A new body founded for Orion | 86% to 88% | 0% | 12% to 14% |
 | A body founded for the whole nine-node chain | 3% to 11% | 0% | 89% to 97% |
 
-- **No history settles a name.** The commonest full outcome never passes 31%, so the name stays `UNKNOWN`.
+- **No history settles a name.** The commonest full outcome never passes 31%.
 - **A name containing "Orion" is likely in only one of the three.** If the body is older than Orion, or wider than it, its
   name probably comes from something else.
 - **Canon leans toward wider work without proving it.** It calls Orion Node 7 of 9 in an orbital chain. No source says who
@@ -153,14 +155,48 @@ Only one of the six real renamings followed a new facility's name, so the 3% to 
 `python simulation/l1_builder_lineage.py`. The result is recorded in
 `simulation/receipts/ORION_L1__RECEIPT__BUILDER_LINEAGE__v1.0__2026-12-24.json`.
 
+## A recovered founding story
+
+On 24 June 2025 the Pilot asked ChatGPT to backfill how the station came to exist. The Pilot rejected the first draft,
+which had a "Galactic Union" funder, because it mixed L2 into L1. They approved an Earth-based multinational origin in its
+place, then told ChatGPT to proceed after each part of the story below. **ChatGPT wrote the names and dates; the Pilot accepted
+them in general terms and never typed them.** The search also covered the history of five project repositories, their
+archives and Google Drive, and found no other named builder.
+
+| Recovered claim | Against the simulation and the records |
+| --- | --- |
+| The Global Cooperative Scientific Initiative (GCSI) built Orion with academic, private, governmental and ethics members | Nothing contradicts it. Several sponsors is also the likelier history in the funding runs |
+| It was founded in the late 21st century and existed by 2080 | Fits. For platforms to fly in 2081, work had to begin between about 2070 and 2078 |
+| First platforms in 2081 | Fits. It follows Project Reflex (2038) |
+| Station activated on 12 April 2084 | Fits only as a working core, and only with at least 800 builders and 960 launches a year |
+| Global recruitment opens in 2086 | Fits. The first crew could live aboard from 2085 at the earliest |
+| Site at Earth-Moon L2 | Fits the canon ruling of a Lagrange point, which does not say which one |
+
+- **The whole station was not finished in 2084.** Full mass comes between about 2086 and 2148, depending on the pace.
+- **It agrees with the dossier's 2147 date** except in the slowest builds, which end about a year later.
+- **It cannot be squared with the 2023 to 2025 dates** in the fleet records and the readout. Two accounts now place the
+  station after 2038 and none of the builder accounts places it in the 2020s. The conflict stays open and no date is changed.
+- **The name is recovered, not derived.** It belongs to a body with wider work, whose name would leave out the station in
+  every simulated founding, against 13% for a body founded for one station. That makes the name ordinary. It does not
+  prove it.
+- **The present name is less certain.** At the rate real bodies are renamed, one founded by 2080 still has its first name
+  in 2147 in 56% of runs.
+
+The export also contains a "Galactic Union Research Accord", written the next day. It repeats the wording the Pilot had
+just rejected and was never accepted, so it is set aside. The nine-node chain has no named builder anywhere, and
+[LAYER_ARCHITECTURE.md](LAYER_ARCHITECTURE.md) describes it as a simulation network, so it may never have been built hardware.
+
+Reproduce with `python simulation/l1_builder_history.py`. The result is recorded in
+`simulation/receipts/ORION_L1__RECEIPT__BUILDER_RECOVERED_HISTORY__v1.0__2026-12-24.json`.
+
 ## Limits
 
 - The real foundings were chosen by hand, and sorting them into one facility or wider work is a judgment. CERN and ILL are
   arguable. The list is small and mostly European and American.
 - Delegates copy precedent. The simulation shows how such bodies tend to be named and cannot invent an unusual name.
 - The funding result depends on assumed replacement times and an assumed 50% funding floor.
-- The name, members, founders, officers, headquarters, site and founding year stay `UNKNOWN`. Nothing in the simulation tells
-  candidates apart, so it does not supply them.
+- Nothing in the simulation supplies a name, members, site or founding year. Those come only from the recovered story.
+  Individual founders, officers and headquarters are `UNKNOWN`.
 - Only Earth supply is modeled. Codex's lunar supply option would cut Earth launches.
 - The split of mass between assemblies is unknown. Three splits were tried, and the livable-core result holds in each.
 - Hiring speed, launch losses, gate failures, yard mass and staff overheads are assumptions listed in the model file.

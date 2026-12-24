@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "history_id": "ORION_L1_BUILDER_RECOVERED_HISTORY",
+  "layer": "L1",
+  "canon_status": "run_state",
+  "authorship": "Drafted by ChatGPT in answer to the Pilot's request for an L1 founding story. The Pilot corrected the first draft as L2 drift, approved the corrected premise, and told the drafter to proceed after each part below. The Pilot did not type the names.",
+  "source": "Local ChatGPT export, conversation \"AuroraGitHubBridge_v1\"; located through Aurora_ORIONCORE_Directory_Main:reports/recovery/data/prose_claim_ledger__2026-08-09.json",
+  "claims": {
+    "H-PREMISE": {
+      "value": "Earth-based multinational human research bodies, academic, governmental and private",
+      "said_at": "2025-06-24T15:12Z",
+      "response": "Approved as exactly correct, 2025-06-24T15:24Z"
+    },
+    "H-BUILDER": {
+      "value": "Global Cooperative Scientific Initiative",
+      "short": "GCSI",
+      "founded": "late 21st century",
+      "said_at": "2025-06-24T15:37Z",
+      "response": "Told to proceed, 2025-06-24T15:40Z"
+    },
+    "H-MEMBERS": {
+      "value": [
+        "International Symbolic Computation Consortium",
+        "Advanced Recursive Technologies Alliance",
+        "Intergovernmental Research Framework (IRF-29)",
+        "Global Recursive Ethics Board"
+      ],
+      "said_at": "2025-06-24T15:37Z",
+      "response": "Told to proceed, 2025-06-24T15:40Z"
+    },
+    "H-SITE": {
+      "value": "Earth-Moon L2",
+      "said_at": "2025-06-24T15:37Z",
+      "response": "Told to proceed, 2025-06-24T15:40Z"
+    },
+    "H-BODY-EXISTS": {
+      "value": 2080,
+      "reading": "The computation consortium forms under the GCSI, so the GCSI exists by then",
+      "said_at": "2025-06-24T15:43Z",
+      "response": "Told to proceed, and that the Pilot liked the track, 2025-06-24T15:46Z"
+    },
+    "H-FIRST-PLATFORMS": {
+      "value": 2081,
+      "reading": "Robotic systems begin building modular platforms at the site",
+      "said_at": "2025-06-24T15:43Z",
+      "response": "Told to proceed, and that the Pilot liked the track, 2025-06-24T15:46Z"
+    },
+    "H-ACTIVATED": {
+      "value": "2084-04-12",
+      "reading": "Station officially activated. An earlier passage calls the same day the founding date",
+      "said_at": "2025-06-24T15:43Z",
+      "response": "Told to proceed, and that the Pilot liked the track, 2025-06-24T15:46Z"
+    },
+    "H-RECRUITMENT": {
+      "value": 2086,
+      "reading": "Open global recruitment begins",
+      "said_at": "2025-06-24T15:43Z",
+      "response": "Told to proceed, and that the Pilot liked the track, 2025-06-24T15:46Z"
+    }
+  },
+  "set_aside": {
+    "Galactic Union Academic Consortium": "Rejected by the Pilot as L2 drift, 2025-06-24T15:12Z",
+    "Galactic Union Research Accord": "Written 2025-06-25 with the wording the Pilot had rejected the day before; never accepted. A later list calls it an Authority, and the Pilot rejected that list's framing"
+  }
+}

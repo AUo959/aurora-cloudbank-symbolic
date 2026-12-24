@@ -45,6 +45,7 @@ from .tool_supply_chain import LOCK_PATH
 
 _HERE = Path(__file__).resolve().parent
 _REPO_ROOT = _HERE.parent.parent
+_UNSHARE = "/usr/bin/unshare"  # util-linux; spelled out in each argv below so it stays static
 _NEUTRAL_CORE = _HERE / "tool_contract.py"
 _WORKER = _HERE / "isolation_worker.py"
 _AURORA_SHIM = b"from modules.opal2.tool_contract import *  # noqa: F401,F403\n"
@@ -110,11 +111,11 @@ def isolation_support() -> tuple[bool, str]:
     """Return whether this host can create the user and network namespaces, and why not."""
     if not sys.platform.startswith("linux"):
         return False, "isolation needs Linux namespaces"
-    if shutil.which("unshare") is None:
-        return False, "unshare is not installed"
+    if not os.access(_UNSHARE, os.X_OK):
+        return False, f"{_UNSHARE} is not installed"
     try:
         probe = subprocess.run(  # nosec B603 - fixed argv, no shell
-            ["unshare", "--user", "--map-root-user", "--net", "--", "true"],
+            ["/usr/bin/unshare", "--user", "--map-root-user", "--net", "--", "true"],
             capture_output=True,
             timeout=10,
             check=False,
@@ -306,11 +307,11 @@ def _run_worker(
     }
     if environment == "neutral":
         return subprocess.run(  # nosec B603 - fixed argv, no shell, empty environment
-            ["unshare", "--user", "--map-root-user", "--net", "--", sys.executable, "-I", "-S", "worker.py"],
+            ["/usr/bin/unshare", "--user", "--map-root-user", "--net", "--", sys.executable, "-I", "-S", "worker.py"],
             **options,
         )
     return subprocess.run(  # nosec B603 - fixed argv, no shell, empty environment
-        ["unshare", "--user", "--map-root-user", "--net", "--", sys.executable, "-I", "worker.py"],
+        ["/usr/bin/unshare", "--user", "--map-root-user", "--net", "--", sys.executable, "-I", "worker.py"],
         **options,
     )
 

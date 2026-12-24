@@ -62,7 +62,47 @@
     "synclock": "2147.312",
     "document_date": "2025-11-09",
     "source": "simulation/ORION_STATION_MASTER_DOSSIER_v2.6.md:494-495 and ORION_STATION_TECHNICAL_REGISTER_v2.6.json (date_compiled, document_date)",
-    "reading": "Reading 2147.312 as day 312 of 2147 is an inference. The dossier was committed on 2025-11-09, day 313 of 2025"
+    "reading": "Reading 2147.312 as day 312 of 2147 is an inference. The dossier was committed on 2025-11-09, day 313 of 2025",
+    "career": {
+      "born": 1994,
+      "on_real_world_programs": [
+        2019,
+        2023
+      ],
+      "joined_station": 2023,
+      "source": "canon/L1/station/reference_sources/orion_station_technical_addendum_equipment_and_personnel.md:958-968",
+      "sha256": "61049544daab119063a1988e43bdb60ded06d17df7190d14c88faffed18af2a6",
+      "reading": "Carmen Rivas, 31 in the November 2025 addendum: NASA technician on the International Space Station 2019 to 2021, Lunar Gateway contractor 2021 to 2023, Orion fleet engineer from 2023. Reference tier. Her canon role is Simulation Binding Specialist, so the career itself is not settled canon"
+    },
+    "paired_clock": {
+      "station": "2026-02-07 16:37",
+      "real": "2026-02-07 15:16",
+      "source": "Aurora_ORIONCORE_Directory_Main:archives/recovered_prototypes/gumas_sim_2_0/02_DEVELOPMENT/Project_Main/Project_Files_GUMAS2_0/ORION_SIM_STATE_EXPORT_20260207.md:2",
+      "sha256": "7d1b487f7e560abf326b7801d6aaf03ff9e59b4de17b99fbfca56bac7653c339",
+      "reading": "One line gives the station's time and the real time. The day is taken as shared, since the line writes one date. Archive record, not canon"
+    },
+    "running_model": {
+      "sources": [
+        {
+          "source": "Aurora_ORIONCORE_Directory_Main:archives/recovered_prototypes/aurora_sim_architecture_2025/Sim Architecture V3_doc3.md:62",
+          "sha256": "002ac4aecebca633925d952bc245013f2945c57f6202d73e9441f3dd58fced6d",
+          "says": "L1 is a detailed simulation of our current reality, and Orion Station is in it. Draft, archived"
+        },
+        {
+          "source": "docs/architecture/AURORA_ARCHITECTURE__ADDENDUM__EARTH_PILOT_L1_BOUNDARY__v1.0__2026-08-07.md:188,257",
+          "says": "Orion Station is the subject of the L1 simulation, and L1 world state is what exists in the run. Proposed canon"
+        },
+        {
+          "source": "modules/continuity/README.md:13",
+          "says": "L1 runs on wall-clock time, the base timeline"
+        }
+      ],
+      "against": "docs/architecture/LAYER_ARCHITECTURE.md:30-45 calls L1 physical reality, and the draft requires temporal continuity"
+    },
+    "time_dilation": {
+      "source": "canon/L2/map/GUMAS_Physical_Galaxy_Packet_v0.1.md:69-73",
+      "reading": "Canon names it only as an L2 research frontier. No L1 record has it"
+    }
   },
   "set_aside": {
     "Galactic Union Academic Consortium": "Rejected by the Pilot as L2 drift, 2025-06-24T15:12Z",

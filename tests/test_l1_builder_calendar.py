@@ -47,3 +47,23 @@ def test_dates_already_in_the_stations_years_must_not_shift(recorded):
 
 def test_the_builds_alone_do_not_single_out_the_offset(recorded):
     assert recorded["smallest_offset_that_fits_any_team"] < recorded["dossier"]["offset_years"]
+
+
+def test_a_fixed_offset_breaks_a_crew_members_career(recorded):
+    assert recorded["career_as_written"]["one_lifetime"]
+    shifted = recorded["career_with_the_offset"]
+    assert not shifted["one_lifetime"]
+    assert shifted["age_on_joining"] > 120
+
+
+def test_station_time_and_real_time_share_a_year(recorded):
+    assert recorded["paired_clock"]["years_apart"] == 0
+
+
+def test_an_earlier_station_would_have_to_start_long_before_its_first_record(recorded):
+    assert max(row["start_by"] for row in recorded["earlier_station_must_start_by"]) < 2020
+
+
+def test_only_the_running_simulation_reading_fits_and_has_a_source(recorded):
+    passed = [name for name, checks in recorded["readings"].items() if all(checks.values())]
+    assert passed == ["runs_now_and_is_built_later"]

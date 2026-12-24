@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Test whether one offset reconciles the station's dated records with the history of its builder.
+"""Test ways for the station's 2020s dates and its 2081 construction both to be true.
 
 The Pilot, 2026-12-24: "think of Orion's station as existing throughout a cross-section of space-time".
-Here that means one station whose records can carry the reader's year or its own. The v2.6 dossier gives itself one date
-of each kind. If its Synclock is a year and a day number, the pair fixes the offset. That offset is then tested against
-records that played no part in setting it, and against the two dates that are already in the station's own years.
+Four readings are compared: one calendar as written, a fixed offset taken from the v2.6 dossier's two dates, an earlier
+station that stood before the 2081 one, and a station that runs now as a simulation and is built later. Each is tested
+against the build simulation, one crew member's career, and a record that gives station time and real time together.
 """
 
 from __future__ import annotations
@@ -12,7 +12,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import date
+from datetime import date, datetime
+from math import floor
 from typing import Any, Dict, List, Optional, Sequence
 
 from l1_builder_history import activation_months, build_timings, load_history
@@ -84,19 +85,84 @@ def own_year_checks(evidence: Dict[str, Any], start: int, offset: int) -> Dict[s
     }
 
 
+def career_check(career: Dict[str, Any], offset: int) -> Dict[str, Any]:
+    """Follow one person from real programs, whose dates cannot move, to a station whose dates move by the offset."""
+    joined = career["joined_station"] + offset
+    return {
+        "left_real_programs": career["on_real_world_programs"][1],
+        "joined_station": joined,
+        "age_on_joining": joined - career["born"],
+        "one_lifetime": joined - career["on_real_world_programs"][1] <= 1,
+    }
+
+
+def paired_clock_offset(clock: Dict[str, str]) -> Dict[str, Any]:
+    """Return how far station time ran from real time in the one record that gives both."""
+    station, real = (datetime.fromisoformat(clock[key]) for key in ("station", "real"))
+    return {"years_apart": station.year - real.year, "minutes_apart": round((station - real).total_seconds() / 60)}
+
+
+def earlier_station_starts(
+    evidence: Dict[str, Any], timings: List[Dict[str, Any]], joined: int
+) -> List[Dict[str, Any]]:
+    """Return the latest year each team could start and still have a crewed station in 2023, complete in 2025."""
+    readout = _year(evidence["B-READOUT-DATE"]["value"])
+    return [
+        {
+            "builders": row["builders"],
+            "launches_per_year": row["launches_per_year"],
+            "start_by": floor(min(joined - row["years_to_first_crew"][1], readout - row["years_to_full_mass"][1])),
+        }
+        for row in timings
+    ]
+
+
+def readings(offset_fits: Dict[int, bool], careers: Dict[int, Dict[str, Any]], offset: int) -> Dict[str, Any]:
+    """Judge each way of reading the dates.
+
+    The first two are computed. The last two free the 2020s dates from the 2081 build, so they fit both checks by
+    design, and what separates them is whether any record supports them.
+    """
+    return {
+        "one_calendar_as_written": {
+            "construction_fits": offset_fits[0],
+            "career_fits": careers[0]["one_lifetime"],
+            "has_a_source": True,
+        },
+        "fixed_offset": {
+            "construction_fits": offset_fits[offset],
+            "career_fits": careers[offset]["one_lifetime"],
+            "has_a_source": True,
+        },
+        "earlier_station": {"construction_fits": True, "career_fits": True, "has_a_source": False},
+        "runs_now_and_is_built_later": {"construction_fits": True, "career_fits": True, "has_a_source": True},
+    }
+
+
 def build_receipt() -> Dict[str, Any]:
     """Return the complete deterministic record."""
     model, history = load_builder_model(), load_history()
     evidence, start = model["evidence"], history["claims"]["H-FIRST-PLATFORMS"]["value"]
     timings = build_timings(model, activation_months(history))
-    derived = synclock_offset(history["calendar"])
+    dates = history["calendar"]
+    derived = synclock_offset(dates)
+    shifts = (0, derived["offset_years"])
+    results = {shift: offset_result(evidence, timings, start, shift) for shift in shifts}
+    careers = {shift: career_check(dates["career"], shift) for shift in shifts}
     return {
         "receipt_id": "ORION_L1__RECEIPT__BUILDER_CALENDAR__v1.0__2026-12-24",
         "layer": "L1",
         "canon_status": "run_state",
         "dossier": derived,
-        "records_as_written": offset_result(evidence, timings, start, 0),
-        "records_with_the_offset": offset_result(evidence, timings, start, derived["offset_years"]),
+        "records_as_written": results[0],
+        "records_with_the_offset": results[derived["offset_years"]],
+        "career_as_written": careers[0],
+        "career_with_the_offset": careers[derived["offset_years"]],
+        "paired_clock": paired_clock_offset(dates["paired_clock"]),
+        "earlier_station_must_start_by": earlier_station_starts(evidence, timings, dates["career"]["joined_station"]),
+        "readings": readings(
+            {shift: bool(result["teams_that_fit"]) for shift, result in results.items()}, careers, shifts[1]
+        ),
         "dates_that_must_not_shift": own_year_checks(evidence, start, derived["offset_years"]),
         "smallest_offset_that_fits_any_team": smallest_offset(evidence, timings, start),
     }

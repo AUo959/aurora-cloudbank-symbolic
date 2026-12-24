@@ -289,7 +289,10 @@ def open_conversation(journal: AwarenessJournal) -> Optional[Conversation]:
         room=Room(repo, _setting("AURORA_CONVERSATION_PARTNER"), token, signs_as_user=bool(stored)),
         journal=journal,
         library=library,
-        voice=open_voice(os.environ.get("AURORA_CONVERSATION_MODEL", "").strip()),
+        voice=open_voice(
+            os.environ.get("AURORA_CONVERSATION_MODEL", "").strip(),
+            os.environ.get("AURORA_CONVERSATION_BACKUP_MODEL", "").strip(),
+        ),
         watch=RepoWatch(library.commit),
         daily_answers=int(os.environ.get("AURORA_CONVERSATION_DAILY_ANSWERS", STARTING_DAILY_ANSWERS)),
     )

@@ -227,7 +227,9 @@ class HALOPASController:
                 # Store sample (keep only last N samples)
                 self._samples.append(sample)
                 if len(self._samples) > self._max_samples:
-                    self._samples.pop(0)
+                    evicted = self._samples.pop(0)
+                    # Drop the evicted sample's DLP tag too, so tags stay bounded like samples
+                    self._dlp_tracker.tags.pop(f"drift::sample::{evicted.sample_id:06d}", None)
 
                 # Create DLP tag
                 tag_id = self._create_dlp_tag(sample)

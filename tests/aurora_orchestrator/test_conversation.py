@@ -24,7 +24,9 @@ from src.aurora_orchestrator.conversation_room import (
     quiet,
 )
 from src.aurora_orchestrator import conversation_voice
-from src.aurora_orchestrator.conversation_voice import PLAN_SETTING, PlanVoice, Voice, VoiceUnavailable, open_voice
+from src.aurora_orchestrator.conversation_voice import (
+    PLAN_SETTING, FallbackVoice, PassOnlyVoice, PlanVoice, Voice, VoiceUnavailable, open_voice, pass_credit_left,
+)
 
 case = unittest.TestCase()
 NOW = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
@@ -397,6 +399,76 @@ def test_run_claude_reports_a_silent_failure(monkeypatch):
     monkeypatch.setattr(conversation_voice.subprocess, "run", lambda *_, **__: finished)
     data = json.loads(conversation_voice.run_claude("hi", "sonnet", "secret"))
     case.assertEqual(data, {"is_error": True, "result": "exit 1: Invalid API key"})
+
+def pass_gateway(credits, seen, status=200):
+    """Simulate the gateway's credit check and one finished answer."""
+    def reply(request):
+        """Answer the credit check with *credits* and a message with a short reply."""
+        seen.append(request)
+        if request.url.path.endswith("/credits"):
+            return httpx.Response(status, json=credits)
+        return httpx.Response(200, json={"stop_reason": "end_turn", "content": [{"type": "text", "text": "Backup."}]})
+    return httpx.Client(transport=httpx.MockTransport(reply))
+
+
+@pytest.mark.parametrize("credits,left", [
+    ({"token_pass": {"remaining": "4.20", "window": None}}, True),
+    ({"token_pass": {"remaining": "4.20", "window": {"limit": "1.00", "used": "0.20"}}}, True),
+    ({"token_pass": {"remaining": "0", "window": None}}, False),
+    ({"token_pass": {"remaining": None}}, False),
+    ({"token_pass": {"remaining": "0.10"}}, False),
+    ({"token_pass": {"remaining": "4.20", "window": {"limit": "1.00", "used": "0.90"}}}, False),
+    ({"token_pass": None, "balance": "95.50"}, False),
+    ({}, False),
+])
+def test_pass_credit_must_cover_an_answer(credits, left):
+    """Only Token Pass credit counts; ordinary gateway credit never does, and an unreadable balance is none."""
+    case.assertEqual(pass_credit_left(credits), left)
+
+
+def test_pass_only_voice_answers_on_pass_credit_and_says_so():
+    """With credit left, the backup answers and is told to say it is the backup."""
+    seen = []
+    voice = PassOnlyVoice("zai/glm-5.3", lambda: "id", pass_gateway({"token_pass": {"remaining": "3"}}, seen))
+    case.assertEqual(voice.answer({"aurora_record": "REC"}, [{"role": "user", "content": "?"}]), "Backup.")
+    body = json.loads(seen[1].content)
+    case.assertEqual(body["model"], "zai/glm-5.3")
+    case.assertIn("backup voice", body["system"])
+
+
+@pytest.mark.parametrize("credits,status", [({"token_pass": {"remaining": "0"}}, 200), ({}, 500)])
+def test_pass_only_voice_never_asks_without_pass_credit(credits, status):
+    """No pass credit, or no way to read it, means no model request at all."""
+    seen = []
+    voice = PassOnlyVoice("zai/glm-5.3", lambda: "id", pass_gateway(credits, seen, status))
+    with pytest.raises(VoiceUnavailable, match="Token Pass"):
+        voice.answer({"aurora_record": ""}, [])
+    case.assertEqual(len(seen), 1)
+
+
+def test_fallback_voice_uses_the_backup_only_when_the_first_fails():
+    """Claude answers when it can; the backup answers only when Claude can't; both reasons show if both fail."""
+    first, backup = FakeVoice("Claude."), FakeVoice("Backup.")
+    case.assertEqual(FallbackVoice(first, backup).answer({}, []), "Claude.")
+    case.assertEqual(backup.calls, [])
+    down = FakeVoice(VoiceUnavailable("the sign-in to your Claude plan was refused"))
+    case.assertEqual(FallbackVoice(down, backup).answer({}, []), "Backup.")
+    empty = FakeVoice(VoiceUnavailable("my backup voice's Token Pass credit is used up"))
+    with pytest.raises(VoiceUnavailable, match="sign-in.*and my backup"):
+        FallbackVoice(down, empty).answer({}, [])
+
+
+def test_the_backup_only_backs_up_the_claude_plan(monkeypatch):
+    """A backup model wraps the plan voice; without a plan token it is ignored."""
+    monkeypatch.delenv(PLAN_SETTING, raising=False)
+    case.assertIsInstance(open_voice("some/model", "zai/glm-5.3"), Voice)
+    monkeypatch.setenv(PLAN_SETTING, "example")
+    voice = open_voice("sonnet", "zai/glm-5.3")
+    case.assertIsInstance(voice, FallbackVoice)
+    case.assertIsInstance(voice.first, PlanVoice)
+    case.assertIsInstance(voice.backup, PassOnlyVoice)
+    case.assertIsInstance(open_voice("sonnet", ""), PlanVoice)
+
 
 def test_the_settings_choose_the_voice(monkeypatch):
     """A plan token wins; without one the gateway is used; no model means notices only."""

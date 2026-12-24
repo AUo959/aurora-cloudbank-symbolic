@@ -51,6 +51,7 @@ repository: every issue there is a thread.
 | `AURORA_CONVERSATION_CONNECTOR` | The Vercel Connect GitHub connector. Not needed when the token below is set |
 | `AURORA_CONVERSATION_GITHUB_TOKEN` | Optional, stored as a Secret. A fine-grained GitHub token for the private repository only. When set, Aurora signs in with it instead of Vercel Connect, so no Connect allowance is spent. See below |
 | `AURORA_CONVERSATION_MODEL` | The model that answers. Empty means notices only |
+| `AURORA_CONVERSATION_BACKUP_MODEL` | Answers only when the Claude plan can't, and only while the team's Token Pass credit lasts (checked before every answer, $0.25 floor, 5-hour window included). `start.sh` sets `zai/glm-5.3`, a featured Token Pass model; set it empty to turn the backup off. Backup answers say they came from the backup |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Optional, stored as a Secret. Answers then use the Pilot's own Claude plan, and the model is a Claude Code name such as `sonnet`. Without it, the model is an AI Gateway name |
 | `AURORA_CONVERSATION_DAILY_ANSWERS` | Answers a day, 10 unless set. A starting value that can go up, see below |
 

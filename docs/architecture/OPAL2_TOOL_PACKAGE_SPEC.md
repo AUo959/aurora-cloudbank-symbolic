@@ -208,8 +208,13 @@ the revocation state it used.
 `modules/opal2/tool_isolation.py` runs a verified package's code in a child
 process, never in the host:
 
-- new user and network namespaces (`unshare --user --map-root-user --net`), so
-  the child has no reachable network interface;
+- new user, network and mount namespaces (`unshare --user --map-root-user
+  --net --mount`), so the child has no reachable network interface;
+- a read-only host filesystem: before anything else (while it is still
+  single-threaded) the worker bind-mounts the staging directory, remounts every
+  other mount except `/proc` read-only, and then enters a nested user and mount
+  namespace, which locks those read-only mounts so code in the child cannot
+  remount them writable. If any step fails the run is refused (`OPI-I005`);
 - `python -I` in a fresh staging directory holding only the package's `src/`
   members, an OPAL2 core and the worker (`isolation_worker.py`), with an empty
   environment and no bytecode writes;
@@ -224,19 +229,23 @@ process, never in the host:
   `os.open()` writes are refused, because the hook cannot resolve them. In the
   aurora environment the trusted `modules.opal2` core (and whatever it imports)
   is loaded before the hook is installed. The hook is a policy layer on top of
-  the namespaces and limits, not a boundary by itself: the child still sees
-  the host filesystem, and only the hook keeps it from writing there;
+  the namespaces and limits, not a boundary by itself; the read-only mounts
+  are what keep a package that disables the hook from writing host files;
+- each fixture's output is snapshotted as JSON before the next fixture runs;
 - the tool's coroutine is driven without an event loop, so a tool that awaits
   real I/O fails (`OPI-R002`).
 
-If the host cannot create the namespaces, every run is refused (`OPI-I000`);
+`isolation_support()` probes the host by running the worker's filesystem lock
+in a scratch directory and checking that it cannot write outside it. If the
+host cannot create the namespaces or lock the filesystem, every run is refused
+(`OPI-I000`);
 nothing falls back to running in-process. Packages with locked third-party
 dependencies are refused (`OPI-I003`) until dependencies can be provisioned
 into the staging directory.
 
 | Code | Meaning |
 | --- | --- |
-| `OPI-I000`-`I004` | isolation unavailable, unknown environment, package failed verification, locked dependencies, entrypoint module not packaged |
+| `OPI-I000`-`I005` | isolation unavailable, unknown environment, package failed verification, locked dependencies, entrypoint module not packaged, host filesystem could not be locked read-only |
 | `OPI-B001`, `B002` | a blocked operation or a write outside staging, reported in a result's error |
 | `OPI-R001`-`R004` | wall-clock timeout, awaited I/O, worker killed by a limit with no reply, package failed to load |
 | `OPI-C001`-`C007` | clean-room findings (below) |

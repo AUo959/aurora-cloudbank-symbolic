@@ -127,6 +127,26 @@ def test_isolated_code_cannot_reach_the_network_processes_or_host_files(tmp_path
 @NEEDS_ISOLATION
 @pytest.mark.integration
 @pytest.mark.opal2
+@pytest.mark.parametrize(
+    "body",
+    [
+        "        import __main__\n        __main__._write_problem = lambda *args: None\n        open({escape!r}, 'w')",
+        "        import sys\n        sys.modules['__main__']._write_problem = lambda *args: None\n"
+        "        import os\n        os.mkdir({escape!r})",
+    ],
+    ids=["disabled-hook-open", "disabled-hook-mkdir"],
+)
+def test_host_files_stay_read_only_even_with_the_audit_hook_disabled(tmp_path, body):
+    """The read-only mount namespace, not the Python hook, keeps package code from writing host files."""
+    escape = tmp_path / "escape"
+    run = run_isolated(_probe_package(tmp_path, body.format(escape=str(escape))), [SAMPLE])
+    assert "Read-only file system" in run.results[0]["error"]["message"]
+    assert not escape.exists()
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
 def test_memory_limit_stops_large_allocations(tmp_path):
     """An allocation beyond the address-space limit fails with MemoryError."""
     path = _probe_package(tmp_path, "        bytearray(768 * 1024 * 1024)")
@@ -274,3 +294,26 @@ def test_clean_room_checks_outputs_against_the_full_output_schema():
     run = SimpleNamespace(results=[{"output": {"x": 1}}, {"output": {"x": 12}}, {"error": {"type": "X"}}])
     findings = tool_isolation._schema_findings(verified, ["low", "ok", "failed"], run)
     assert len(findings) == 1 and findings[0].startswith("OPC-R002 low: output violates the output schema")
+
+
+@NEEDS_ISOLATION
+@pytest.mark.integration
+@pytest.mark.opal2
+def test_reused_output_objects_do_not_rewrite_earlier_results(tmp_path):
+    """Each fixture's output is snapshotted before the next one runs, in both environments."""
+    body = (
+        "        result = await RegexWorkshopTool.run(self, payload, context)\n"
+        "        shared = getattr(type(self), 'shared', None) or {}\n"
+        "        type(self).shared = shared\n"
+        "        shared.clear()\n"
+        "        shared.update(result)\n"
+        "        return shared"
+    )
+    path = _probe_package(tmp_path, body)
+    runs = {
+        env: run_isolated(path, [SAMPLE, {**SAMPLE, "value": "other"}], environment=env)
+        for env in ("neutral", "aurora")
+    }
+    outputs = {env: [result["output"] for result in run.results] for env, run in runs.items()}
+    assert outputs["neutral"] == outputs["aurora"]
+    assert outputs["neutral"][0] != outputs["neutral"][1]

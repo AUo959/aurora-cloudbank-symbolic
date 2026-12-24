@@ -108,23 +108,53 @@ class IsolatedRun:
 
 @lru_cache(maxsize=1)
 def isolation_support() -> tuple[bool, str]:
-    """Return whether this host can create the user and network namespaces, and why not."""
+    """Return whether this host can run the worker in namespaces with a locked read-only filesystem, and why not."""
     if not sys.platform.startswith("linux"):
         return False, "isolation needs Linux namespaces"
     if not os.access(_UNSHARE, os.X_OK):
         return False, f"{_UNSHARE} is not installed"
+    with tempfile.TemporaryDirectory(prefix="opal2-probe-") as staging:
+        root = Path(staging) / "root"
+        root.mkdir()
+        shutil.copyfile(_WORKER, root / "worker.py")
+        try:
+            probe = subprocess.run(  # nosec B603 - fixed argv, no shell, empty environment
+                [
+                    "/usr/bin/unshare",
+                    "--user",
+                    "--map-root-user",
+                    "--net",
+                    "--mount",
+                    "--",
+                    sys.executable,
+                    "-I",
+                    "-S",
+                    "worker.py",
+                    "--probe",
+                ],
+                capture_output=True,
+                cwd=root,
+                env={"PATH": os.defpath},
+                timeout=20,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return False, f"isolation probe failed: {exc}"
+        escaped = (Path(staging) / "outside.probe").exists()
+    return _probe_verdict(probe.returncode, probe.stdout, escaped)
+
+
+def _probe_verdict(returncode: int, stdout: bytes, escaped: bool) -> tuple[bool, str]:
     try:
-        probe = subprocess.run(  # nosec B603 - fixed argv, no shell
-            ["/usr/bin/unshare", "--user", "--map-root-user", "--net", "--", "true"],
-            capture_output=True,
-            timeout=10,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return False, f"unshare probe failed: {exc}"
-    if probe.returncode != 0:
-        return False, "unprivileged user and network namespaces are not permitted on this host"
-    return True, "user and network namespaces available"
+        reply = json.loads(stdout)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        reply = None
+    if returncode != 0 or not isinstance(reply, dict):
+        return False, "unprivileged user, network and mount namespaces are not permitted on this host"
+    if escaped or not reply.get("ok"):
+        error = reply.get("error") or {}
+        return False, f"the host filesystem cannot be locked read-only: {error.get('message', 'probe wrote outside')}"
+    return True, "user, network and mount namespaces available; host filesystem locked read-only"
 
 
 def outputs_sha256(results: Any) -> str:
@@ -327,11 +357,22 @@ def _run_worker(
     }
     if environment == "neutral":
         return subprocess.run(  # nosec B603 - fixed argv, no shell, empty environment
-            ["/usr/bin/unshare", "--user", "--map-root-user", "--net", "--", sys.executable, "-I", "-S", "worker.py"],
+            [
+                "/usr/bin/unshare",
+                "--user",
+                "--map-root-user",
+                "--net",
+                "--mount",
+                "--",
+                sys.executable,
+                "-I",
+                "-S",
+                "worker.py",
+            ],
             **options,
         )
     return subprocess.run(  # nosec B603 - fixed argv, no shell, empty environment
-        ["/usr/bin/unshare", "--user", "--map-root-user", "--net", "--", sys.executable, "-I", "worker.py"],
+        ["/usr/bin/unshare", "--user", "--map-root-user", "--net", "--mount", "--", sys.executable, "-I", "worker.py"],
         **options,
     )
 
@@ -348,5 +389,7 @@ def _read_reply(out_path: Path, returncode: int, limits: IsolationLimits) -> dic
         )
     if not reply.get("ok"):
         error = reply.get("error", {})
+        if str(error.get("message", "")).startswith("OPI-I005"):
+            raise IsolationError("OPI-I005", str(error["message"]))
         raise IsolationError("OPI-R004", f"package failed to load: {error.get('type')}: {error.get('message')}")
     return reply

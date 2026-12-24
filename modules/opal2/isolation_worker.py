@@ -8,20 +8,26 @@ rest of the repository.
 
 Before it imports any package code it:
 
+* first, while it is still single-threaded, makes every mount read-only except
+  the staging directory (the host starts it in a new mount namespace), then enters a nested user and mount namespace so
+  those read-only mounts are locked and cannot be remounted writable;
 * sets hard resource limits (CPU seconds, address space, file size, open files,
   no core dumps);
 * installs an audit hook that refuses sockets, new processes, ``ctypes``,
   writes outside the staging directory and changes to the hook itself.
 
 The audit hook is a policy layer, not a security boundary on its own; the
-network namespace and the resource limits are the hard limits.
+namespaces (network, read-only filesystem) and the resource limits are the hard
+limits.
 """
 
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import json
 import os
+import re
 import resource
 import sys
 import traceback
@@ -74,8 +80,72 @@ _PATH_EVENTS = {
 _WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
 
 
+_MS_RDONLY, _MS_REMOUNT, _MS_BIND, _MS_REC = 0x1, 0x20, 0x1000, 0x4000
+# statvfs flags a remount must keep, or the kernel refuses to remount a mount inherited from the host
+_KEPT_FLAGS = (
+    (os.ST_NOSUID, 0x2),
+    (os.ST_NODEV, 0x4),
+    (os.ST_NOEXEC, 0x8),
+    (os.ST_NOATIME, 0x400),
+    (os.ST_NODIRATIME, 0x800),
+    (os.ST_RELATIME, 0x200000),
+)
+
+
+class IsolationSetupError(RuntimeError):
+    """Raised when the worker cannot make the host filesystem read-only; the run is refused."""
+
+
 class AwaitedIOError(RuntimeError):
     """Raised when a tool awaits real I/O, which an isolated run does not provide."""
+
+
+def _mount_points() -> list[str]:
+    points = []
+    with open("/proc/self/mountinfo", encoding="utf-8") as mountinfo:
+        for line in mountinfo:
+            field = line.split()[4]
+            points.append(re.sub(r"\\([0-7]{3})", lambda match: chr(int(match.group(1), 8)), field))
+    return points
+
+
+def _kept_flags(point: str) -> int:
+    flags = os.statvfs(point).f_flag
+    return sum(mount_flag for stat_flag, mount_flag in _KEPT_FLAGS if flags & stat_flag)
+
+
+def _skipped(point: str, root: str) -> bool:
+    """The staging directory stays writable; /proc stays as mounted (the nested namespace needs its id maps)."""
+    return any(point == base or point.startswith(base.rstrip("/") + "/") for base in (root, "/proc"))
+
+
+def _mount(libc, source: str | None, target: str, flags: int) -> None:
+    encoded = None if source is None else source.encode()
+    if libc.mount(encoded, target.encode(), None, flags, None) != 0:
+        errno = ctypes.get_errno()
+        raise IsolationSetupError(f"OPI-I005 cannot make {target} read-only: {os.strerror(errno)}")
+
+
+def _write_proc(name: str, text: str) -> None:
+    with open(f"/proc/self/{name}", "w", encoding="ascii") as handle:
+        handle.write(text)
+
+
+def _lock_filesystem(root: str) -> None:
+    """Remount everything except staging read-only, then lock those mounts in a nested namespace."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    _mount(libc, root, root, _MS_BIND | _MS_REC)
+    os.chdir(root)  # the old working directory still points into the mount that becomes read-only
+    for point in _mount_points():
+        if not _skipped(point, root):
+            _mount(libc, None, point, _MS_REMOUNT | _MS_BIND | _MS_RDONLY | _kept_flags(point))
+    try:
+        os.unshare(os.CLONE_NEWUSER | os.CLONE_NEWNS)
+        _write_proc("setgroups", "deny")
+        _write_proc("uid_map", "0 0 1")
+        _write_proc("gid_map", "0 0 1")
+    except OSError as exc:
+        raise IsolationSetupError(f"OPI-I005 cannot lock the read-only mounts: {exc}") from exc
 
 
 def _address_space_in_use() -> int:
@@ -196,6 +266,11 @@ def _error(exc: BaseException) -> dict:
     return {"type": type(exc).__name__, "message": str(exc)[:500]}
 
 
+def _snapshot(value):
+    """Copy a result as JSON now, so a tool that reuses its output object cannot rewrite earlier results."""
+    return json.loads(json.dumps(value, allow_nan=False))
+
+
 def _run_neutral(tool, inputs: list) -> list:
     from opal2_pkg.tool_contract import ToolExecutionContext
 
@@ -205,8 +280,7 @@ def _run_neutral(tool, inputs: list) -> list:
             tool.validate_input(payload)
             output = _drive(tool.run(dict(payload), ToolExecutionContext(run_id="opal2-isolated")))
             tool.validate_output(output)
-            json.dumps(output, allow_nan=False)
-            results.append({"output": output, "policy_decision": None})
+            results.append({"output": _snapshot(output), "policy_decision": None})
         except Exception as exc:  # noqa: BLE001 - every tool failure is reported, not raised
             results.append({"error": _error(exc)})
     return results
@@ -224,7 +298,8 @@ def _run_aurora(tool, inputs: list) -> list:
         context = ToolExecutionContext(run_id="opal2-isolated", policy_profile=profile)
         try:
             run = _drive(registry.run(tool.manifest.tool_id, payload, context))
-            results.append({"output": run.output, "policy_decision": run.provenance["policy_decision"]})
+            decision = _snapshot(run.provenance["policy_decision"])
+            results.append({"output": _snapshot(run.output), "policy_decision": decision})
         except Exception as exc:  # noqa: BLE001 - every tool failure is reported, not raised
             results.append({"error": _error(exc)})
     return results
@@ -237,25 +312,44 @@ def _preload_aurora_core() -> None:
     import modules.opal2.tool_registry  # noqa: F401
 
 
-def main() -> int:
-    """Run the request read from stdin and print the reply."""
-    sys.dont_write_bytecode = True
-    request = json.loads(sys.stdin.read())
+def _probe() -> dict:
+    """Check, in the current directory, that this host lets the worker lock the filesystem read-only."""
+    root = os.path.realpath(os.getcwd())
+    _lock_filesystem(root)
+    with open(os.path.join(root, "inside.probe"), "w", encoding="ascii") as handle:
+        handle.write("ok")
+    try:
+        with open(os.path.join(os.path.dirname(root), "outside.probe"), "w", encoding="ascii"):
+            pass
+    except OSError:
+        return {"ok": True}
+    return {"ok": False, "error": {"type": "IsolationSetupError", "message": "OPI-I005 host stayed writable"}}
+
+
+def _run_request(request: dict) -> dict:
     root = os.path.realpath(request["root"])
     for path in request["extra_paths"]:
         sys.path.insert(0, path)
     sys.path.insert(0, root)
+    _lock_filesystem(root)  # first: unshare(CLONE_NEWUSER) needs a single-threaded process
     if request["environment"] == "aurora":
         _preload_aurora_core()
     _apply_limits(request["limits"])
     _install_hook(root)
+    module = __import__(f"opal2_pkg.tools.{request['module']}", fromlist=[request["class"]])
+    tool = getattr(module, request["class"])()
+    runner = _run_aurora if request["environment"] == "aurora" else _run_neutral
+    results = runner(tool, request["inputs"])
+    return {"ok": True, "manifest_sha256": _manifest_sha256(tool.manifest.to_dict()), "results": results}
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the request read from stdin (or the host probe with ``--probe``) and print the reply."""
+    sys.dont_write_bytecode = True
+    probe = (sys.argv[1:] if argv is None else argv) == ["--probe"]
     try:
-        module = __import__(f"opal2_pkg.tools.{request['module']}", fromlist=[request["class"]])
-        tool = getattr(module, request["class"])()
-        runner = _run_aurora if request["environment"] == "aurora" else _run_neutral
-        results = runner(tool, request["inputs"])
-        reply = {"ok": True, "manifest_sha256": _manifest_sha256(tool.manifest.to_dict()), "results": results}
-    except Exception as exc:  # noqa: BLE001 - load failures are reported to the host
+        reply = _probe() if probe else _run_request(json.loads(sys.stdin.read()))
+    except Exception as exc:  # noqa: BLE001 - setup and load failures are reported to the host
         reply = {"ok": False, "error": _error(exc), "trace": traceback.format_exc(limit=3)[-2000:]}
     sys.stdout.write(json.dumps(reply, sort_keys=True, allow_nan=False))
     sys.stdout.flush()

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import random
 from typing import Any, Dict, List, Optional, Set
 
 from l1_builder_model import (
@@ -16,6 +15,7 @@ from l1_builder_model import (
     HABITABLE,
     MONTHS_PER_YEAR,
     BuildScenario,
+    Draws,
     Rates,
     assumption,
     package_masses,
@@ -35,7 +35,7 @@ class BuilderSimulation:
         self.model = model
         self.scenario = scenario
         self.rates = Rates.from_model(model, scenario.builders)
-        self.rng = random.Random(scenario.seed)
+        self.draws = Draws(scenario.seed)
         self.mass = {YARD: float(assumption(model, "yard_mass_t")), **package_masses(model, scenario.mass_split)}
         self.sequence = (YARD, *scenario.order)
         self.month = 0
@@ -159,7 +159,7 @@ class BuilderSimulation:
             self.supplies_t += min(cargo, supplies)
             supplies = max(0.0, supplies - cargo)
             self.on_pad_t -= hardware
-            if self.rng.random() < assumption(self.model, "launch_loss_rate"):
+            if self.draws.fraction() < assumption(self.model, "launch_loss_rate"):
                 self.launches_lost += 1
                 self.fabricated_t -= hardware
             else:
@@ -202,7 +202,7 @@ class BuilderSimulation:
     def _verify(self) -> None:
         """Pass or repeat each gate that falls due, then commission the whole station."""
         for package in [name for name, due in self.gates.items() if due == self.month]:
-            if self.rng.random() < assumption(self.model, "gate_failure_rate"):
+            if self.draws.fraction() < assumption(self.model, "gate_failure_rate"):
                 self.gate_failures += 1
                 self.gates[package] = self.month + assumption(self.model, "gate_months")
                 continue

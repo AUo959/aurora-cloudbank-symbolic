@@ -43,8 +43,8 @@ values. Each case ran on three seeds.
 
 | Launches a year | Years to full mass | Peak ground staff at 1, 10 and 100 times carrier labor |
 | ---: | ---: | --- |
-| 60 | 69 to 79 | 1,700 / 17,000 / 173,000 |
-| 120 | 34 to 45 | 2,200 / 22,000 / 222,000 |
+| 60 | 69 to 78 | 1,700 / 17,000 / 173,000 |
+| 120 | 34 to 44 | 2,200 / 22,000 / 222,000 |
 | 240 | 19 to 30 | 3,200 / 32,000 / 319,000 |
 | 480 | 16 to 25 | 3,600 / 36,000 / 358,000 |
 

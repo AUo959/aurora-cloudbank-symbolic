@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
@@ -29,6 +31,29 @@ MASS_SPLITS: Dict[str, Dict[str, float]] = {
     "ring_heavy": {**SMALL_PACKAGES, "core": 0.15, "ring": 0.6},
     "core_heavy": {**SMALL_PACKAGES, "core": 0.6, "ring": 0.15},
 }
+
+
+class Draws:
+    """A replayable stream of chance outcomes, derived by hashing so it is identical on every platform."""
+
+    def __init__(self, key: object) -> None:
+        """Start the stream that belongs to this key."""
+        self.key = key
+        self.count = 0
+
+    def fraction(self) -> float:
+        """Return the next value from zero up to one."""
+        self.count += 1
+        digest = hashlib.sha256(f"{self.key}:{self.count}".encode("utf-8")).digest()
+        return int.from_bytes(digest[:6], "big") / 2**48
+
+    def between(self, low: float, high: float) -> float:
+        """Return the next value spread evenly over a range."""
+        return low + (high - low) * self.fraction()
+
+    def wait(self, rate: float) -> float:
+        """Return the time to the next event that happens at a constant rate."""
+        return -math.log(1 - self.fraction()) / rate
 
 
 def load_builder_model(path: Path = MODEL_PATH) -> Dict[str, Any]:
@@ -136,6 +161,7 @@ __all__ = [
     "PEOPLE_EARLY",
     "PEOPLE_LAST",
     "BuildScenario",
+    "Draws",
     "Rates",
     "assumption",
     "carrier_hours_per_tonne",

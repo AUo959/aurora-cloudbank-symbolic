@@ -8,11 +8,10 @@ body survives the evidence and the funding simulation. NameService then screens 
 from __future__ import annotations
 
 import json
-import random
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-from l1_builder_model import MONTHS_PER_YEAR, assumption
+from l1_builder_model import MONTHS_PER_YEAR, Draws, assumption
 
 ROOT = Path(__file__).resolve().parents[1]
 DRAWS = 1000
@@ -48,14 +47,14 @@ def shared_root(designations: Iterable[str]) -> str:
     return " ".join(shared)
 
 
-def _absences(rng: random.Random, rate: float, replacement: Sequence[int], horizon: int) -> List[Interval]:
+def _absences(draws: Draws, rate: float, replacement: Sequence[int], horizon: int) -> List[Interval]:
     """Return the periods in which one sponsor's place stands empty."""
     gaps = []
-    clock = rng.expovariate(rate / MONTHS_PER_YEAR)
+    clock = draws.wait(rate / MONTHS_PER_YEAR)
     while clock < horizon:
-        end = clock + rng.uniform(*replacement)
+        end = clock + draws.between(*replacement)
         gaps.append((clock, end))
-        clock = end + rng.expovariate(rate / MONTHS_PER_YEAR)
+        clock = end + draws.wait(rate / MONTHS_PER_YEAR)
     return gaps
 
 
@@ -75,12 +74,12 @@ def _survives(absences: List[List[Interval]], floor: float, grace: int, horizon:
 
 def finish_rate(model: Dict[str, Any], sponsors: int, rate: float, months: int, seed: int = 42) -> float:
     """Return how often an institution with this many sponsors stays funded until the station is built."""
-    rng = random.Random(f"{seed}:{sponsors}:{rate}:{months}")
+    draws = Draws(f"{seed}:{sponsors}:{rate}:{months}")
     replacement = assumption(model, "sponsor_replacement_months")
     floor, grace = assumption(model, "funding_floor"), assumption(model, "funding_grace_months")
     finished = 0
     for _ in range(DRAWS):
-        absences = [_absences(rng, rate, replacement, months) for _ in range(sponsors)]
+        absences = [_absences(draws, rate, replacement, months) for _ in range(sponsors)]
         finished += _survives(absences, floor, grace, months)
     return round(finished / DRAWS, 3)
 

@@ -149,6 +149,12 @@ jobs:
             tests/test_opal2_workshop.py \
             tests/test_opal2_core_package.py
 
+      # Explicit fail-closed gate: includes real SDK mocked-transport tests.
+      # Do not rely on critical/smoke selection or tolerate collection failures.
+      - name: Verify isolated Responses spike boundaries
+        run: |
+          python -m pytest tests/test_responses_multi_agent_readonly.py -q -o addopts=''
+
       # CRITICAL TESTS - must pass, fail closed
       # Only fails on actual test FAILURES, not on collection errors from
       # unrelated test files that have missing optional dependencies.

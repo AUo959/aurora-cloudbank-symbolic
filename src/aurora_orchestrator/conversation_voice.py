@@ -30,7 +30,7 @@ BACKUP_SETTING = "AURORA_CONVERSATION_BACKUP_MODEL"
 # Token Pass credit, in USD, that must be left before the backup answers, so one answer can't spill past it
 PASS_FLOOR = 0.25
 # Vercel's name for the provider that Token Pass credit pays for
-PASS_PROVIDER = "token-pass"
+BACKUP_PROVIDER = "token-pass"
 MAX_ANSWER_TOKENS = 4000
 TIMEOUT_SECONDS = 120.0
 PLAN_SETTING = "CLAUDE_CODE_OAUTH_TOKEN"
@@ -268,7 +268,7 @@ class PassOnlyVoice:
         self.model = model
         self._identity = identity
         self._http = http or httpx.Client(timeout=TIMEOUT_SECONDS)
-        self._voice = Voice(model, identity, self._http, note=BACKUP_NOTE, only=PASS_PROVIDER)
+        self._voice = Voice(model, identity, self._http, note=BACKUP_NOTE, only=BACKUP_PROVIDER)
 
     def answer(self, context: Dict[str, Any], messages: List[Dict[str, str]]) -> str:
         """Return Aurora's reply, or refuse when the pass credit is used up or can't be read."""

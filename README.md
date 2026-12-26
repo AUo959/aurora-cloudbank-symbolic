@@ -5,6 +5,12 @@
 [![Python](https://img.shields.io/badge/python-3.12+-blue)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
+<!-- ORIONCORE:BEGIN v1.0 -->
+**[Start in ORIONCORE](https://github.com/AUo959/Aurora_ORIONCORE_Directory_Main/blob/main/docs/research/ORION__PROTOCOL__UNIVERSAL_ENTRY__v1.0__2026-12-26.md)** for Aurora project orientation, work coordination and cross-repository handoffs. This repository retains its own source history and review process.
+<!-- ORIONCORE:END -->
+
+CloudBank is the runtime integration hub. ORIONCORE coordinates work across repositories. CanonRec owns authoritative canon changes.
+
 A FastAPI platform for keeping machine-generated knowledge coherent over long
 horizons: hierarchical memory, provenance-tracked state, geometric ethics
 enforcement, drift detection, and production observability.

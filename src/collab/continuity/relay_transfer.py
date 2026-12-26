@@ -3,9 +3,11 @@
 ``plan_offline_transfer`` reads a relay declaration and a continuity package and
 returns a staging receipt. It never writes to the source or the destination: the
 caller gets a list of items staged for review, the items excluded and why, the
-conflicts held for review, and custody events. Integrity is verified before any
-item is staged. An interruption discards the partial plan, so the source and
-destination are exactly as they were. ``transfer_performed`` is always False.
+conflicts held for review, and custody events. The package digest and manifest are
+checked before any item is staged; ``integrity_verified`` is True only when every held
+artifact's file was hashed as well, which needs the package ``root``. An interruption
+discards the partial plan, so the source and destination are exactly as they were.
+``transfer_performed`` is always False.
 
 ``discovery_projection`` keeps only minimum discovery metadata. Discovery never
 grants access, inheritance, relay, execution or publication.
@@ -19,10 +21,10 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from .ids import IdentifierError, new_object_id, parse_timestamp, require_aware
-from .package import canonical_digest, validate_manifest
+from .package import CHECKSUM_REQUIRED, ValidationReport, canonical_digest, validate_manifest
 from .policy import Problem
 from .policy_records import find_plaintext_secrets
-from .relay import NON_TRANSFERABLE, validate_relay
+from .relay import CLASSIFICATION_LABELS, NON_TRANSFERABLE, validate_relay
 
 RECEIPT_TYPE = "aurora.continuity_relay.transfer_receipt/0.1"
 DISCOVERY_FIELDS = (
@@ -76,6 +78,7 @@ def _exclusion_reason(art: Mapping[str, Any], relay: Mapping[str, Any], now: dat
     rules = (
         (scope not in set(relay.get("approved_scopes") or []), "outside_approved_scope"),
         (scope in set(relay.get("excluded_scopes") or []), "explicitly_excluded"),
+        (art.get("inclusion_state") not in CHECKSUM_REQUIRED, "content_not_held"),
         (scope in NON_TRANSFERABLE or art.get("transferable") is False, "non_transferable"),
         (bool(art.get("revoked")), "revoked"),
         (_expired(art.get("expires_at"), now), "expired"),
@@ -85,7 +88,34 @@ def _exclusion_reason(art: Mapping[str, Any], relay: Mapping[str, Any], now: dat
     return next((reason for hit, reason in rules if hit), None)
 
 
-def _integrity_problems(relay: Mapping[str, Any], manifest: Mapping[str, Any], root: Optional[Path]) -> List[Problem]:
+def _changed_labels(block: Any, declared: Mapping[str, Any]) -> List[str]:
+    """Return the labels a classification block sets to something other than the declared value."""
+    actual = block if isinstance(block, Mapping) else {}
+    return [k for k in CLASSIFICATION_LABELS if actual.get(k) is not None and actual[k] != declared.get(k)]
+
+
+def _classification_problems(relay: Mapping[str, Any], manifest: Mapping[str, Any]) -> List[Problem]:
+    """Refuse a relay that labels the package, or any artifact in it, differently from the package itself."""
+    declared = relay.get("source_classification") or {}
+    blocks = [("package", manifest.get("classification"))]
+    blocks += [(str(a.get("artifact_id")), a.get("classification")) for a in _artifacts(manifest, False)]
+    changed = [(name, _changed_labels(block, declared)) for name, block in blocks]
+    return [
+        Problem("TRF-I004", f"relay source classification differs from {name}: {labels}")
+        for name, labels in changed
+        if labels
+    ]
+
+
+def _content_verified(manifest: Mapping[str, Any], report: ValidationReport) -> bool:
+    """Return True when the file of every artifact the package holds was hashed and matched."""
+    held = [a for a in _artifacts(manifest, False) if a.get("inclusion_state") in CHECKSUM_REQUIRED]
+    return bool(held) and report.checksums_verified == len(held)
+
+
+def _integrity_problems(
+    relay: Mapping[str, Any], manifest: Mapping[str, Any], report: ValidationReport
+) -> List[Problem]:
     """Verify the package matches the relay's source identity and digest, and its own checksums."""
     source = relay.get("source") or {}
     problems = []
@@ -93,7 +123,7 @@ def _integrity_problems(relay: Mapping[str, Any], manifest: Mapping[str, Any], r
         problems.append(Problem("TRF-I001", "package object_id does not match the relay source"))
     if canonical_digest(manifest) != source.get("package_digest"):
         problems.append(Problem("TRF-I002", "package digest does not match the relay source digest"))
-    report = validate_manifest(manifest, root)
+    problems += _classification_problems(relay, manifest)
     problems += [
         Problem("TRF-I003", f"{f.code} {f.path}: {f.message}") for f in report.findings if f.severity == "error"
     ]
@@ -129,6 +159,7 @@ class _Plan:
         }
         self.excluded: List[Dict[str, Any]] = []
         self.events: List[Dict[str, Any]] = []
+        self.content_verified = False
 
     def event(self, name: str, **detail: Any) -> None:
         """Append a custody event."""
@@ -143,7 +174,7 @@ def _receipt(plan: _Plan, status: str, digests: Tuple[str, str], problems: List[
         "relay_id": plan.relay_id,
         "status": status,
         "semantics": plan.semantics,
-        "integrity_verified": status not in ("refused_integrity", "refused_declaration"),
+        "integrity_verified": plan.content_verified,
         "staged_for_review": plan.outcomes["staged"],
         "already_present": plan.outcomes["already_present"],
         "conflicts_for_review": plan.outcomes["conflict"],
@@ -220,11 +251,13 @@ def plan_offline_transfer(
     if problems:
         plan.event("refused", stage="declaration")
         return _receipt(plan, "refused_declaration", (before, canonical_digest(manifest)), problems)
-    problems = _integrity_problems(relay, working, root)
+    report = validate_manifest(working, root)
+    problems = _integrity_problems(relay, working, report)
     if problems:
         plan.event("refused", stage="integrity")
         return _receipt(plan, "refused_integrity", (before, canonical_digest(manifest)), problems)
-    plan.event("integrity_verified", package_digest=before)
+    plan.content_verified = _content_verified(working, report)
+    plan.event("integrity_verified" if plan.content_verified else "manifest_verified_only", package_digest=before)
     complete = _stage_artifacts(plan, working, relay, options)
     status = "staged_for_review" if complete else "interrupted"
     if complete:

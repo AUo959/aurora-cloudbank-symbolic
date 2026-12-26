@@ -122,8 +122,9 @@ here defines competing semantics. Schema: `schemas/continuity/continuity_policy_
 - `policy_decision.py`: `evaluate()` decides one operation and lists every reason for a denial. It needs verified
   integrity, an active real grant naming the actor, operation, tenant and resource, scoped unexpired real consent for
   consent-requiring content, and a matching confirmation for high-impact actions. Simulated, fictional-role and
-  symbolic authority grants nothing real. Signature status and organizational trust are never read. Execution is
-  always denied in this phase.
+  symbolic authority grants nothing real. A purpose the consent prohibits is denied (`POL-D026`), and a confirmation
+  counts only for the resource its scope names (`POL-D033`). Signature status and organizational trust are
+  never read. Execution is always denied in this phase.
 - `policy_records.py`: plaintext-secret detection that reports paths only, secret-reference checks (never resolved),
   executable-content declarations that cannot switch execution on, and destroy/purge evidence covering primary
   stores, replicas, backups, registries, projections, indexes, caches and external copies. A purge with anything
@@ -139,7 +140,9 @@ here defines competing semantics. Schema: `schemas/continuity/continuity_policy_
   - `POST /grants`, `POST /confirmations`: admin only. A confirmation must come from someone other than the actor.
   - `POST /{consent|grant|confirmation}/{id}/revoke`: consents by their consenting party, the rest by an admin.
   - `POST /decisions`: the server reads the checkpoint, re-hashes its files to set integrity (verified or failed),
-    uses the manifest digest as the revision, takes the actor from the token, evaluates, and returns the receipt.
+    reads the lifecycle the manifest declares
+    (an unreadable one is treated as withdrawn), uses the manifest digest as the revision, takes the
+    actor from the token, evaluates, and returns the receipt.
     `GET /decisions/{id}?namespace=` reads it back. All records are tenant-scoped like the rest of the router.
 
 ### Phase 3: decisions gate the operations that exist
@@ -211,7 +214,9 @@ evidence authority, data treatment), GUMAS state outside L2 and canon promotion 
 `relay_from_linked_repository` maps a capsule `LinkedRepository` to a disabled draft and lists what it lacks.
 
 `relay_transfer.plan_offline_transfer` writes nothing. It refuses a nonconforming declaration, then verifies the
-package's object ID, manifest digest and on-disk checksums before staging anything. Out-of-scope, excluded,
+package's object ID, manifest digest, classification labels (`TRF-I004`) and on-disk checksums before staging
+anything. `integrity_verified` is true only when every held file was hashed, which needs the package folder.
+Artifacts the package only mentions (unavailable, omitted, external) are excluded. Out-of-scope, excluded,
 non-transferable, revoked, expired, consent-restricted and secret-bearing artifacts are listed with a reason,
 destination conflicts are held for review (or rejected), an interruption discards the partial plan, and the
 receipt records custody events with `transfer_performed: false`. `discovery_projection` keeps only minimum
@@ -292,7 +297,8 @@ registry's receipt unchanged.
   check), requires the decision to be for the checkpoint's current manifest, and only then applies the plan
   (additions only, journalled). The result names the `restore_id`; rollback is
   `POST /v1/continuity/restores/{restore_id}/rollback` until the baseline is accepted.
-- Every other head answers honestly through its contract: `CMD-E001` unsupported, `CMD-E003` missing input,
+- Every other head answers honestly through its contract: `CMD-E001` unsupported, `CMD-E003` missing or
+  wrongly typed input,
   `CMD-E002` missing permission, `CMD-E004` a gated command run for real without `approval_ref`, or `CMD-E005`
   when a contract has no handler. `RESTOREMAP` is the only gated command with a handler; `TAGPATCH`,
   `THREADSYNC`, `SYNCANCHORS`, `RESETCORE` and `BUP` still run nothing.

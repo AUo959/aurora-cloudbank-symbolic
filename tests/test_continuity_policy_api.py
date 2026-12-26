@@ -15,6 +15,7 @@ for _name in ("CSRF_SECRET_KEY", "JWT_SECRET_KEY", "WS_AUTH_SECRET"):
     os.environ.setdefault(_name, secrets.token_urlsafe(32))
 
 from modules.insight_ledger.ledger_core import InsightLedger  # noqa: E402
+from src.collab.continuity import policy_api  # noqa: E402
 from src.collab.continuity.api import router, set_registries, tenant_namespace  # noqa: E402
 from src.collab.continuity.assets import ContinuityAssetRegistry  # noqa: E402
 from src.collab.continuity.identity import ContinuityIdentityRegistry  # noqa: E402
@@ -112,6 +113,18 @@ class _Server:
         revision = self.decide(cp)["revision"]
         ids = {"grant_id": self.grant(cp), "consent_id": self.consent(cp)}
         return {**ids, "confirmation_id": self.confirm(cp, revision)}
+
+
+def _declare_lifecycle(monkeypatch, dimensions):
+    """Make every stored checkpoint read back with these policy dimensions."""
+    real = policy_api.read_checkpoint
+
+    def patched(directory):
+        """Read the checkpoint, then replace its policy dimensions."""
+        loaded = real(directory)
+        return {**loaded, "manifest": {**loaded["manifest"], "policy_dimensions": dimensions}}
+
+    monkeypatch.setattr(policy_api, "read_checkpoint", patched)
 
 
 def _codes(decision):
@@ -254,3 +267,35 @@ def test_execution_stays_disabled(server):
     decision = server.decide(cp, operation="execution", grant_id=server.grant(cp, operations=("execution",)))
     assert not decision["allowed"]
     assert "POL-E001" in _codes(decision)
+
+
+@pytest.mark.unit
+@pytest.mark.api
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "dimensions,recorded",
+    [
+        ({"package_lifecycle": {"status": "withdrawn"}}, "withdrawn"),
+        ({"package_lifecycle": {"status": "retired-ish"}}, "unknown"),
+        ({"package_lifecycle": "active"}, "unknown"),
+        (["package_lifecycle"], "unknown"),
+    ],
+)
+def test_a_withdrawn_or_unreadable_lifecycle_denies_a_copy(server, monkeypatch, dimensions, recorded):
+    """A fully authorized copy is denied once the checkpoint is withdrawn or its lifecycle cannot be read."""
+    cp = server.checkpoint()
+    _declare_lifecycle(monkeypatch, dimensions)
+    decision = server.decide(cp, **server.authorized(cp))
+    assert _codes(decision) == {"POL-D002"}
+    assert decision["package_lifecycle"] == recorded
+
+
+@pytest.mark.unit
+@pytest.mark.api
+@pytest.mark.security
+def test_an_archived_checkpoint_allows_a_copy_but_not_a_relay(server, monkeypatch):
+    """Archived is read from the checkpoint and blocks only what the policy blocks."""
+    cp = server.checkpoint()
+    _declare_lifecycle(monkeypatch, {"package_lifecycle": {"status": "archived"}})
+    assert server.decide(cp, **server.authorized(cp))["allowed"]
+    assert "POL-D003" in _codes(server.decide(cp, operation="relay"))

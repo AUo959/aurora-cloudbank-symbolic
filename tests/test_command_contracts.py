@@ -132,7 +132,7 @@ def test_cross_tenant_refused():
 def test_gated_command_defaults_to_dry_run():
     """RESTOREMAP plans a dry run by default and changes nothing."""
     receipt = CommandContractRegistry().run(
-        _request("RESTOREMAP", permissions=WRITER, inputs={"target": "anchors", "change_set": {}}), STATE
+        _request("RESTOREMAP", permissions=WRITER, inputs={"target": "anchors", "change_set": "-"}), STATE
     )
     assert receipt["status"] == "dry_run_planned"
     assert receipt["planned_effects"] == ["state_mutation"]
@@ -142,7 +142,7 @@ def test_gated_command_defaults_to_dry_run():
 @pytest.mark.unit
 def test_gated_execution_without_approval_refused():
     """Asking to run a gated command for real without approval is refused."""
-    request = _request("RESETCORE", permissions=WRITER, inputs={"target": "core", "change_set": {}}, dry_run=False)
+    request = _request("RESETCORE", permissions=WRITER, inputs={"target": "core", "change_set": "-"}, dry_run=False)
     assert CommandContractRegistry().run(request, STATE)["error"] == "CMD-E004"
 
 
@@ -150,7 +150,7 @@ def test_gated_execution_without_approval_refused():
 def test_gated_execution_with_approval_still_has_no_handler():
     """Even approved, a gated command runs nothing in phase 1."""
     request = _request(
-        "TAGPATCH", permissions=WRITER, inputs={"target": "t", "change_set": {}}, dry_run=False, approval_ref="a"
+        "TAGPATCH", permissions=WRITER, inputs={"target": "t", "change_set": "-"}, dry_run=False, approval_ref="a"
     )
     assert CommandContractRegistry().run(request, STATE)["status"] == "not_executed"
 
@@ -305,3 +305,55 @@ def test_a_failed_gated_check_refuses_the_receipt():
     assert (receipt["status"], receipt["error"]) == ("refused", "CMD-E007")
     assert receipt["executed"] is False
     assert receipt["effects"] == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "head,inputs",
+    [
+        ("DIAGNOW", {"scope": 7}),
+        ("LOCKMEM", {"object_id": "thread-7"}),
+        ("LOCKMEM", {"object_id": None}),
+        ("TAGPATCH", {"target": "anchors", "change_set": ["not", "an", "object"]}),
+    ],
+)
+def test_inputs_must_match_their_declared_type(head, inputs):
+    """A declared input of the wrong type refuses the request before any handler runs."""
+    receipt = CommandContractRegistry().run(_request(head, permissions=WRITER, inputs=inputs), STATE)
+    assert (receipt["status"], receipt["error"]) == ("refused", "CMD-E003")
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "kind,value,error", [("mystery", "all", "CMD-E003"), ("object", "all", "CMD-E003"), ("object", {}, "CMD-E005")]
+)
+def test_object_and_undefined_input_types(kind, value, error):
+    """An object input takes only an object, and a type nobody checks refuses every value."""
+    base = next(c for c in DEFAULT_CONTRACTS if c.command_id == "DIAGNOW")
+    contract = CommandContract(**{**base.__dict__, "inputs": (("scope", kind),)})
+    registry = CommandContractRegistry(contracts=(contract,))
+    assert registry.run(_request("DIAGNOW", inputs={"scope": value}), STATE)["error"] == error
+
+
+@pytest.mark.unit
+def test_a_prohibited_effect_refuses_a_request_command():
+    """An export that reports writing to its source is refused, and the effect stays on the receipt."""
+    registry = CommandContractRegistry(
+        handlers={"EXPORTTHREAD": lambda i, s: {"effects": ["source_mutation"], "result": {"ok": True}}}
+    )
+    inputs = {"object_id": str(uuid.uuid4()), "scope": "all"}
+    receipt = registry.run(_request("EXPORTTHREAD", inputs=inputs), STATE)
+    assert (receipt["status"], receipt["error"]) == ("refused", "CON-C004")
+    assert receipt["effects"] == ["source_mutation"]
+    assert receipt["executed"] is True
+
+
+@pytest.mark.unit
+def test_a_prohibited_effect_refuses_a_gated_command():
+    """A gated apply that reports a prohibited effect is refused too."""
+    base = next(c for c in DEFAULT_CONTRACTS if c.command_id == "TAGPATCH")
+    contract = CommandContract(**{**base.__dict__, "prohibited_effects": ("canon_write",)})
+    handler = GatedHandler(plan=lambda i, s: {}, apply=lambda i, s, a: {"effects": ["canon_write"]})
+    registry = CommandContractRegistry(contracts=(contract,), gated_handlers={"TAGPATCH": handler})
+    receipt = registry.run(_gated_request(False, "decision-1"), STATE)
+    assert (receipt["status"], receipt["error"]) == ("refused", "CON-C004")

@@ -251,3 +251,22 @@ def test_fixtures_match_schema():
     bad = {"replay": _replay(replay_kind="resurrection")}
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate(bad, schema)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("seed,accepted", [(0, True), (None, False), ("", False)])
+def test_seed_zero_is_evidence(seed, accepted):
+    """A simulation seeded with 0 is reproducible; one with no seed is not."""
+    decl = _deterministic("simulation", "L2", "not_applicable", system="gumas")
+    decl["determinism_evidence"]["seed"] = seed
+    assert ("REP-T001" not in _codes(validate_replay(decl))) is accepted
+
+
+@pytest.mark.unit
+@pytest.mark.security
+def test_sensitive_reference_only_inheritance_needs_authorization():
+    """Referencing personal data needs live authorization as well as consent."""
+    decl = _inherit(included_scopes=["personal_data"], consent=_live(ref="consent-1"))
+    assert _codes(validate_inheritance(decl, NOW)) == {"INH-A001"}
+    decl["authorization"] = _live()
+    assert validate_inheritance(decl, NOW) == []

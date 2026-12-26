@@ -413,3 +413,32 @@ def test_schema_accepts_records_and_rejects_merged_trust_ladder():
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate(merged, SCHEMA)
     jsonschema.validate({"deletion_evidence": _deletion()}, SCHEMA)
+
+
+@pytest.mark.unit
+@pytest.mark.security
+@pytest.mark.parametrize("prohibited", ["audit", " Audit "])
+def test_a_prohibited_use_is_denied(prohibited):
+    """Consent that prohibits the requested purpose denies it, whatever the case or spacing."""
+    decision = evaluate(
+        _request(classes={ContentClass.PERSONAL_DATA}),
+        VERIFIED,
+        grant=_grant(),
+        consent=_consent(prohibited_uses=("resale", prohibited)),
+        confirmation=_confirm(),
+    )
+    assert _codes(decision.problems) == {"POL-D026"}
+
+
+@pytest.mark.unit
+@pytest.mark.security
+@pytest.mark.parametrize("scope,allowed", [("r1", True), ("t1/r1", True), ("r2", False), ("t2/r1", False), ("", False)])
+def test_a_confirmation_covers_only_its_own_scope(scope, allowed):
+    """A confirmation issued for another resource or tenant does not count."""
+    decision = evaluate(
+        _request(Operation.RELAY),
+        VERIFIED,
+        grant=_grant((Operation.RELAY,)),
+        confirmation=_confirm(Operation.RELAY, scope=scope),
+    )
+    assert _codes(decision.problems) == (set() if allowed else {"POL-D033"})

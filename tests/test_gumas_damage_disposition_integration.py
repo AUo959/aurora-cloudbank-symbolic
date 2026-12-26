@@ -137,11 +137,15 @@ def test_greater_hull_loss_cannot_reduce_readiness_degradation() -> None:
         assert high_after[field] <= low_after[field]
 
 
-def test_phase7_consumes_effect_descriptors_emitted_by_phase6() -> None:
-    state = _motion_state()
+def _first_step_with_a_hit() -> tuple[dict, dict]:
+    """Phase 6 for the first seed whose shots hit; the source hash feeds the draws, so no fixed seed always does."""
     commands = {"F-A": _command("F-A"), "F-B": _command("F-B")}
+    steps = (step_phase6_state(_motion_state(), commands, seed) for seed in range(64))
+    return next(step for step in steps if step[1]["effect_descriptors"])
 
-    phase6_state, phase6_receipt = step_phase6_state(state, commands, 42)
+
+def test_phase7_consumes_effect_descriptors_emitted_by_phase6() -> None:
+    phase6_state, phase6_receipt = _first_step_with_a_hit()
     assert phase6_receipt["effect_descriptors"]
     assert any(item.get("hit") for item in phase6_receipt["weapon_attempts"])
 

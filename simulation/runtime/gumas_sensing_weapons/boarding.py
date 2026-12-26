@@ -202,6 +202,15 @@ def _craft_intercept_draw(seed_u64: int, operation_id: str, macrostep_index: int
     return int.from_bytes(digest[:8], "big", signed=False) * 1000 // (2**64)
 
 
+def _craft_intercept_rate(target: Mapping[str, Any]) -> int:
+    """Per-step chance that the target's point defence stops an insertion craft; 0 means no draw is made."""
+    if str(target.get("disposition") or "") in PROTECTED_DISPOSITIONS or not _point_defense_int(
+        target, POINT_DEFENSE_FIELD
+    ):
+        return 0
+    return _point_defense_int(target, POINT_DEFENSE_CRAFT_INTERCEPT_FIELD)
+
+
 def _craft_intercepted(
     operation: Mapping[str, Any], target: Mapping[str, Any], macrostep_index: int, seed_u64: int, source_sha256: str
 ) -> dict[str, Any] | None:
@@ -209,11 +218,7 @@ def _craft_intercepted(
 
     An out-of-action defender fires no point defence.
     """
-    if str(target.get("disposition") or "") in PROTECTED_DISPOSITIONS:
-        return None
-    if not _point_defense_int(target, POINT_DEFENSE_FIELD):
-        return None
-    rate = _point_defense_int(target, POINT_DEFENSE_CRAFT_INTERCEPT_FIELD)
+    rate = _craft_intercept_rate(target)
     if not rate:
         return None
     draw = _craft_intercept_draw(seed_u64, str(operation["operation_id"]), macrostep_index, source_sha256)
@@ -300,6 +305,10 @@ def step_boarding(
     Returns the boarding receipt and the boarding effect descriptors for Phase 7.
     """
     in_flight, resolved = _advance(state, vessels_by_id, seed_u64, source_sha256)
+    intercept_drawn = any(
+        _craft_intercept_rate(vessels_by_id[str(item["target_ship_id"])])
+        for item in state.get(BOARDING_OPERATIONS_FIELD, []) or []
+    )
     launches = _launches(state, vessels_by_id, contacts, tactical_by_fleet)
     prior = {str(item) for item in state.get(BOARDING_COMMITTED_FIELD, []) or []}
     receipt = {
@@ -307,5 +316,6 @@ def step_boarding(
         "resolutions": sorted(resolved, key=lambda item: item["operation_id"]),
         "in_flight": sorted(in_flight + launches, key=lambda item: item["operation_id"]),
         "committed_ship_ids": sorted(prior | {item["source_ship_id"] for item in launches}),
+        **({"intercept_draw_used": True} if intercept_drawn else {}),
     }
     return receipt, _seizure_effects(resolved, str(state["state_sha256"]))

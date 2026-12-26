@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "repository": "AUo959/aurora-cloudbank-symbolic",
+  "control_plane": {
+    "repository": "AUo959/Aurora_ORIONCORE_Directory_Main",
+    "entrypoint": "AGENTS.md",
+    "registry": "catalog/repo_registry.yaml",
+    "authority": "catalog/repo_authority_policy.yaml",
+    "session_state": "catalog/session_state.json",
+    "protocol": "docs/research/ORION__PROTOCOL__UNIVERSAL_ENTRY__v1.0__2026-12-26.md"
+  }
+}

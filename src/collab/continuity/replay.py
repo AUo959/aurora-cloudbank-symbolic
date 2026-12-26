@@ -126,8 +126,9 @@ def _determinism_problems(decl: Mapping[str, Any]) -> List[Problem]:
     if decl.get("determinism_status") != "deterministic":
         return []
     evidence = decl.get("determinism_evidence") or {}
-    needed = list(DETERMINISM_EVIDENCE) + (["seed"] if decl.get("replay_kind") == "simulation" else [])
-    absent = [k for k in needed if not evidence.get(k)]
+    absent = [k for k in DETERMINISM_EVIDENCE if not evidence.get(k)]
+    if decl.get("replay_kind") == "simulation" and evidence.get("seed") in (None, ""):
+        absent.append("seed")  # 0 is a valid seed
     return [Problem("REP-T001", f"deterministic claim lacks evidence: {', '.join(absent)}")] if absent else []
 
 
@@ -217,9 +218,10 @@ def _authority_problems(decl: Mapping[str, Any], now: datetime) -> List[Problem]
     """Sensitive or cross-boundary inheritance needs live consent and authorization references."""
     included = set(decl.get("included_scopes") or [])
     problems = []
-    if decl.get("inheritance_mode") not in ("none", "reference_only"):
+    sensitive = bool(included & SENSITIVE_SCOPES)
+    if sensitive or decl.get("inheritance_mode") not in ("none", "reference_only"):
         problems += live_ref(decl.get("authorization"), now, "authorization")
-    if included & SENSITIVE_SCOPES:
+    if sensitive:
         problems += live_ref(decl.get("consent"), now, "consent")
     if decl.get("target_tenant", decl.get("tenant")) != decl.get("tenant"):
         problems.append(Problem("INH-A004", "cross-tenant inheritance is refused in this phase"))

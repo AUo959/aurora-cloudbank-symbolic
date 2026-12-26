@@ -79,6 +79,10 @@ _COMMON_ERRORS = {
     "CMD-E006": "request tenant does not match the state tenant",
     "CMD-E007": "a gated command's plan or approval check failed",
 }
+_EFFECT_ERRORS = {
+    "CON-R001": "a report-only command reported effects",
+    "CON-C004": "the handler reported an effect its contract prohibits",
+}
 READ_PERMISSION = "continuity:read"
 _NO_STATE_CHANGE = ("state_mutation", "canon_write", "ledger_write", "network_call")
 
@@ -115,11 +119,15 @@ def _export(command_id: str) -> CommandContract:
 
 
 def _gated(command_id: str, operation_class: OperationClass, rollback: str) -> CommandContract:
-    """Build a mutating, destructive or canonicalizing contract: approval, dry run and rollback."""
+    """Build a mutating, destructive or canonicalizing contract: approval, dry run and rollback.
+
+    ``change_set`` names the changes by reference (RESTOREMAP takes the digest of the plan it showed), so it is a
+    string, which is also all the command API carries.
+    """
     return CommandContract(
         command_id=command_id,
         operation_class=operation_class,
-        inputs=(("target", "string"), ("change_set", "object")),
+        inputs=(("target", "string"), ("change_set", "string")),
         permissions=("continuity:write",),
         preconditions=("checkpoint_exists", "approval_recorded"),
         effects=("state_mutation",),
@@ -294,10 +302,33 @@ def _new_receipt(request: CommandRequest, contract: Optional[CommandContract], s
     }
 
 
+def _is_uuid(value: Any) -> bool:
+    """Return True for a UUID in its usual text form."""
+    try:
+        return isinstance(value, str) and str(uuid.UUID(value)) == value.lower()
+    except ValueError:
+        return False
+
+
+_INPUT_TYPES: Mapping[str, Callable[[Any], bool]] = {
+    "string": lambda value: isinstance(value, str),
+    "uuid": _is_uuid,
+    "object": lambda value: isinstance(value, Mapping),
+}
+
+
+def _bad_input(request: CommandRequest, contract: CommandContract) -> bool:
+    """Return True when a declared input is missing or is not of its declared type; an unknown type never matches."""
+    absent = [name for name, _ in contract.inputs if name not in request.inputs]
+    return bool(absent) or not all(
+        _INPUT_TYPES.get(kind, lambda _: False)(request.inputs[name]) for name, kind in contract.inputs
+    )
+
+
 _REFUSAL_RULES: Tuple[Tuple[Callable[[CommandRequest, CommandContract, Mapping], bool], str], ...] = (
     (lambda r, c, s: s.get("tenant", r.tenant) != r.tenant, "CMD-E006"),
     (lambda r, c, s: not set(c.permissions) <= set(r.permissions), "CMD-E002"),
-    (lambda r, c, s: any(name not in r.inputs for name, _ in c.inputs), "CMD-E003"),
+    (lambda r, c, s: _bad_input(r, c), "CMD-E003"),
     (lambda r, c, s: c.requires_approval and not r.approval_ref and r.dry_run is False, "CMD-E004"),
 )
 
@@ -323,15 +354,29 @@ def _finish(receipt: Dict[str, Any], status: str, error: Optional[str], **extra:
     return receipt
 
 
+def _effect_refusal(contract: CommandContract, effects: List[Any]) -> Optional[str]:
+    """Return the error code for effects the contract does not allow a handler to report, or None."""
+    if contract.operation_class == OperationClass.REPORT_ONLY and effects:
+        return "CON-R001"
+    return "CON-C004" if any(effect in contract.prohibited_effects for effect in effects) else None
+
+
+def _refuse_effects(receipt: Dict[str, Any], error: str, effects: List[Any]) -> Dict[str, Any]:
+    """Refuse a run after the fact, keeping the reported effects on the receipt so they can be undone."""
+    receipt.update(status="refused", error=error, error_message=_EFFECT_ERRORS[error])
+    receipt.update(executed=True, checks_ran=[], effects=effects)
+    return receipt
+
+
 def _execute(
     receipt: Dict[str, Any], contract: CommandContract, handler: Handler, request: CommandRequest, state: Mapping
 ) -> Dict[str, Any]:
     """Run a non-gated handler on a read-only view and keep only what it returned as evidence."""
     output = dict(handler(_freeze(dict(request.inputs)), _freeze(state)) or {})
     effects = list(output.get("effects") or [])
-    if contract.operation_class == OperationClass.REPORT_ONLY and effects:
-        receipt.update(status="refused", error="CON-R001", executed=True, checks_ran=[], effects=effects)
-        return receipt
+    refusal = _effect_refusal(contract, effects)
+    if refusal:
+        return _refuse_effects(receipt, refusal, effects)
     checks = list(output.get("checks_ran") or [])
     receipt.update(
         status="completed" if checks or output.get("result") is not None else "no_evidence",
@@ -358,6 +403,10 @@ def _run_gated(
     inputs, view = _freeze(dict(request.inputs)), _freeze(state)
     if not dry_run:
         output = dict(gated.apply(inputs, view, str(request.approval_ref)) or {})
+        effects = list(output.get("effects") or [])
+        refusal = _effect_refusal(contract, effects)
+        if refusal:
+            return _refuse_effects(receipt, refusal, effects)
         return _close_gated(receipt, output, dry_run, approval_ref=request.approval_ref, rollback=contract.rollback)
     output = dict(gated.plan(inputs, view) or {})
     if output.get("effects"):

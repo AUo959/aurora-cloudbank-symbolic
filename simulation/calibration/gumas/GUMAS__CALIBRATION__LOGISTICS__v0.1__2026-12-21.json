@@ -14,7 +14,7 @@
   "method": {
     "resupply_rule": "Phase 6, after fire. Each supplier that is in action and still has supply gives up to rate_q1000_per_step in total, neediest friendly ship first (lowest of ammunition and energy, then ship id), to friendly ships in action within range_m, never itself. Each unit given costs the supplier one unit of supply. Ammunition and energy never exceed 1000.",
     "repair_rule": "Phase 7, after damage and shield regeneration. Each repairer that is in action restores armor_permille_per_step of armor capacity on every friendly ship in action within range_m, itself included, that was not hit this step, up to its armor capacity. Hull is never repaired in battle. A ship in reach of several repairers is repaired once.",
-    "air_screen_rule": "Phase 6 hit chance. A target with a friendly screening ship in action within range_m, itself included, takes hit_chance_adjust_q1000 (bounded to +/-150). Several screens do not stack.",
+    "air_screen_rule": "Phase 6 hit chance. A target with a friendly screening ship in action within range_m, itself included, takes hit_chance_adjust_q1000 (-150 to 0; a screen never makes its ships easier to hit). Several screens do not stack.",
     "rounding": "ROUND_HALF_EVEN throughout"
   },
   "text_fields": ["role", "key_features", "canonical_capabilities"],

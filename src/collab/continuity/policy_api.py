@@ -7,7 +7,7 @@ Nothing a caller declares sets authority:
 - A consent record always names the authenticated caller as the consenting party.
 - Only an admin can issue an authorization grant or a high-impact confirmation, and a
   confirmation must come from someone other than the actor it confirms.
-- A decision reads integrity from the stored checkpoint (its files are re-hashed), takes
+- A decision reads integrity and lifecycle from the stored checkpoint (its files are re-hashed), takes
   the actor from the token, and appends a receipt whatever the outcome. Content classes come
   from the checkpoint manifest; a caller can add classes but never narrow them, and a
   checkpoint that declares none is treated as holding every consent-requiring class.
@@ -35,7 +35,7 @@ from .api import NAMESPACE_PATTERN, READ_RATE_LIMIT, WRITE_RATE_LIMIT, require_w
 from .checkpoint import MANIFEST_FILE, read_checkpoint
 from .ids import is_object_id, new_object_id, require_aware, utc_now
 from .package import canonical_digest
-from .policy import IntegrityStatus, PolicyState
+from .policy import IntegrityStatus, PackageLifecycle, PolicyState
 from .policy_decision import (
     CONSENT_CLASSES,
     AuthorityMode,
@@ -195,8 +195,22 @@ def _declared_classes(manifest: Any) -> Optional[FrozenSet[ContentClass]]:
         return None
 
 
+def _declared_lifecycle(manifest: Any) -> Optional[PackageLifecycle]:
+    """Return the lifecycle a manifest declares, active when it declares none, or None when it is unreadable."""
+    dimensions = manifest.get("policy_dimensions", {}) if isinstance(manifest, dict) else None
+    if not isinstance(dimensions, dict):
+        return None
+    if "package_lifecycle" not in dimensions:
+        return PackageLifecycle.ACTIVE
+    entry = dimensions["package_lifecycle"]
+    try:
+        return PackageLifecycle(entry.get("status") if isinstance(entry, dict) else None)
+    except ValueError:
+        return None
+
+
 def _checkpoint_state(tenant: str, checkpoint_id: str) -> tuple:
-    """Return (revision, integrity, declared classes) for a stored checkpoint, re-hashing its files.
+    """Return (revision, integrity, declared classes, lifecycle) for a stored checkpoint, re-hashing its files.
 
     An unreadable manifest is a failed integrity check, not a server error, so the decision is still recorded.
     """
@@ -208,9 +222,10 @@ def _checkpoint_state(tenant: str, checkpoint_id: str) -> tuple:
         loaded = read_checkpoint(directory)
     except (ValueError, OSError):
         raw = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
-        return raw, IntegrityStatus.FAILED, None
+        return raw, IntegrityStatus.FAILED, None, None
     status = IntegrityStatus.VERIFIED if loaded["report"].passed else IntegrityStatus.FAILED
-    return canonical_digest(loaded["manifest"]), status, _declared_classes(loaded["manifest"])
+    manifest = loaded["manifest"]
+    return canonical_digest(manifest), status, _declared_classes(manifest), _declared_lifecycle(manifest)
 
 
 def effective_classes(requested: FrozenSet[ContentClass], declared: Optional[FrozenSet[ContentClass]]) -> FrozenSet:
@@ -325,7 +340,7 @@ async def revoke_record(
 
 def evaluate_and_record(tenant: str, actor: str, payload: DecisionRequest, extra: Optional[Dict[str, Any]] = None):
     """Evaluate one operation from server-derived state, append the receipt, and return (decision_id, body)."""
-    revision, integrity, declared = _checkpoint_state(tenant, payload.checkpoint_id)
+    revision, integrity, declared, lifecycle = _checkpoint_state(tenant, payload.checkpoint_id)
     classes = effective_classes(frozenset(payload.content_classes), declared)
     op = OperationRequest(
         operation=payload.operation,
@@ -340,7 +355,8 @@ def evaluate_and_record(tenant: str, actor: str, payload: DecisionRequest, extra
     )
     decision = evaluate(
         op,
-        PolicyState(integrity_status=integrity),
+        # An unreadable lifecycle is treated as withdrawn, the most restrictive one.
+        PolicyState(integrity_status=integrity, package_lifecycle=lifecycle or PackageLifecycle.WITHDRAWN),
         grant=_lookup(RecordKind.GRANT, tenant, payload.grant_id),
         consent=_lookup(RecordKind.CONSENT, tenant, payload.consent_id),
         confirmation=_lookup(RecordKind.CONFIRMATION, tenant, payload.confirmation_id),
@@ -350,6 +366,7 @@ def evaluate_and_record(tenant: str, actor: str, payload: DecisionRequest, extra
         "checkpoint_id": payload.checkpoint_id,
         "revision": revision,
         "integrity_status": integrity.value,
+        "package_lifecycle": lifecycle.value if lifecycle else "unknown",
         "purpose": payload.purpose,
         "content_classes": sorted(c.value for c in classes),
         "classification_source": "caller_and_unclassified_default" if declared is None else "checkpoint_manifest",

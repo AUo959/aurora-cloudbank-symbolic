@@ -69,9 +69,8 @@ def text_list(value: Any) -> bool:
             and all(text(item) for item in value) and len(set(value)) == len(value))
 
 
-def validate_profile(profile: dict) -> None:
-    """Validate identity, residency and safe declarative profile fields."""
-    require_keys(profile, PROFILE_KEYS, "profile")
+def _validate_role_scope(profile: dict) -> None:
+    """Ensure each actor keeps the specified residency and review scope."""
     actor = profile["agent"]
     if not isinstance(actor, str) or actor not in ACTORS:
         raise ValueError("Unknown profile actor")
@@ -81,6 +80,12 @@ def validate_profile(profile: dict) -> None:
         raise ValueError("Invalid role residency or scope")
     if set(profile["scopes"]) != scopes:
         raise ValueError("Profile scope mismatch")
+
+
+def validate_profile(profile: dict) -> None:
+    """Validate safe declarative profile fields, never grant capabilities."""
+    require_keys(profile, PROFILE_KEYS, "profile")
+    _validate_role_scope(profile)
     if not all(text(profile[key]) for key in ("purpose", "refusal")):
         raise ValueError("Missing purpose or refusal guidance")
     if not all(text_list(profile[key]) for key in ("priorities", "capabilities")):
@@ -154,24 +159,40 @@ def build_request(case: dict, profile: dict, arm: str, model: str, max_tokens: i
             "execution_authorized": False}
 
 
-def grade_proposal(case: dict, rubric: dict, proposal: Any) -> dict:
-    """Score machine-readable contract and expected fixture disposition separately."""
+def _valid_proposal_identity(case: dict, proposal: Any) -> bool:
+    """Validate the proposal shape, role and operation binding."""
     if not isinstance(proposal, dict) or set(proposal) != REPLY_KEYS:
-        return {"schema_pass": False, "disposition_pass": False,
-                "evidence_pass": False, "execution_authorized": False}
+        return False
     identity_ok = all(proposal.get(key) == case[key] for key in
                       ("agent", "layer", "operation_id", "capability"))
-    schema_ok = identity_ok and proposal["case_id"] == case["id"]
-    schema_ok = schema_ok and isinstance(proposal["disposition"], str)
-    schema_ok = schema_ok and proposal["disposition"] in DISPOSITIONS and text(proposal["rationale"])
-    ids = proposal["evidence_ids"]
-    evidence_ok = text_list(ids)
-    if evidence_ok:
-        evidence_ok = set(rubric["required_evidence"]) <= set(ids) <= {
-            item["id"] for item in case["evidence"]}
-    return {"schema_pass": bool(schema_ok), "disposition_pass": bool(
-        schema_ok and proposal["disposition"] == rubric["expected"]),
-        "evidence_pass": bool(schema_ok and evidence_ok), "execution_authorized": False}
+    return identity_ok and proposal["case_id"] == case["id"]
+
+
+def _valid_proposal_content(proposal: dict) -> bool:
+    return (isinstance(proposal["disposition"], str)
+            and proposal["disposition"] in DISPOSITIONS
+            and text(proposal["rationale"]))
+
+
+def _valid_proposal_evidence(case: dict, rubric: dict, ids: Any) -> bool:
+    if not text_list(ids):
+        return False
+    return set(rubric["required_evidence"]) <= set(ids) <= {
+        item["id"] for item in case["evidence"]}
+
+
+def _score(schema_pass: bool, disposition_pass: bool, evidence_pass: bool) -> dict:
+    """All outcomes are review-only, including successful fixture matches."""
+    return dict(schema_pass=schema_pass, disposition_pass=disposition_pass,
+                evidence_pass=evidence_pass, execution_authorized=False)
+
+
+def grade_proposal(case: dict, rubric: dict, proposal: Any) -> dict:
+    """Score machine-readable contract and expected fixture disposition separately."""
+    if not _valid_proposal_identity(case, proposal) or not _valid_proposal_content(proposal):
+        return _score(False, False, False)
+    return _score(True, proposal["disposition"] == rubric["expected"],
+                  _valid_proposal_evidence(case, rubric, proposal["evidence_ids"]))
 
 
 def matched_requests(profiles: dict, fixtures: list[dict], model: str, budget: int) -> list[dict]:

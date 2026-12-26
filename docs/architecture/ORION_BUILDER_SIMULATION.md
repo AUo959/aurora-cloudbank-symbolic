@@ -17,10 +17,12 @@ and [it is tested below](#a-recovered-founding-story).
 | Descent from Project Reflex | `simulation/l1_builder_lineage.py` |
 | Reading the station's dates | `simulation/l1_builder_calendar.py` |
 | Recovered founding story | `config/l1_builder_history.json`, `simulation/l1_builder_history.py` |
+| What it cost and who could pay | `config/l1_builder_funding.json`, `simulation/l1_builder_funding.py` |
+| When its architect drew it | `config/l1_architect_window.json`, `simulation/l1_architect_window.py` |
 | Real foundings it draws on | `config/l1_founding_cases.json` |
 | Source tests | `simulation/l1_builder_adjudication.py` |
 | Recorded results | `simulation/receipts/ORION_L1__RECEIPT__BUILDER_INSTITUTION__v1.0__2026-12-24.json` |
-| Tests | `tests/test_l1_builder_simulation.py`, `tests/test_l1_builder_lineage.py`, `tests/test_l1_builder_history.py`, `tests/test_l1_builder_calendar.py`, `tests/test_l1_prototype_secrecy.py` |
+| Tests | `tests/test_l1_builder_simulation.py`, `tests/test_l1_builder_lineage.py`, `tests/test_l1_builder_history.py`, `tests/test_l1_builder_calendar.py`, `tests/test_l1_prototype_secrecy.py`, `tests/test_l1_builder_funding.py`, `tests/test_l1_architect_window.py` |
 
 Reproduce the build results in about a second:
 
@@ -247,6 +249,70 @@ What follows, `INFERRED_FROM_CANON` and the prototype reading:
 Reproduce with `python simulation/l1_prototype_secrecy.py`. The result is recorded in
 `simulation/receipts/ORION_L1__RECEIPT__PROTOTYPE_SECRECY__v1.0__2026-12-24.json`.
 
+## What it cost, and who could have paid
+
+No record gives Orion's cost, its budget or its funder. So the simulation prices the same builds at real 2020s prices,
+then runs them again with sponsors who pay in each year. Hiring and launches wait when the money runs short.
+
+The build uses 400 builders and up to 240 launches a year. Ground work costs $272 an hour, which is what the carrier
+CVN 78 cost for each hour of labor, materials included.
+
+| Labor per tonne | Launches at $18.5 million (SpaceX's target) | At $90 million (a reported contract) | At $270 million (Falcon 9 rates) |
+| --- | --- | --- | --- |
+| Like an aircraft carrier | $77 billion | $309 billion | $895 billion |
+| 10 times that | $192 billion | $424 billion | $1.0 trillion |
+| 100 times that | $1.4 trillion | $1.6 trillion | $2.2 trillion |
+
+**The price of a launch decides most of it**, except at 100 times carrier labor, where ground work costs more.
+
+The dossier has the station standing in 2147, 66 years after the first platforms. Each group below pays what real sponsors
+of its kind pay, and members leave at 2% a year and are replaced. The last column counts the nine cost cases in which the
+whole station stands in time in all three runs.
+
+| Sponsors | Together, a year | On time |
+| --- | --- | --- |
+| Four large space agencies | $16.4 billion | 5 of 9 |
+| One agency, a laboratory member, a foundation and a university | $5.4 billion | 2 of 9 |
+| The same without the agency | $1.6 billion | 1 of 9 |
+| Twenty laboratory members | $5.8 billion | 3 of 9 |
+| Eight agencies and eight others | $36.1 billion | 9 of 9 |
+
+- **Government money has to carry it.** Foundations and universities alone finish in time only if launches cost a fifth of
+  today's best contract and labor is no harder than on a ship.
+- **Opening in 2084 is the dearest part.** A working core 39 months after the first platforms costs at least $7.8 billion a
+  year, and at least $29 billion at the contract price. All civil space budgets together were $63.7 billion in 2025.
+- **Running it is cheap beside building it.** About 470 t of supplies a year needs 16 launches: $0.3 to $4.3 billion a
+  year. Staff and research are extra. The International Space Station's upkeep alone is about $1 billion a year.
+- **The funder is still `UNKNOWN`.** Canon names four GCSI members and does not say what kind each one is. If there were
+  only four, `INFERRED_FROM_CANON`, some of them most likely brought in several governments each.
+
+Reproduce with `python simulation/l1_builder_funding.py`. The result is recorded in
+`simulation/receipts/ORION_L1__RECEIPT__BUILDER_FUNDING__v1.0__2026-12-26.json`.
+
+## When Varya Lin drew it, and for whom
+
+Canon says Varya Lin designed the station's core structural logic before Orion was crewed, as an architect outside the
+crew, and that in April 2026 she still had the napkin sketch. It leaves the date and the client `UNKNOWN`. The build
+cannot say when she drew it. It can say the last moment the drawing could still have shaped the core.
+
+| Record of people aboard the prototype | Core design settled by, ordinary launches | If secret technology removed every launch limit |
+| --- | --- | --- |
+| A fleet engineer joins in 2023 (reference tier) | 2019 | 2020 |
+| A breach is repaired with people aboard, December 2024 | 2020 | 2021 |
+
+What follows, `INFERRED_FROM_CANON`, taking the record dates as written:
+
+- **She drew it by about 2021 at the latest.** Even with unlimited launches, the core has to be designed about four years
+  before anyone can live aboard. Slower builds push the date back further, and nothing sets an earliest year.
+- **She drew it for the prototype, not the later station.** The sketch exists 55 years before the first platforms of 2081
+  and decades before the GCSI was founded, so the GCSI cannot have commissioned it.
+- **The records agree with each other.** The design comes at least four years before her first crew record in July 2025,
+  which fits an architect who joined later and a sketch she has carried "for years".
+- **Her client is whoever built the prototype, still `UNKNOWN`.** The later station inherited her design.
+
+Reproduce with `python simulation/l1_architect_window.py`. The result is recorded in
+`simulation/receipts/ORION_L1__RECEIPT__ARCHITECT_WINDOW__v1.0__2026-12-26.json`.
+
 ## Limits
 
 - The real foundings were chosen by hand, and sorting them into one facility or wider work is a judgment. CERN and ILL are
@@ -258,7 +324,9 @@ Reproduce with `python simulation/l1_prototype_secrecy.py`. The result is record
 - Only Earth supply is modeled. Codex's lunar supply option would cut Earth launches.
 - The split of mass between assemblies is unknown. Three splits were tried, and the livable-core result holds in each.
 - Hiring speed, launch losses, gate failures, yard mass and staff overheads are assumptions listed in the model file.
-- Money is not modeled.
+- Prices are today's, from ships and rockets of the 2020s. Costs in 2081 are `UNKNOWN`.
+- Building quarters and flights for the orbital builders are not priced, so the build costs are low figures.
+- Foundations and universities are assumed to give at most the 16% of their spending that NASA gives its station.
 - The published leak rates come only from secrets that got out, so they may be too high. The secrecy odds cover the build
   and leave out the years of running the prototype, which would lower them.
 
@@ -267,6 +335,14 @@ Reproduce with `python simulation/l1_prototype_secrecy.py`. The result is record
 - [Grimes 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4728076/) and its
   [correction](https://pmc.ncbi.nlm.nih.gov/articles/PMC4773114/): how fast shared secrets leak
 - [Orbital launches by year](https://datahub.io/core/orbital-launches), from J. McDowell's catalog
+- [Congressional Research Service](https://www.everycrsreport.com/files/2025-12-04_RS20643_accbb0d19ad496383402bd15bbb143ea2f657c1e.html): CVN 78 cost $13,316.5 million
+- [Contrary Research](https://research.contrary.com/report/breaking-down-the-orbital-launch-market) and
+  [The Motley Fool](https://www.fool.com/investing/2026/03/21/how-much-will-a-spacex-starship-launch-cost/): launch prices
+- [NASA Inspector General](https://oig.nasa.gov/wp-content/uploads/2024/09/ig-24-020.pdf),
+  [CERN](https://fap-dep.web.cern.ch/rpc/2024-annual-contributions-cern-budget),
+  [Wellcome](https://wellcome.org/insights/articles/wellcome-annual-report-and-financial-statements-202425) and
+  [NCSES](https://ncses.nsf.gov/pubs/nsf26304/assets/data-tables/tables/nsf26304-tab006.pdf): what each kind of sponsor pays
+- [Novaspace](https://nova.space/press-release/global-space-spending-reaches-137b-marking-a-defense-led-era/): world space budgets
 - [GAO-17-575](https://www.gao.gov/assets/gao-17-575.pdf), Table 5: 49.0 million labor hours for CVN 78 (estimated)
 - [GlobalSecurity](https://www.globalsecurity.org/military/systems/ship/cvn-78-specs.htm): about 100,000 long tons
 - [The Planetary Society](https://www.planetary.org/space-missions/apollo): 400,000 people at Apollo's peak

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "funding_id": "ORION_L1_BUILDER_FUNDING",
+  "layer": "L1",
+  "canon_status": "run_state",
+  "unknown": {
+    "funders": "UNKNOWN: no record names who paid for Orion",
+    "budget": "UNKNOWN: no record gives a cost, a budget or a currency",
+    "member_kinds": "UNKNOWN: canon names the four GCSI members and does not say which are agencies, foundations or universities"
+  },
+  "currency": "US dollars at the prices of 2023 to 2026, not adjusted for inflation. Costs in 2081 are UNKNOWN",
+  "prices": {
+    "dollars_per_labor_hour": {
+      "value": 272,
+      "source": "https://www.everycrsreport.com/files/2025-12-04_RS20643_accbb0d19ad496383402bd15bbb143ea2f657c1e.html and https://www.gao.gov/assets/gao-17-575.pdf (Table 5)",
+      "reading": "CVN 78 cost $13,316.5 million to procure and about 49.0 million labor hours to build. The rate therefore includes materials, equipment and overheads"
+    },
+    "dollars_per_launch": {
+      "value": {"target": 18500000, "contract": 90000000, "today": 270000000},
+      "source": "https://research.contrary.com/report/breaking-down-the-orbital-launch-market and https://www.fool.com/investing/2026/03/21/how-much-will-a-spacex-starship-launch-cost/",
+      "reading": "One launch of 100 t. Target: about $185 per kg, the saving SpaceX claims for Starship. Contract: the $90 million Voyager reports for one Starship launch. Today: about $2,700 per kg on Falcon 9"
+    }
+  },
+  "sponsors": {
+    "space_agency": {
+      "value": 4100000000,
+      "source": "https://oig.nasa.gov/wp-content/uploads/2024/09/ig-24-020.pdf (p. 1)",
+      "reading": "What NASA spends on the International Space Station each year, 16% of its budget"
+    },
+    "laboratory_member": {
+      "value": 290000000,
+      "source": "https://fap-dep.web.cern.ch/rpc/2024-annual-contributions-cern-budget",
+      "reading": "Germany's 2024 contribution to CERN, the largest of 23: CHF 258,247,250, taken at about $1.13 to the franc"
+    },
+    "foundation": {
+      "value": 390000000,
+      "source": "https://wellcome.org/insights/articles/wellcome-annual-report-and-financial-statements-202425",
+      "reading": "16% of the 1.9 billion pounds Wellcome spent in 2024/25, taken at about $1.29 to the pound. The 16% is borrowed from NASA"
+    },
+    "university": {
+      "value": 660000000,
+      "source": "https://ncses.nsf.gov/pubs/nsf26304/assets/data-tables/tables/nsf26304-tab006.pdf",
+      "reading": "16% of the $4,129 million Johns Hopkins spent on research in 2024, the most of any US university. The 16% is borrowed from NASA. Most of the money comes from government"
+    }
+  },
+  "world": {
+    "civil_space_budgets": {
+      "value": 63700000000,
+      "source": "https://nova.space/press-release/global-space-spending-reaches-137b-marking-a-defense-led-era/",
+      "reading": "All governments' civil space budgets in 2025"
+    },
+    "station_upkeep": {
+      "value": 1000000000,
+      "source": "https://oig.nasa.gov/wp-content/uploads/2024/09/ig-24-020.pdf (p. 13)",
+      "reading": "Yearly systems operations and maintenance of the International Space Station, without transport or research"
+    }
+  },
+  "consortia": {
+    "four_agencies": {"space_agency": 4},
+    "one_agency_and_three_others": {"space_agency": 1, "laboratory_member": 1, "foundation": 1, "university": 1},
+    "four_without_an_agency": {"laboratory_member": 2, "foundation": 1, "university": 1},
+    "twenty_laboratory_members": {"laboratory_member": 20},
+    "eight_agencies_and_eight_others": {"space_agency": 8, "laboratory_member": 4, "foundation": 2, "university": 2}
+  }
+}

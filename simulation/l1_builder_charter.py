@@ -14,7 +14,7 @@ SPONSOR_COUNTS = tuple(range(1, 9))
 Interval = Tuple[float, float]
 
 
-def _absences(draws: Draws, rate: float, replacement: Sequence[int], horizon: int) -> List[Interval]:
+def absences(draws: Draws, rate: float, replacement: Sequence[int], horizon: int) -> List[Interval]:
     """Return the periods in which one sponsor's place stands empty."""
     gaps = []
     clock = draws.wait(rate / MONTHS_PER_YEAR)
@@ -46,8 +46,8 @@ def finish_rate(model: Dict[str, Any], sponsors: int, rate: float, months: int, 
     floor, grace = assumption(model, "funding_floor"), assumption(model, "funding_grace_months")
     finished = 0
     for _ in range(DRAWS):
-        absences = [_absences(draws, rate, replacement, months) for _ in range(sponsors)]
-        finished += _survives(absences, floor, grace, months)
+        gaps = [absences(draws, rate, replacement, months) for _ in range(sponsors)]
+        finished += _survives(gaps, floor, grace, months)
     return round(finished / DRAWS, 3)
 
 
@@ -81,4 +81,4 @@ def one_sponsor_record(tables: Iterable[List[Dict[str, Any]]]) -> Dict[str, Any]
     }
 
 
-__all__ = ["FINISH_BAR", "finish_rate", "funding_table", "one_sponsor_record"]
+__all__ = ["FINISH_BAR", "absences", "finish_rate", "funding_table", "one_sponsor_record"]

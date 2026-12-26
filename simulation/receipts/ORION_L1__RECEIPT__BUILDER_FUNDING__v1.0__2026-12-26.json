@@ -1,0 +1,847 @@
+{
+  "budget": "UNKNOWN",
+  "canon_status": "run_state",
+  "consortia": [
+    {
+      "billions_a_year_when_all_pay": 16.4,
+      "consortium": "four_agencies",
+      "finished": 3,
+      "labor_multiple": 1,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        21.8,
+        22.2
+      ],
+      "years_from_first_launch_to_full_mass": [
+        15.9,
+        16.0
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 16.4,
+      "consortium": "four_agencies",
+      "finished": 3,
+      "labor_multiple": 1,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        24.5,
+        25.9
+      ],
+      "years_from_first_launch_to_full_mass": [
+        18.8,
+        20.2
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 16.4,
+      "consortium": "four_agencies",
+      "finished": 3,
+      "labor_multiple": 1,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        68.9,
+        71.5
+      ],
+      "years_from_first_launch_to_full_mass": [
+        63.2,
+        65.8
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 16.4,
+      "consortium": "four_agencies",
+      "finished": 3,
+      "labor_multiple": 10,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        25.7,
+        26.1
+      ],
+      "years_from_first_launch_to_full_mass": [
+        15.9,
+        16.3
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 16.4,
+      "consortium": "four_agencies",
+      "finished": 3,
+      "labor_multiple": 10,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        36.2,
+        36.4
+      ],
+      "years_from_first_launch_to_full_mass": [
+        26.2,
+        26.5
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 16.4,
+      "consortium": "four_agencies",
+      "finished": 3,
+      "labor_multiple": 10,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": [
+        78.9,
+        80.3
+      ],
+      "years_from_first_launch_to_full_mass": [
+        69.2,
+        70.1
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 16.4,
+      "consortium": "four_agencies",
+      "finished": 3,
+      "labor_multiple": 100,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": [
+        97.3,
+        100.0
+      ],
+      "years_from_first_launch_to_full_mass": [
+        83.2,
+        86.3
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 16.4,
+      "consortium": "four_agencies",
+      "finished": 3,
+      "labor_multiple": 100,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": [
+        111.2,
+        114.7
+      ],
+      "years_from_first_launch_to_full_mass": [
+        97.5,
+        101.0
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 16.4,
+      "consortium": "four_agencies",
+      "finished": 0,
+      "labor_multiple": 100,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 5.44,
+      "consortium": "one_agency_and_three_others",
+      "finished": 3,
+      "labor_multiple": 1,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        21.8,
+        22.2
+      ],
+      "years_from_first_launch_to_full_mass": [
+        15.9,
+        16.0
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 5.44,
+      "consortium": "one_agency_and_three_others",
+      "finished": 3,
+      "labor_multiple": 1,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": [
+        73.6,
+        77.6
+      ],
+      "years_from_first_launch_to_full_mass": [
+        67.8,
+        71.8
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 5.44,
+      "consortium": "one_agency_and_three_others",
+      "finished": 0,
+      "labor_multiple": 1,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 5.44,
+      "consortium": "one_agency_and_three_others",
+      "finished": 3,
+      "labor_multiple": 10,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        46.7,
+        51.2
+      ],
+      "years_from_first_launch_to_full_mass": [
+        37.0,
+        41.6
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 5.44,
+      "consortium": "one_agency_and_three_others",
+      "finished": 3,
+      "labor_multiple": 10,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": [
+        99.3,
+        103.8
+      ],
+      "years_from_first_launch_to_full_mass": [
+        89.7,
+        94.2
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 5.44,
+      "consortium": "one_agency_and_three_others",
+      "finished": 0,
+      "labor_multiple": 10,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 5.44,
+      "consortium": "one_agency_and_three_others",
+      "finished": 0,
+      "labor_multiple": 100,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 5.44,
+      "consortium": "one_agency_and_three_others",
+      "finished": 0,
+      "labor_multiple": 100,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 5.44,
+      "consortium": "one_agency_and_three_others",
+      "finished": 0,
+      "labor_multiple": 100,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 1.63,
+      "consortium": "four_without_an_agency",
+      "finished": 3,
+      "labor_multiple": 1,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        59.5,
+        61.5
+      ],
+      "years_from_first_launch_to_full_mass": [
+        53.8,
+        55.8
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 1.63,
+      "consortium": "four_without_an_agency",
+      "finished": 0,
+      "labor_multiple": 1,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 1.63,
+      "consortium": "four_without_an_agency",
+      "finished": 0,
+      "labor_multiple": 1,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 1.63,
+      "consortium": "four_without_an_agency",
+      "finished": 2,
+      "labor_multiple": 10,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": [
+        147.5,
+        150.0
+      ],
+      "years_from_first_launch_to_full_mass": [
+        137.8,
+        140.3
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 1.63,
+      "consortium": "four_without_an_agency",
+      "finished": 0,
+      "labor_multiple": 10,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 1.63,
+      "consortium": "four_without_an_agency",
+      "finished": 0,
+      "labor_multiple": 10,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 1.63,
+      "consortium": "four_without_an_agency",
+      "finished": 0,
+      "labor_multiple": 100,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 1.63,
+      "consortium": "four_without_an_agency",
+      "finished": 0,
+      "labor_multiple": 100,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 1.63,
+      "consortium": "four_without_an_agency",
+      "finished": 0,
+      "labor_multiple": 100,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 5.8,
+      "consortium": "twenty_laboratory_members",
+      "finished": 3,
+      "labor_multiple": 1,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        21.8,
+        22.2
+      ],
+      "years_from_first_launch_to_full_mass": [
+        15.9,
+        16.0
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 5.8,
+      "consortium": "twenty_laboratory_members",
+      "finished": 3,
+      "labor_multiple": 1,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        67.4,
+        69.2
+      ],
+      "years_from_first_launch_to_full_mass": [
+        61.7,
+        62.9
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 5.8,
+      "consortium": "twenty_laboratory_members",
+      "finished": 0,
+      "labor_multiple": 1,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 5.8,
+      "consortium": "twenty_laboratory_members",
+      "finished": 3,
+      "labor_multiple": 10,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        42.2,
+        42.9
+      ],
+      "years_from_first_launch_to_full_mass": [
+        32.6,
+        33.2
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 5.8,
+      "consortium": "twenty_laboratory_members",
+      "finished": 3,
+      "labor_multiple": 10,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": [
+        91.7,
+        92.3
+      ],
+      "years_from_first_launch_to_full_mass": [
+        82.0,
+        82.7
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 5.8,
+      "consortium": "twenty_laboratory_members",
+      "finished": 0,
+      "labor_multiple": 10,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 5.8,
+      "consortium": "twenty_laboratory_members",
+      "finished": 0,
+      "labor_multiple": 100,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 5.8,
+      "consortium": "twenty_laboratory_members",
+      "finished": 0,
+      "labor_multiple": 100,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 5.8,
+      "consortium": "twenty_laboratory_members",
+      "finished": 0,
+      "labor_multiple": 100,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": false,
+      "years": null,
+      "years_from_first_launch_to_full_mass": null
+    },
+    {
+      "billions_a_year_when_all_pay": 36.06,
+      "consortium": "eight_agencies_and_eight_others",
+      "finished": 3,
+      "labor_multiple": 1,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        21.8,
+        22.2
+      ],
+      "years_from_first_launch_to_full_mass": [
+        15.9,
+        16.0
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 36.06,
+      "consortium": "eight_agencies_and_eight_others",
+      "finished": 3,
+      "labor_multiple": 1,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        21.8,
+        22.2
+      ],
+      "years_from_first_launch_to_full_mass": [
+        15.9,
+        16.0
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 36.06,
+      "consortium": "eight_agencies_and_eight_others",
+      "finished": 3,
+      "labor_multiple": 1,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        30.2,
+        30.6
+      ],
+      "years_from_first_launch_to_full_mass": [
+        24.5,
+        24.8
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 36.06,
+      "consortium": "eight_agencies_and_eight_others",
+      "finished": 3,
+      "labor_multiple": 10,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        25.7,
+        26.1
+      ],
+      "years_from_first_launch_to_full_mass": [
+        15.9,
+        16.3
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 36.06,
+      "consortium": "eight_agencies_and_eight_others",
+      "finished": 3,
+      "labor_multiple": 10,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        25.7,
+        26.1
+      ],
+      "years_from_first_launch_to_full_mass": [
+        15.9,
+        16.3
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 36.06,
+      "consortium": "eight_agencies_and_eight_others",
+      "finished": 3,
+      "labor_multiple": 10,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        37.3,
+        38.3
+      ],
+      "years_from_first_launch_to_full_mass": [
+        27.7,
+        28.7
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 36.06,
+      "consortium": "eight_agencies_and_eight_others",
+      "finished": 3,
+      "labor_multiple": 100,
+      "launch_price": "target",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        50.1,
+        50.8
+      ],
+      "years_from_first_launch_to_full_mass": [
+        36.4,
+        37.2
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 36.06,
+      "consortium": "eight_agencies_and_eight_others",
+      "finished": 3,
+      "labor_multiple": 100,
+      "launch_price": "contract",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        56.5,
+        57.3
+      ],
+      "years_from_first_launch_to_full_mass": [
+        42.8,
+        43.7
+      ]
+    },
+    {
+      "billions_a_year_when_all_pay": 36.06,
+      "consortium": "eight_agencies_and_eight_others",
+      "finished": 3,
+      "labor_multiple": 100,
+      "launch_price": "today",
+      "runs": 3,
+      "whole_by_the_dossier_date": true,
+      "years": [
+        72.4,
+        73.3
+      ],
+      "years_from_first_launch_to_full_mass": [
+        58.8,
+        59.7
+      ]
+    }
+  ],
+  "costs": [
+    {
+      "average_billions_a_year": 3.5,
+      "average_share_of_world_civil_space": 0.06,
+      "billions": {
+        "ground": 13.1,
+        "launches": 60.2,
+        "yard": 3.2
+      },
+      "labor_multiple": 1,
+      "launch_price": "target",
+      "peak_billions_a_year": 5.4,
+      "total_billions": 76.5,
+      "years": 21.8
+    },
+    {
+      "average_billions_a_year": 14.2,
+      "average_share_of_world_civil_space": 0.22,
+      "billions": {
+        "ground": 13.1,
+        "launches": 292.8,
+        "yard": 3.2
+      },
+      "labor_multiple": 1,
+      "launch_price": "contract",
+      "peak_billions_a_year": 22.5,
+      "total_billions": 309.1,
+      "years": 21.8
+    },
+    {
+      "average_billions_a_year": 41.1,
+      "average_share_of_world_civil_space": 0.65,
+      "billions": {
+        "ground": 13.1,
+        "launches": 878.3,
+        "yard": 3.2
+      },
+      "labor_multiple": 1,
+      "launch_price": "today",
+      "peak_billions_a_year": 65.7,
+      "total_billions": 894.6,
+      "years": 21.8
+    },
+    {
+      "average_billions_a_year": 7.5,
+      "average_share_of_world_civil_space": 0.12,
+      "billions": {
+        "ground": 128.3,
+        "launches": 60.2,
+        "yard": 3.2
+      },
+      "labor_multiple": 10,
+      "launch_price": "target",
+      "peak_billions_a_year": 14.7,
+      "total_billions": 191.8,
+      "years": 25.7
+    },
+    {
+      "average_billions_a_year": 16.5,
+      "average_share_of_world_civil_space": 0.26,
+      "billions": {
+        "ground": 128.3,
+        "launches": 292.8,
+        "yard": 3.2
+      },
+      "labor_multiple": 10,
+      "launch_price": "contract",
+      "peak_billions_a_year": 29.2,
+      "total_billions": 424.4,
+      "years": 25.7
+    },
+    {
+      "average_billions_a_year": 39.3,
+      "average_share_of_world_civil_space": 0.62,
+      "billions": {
+        "ground": 128.3,
+        "launches": 878.3,
+        "yard": 3.2
+      },
+      "labor_multiple": 10,
+      "launch_price": "today",
+      "peak_billions_a_year": 72.4,
+      "total_billions": 1009.9,
+      "years": 25.7
+    },
+    {
+      "average_billions_a_year": 42.2,
+      "average_share_of_world_civil_space": 0.66,
+      "billions": {
+        "ground": 1286.5,
+        "launches": 60.3,
+        "yard": 3.6
+      },
+      "labor_multiple": 100,
+      "launch_price": "target",
+      "peak_billions_a_year": 123.2,
+      "total_billions": 1350.5,
+      "years": 32.0
+    },
+    {
+      "average_billions_a_year": 49.5,
+      "average_share_of_world_civil_space": 0.78,
+      "billions": {
+        "ground": 1286.5,
+        "launches": 293.6,
+        "yard": 3.6
+      },
+      "labor_multiple": 100,
+      "launch_price": "contract",
+      "peak_billions_a_year": 132.3,
+      "total_billions": 1583.7,
+      "years": 32.0
+    },
+    {
+      "average_billions_a_year": 67.8,
+      "average_share_of_world_civil_space": 1.06,
+      "billions": {
+        "ground": 1286.5,
+        "launches": 880.7,
+        "yard": 3.6
+      },
+      "labor_multiple": 100,
+      "launch_price": "today",
+      "peak_billions_a_year": 155.3,
+      "total_billions": 2170.9,
+      "years": 32.0
+    }
+  ],
+  "funder": "UNKNOWN",
+  "layer": "L1",
+  "receipt_id": "ORION_L1__RECEIPT__BUILDER_FUNDING__v1.0__2026-12-26",
+  "sponsor_withdrawals_per_year": 0.02,
+  "supply": {
+    "launch_billions_a_year": {
+      "contract": 1.44,
+      "target": 0.3,
+      "today": 4.33
+    },
+    "launches_a_year": 16.0,
+    "study_year_days": 360,
+    "tonnes_a_year": 469.5
+  },
+  "working_core_in_2084": [
+    {
+      "billions_a_year": [
+        7.8,
+        161.9
+      ],
+      "builds_in_time": 8,
+      "builds_tested": 24,
+      "launch_price": "target",
+      "share_of_world_civil_space": [
+        0.12,
+        2.54
+      ]
+    },
+    {
+      "billions_a_year": [
+        29.3,
+        190.9
+      ],
+      "builds_in_time": 8,
+      "builds_tested": 24,
+      "launch_price": "contract",
+      "share_of_world_civil_space": [
+        0.46,
+        3.0
+      ]
+    },
+    {
+      "billions_a_year": [
+        83.5,
+        263.9
+      ],
+      "builds_in_time": 8,
+      "builds_tested": 24,
+      "launch_price": "today",
+      "share_of_world_civil_space": [
+        1.31,
+        4.14
+      ]
+    }
+  ],
+  "years_from_first_platforms_to_the_dossier_date": 66
+}

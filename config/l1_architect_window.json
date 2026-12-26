@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "evidence_id": "ORION_L1_ARCHITECT_WINDOW",
+  "layer": "L1",
+  "canon_status": "run_state",
+  "source": "CanonRec:canon/L1/characters/ORION.ENTITY.0040__varya-lin.md:50-56",
+  "sha256": "27bef25ed4d8dcb12057c826201fc78dceefe26b8af75c35a34cda3f92d2846c",
+  "claims": {
+    "A-BEFORE-CREW": {
+      "value": true,
+      "reading": "Varya Lin designed the station's core structural logic before Orion was crewed, as an architect outside the crew"
+    },
+    "A-HELD": {
+      "value": "2026-04-09",
+      "reading": "On this date she still has the original napkin sketch, and has carried it in every bag she has owned for years"
+    },
+    "A-JOINED": {
+      "value": "2025-07-13",
+      "reading": "First crew record, manifest v2.4.1. She is not on the founding rosters of March and April 2025"
+    },
+    "A-LATE-CENTURY": {
+      "value": 2067,
+      "reading": "The recovered story founds the GCSI in the late 21st century, read here as its last third at the earliest. The verdict holds for any year after 2026"
+    }
+  },
+  "unknown": {
+    "date_drawn": "UNKNOWN",
+    "commissioned_by": "UNKNOWN",
+    "birth_date": "UNKNOWN: no record gives her age or the year of her doctorate"
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "build_without_launch_limits": {
+    "builders": 100000,
+    "launches_per_year": 100000,
+    "years_from_core_design_to_first_crew": [
+      4.0,
+      7.5
+    ],
+    "years_from_opening_to_first_crew": [
+      7.4,
+      17.6
+    ]
+  },
+  "canon_status": "run_state",
+  "commissioned_by": "UNKNOWN",
+  "date_drawn": "UNKNOWN",
+  "iterations": {
+    "prototype": {
+      "core_design_settled_by": 2021,
+      "she_was_outside_the_crew": true,
+      "years_before_she_joined_the_crew": 4
+    },
+    "station_from_2081": {
+      "builder_could_have_commissioned_it": false,
+      "builder_founded": "late 21st century",
+      "drawing_exists_by": 2026,
+      "years_before_first_platforms": 55
+    }
+  },
+  "layer": "L1",
+  "ordinary_builds": [
+    {
+      "builders": 400,
+      "launches_per_year": 60,
+      "years_from_core_design_to_first_crew": [
+        26.8,
+        53.5
+      ],
+      "years_from_opening_to_first_crew": [
+        29.2,
+        65.8
+      ]
+    },
+    {
+      "builders": 400,
+      "launches_per_year": 120,
+      "years_from_core_design_to_first_crew": [
+        14.5,
+        25.7
+      ],
+      "years_from_opening_to_first_crew": [
+        16.8,
+        38.0
+      ]
+    },
+    {
+      "builders": 400,
+      "launches_per_year": 240,
+      "years_from_core_design_to_first_crew": [
+        9.8,
+        15.3
+      ],
+      "years_from_opening_to_first_crew": [
+        12.2,
+        27.4
+      ]
+    },
+    {
+      "builders": 400,
+      "launches_per_year": 480,
+      "years_from_core_design_to_first_crew": [
+        7.8,
+        13.2
+      ],
+      "years_from_opening_to_first_crew": [
+        10.1,
+        23.8
+      ]
+    },
+    {
+      "builders": 800,
+      "launches_per_year": 480,
+      "years_from_core_design_to_first_crew": [
+        6.8,
+        9.5
+      ],
+      "years_from_opening_to_first_crew": [
+        9.2,
+        21.4
+      ]
+    },
+    {
+      "builders": 800,
+      "launches_per_year": 960,
+      "years_from_core_design_to_first_crew": [
+        6.0,
+        8.9
+      ],
+      "years_from_opening_to_first_crew": [
+        8.3,
+        19.7
+      ]
+    },
+    {
+      "builders": 1600,
+      "launches_per_year": 960,
+      "years_from_core_design_to_first_crew": [
+        5.2,
+        8.8
+      ],
+      "years_from_opening_to_first_crew": [
+        7.8,
+        18.9
+      ]
+    },
+    {
+      "builders": 3200,
+      "launches_per_year": 1920,
+      "years_from_core_design_to_first_crew": [
+        4.2,
+        10.1
+      ],
+      "years_from_opening_to_first_crew": [
+        7.5,
+        19.8
+      ]
+    }
+  ],
+  "prototype_core_design_settled_by": {
+    "a_crew_member_joined_in_2023": {
+      "ordinary_launches": 2019,
+      "secret_lift": 2020
+    },
+    "people_aboard_at_the_2024_breach": {
+      "ordinary_launches": 2020,
+      "secret_lift": 2021
+    }
+  },
+  "receipt_id": "ORION_L1__RECEIPT__ARCHITECT_WINDOW__v1.0__2026-12-26"
+}

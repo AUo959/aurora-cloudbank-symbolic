@@ -264,6 +264,32 @@
       "description": "Update security scanners to reduce false positive noise"
     }
   ],
+  "population": {
+    "crew_capacity": 250,
+    "current_human_crew_complement": null,
+    "identified_human_records": 42,
+    "persona_resolved_humans": 36,
+    "partially_resolved_humans": 6,
+    "system_entities": {
+      "aurora_core": 1,
+      "l1_relay_agents": 5,
+      "halo_continuity_entity": 1,
+      "l3_frameworks": 6
+    },
+    "unresolved_or_background_crew": null,
+    "current_visitors": null,
+    "staffing_plan_seats": null,
+    "definitions": "config/l1_population_model.json",
+    "sources": {
+      "registry": "ORION_STATION_CANONICAL_STAFF_REGISTRY.json",
+      "record_status": "config/canon_l1_character_index.json",
+      "canonrec_commit": "dbd1318cda5cbcbb4e794b6559ae8c4a3c1e0c41"
+    },
+    "deprecated_fields": {
+      "station_infrastructure.current_crew": "current_human_crew_complement",
+      "command_structure.total_personnel": "current_human_crew_complement"
+    }
+  },
   "station_infrastructure": {
     "name": "Orion Station",
     "classification": "Quantum-Symbolic Research & Operations Hub",
@@ -1073,7 +1099,8 @@
         "field": "station_infrastructure.current_crew",
         "was": 81,
         "now": null,
-        "source": "Quarantined in config/l1_runtime_baseline.json, pending issue 1455"
+        "source": "No earlier or independent source for 81; see config/l1_population_model.json (issue 1455)",
+        "field_now": "population.current_human_crew_complement"
       },
       {
         "field": "station_infrastructure.operational_status",

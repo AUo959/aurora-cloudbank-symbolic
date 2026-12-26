@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "model_id": "ORION_L1_POPULATION_MODEL",
+  "status": "runtime_projection_non_authoritative",
+  "issues": [1449, 1452, 1455],
+  "terms": {
+    "crew_capacity": "Most people the station is rated to hold. Never a count of people aboard.",
+    "current_human_crew_complement": "Humans assigned to Orion now, named or not. Excludes visitors, contractors, Aurora, relays, HALO and L3 frameworks.",
+    "identified_human_records": "Humans with a CanonRec L1 character record.",
+    "persona_resolved_humans": "Identified humans whose canon record is confirmed.",
+    "partially_resolved_humans": "Identified humans whose canon record marks their details unconfirmed.",
+    "unresolved_or_background_crew": "Complement less identified humans. These people exist and work; only their identities are unrecorded.",
+    "current_visitors": "People aboard who are not part of the complement.",
+    "staffing_plan_seats": "Organizational positions. A seat is not a person and may be vacant.",
+    "system_entities": "Aurora, relay agents, HALO and L3 frameworks, counted by type and never as crew."
+  },
+  "persona_resolution": {
+    "reading": "Resolution says how much is recorded about a person, not when they began to exist. The canon record's own status decides it.",
+    "by_record_status": {
+      "CONFIRMED": "persona_resolved",
+      "STAGING (FULL BIO; DETAILS UNCONFIRMED)": "partially_resolved"
+    },
+    "registry_path": "ORION_STATION_CANONICAL_STAFF_REGISTRY.json",
+    "status_source_path": "config/canon_l1_character_index.json"
+  },
+  "decisions": {
+    "historical_81": {
+      "outcome": "rejected_as_complement",
+      "why": "CloudBank commit 25883bcd (2025-11-11) introduced 81 as current_crew and total_personnel. No earlier commit on main states it. That commit calls departments.json a chart of 81 people, but the chart's seats sum to 73, and nothing explains the other 8. CanonRec's readout, dated a week later, says 78."
+    },
+    "current_complement": {
+      "outcome": "unknown",
+      "why": "78 is a dated historical reading, not a current count. The readout's own breakdowns do not sum to it: 157 by department and 118 by location. The crew manifest of the same date says 45 humans.",
+      "planning_use": "config/l1_operator_model.json uses 78 as a labelled planning input, which this does not change."
+    },
+    "crew_capacity": {
+      "outcome": "kept_with_open_conflict",
+      "why": "Issue 1455 asks for 250 to be preserved. It comes from the same commit as 81, and CanonRec's readout says 150. CanonRec controls on conflict, so 250 must not be cited as canon."
+    }
+  },
+  "claims": [
+    {
+      "id": "P-CREW-81",
+      "field": "current_human_crew_complement",
+      "value": 81,
+      "status": "rejected",
+      "source": "aurora-cloudbank-symbolic 25883bcd4 .aurora/build_canonical_state.py",
+      "as_of": "2025-11-11"
+    },
+    {
+      "id": "P-CREW-78",
+      "field": "current_human_crew_complement",
+      "value": 78,
+      "status": "historical_reading",
+      "source": "CanonRec canon/L1/station/reference_sources/orion_station_full_technical_readout.md:13",
+      "sha256": "066232e5ecea676c27197f2eb17cddcdff82ea8db17afa3553a9c22961d19636",
+      "as_of": "2025-11-18",
+      "note": "Active across the station, its craft, rotation and leave; the same readout places 48 on station."
+    },
+    {
+      "id": "P-CREW-45",
+      "field": "current_human_crew_complement",
+      "value": 45,
+      "status": "historical_reading",
+      "source": "CanonRec canon/L1/station/reference_sources/ORION_STATION_CREW_MANIFEST.md:6",
+      "sha256": "35d4acdb9eb9b5d81bc6a7342b967b65361299fb24b00ee696c41418ed6ec50d",
+      "as_of": "2025-11-18",
+      "note": "The manifest total of 67 adds 22 AI and autonomous systems to 45 humans."
+    },
+    {
+      "id": "P-NAMED-36",
+      "field": "identified_human_records",
+      "value": 36,
+      "status": "rejected",
+      "source": "docs/canon/AURORA__CANON_ERRATA__ORION_NAMED_HUMAN_COUNT__v1.0__2026-08-08.md",
+      "as_of": "2025-11",
+      "note": "Phase 1 off-by-one, issue 1454."
+    },
+    {
+      "id": "P-SEATS-73",
+      "field": "staffing_plan_seats",
+      "value": 73,
+      "status": "historical_reading",
+      "source": ".aurora/canonical/departments.json",
+      "sha256": "5cdcaf245cb6e13fcc3dca97766cb333acb2e31799e4f0306a4f680663bcc86a",
+      "as_of": "2025-11-11",
+      "note": "The sum of five staff_count values. Its department heads differ from CanonRec's, so it is not a current staffing plan."
+    },
+    {
+      "id": "P-CAPACITY-250",
+      "field": "crew_capacity",
+      "value": 250,
+      "status": "in_use_conflicted",
+      "source": "aurora-cloudbank-symbolic 25883bcd4 .aurora/build_canonical_state.py",
+      "as_of": "2025-11-11"
+    },
+    {
+      "id": "P-CAPACITY-150",
+      "field": "crew_capacity",
+      "value": 150,
+      "status": "conflicts_with_value_in_use",
+      "source": "CanonRec canon/L1/station/reference_sources/orion_station_full_technical_readout.md:13",
+      "sha256": "066232e5ecea676c27197f2eb17cddcdff82ea8db17afa3553a9c22961d19636",
+      "as_of": "2025-11-18"
+    }
+  ],
+  "deprecated_fields": {
+    "station_infrastructure.current_crew": "current_human_crew_complement",
+    "command_structure.total_personnel": "current_human_crew_complement"
+  }
+}

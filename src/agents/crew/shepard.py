@@ -252,7 +252,7 @@ class Shepard(BaseCrewAgent):
                     'vessel': 'Orion Station',
                     'type': 'research_station',
                     'status': 'nominal',
-                    'crew_complement': 36,
+                    'crew_complement': None,  # Unknown; see config/l1_population_model.json
                     'systems_health': 0.96,
                     'mission_readiness': 0.94
                 }

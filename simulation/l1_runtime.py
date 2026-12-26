@@ -27,10 +27,16 @@ import hashlib
 import json
 import os
 import uuid
+from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Mapping, Optional
 
+from l1_background_crew import (
+    background_limit,
+    identified_background_count,
+    identify_background_crew,
+)
 from l1_character_actor import BoundedCharacterActor, CharacterContext
 from l1_character_actor_policy import POLICY_VERSION
 from l1_embodiment import (
@@ -48,6 +54,7 @@ from l1_fleet import (
     observation_for_focus,
     validate_fleet_identity_projection,
 )
+from l1_population import CoverageReport, cover_requirement
 from l1_staffing import (
     PersonnelRecord,
     StaffingDecision,
@@ -391,6 +398,43 @@ class OrionL1Runtime:
         self._project_staffing_counters(state)
         self._persist_if_configured()
         return action
+
+    def identify_background_crew(
+        self,
+        assignment: StaffingDemand,
+        *,
+        receipt: GovernanceReceipt,
+    ) -> Dict[str, Any]:
+        """Give an unnamed crew member already aboard a minimal run record."""
+        state = self._require_state()
+        self._require_complete_staffing_receipt(receipt)
+        action = identify_background_crew(
+            state.staffing,
+            assignment,
+            limit=background_limit(state.manifest.population),
+            receipt_id=receipt.receipt_id,
+            tick=state.manifest.tick,
+        )
+        self._record_staffing_action(state, action, receipt)
+        return action
+
+    def staffing_coverage(
+        self,
+        required: Mapping[str, int],
+        named_by_department: Mapping[str, int],
+    ) -> CoverageReport:
+        """Report how named and unnamed crew meet a requirement, without changing the run."""
+        state = self._require_state()
+        assigned = Counter(named_by_department)
+        assigned.update(
+            record.department
+            for record in state.staffing.personnel.values()
+            if record.employment_status not in {"departed", "off_station"}
+        )
+        background = state.manifest.population.unresolved_or_background_crew
+        if background is not None:
+            background = max(0, background - identified_background_count(state.staffing))
+        return cover_requirement(required, assigned, background)
 
     def observe_personnel(
         self,
@@ -1750,7 +1794,10 @@ class OrionL1Runtime:
 
     @staticmethod
     def _staffing_counter_payload(state: L1RunState) -> Dict[str, int]:
+        identified = identified_background_count(state.staffing)
         return {
+            # Written only when used, so runs saved before this counter still match.
+            **({"background_crew_identified": identified} if identified else {}),
             "operational_personnel_records": len(state.staffing.personnel),
             "human_complement_delta": state.staffing.human_complement_delta,
             "persona_resolved_delta": state.staffing.persona_resolved_delta,

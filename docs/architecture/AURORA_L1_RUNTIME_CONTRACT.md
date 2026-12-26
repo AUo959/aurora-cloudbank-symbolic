@@ -209,20 +209,49 @@ personnel counter.
 
 Current safe initialization facts:
 
-- 35 identified human records are evidence-supported;
+- 42 people have a canon character record: 36 fully resolved and 6 whose canon
+  record marks their details unconfirmed;
 - the inherited 36-human declaration is retired as the Phase-1 off-by-one found
-  in issue #1454;
-- no missing 36th named person is created;
-- the historical `81` value remains a quarantined untyped aggregate pending
-  #1455 provenance resolution;
-- exact current human complement is therefore not asserted at genesis;
+  in issue #1454. It is unrelated to today's 36 resolved personas;
+- `81` is rejected as the crew complement. It first appears in one 2025-11-11
+  commit with no source, and the chart it cites holds 73 seats;
+- the current human complement is unknown. CanonRec's 2025-11-18 readout says 78,
+  but its own breakdowns do not sum to 78;
+- capacity stays at 250 as issue #1455 asks, with an open conflict: CanonRec's
+  readout says 150;
 - AI/system entities are counted separately;
 - background institutional crew may exist only as provenance-labeled aggregate
   or run state; lack of a biography is not evidence of non-existence.
 
+Terms, claims and decisions are recorded in `config/l1_population_model.json`.
+`simulation/l1_population.py` derives the named, resolved and system counts from
+the staff registry and the pinned canon index. Preflight blocks INIT when the
+baseline disagrees with them.
+
 The `PopulationSnapshot` type also permits a future evidence-supported state in
 which, for example, human complement is 81 while identified/persona-resolved
 subsets are smaller.
+
+### Unnamed crew
+
+People in the complement without a character record exist and work. Coverage
+reports count them toward a staffing requirement without naming them. When the
+complement is unknown, a report claims no unnamed crew.
+
+When one of them becomes relevant, `identify_background_crew` records their
+department, role and seat. It needs a complete Triplex receipt. The complement
+does not change, because the person was already aboard. This differs from a hire,
+which adds one. The number of people identified this way cannot exceed the
+complement less named crew, or capacity less named crew while the complement is
+unknown. The new action type stays within contract `1.3.0`: older readers reject
+a run that contains it.
+
+### Deprecated counters
+
+`station_infrastructure.current_crew` and `command_structure.total_personnel` in
+`.aurora/SIMULATION_STATE.json` are deprecated. Read
+`population.current_human_crew_complement` instead. `GET /api/aurora/health/l1`
+still returns `current_crew` as an alias and lists the replacement in `warnings`.
 
 ### Need-driven staffing and progressive personnel resolution
 

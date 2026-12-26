@@ -41,11 +41,22 @@ class PopulationSnapshot:
     missing_named_human_claim: bool
     system_entities: Dict[str, int]
     historical_aggregate_claims: Dict[str, str] = field(default_factory=dict)
+    partially_resolved_humans: Optional[int] = None
+    current_visitors: Optional[int] = None
+    staffing_plan_seats: Optional[int] = None
+
+    @property
+    def unresolved_or_background_crew(self) -> Optional[int]:
+        """Return the unnamed part of the complement, or None when it is unknown."""
+        if self.current_human_crew_complement is None:
+            return None
+        return self.current_human_crew_complement - self.identified_human_records
 
     def validate(self) -> None:
         self._validate_base_counts()
         self._validate_persona_subset()
         self._validate_human_complement()
+        self._validate_optional_counts()
         self._validate_system_entities()
 
     def _validate_base_counts(self) -> None:
@@ -63,6 +74,15 @@ class PopulationSnapshot:
             raise ValueError(
                 "persona-resolved humans cannot exceed identified human records"
             )
+
+    def _validate_optional_counts(self) -> None:
+        for name in ("partially_resolved_humans", "current_visitors", "staffing_plan_seats"):
+            value = getattr(self, name)
+            if value is not None and value < 0:
+                raise ValueError(f"{name} cannot be negative")
+        described = (self.persona_resolved_humans or 0) + (self.partially_resolved_humans or 0)
+        if described > self.identified_human_records:
+            raise ValueError("resolved and partially resolved humans cannot exceed identified human records")
 
     def _validate_human_complement(self) -> None:
         complement = self.current_human_crew_complement
@@ -111,6 +131,12 @@ class PopulationSnapshot:
                 payload.get("historical_aggregate_claims", {}),
                 "historical_aggregate_claims",
             ),
+            partially_resolved_humans=optional_int(
+                payload.get("partially_resolved_humans"),
+                "partially_resolved_humans",
+            ),
+            current_visitors=optional_int(payload.get("current_visitors"), "current_visitors"),
+            staffing_plan_seats=optional_int(payload.get("staffing_plan_seats"), "staffing_plan_seats"),
         )
         snapshot.validate()
         return snapshot

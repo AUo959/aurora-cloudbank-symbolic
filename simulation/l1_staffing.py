@@ -16,6 +16,7 @@ from l1_staffing_lifecycle import (
 from l1_staffing_types import StaffingDemand
 from l1_staffing_validation import (
     ALLOWED_OBSERVATION_FIELDS,
+    BACKGROUND_IDENTIFICATION,
     PROHIBITED_PERSONA_FIELDS,
     action_personnel_ids as _action_personnel_ids,
     complement_delta_from_actions as _complement_delta_from_actions,
@@ -35,6 +36,7 @@ PLANNED_STAFFING_ACTIONS = {
 STAFFING_ACTIONS = PLANNED_STAFFING_ACTIONS | {
     "transfer_from_orion",
     "seat_retirement",
+    BACKGROUND_IDENTIFICATION,
 }
 PERSONNEL_STATUSES = {
     "active",
@@ -331,7 +333,7 @@ def apply_staffing_decision(
         raise ValueError("staffing action requires governance receipt identity")
     before = _record_snapshot(staffing, decision.personnel_id)
     seat_before = _seat_snapshot(staffing, demand.staffing_seat)
-    seat = _ensure_active_seat(staffing, demand)
+    seat = ensure_active_seat(staffing, demand)
     personnel = _apply_personnel_change(staffing, demand, decision)
     action = {
         "action_id": _stable_id(
@@ -441,7 +443,7 @@ def _apply_personnel_change(
     decision: StaffingDecision,
 ) -> PersonnelRecord:
     if decision.personnel_id is None:
-        personnel = _minimal_personnel_record(staffing, demand, decision.action_type)
+        personnel = minimal_personnel_record(staffing, demand, decision.action_type)
         staffing.personnel[personnel.personnel_id] = personnel
         return personnel
     personnel = staffing.personnel[decision.personnel_id]
@@ -455,10 +457,11 @@ def _apply_personnel_change(
     return personnel
 
 
-def _ensure_active_seat(
+def ensure_active_seat(
     staffing: StaffingRunState,
     demand: StaffingDemand,
 ) -> StaffingSeatRecord:
+    """Return the vacant seat a demand names, creating it when it is new."""
     seat = staffing.seats.get(demand.staffing_seat)
     if seat is None:
         seat = StaffingSeatRecord(
@@ -487,11 +490,12 @@ def _seat_is_occupied(staffing: StaffingRunState, staffing_seat: str) -> bool:
     )
 
 
-def _minimal_personnel_record(
+def minimal_personnel_record(
     staffing: StaffingRunState,
     demand: StaffingDemand,
     action_type: str,
 ) -> PersonnelRecord:
+    """Describe a person by assignment alone, with no name or biography."""
     personnel_id = _stable_id(
         "L1-HR",
         demand.demand_id,
@@ -540,7 +544,9 @@ __all__ = [
     "StaffingRunState",
     "StaffingSeatRecord",
     "apply_staffing_decision",
+    "ensure_active_seat",
     "mark_persona_resolved",
+    "minimal_personnel_record",
     "plan_staffing_action",
     "record_personnel_observation",
     "retire_staffing_seat",

@@ -4,6 +4,7 @@
   "layer": "L1",
   "canon_status": "run_state",
   "source": "CanonRec:canon/L1/characters/ORION.ENTITY.0040__varya-lin.md:50-56",
+  "canonrec_revision": "9ddb44aababb875d42a28b78b004e5cd66c378ff",
   "sha256": "27bef25ed4d8dcb12057c826201fc78dceefe26b8af75c35a34cda3f92d2846c",
   "claims": {
     "A-BEFORE-CREW": {

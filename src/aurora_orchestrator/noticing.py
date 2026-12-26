@@ -13,9 +13,10 @@ STEADY_OBSERVATIONS = 3
 CONCERN_MARK = re.compile(r"<!-- concern:(.*?) -->")
 
 PLAIN = {
-    "L1.station_state_unreadable": ("I can't read the station state", "station", "Check the station state file."),
+    "L1.station_state_unreadable": ("I can't read the historical station record", "station", "Check the historical source; this is not live station health."),
     "L1.station_state_stale": (
-        "the station state is out of date", "station", "Approve the waiting refresh, or run one, then update my copy."
+        "the historical station record is old", "station",
+        "Check the record review separately from the bound live station source."
     ),
     "L2.gumas_controls_failed": (
         "the latest recorded GUMAS run failed its controls", "gumas_runs", "Review the run evidence before using it."
@@ -102,6 +103,20 @@ def describe(concern: str, observation: Dict[str, Any]) -> tuple[str, str, str]:
     """Return what was noticed, the evidence and a suggestion."""
     if concern.startswith("REPO."):
         return _repository_notice(concern, observation.get("repositories") or {})
+    group, _, key = concern.partition(".")
+    if key.startswith("operational_"):
+        channel = key.removeprefix("operational_").removesuffix("_findings")
+        source = observation.get("operational_awareness", {}).get("layers", {}).get(group, {}).get(channel, {})
+        evidence = ", ".join(
+            f"{field.replace('_', ' ')}: {source[field]}"
+            for field in ("binding_status", "freshness", "observed_at", "source_revision", "lifecycle", "coverage", "measurements")
+            if field in source
+        ) or "Not measured just now"
+        return (
+            f"{group} {channel} observation needs attention",
+            evidence,
+            "Check the authorized source and coverage; no operational clearance is inferred.",
+        )
     what, source, suggestion = PLAIN.get(concern, (concern, "", "Review it."))
     group = concern.split(".", 1)[0]
     readings = observation.get("platform") if group == "platform" else observation["layers"].get(group)

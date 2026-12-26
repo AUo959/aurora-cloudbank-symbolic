@@ -256,13 +256,13 @@ def _disposition_problems(record: InterpretiveRecord) -> List[Problem]:
 
 
 def _drift_problems(record: InterpretiveRecord) -> List[Problem]:
-    """Check each drift annotation has a detector and evidence, and remediation when remediated."""
+    """Check each drift annotation has a detector and evidence, and a closure reference when closed."""
     problems = []
     for d in record.drift:
         if not d.detector or not d.evidence:
             problems.append(_p(record, "MEM-R001", "drift needs a detector and evidence"))
-        if d.status is ReviewStatus.REMEDIATED and not d.remediation:
-            problems.append(_p(record, "MEM-R002", "remediated drift needs a remediation"))
+        if d.status in CLOSED_STATUSES and not d.remediation:
+            problems.append(_p(record, "MEM-R002", f"{d.status.value} drift needs a remediation or closure reference"))
     return problems
 
 

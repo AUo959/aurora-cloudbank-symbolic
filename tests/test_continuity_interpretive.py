@@ -209,3 +209,12 @@ def test_report_is_read_only_and_counts():
     assert out["mode"] == "read_only"
     assert out["counts"]["by_kind"] == {"raw_reference": 1, "summary": 1}
     assert "body" not in json.dumps(out)
+
+
+@pytest.mark.unit
+def test_dismissed_drift_needs_a_reference():
+    """Dismissing drift hides it from open reviews, so it needs a reference just as remediation does."""
+    bare = DriftAnnotation("d", ("e",), DriftSeverity.LOW, ReviewStatus.DISMISSED)
+    assert "MEM-R002" in _codes(validate_records([_raw(), _summary(drift=(bare,))]))
+    explained = DriftAnnotation("d", ("e",), DriftSeverity.LOW, ReviewStatus.DISMISSED, "review:17 false positive")
+    assert "MEM-R002" not in _codes(validate_records([_raw(), _summary(drift=(explained,))]))

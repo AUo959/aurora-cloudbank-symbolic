@@ -439,3 +439,39 @@ def test_linked_repository_maps_to_disabled_draft():
     assert "authorization" in mapped["unmapped"]
     assert set(mapped["unmapped"]) <= set(RELAY_FIELDS)
     assert "RLY-F001" in _codes(mapped["draft"])
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("state", ["unavailable", "intentionally_omitted", "externally_referenced"])
+def test_content_the_package_does_not_hold_is_not_staged(state):
+    """An artifact the package only mentions cannot be staged as if it travelled."""
+    absent = _artifact("absent", "handoff_notes", b"x", inclusion_state=state, unavailable_reason="not captured")
+    manifest = _manifest(absent)
+    manifest["restore_order"].remove("absent")
+    receipt = plan_offline_transfer(_relay(manifest), manifest, NOW)
+    assert receipt["excluded"] == [{"artifact_id": "absent", "reason": "content_not_held"}]
+    assert [i["artifact_id"] for i in receipt["staged_for_review"]] == ["state", "notes"]
+
+
+@pytest.mark.unit
+def test_files_that_were_not_hashed_are_not_reported_verified():
+    """Without the package folder only the manifest is checked, and the receipt says so."""
+    manifest = _manifest()
+    receipt = plan_offline_transfer(_relay(manifest), manifest, NOW)
+    assert receipt["status"] == "staged_for_review"
+    assert receipt["integrity_verified"] is False
+    assert receipt["custody_events"][1]["event"] == "manifest_verified_only"
+
+
+@pytest.mark.unit
+@pytest.mark.security
+def test_a_relay_cannot_relabel_its_package():
+    """A relay whose source labels differ from the package's, or an artifact's, is refused."""
+    manifest = _manifest()
+    manifest["classification"]["layer"] = "L1"
+    receipt = plan_offline_transfer(_relay(manifest), manifest, NOW)
+    assert receipt["status"] == "refused_integrity"
+    assert [p["code"] for p in receipt["problems"]] == ["TRF-I004"]
+    mixed = _manifest(_artifact("sim", "handoff_notes", b"x", classification={"layer": "L2"}))
+    codes = [p["code"] for p in plan_offline_transfer(_relay(mixed), mixed, NOW)["problems"]]
+    assert codes == ["TRF-I004"]

@@ -409,9 +409,19 @@ def test_lockmem_dry_run_records_nothing(server):
 
 @pytest.mark.unit
 @pytest.mark.api
-@pytest.mark.parametrize("object_id", ["not-an-id", "0190a3c5-7b1e-7c2d-8e3f-4a5b6c7d8e9f"])
-def test_lockmem_unknown_object_records_nothing(server, object_id):
-    """An invalid or unknown object fails the existence check and stores no request."""
+def test_lockmem_refuses_an_object_id_that_is_not_a_uuid(server):
+    """An object_id of the wrong type is refused before the handler runs and stores no request."""
+    receipt = server.run("LOCKMEM", {"object_id": "not-an-id"}, dry_run=False).json()
+    assert (receipt["status"], receipt["error"]) == ("refused", "CMD-E003")
+    assert receipt["executed"] is False
+    assert server.commands.checkpoint_requests(tenant_for("root", NS), "not-an-id") == []
+
+
+@pytest.mark.unit
+@pytest.mark.api
+def test_lockmem_unknown_object_records_nothing(server):
+    """An unknown object fails the existence check and stores no request."""
+    object_id = "0190a3c5-7b1e-7c2d-8e3f-4a5b6c7d8e9f"
     receipt = server.run("LOCKMEM", {"object_id": object_id}, dry_run=False).json()
     assert receipt["effects"] == []
     assert receipt["result"] == {"recorded": False, "reason": "object_not_found"}

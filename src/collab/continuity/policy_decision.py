@@ -202,10 +202,21 @@ def _optional_match(expected: Optional[str], actual: Optional[str]) -> bool:
     return expected is None or expected == actual
 
 
+def _normal(use: str) -> str:
+    """Return a use or purpose with case and spacing differences removed, so neither hides a prohibition."""
+    return " ".join(use.split()).casefold()
+
+
 def _covers_classes(request: OperationRequest, consent: ConsentRecord) -> bool:
     """Return True when consent covers every sensitive class and excludes none requested."""
     sensitive = request.content_classes & CONSENT_CLASSES
     return sensitive <= consent.covered_classes and not request.content_classes & consent.excluded_classes
+
+
+def _consent_in_scope(request: OperationRequest, consent: ConsentRecord) -> bool:
+    """Return True when consent names this tenant and resource, and this user and repository when it names any."""
+    scoped = _optional_match(consent.user, request.user) and _optional_match(consent.repository, request.repository)
+    return scoped and not _scope_mismatch(request, consent.tenant, consent.resource)
 
 
 def _consent_scope_problems(request: OperationRequest, consent: ConsentRecord) -> List[Problem]:
@@ -215,9 +226,10 @@ def _consent_scope_problems(request: OperationRequest, consent: ConsentRecord) -
         problems.append(Problem("POL-D023", "consent does not cover this operation and purpose"))
     if not _covers_classes(request, consent):
         problems.append(Problem("POL-D024", "consent does not cover every content class"))
-    scoped = _optional_match(consent.user, request.user) and _optional_match(consent.repository, request.repository)
-    if _scope_mismatch(request, consent.tenant, consent.resource) or not scoped:
+    if not _consent_in_scope(request, consent):
         problems.append(Problem("POL-D025", "consent is for another tenant, user, repository or resource"))
+    if _normal(request.purpose) in {_normal(use) for use in consent.prohibited_uses}:
+        problems.append(Problem("POL-D026", "consent prohibits this use"))
     return problems
 
 
@@ -247,6 +259,14 @@ def needs_confirmation(request: OperationRequest) -> bool:
     )
 
 
+def _confirmation_covers(request: OperationRequest, confirmation: Confirmation) -> bool:
+    """Return True when the scope names this resource, alone or as ``tenant/resource``.
+
+    The API stores the bare checkpoint ID, because it looks confirmations up within one tenant.
+    """
+    return confirmation.scope in (request.resource, f"{request.tenant}/{request.resource}")
+
+
 def confirmation_problems(request: OperationRequest, confirmation: Optional[Confirmation]) -> List[Problem]:
     """Check that a high-impact action carries a matching, unexpired confirmation."""
     if not needs_confirmation(request):
@@ -261,6 +281,8 @@ def confirmation_problems(request: OperationRequest, confirmation: Optional[Conf
     problems = [] if matches else [Problem("POL-D031", "confirmation names another actor, action or revision")]
     if require_aware(request.at) >= require_aware(confirmation.expires_at):
         problems.append(Problem("POL-D032", "confirmation expired"))
+    if not _confirmation_covers(request, confirmation):
+        problems.append(Problem("POL-D033", "confirmation is for another tenant or resource"))
     return problems
 
 

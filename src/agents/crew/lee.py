@@ -88,7 +88,7 @@ class Lee(BaseCrewAgent):
             location="Observability Operations Center, Deck E",
             division="Operations & Quality Assurance",
             symbolic_tag="s.tag::operations.logging.samantha_lee",
-            model="claude-sonnet-4-5",  # Analytical and pattern recognition
+            model="claude-sonnet-5-6",  # Analytical and pattern recognition
             relay_liaison="HALO",  # Distributed system coordination
             glyph_liaison="Velatrix"  # Data precision and integrity
         )

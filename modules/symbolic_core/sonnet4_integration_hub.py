@@ -47,7 +47,7 @@ class Sonnet4Config:
     safety_level: str = "high"
     context_window: int = 1_000_000
     preserve_4o_logic: bool = True
-    fallback_model: str = "gpt-4o"
+    fallback_model: str = "gpt-6.1-sol"
 
 
 class Sonnet4IntegrationHub:
@@ -101,7 +101,7 @@ class Sonnet4IntegrationHub:
             "safety_level": sonnet_config.get("settings", {}).get("safety_level", "high"),
             "context_window": sonnet_config.get("settings", {}).get("context_window", 1_000_000),
             "preserve_4o_logic": sonnet_config.get("integration", {}).get("preserve_4o_logic", True),
-            "fallback_model": sonnet_config.get("integration", {}).get("fallback_model", "gpt-4o"),
+            "fallback_model": sonnet_config.get("integration", {}).get("fallback_model", "gpt-6.1-sol"),
         }
 
         return Sonnet4Config(**config_fields)

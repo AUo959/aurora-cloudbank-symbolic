@@ -47,7 +47,7 @@ class AuroraSettings(BaseSettings):
     aurora_monitoring_path: Optional[str] = None
     aurora_ledger_path: Optional[str] = None
     openai_api_key: str = ""
-    mesh_openai_model: str = "gpt-4.1-mini"
+    mesh_openai_model: str = "gpt-6-luna"
 
     @model_validator(mode="after")
     def check_critical_vars(self) -> "AuroraSettings":

@@ -88,7 +88,7 @@ class Thorne(BaseCrewAgent):
             location="Command Bridge, Deck A",
             division="Command & Ethics",
             symbolic_tag="s.tag::command.alex_thorne",
-            model="claude-sonnet-4-5",  # Strategic reasoning
+            model="claude-sonnet-5-6",  # Strategic reasoning
             relay_liaison=None,
             glyph_liaison=None
         )

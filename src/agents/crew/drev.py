@@ -88,7 +88,7 @@ class Drev(BaseCrewAgent):
             location="Bio-Adaptive Design Lab, Deck C",
             division="Interface & Aesthetics",
             symbolic_tag="s.tag::interface.ecology.kai_drev",
-            model="claude-sonnet-4-5",  # Adaptive and context-aware reasoning
+            model="claude-sonnet-5-6",  # Adaptive and context-aware reasoning
             relay_liaison="OPPY",  # User state coordination
             glyph_liaison="Caelion"  # Natural harmony and flow
         )

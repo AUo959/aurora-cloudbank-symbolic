@@ -1,0 +1,35 @@
+{
+  "note": "Every AI model id the code or config can request. shutdown is the provider's published date, or null when none is announced. Re-check the source before moving checked_on.",
+  "models": {
+    "claude-opus-5": {
+      "checked_on": "2026-12-26",
+      "shutdown": null,
+      "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    "claude-sonnet-5": {
+      "checked_on": "2026-12-26",
+      "shutdown": null,
+      "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    "claude-sonnet-5-6": {
+      "checked_on": "2026-12-26",
+      "shutdown": null,
+      "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    "gpt-6-astra": {
+      "checked_on": "2026-12-26",
+      "shutdown": null,
+      "source": "https://developers.openai.com/api/docs/deprecations"
+    },
+    "gpt-6-luna": {
+      "checked_on": "2026-12-26",
+      "shutdown": null,
+      "source": "https://developers.openai.com/api/docs/deprecations"
+    },
+    "gpt-6.1-sol": {
+      "checked_on": "2026-12-26",
+      "shutdown": null,
+      "source": "https://developers.openai.com/api/docs/deprecations"
+    }
+  }
+}

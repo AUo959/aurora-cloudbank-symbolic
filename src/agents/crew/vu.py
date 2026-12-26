@@ -90,7 +90,7 @@ class Vu(BaseCrewAgent):
             location="HR Directorate, Deck D",
             division="Command & Ethics",
             symbolic_tag="s.tag::culture.hr.helena_vu",
-            model="claude-sonnet-4-5",  # Empathy and cultural intelligence
+            model="claude-sonnet-5-6",  # Empathy and cultural intelligence
             relay_liaison="Aurora Core",  # Cultural insights coordination
             glyph_liaison="Axiomera"  # Ethics in HR practices
         )

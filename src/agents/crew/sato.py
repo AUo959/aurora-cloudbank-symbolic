@@ -88,7 +88,7 @@ class Sato(BaseCrewAgent):
             location="Ethics Directorate, Deck B",
             division="Command & Ethics",
             symbolic_tag="s.tag::ethics.oversight.amira_sato",
-            model="claude-sonnet-4-5",  # Deep ethical reasoning
+            model="claude-sonnet-5-6",  # Deep ethical reasoning
             relay_liaison="HALO",  # Ethical synchronization
             glyph_liaison="Axiomera"  # Primary ethics framework
         )

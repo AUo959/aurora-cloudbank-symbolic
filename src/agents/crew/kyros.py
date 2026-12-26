@@ -88,7 +88,7 @@ class Kyros(BaseCrewAgent):
             location="UX Design Studio, Deck C",
             division="Interface & Aesthetics",
             symbolic_tag="s.tag::interface.ux.dante_kyros",
-            model="claude-sonnet-4-5",  # Human-centered reasoning
+            model="claude-sonnet-5-6",  # Human-centered reasoning
             relay_liaison="OPPY",  # User interaction coordination
             glyph_liaison="Caelion"  # Harmonic user experience
         )

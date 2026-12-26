@@ -15,7 +15,8 @@
   "execution_mode": "live_llm",
   "model_profile": {
     "provider": "openai",
-    "model": "gpt-4.1-mini",
+    "model": "gpt-6-luna",
+    "reasoning_effort": "none",
     "temperature": 0.4,
     "max_output_tokens": 220
   },

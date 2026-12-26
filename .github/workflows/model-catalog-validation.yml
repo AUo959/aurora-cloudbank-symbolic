@@ -82,6 +82,13 @@ jobs:
         run: |
           python scripts/validate_model_catalog.py
 
+      # Date-driven, so it runs only on the schedule and on demand: a warning
+      # must reach a person early without blocking an unrelated PR.
+      - name: Warn about upcoming shutdowns and ageing checks
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: |
+          python scripts/check_model_lifecycle.py
+
       # Only on the scheduled run: a PR failure is already visible to its
       # author, but a weekly drift finding has no one watching it.
       - name: Open an issue on scheduled drift
@@ -118,5 +125,9 @@ jobs:
                 '',
                 'Fix in `modules/ai_core/unified_ai_interface.py`, then update',
                 '`verified_on` / `verified_source` for the affected entries.',
+                '',
+                'If the lifecycle step failed instead, its log names each model that',
+                'nears shutdown or needs a fresh check. Replace the model or re-read',
+                'its source page, then update `config/model_lifecycle.json`.',
               ].join('\n'),
             });

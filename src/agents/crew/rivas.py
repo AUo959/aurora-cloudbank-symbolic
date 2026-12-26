@@ -88,7 +88,7 @@ class Rivas(BaseCrewAgent):
             location="Simulation Integration Lab, Deck E",
             division="Simulation & Modeling",
             symbolic_tag="s.tag::simulation.binding.carmen_rivas",
-            model="claude-sonnet-4-5",  # Temporal reasoning and consistency
+            model="claude-sonnet-5-6",  # Temporal reasoning and consistency
             relay_liaison="LIORA",  # Simulation coordination
             glyph_liaison="Caelion"  # Temporal harmony and consistency
         )

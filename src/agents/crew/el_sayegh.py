@@ -88,7 +88,7 @@ class ElSayegh(BaseCrewAgent):
             location="Hypothesis Field Lab, Deck E",
             division="Operations & Quality Assurance",
             symbolic_tag="s.tag::operations.speculative.tariq_el_sayegh",
-            model="claude-sonnet-4-5",  # Deep philosophical and speculative reasoning
+            model="claude-sonnet-5-6",  # Deep philosophical and speculative reasoning
             relay_liaison="OPPY",  # Operational hypothesis coordination
             glyph_liaison="Axiomera"  # Ethical and philosophical rigor
         )

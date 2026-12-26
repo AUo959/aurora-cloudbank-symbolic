@@ -145,7 +145,7 @@ class BaseCrewAgent:
         location: str,
         division: str,
         symbolic_tag: str,
-        model: str = "claude-sonnet-4-5",
+        model: str = "claude-sonnet-5-6",
         relay_liaison: Optional[str] = None,
         glyph_liaison: Optional[str] = None,
     ):

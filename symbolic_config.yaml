@@ -28,7 +28,7 @@ claude_sonnet4:
   integration:
     aurora_compatibility: true
     conflict_resolution: merge_enhanced
-    fallback_model: gpt-4o
+    fallback_model: gpt-6.1-sol
     preserve_4o_logic: true
   model: claude-sonnet-5
   security:

@@ -88,7 +88,7 @@ class Koss(BaseCrewAgent):
             location="Drift Analysis Lab, Deck E",
             division="Simulation & Cognitive Systems",
             symbolic_tag="s.tag::cognition.drift.maren_koss",
-            model="claude-sonnet-4-5",  # Statistical analysis and pattern detection
+            model="claude-sonnet-5-6",  # Statistical analysis and pattern detection
             relay_liaison="HALO",  # Cross-layer drift coordination
             glyph_liaison="Caelion"  # Cognitive alignment and harmony
         )

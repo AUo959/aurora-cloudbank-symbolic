@@ -88,7 +88,7 @@ class Park(BaseCrewAgent):
             location="Immersive Design Studio, Deck C",
             division="Interface & Aesthetics",
             symbolic_tag="s.tag::interface.immersive.haneul_park",
-            model="claude-sonnet-4-5",  # Empathetic and safety-focused reasoning
+            model="claude-sonnet-5-6",  # Empathetic and safety-focused reasoning
             relay_liaison="OPPY",  # Operational experiential coordination
             glyph_liaison="Caelion"  # Harmonic sensory experience
         )

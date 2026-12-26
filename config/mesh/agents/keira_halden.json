@@ -18,8 +18,9 @@
   ],
   "model_profile": {
     "max_output_tokens": 220,
-    "model": "gpt-4.1-mini",
+    "model": "gpt-6-luna",
     "provider": "openai",
+    "reasoning_effort": "none",
     "temperature": 0.4
   },
   "response_policy": {

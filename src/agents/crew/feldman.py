@@ -88,7 +88,7 @@ class Feldman(BaseCrewAgent):
             location="Medical Bay, Deck E",
             division="Operations & Quality Assurance",
             symbolic_tag="s.tag::medical.chief.ren_feldman",
-            model="claude-sonnet-4-5",  # Empathy and medical reasoning
+            model="claude-sonnet-5-6",  # Empathy and medical reasoning
             relay_liaison="Aurora Core",  # Health insights coordination
             glyph_liaison="Axiomera"  # Medical ethics
         )

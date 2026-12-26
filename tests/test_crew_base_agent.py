@@ -29,7 +29,7 @@ class TestCrewAgent(BaseCrewAgent):
             location="Test Deck",
             division="Quality",
             symbolic_tag="s.tag::test.unit",
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-5-6",
         )
 
     async def _execute_task(self, task_type: str, context):  # type: ignore[override]

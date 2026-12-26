@@ -88,7 +88,7 @@ class Kale(BaseCrewAgent):
             location="Layer Engineering Lab, Deck F",
             division="Systems & Infrastructure",
             symbolic_tag="s.tag::systems.layers.vincent_kale",
-            model="claude-sonnet-4-5",  # Systems theory and boundary logic
+            model="claude-sonnet-5-6",  # Systems theory and boundary logic
             relay_liaison="HALO",  # Layer coordination
             glyph_liaison="Velatrix"  # Technical precision
         )

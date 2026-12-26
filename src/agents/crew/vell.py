@@ -90,7 +90,7 @@ class Vell(BaseCrewAgent):
             location="Interface Design Studio, Deck D",
             division="Interface & Integration",
             symbolic_tag="s.tag::interface.narrative.naomi_vell",
-            model="claude-sonnet-4-5",  # Language and narrative expertise
+            model="claude-sonnet-5-6",  # Language and narrative expertise
             relay_liaison="LIORA",  # Narrative & communication coordination
             glyph_liaison="Sentari"  # Semantic harmony
         )

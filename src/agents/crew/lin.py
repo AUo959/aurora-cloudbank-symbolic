@@ -88,7 +88,7 @@ class Lin(BaseCrewAgent):
             location="Science Directorate, Deck C",
             division="Simulation & Cognitive Systems",
             symbolic_tag="s.tag::science.research.varya_lin",
-            model="claude-sonnet-4-5",  # Analytical depth for scientific research
+            model="claude-sonnet-5-6",  # Analytical depth for scientific research
             relay_liaison="ARCHY",  # Simulation coordination
             glyph_liaison="Axiomera"  # Ethics in research
         )

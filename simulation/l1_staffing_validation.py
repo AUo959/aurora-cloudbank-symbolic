@@ -7,6 +7,7 @@ import hashlib
 from typing import Any, Dict, Tuple
 
 
+BACKGROUND_IDENTIFICATION = "background_identification"
 ALLOWED_OBSERVATION_FIELDS = {
     "collaboration_pattern",
     "communication_style",
@@ -155,6 +156,7 @@ def stable_id(prefix: str, *parts: str) -> str:
 
 __all__ = [
     "ALLOWED_OBSERVATION_FIELDS",
+    "BACKGROUND_IDENTIFICATION",
     "PROHIBITED_PERSONA_FIELDS",
     "action_personnel_ids",
     "complement_delta_from_actions",

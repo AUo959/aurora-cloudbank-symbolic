@@ -8,12 +8,19 @@ import json
 import os
 import re
 import subprocess  # nosec B404 - fixed gh and git argv; no shell or eval.
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from simulation.l1_population import load_sources, state_population  # noqa: E402
+
 STATE_PATH = ".aurora/SIMULATION_STATE.json"
+BASELINE_PATH = "config/l1_runtime_baseline.json"
 CONTEXT_PATH = "AURORA_CONTEXT.json"
 CHARACTERS = "canon/L1/characters"
 WATCHED_CANON = ("canon/AURORA.md", "canon/L1/station/STATION_PURPOSE_DEFINITION.md")
@@ -21,7 +28,7 @@ OWN_TITLE = "chore(simulation): refresh the station state"
 UNKNOWN_FIELDS = (
     "simulation.status",
     "station_infrastructure.operational_status",
-    "station_infrastructure.current_crew",
+    "population.current_human_crew_complement",
     "quantum_cycle.current_cycle",
     "system_status.csrf_coverage",
     "system_status.input_validation_coverage",
@@ -153,8 +160,10 @@ def fetch_prs(since: datetime) -> list[dict[str, Any]]:
 
 
 def refresh(state: dict[str, Any], commit: str, findings: list[str], work: dict[str, Any], now: str) -> None:
-    """Record the review; never change a seat, status or other claim."""
+    """Record the review and recount people; never change a seat, status or other claim."""
     state["last_updated"] = now
+    baseline = json.loads((ROOT / BASELINE_PATH).read_text(encoding="utf-8"))
+    state["population"] = state_population(baseline, load_sources())
     review = state["state_review"]
     review["definitions_reconciled_commit"] = definition_baseline(state)  # Only a person advances this.
     review.update({"reviewed_at": now, "canonrec_commit": commit, "open_canon_findings": findings})

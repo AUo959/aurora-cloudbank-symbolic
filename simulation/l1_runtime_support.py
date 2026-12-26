@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from l1_population import baseline_disagreements, derive_counts, load_sources
+
 
 class PreflightError(RuntimeError):
     """Raised when L1 cannot safely enter INIT."""
@@ -35,6 +37,7 @@ def evaluate_preflight(
     _check_staff_authority(baseline, provenance_path, blockers)
     _check_pilot_boundary(baseline, blockers)
     _check_population(population, blockers, warnings)
+    blockers.extend(baseline_disagreements(baseline["population"], derive_counts(load_sources())))
     _check_locus_authority(baseline, provenance_path, blockers, warnings)
     _check_fleet_authority(baseline, fleet_receipt_path, blockers, warnings)
     _check_legacy_and_benchmark(baseline, blockers)

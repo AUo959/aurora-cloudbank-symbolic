@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
@@ -66,7 +66,13 @@ class L1HealthResponse(BaseModel):
     simulation_status: Optional[str] = None
     station_name: Optional[str] = None
     station_operational_status: Optional[str] = None
-    current_crew: Optional[int] = None
+    population: Optional[Dict[str, Any]] = Field(
+        default=None, description="Typed counts; terms are defined in config/l1_population_model.json"
+    )
+    current_crew: Optional[int] = Field(
+        default=None, deprecated=True, description="Use population.current_human_crew_complement"
+    )
+    warnings: List[str] = Field(default_factory=list)
     crew_capacity: Optional[int] = None
     quantum_cycle: Optional[Any] = None
     timestamp: str
@@ -95,6 +101,7 @@ async def get_l1_health() -> L1HealthResponse:
 
     simulation = state.get("simulation", {}) or {}
     station = state.get("station_infrastructure", {}) or {}
+    population = state.get("population") or {}
 
     return L1HealthResponse(
         status="operational",
@@ -102,8 +109,13 @@ async def get_l1_health() -> L1HealthResponse:
         simulation_status=simulation.get("status"),
         station_name=station.get("name"),
         station_operational_status=station.get("operational_status"),
-        current_crew=station.get("current_crew"),
-        crew_capacity=station.get("crew_capacity"),
+        population=population or None,
+        current_crew=population.get("current_human_crew_complement"),
+        warnings=[
+            f"{old} is deprecated; use population.{new}"
+            for old, new in population.get("deprecated_fields", {}).items()
+        ],
+        crew_capacity=population.get("crew_capacity", station.get("crew_capacity")),
         quantum_cycle=state.get("quantum_cycle", {}).get("current_cycle")
         if isinstance(state.get("quantum_cycle"), dict)
         else state.get("quantum_cycle"),

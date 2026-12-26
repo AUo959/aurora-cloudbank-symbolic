@@ -273,8 +273,9 @@ crew_member = {
 ```python
 hr_metrics = {
     "staffing": {
-        "total_personnel": 81,
-        "capacity_utilization": "32.4%",
+        "current_human_crew_complement": None,  # Unknown; see config/l1_population_model.json
+        "identified_human_records": 42,
+        "crew_capacity": 250,
         "departments": {
             "Operations": "12/30",
             "Security": "15/40", 

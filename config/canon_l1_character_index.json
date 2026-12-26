@@ -3,10 +3,10 @@
   "purpose": "Pinned index of CanonRec L1 character records. tests/test_canon_l1_roster_coverage.py checks that every entry has a row in ORION_STATION_CANONICAL_STAFF_REGISTRY.json and a mesh agent.",
   "authority": {
     "repository": "AUo959/CanonRec",
-    "revision": "5aefbe8bde6cc8bfba0b39ef1d3bae5719031d41",
+    "revision": "dbd1318cda5cbcbb4e794b6559ae8c4a3c1e0c41",
     "source_dir": "canon/L1/characters"
   },
-  "regenerate": "Rebuild from a CanonRec checkout at a newer revision when CanonRec admits, renames or retires an L1 character.",
+  "regenerate": "Run scripts/build_canon_l1_index.py against a CanonRec checkout at a newer revision when CanonRec admits, renames or retires an L1 character, or changes a record's status.",
   "count": 42,
   "characters": [
     {
@@ -16,8 +16,9 @@
       "role": "Station Commander",
       "division": "Command & Ethics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0001__alex-thorne.md",
-      "git_blob_sha1": "ee57e2a4973ca4dc20b99dbd6efaa7aaabc36067"
+      "git_blob_sha1": "f2b2a7078aa6833dc07f457c9a18fb937fc8e646"
     },
     {
       "entity_id": "ORION.ENTITY.0002",
@@ -26,8 +27,9 @@
       "role": "Symbolic Systems Research Lead",
       "division": "Simulation & Cognitive Systems",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0002__amina-velin.md",
-      "git_blob_sha1": "87cef34d08af20f63945734f07a4800e922a9762"
+      "git_blob_sha1": "7d2da93fb92c8a7145737eb981c157a7a992af46"
     },
     {
       "entity_id": "ORION.ENTITY.0003",
@@ -36,6 +38,7 @@
       "role": "Chief Ethics Officer",
       "division": "Command & Ethics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0003__amira-sato.md",
       "git_blob_sha1": "54c3b6d0c80fe5b62578462165b8c4127e0b59aa"
     },
@@ -46,6 +49,7 @@
       "role": "Cadet / Trainee (Operations Track)",
       "division": "Training",
       "certainty": "CANON",
+      "record_status": "STAGING (FULL BIO; DETAILS UNCONFIRMED)",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0004__mira-chen.md",
       "git_blob_sha1": "e65c5d02ab1682a87c59a083f63a973971a8d01c"
     },
@@ -56,8 +60,9 @@
       "role": "Simulation Binding Specialist",
       "division": "Simulation & Cognitive Systems",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0005__carmen-rivas.md",
-      "git_blob_sha1": "3279e2408e42ec5171fc5751bd1135370965b82a"
+      "git_blob_sha1": "1f0c0f5f25c2160c4c03c1f78a060afbe424d230"
     },
     {
       "entity_id": "ORION.ENTITY.0006",
@@ -66,6 +71,7 @@
       "role": "Chief Engineer (Systems/DevOps)",
       "division": "Operations & Engineering",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0006__raj-patel.md",
       "git_blob_sha1": "2f882f18bbb75490ca502defa4ed0dbed0329667"
     },
@@ -76,6 +82,7 @@
       "role": "Commanding Officer, Repair Tender Beta (Mobile Maintenance Tender)",
       "division": "Operations & Engineering",
       "certainty": "CANON",
+      "record_status": "STAGING (FULL BIO; DETAILS UNCONFIRMED)",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0007__chief-thomson.md",
       "git_blob_sha1": "dc2594bdf59c0c1204b6ca5f04c9f2888c099bf4"
     },
@@ -86,8 +93,9 @@
       "role": "Executive Officer (XO)",
       "division": "Command & Ethics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0008__maya-shepard.md",
-      "git_blob_sha1": "cc30885c058286f10d12ba140070593b2bcc18c4"
+      "git_blob_sha1": "a2bb5c91d80937c677e95d42978655e6dadf7bb0"
     },
     {
       "entity_id": "ORION.ENTITY.0009",
@@ -96,8 +104,9 @@
       "role": "UX Architect",
       "division": "Interface & Aesthetics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0009__dante-kyros.md",
-      "git_blob_sha1": "979bd2dc5aef10135452de5fdb746122b48460ab"
+      "git_blob_sha1": "319874da87d92e7ba25b5ca747919c1f0f129a97"
     },
     {
       "entity_id": "ORION.ENTITY.0010",
@@ -106,8 +115,9 @@
       "role": "Cognitive Ethicist (Narrative Ethics)",
       "division": "Command & Ethics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0010__elena-sorensen.md",
-      "git_blob_sha1": "36e550373ed76676db20d672048082c5889320ac"
+      "git_blob_sha1": "9fe7cf7c48e065c5e2c625a7683464816358f4e1"
     },
     {
       "entity_id": "ORION.ENTITY.0011",
@@ -116,6 +126,7 @@
       "role": "Flight Controller",
       "division": "Operations",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0011__elena-vasquez.md",
       "git_blob_sha1": "f9a630525d39e430031c346f88d372aad5c23744"
     },
@@ -126,8 +137,9 @@
       "role": "Lead Reflexivity Specialist (AI Ethics Architect)",
       "division": "Command & Ethics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0012__elira-noor.md",
-      "git_blob_sha1": "ec1c9e8e26707fd73a29e18ec2b3d70e90319517"
+      "git_blob_sha1": "ca398b506238d2008e5d27e71a61f315454dacc3"
     },
     {
       "entity_id": "ORION.ENTITY.0013",
@@ -136,8 +148,9 @@
       "role": "LLM-Simulation Bridge Developer",
       "division": "Simulation & Cognitive Systems",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0013__emily-roberts.md",
-      "git_blob_sha1": "9dcf96d7b278eef3f1e73a030a3b7ecbda479234"
+      "git_blob_sha1": "313622d382b7fb806ef6ee0e80d39e6a0b1ef050"
     },
     {
       "entity_id": "ORION.ENTITY.0014",
@@ -146,8 +159,9 @@
       "role": "Immersive Experience Theorist",
       "division": "Interface & Aesthetics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0014__haneul-park.md",
-      "git_blob_sha1": "08155958b5671986a227f8353e14730b29f75aa3"
+      "git_blob_sha1": "4e4b4231f11971a959cef752ed2d1b52e2f0e5de"
     },
     {
       "entity_id": "ORION.ENTITY.0015",
@@ -156,6 +170,7 @@
       "role": "Commanding Officer, Logistics Alpha (Cargo Transport)",
       "division": "Operations",
       "certainty": "CANON",
+      "record_status": "STAGING (FULL BIO; DETAILS UNCONFIRMED)",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0015__lt-hassan.md",
       "git_blob_sha1": "e38c65e21901f31b5cf7d179b4f45826ccc3600c"
     },
@@ -166,8 +181,9 @@
       "role": "Cultural & HR Director",
       "division": "Command & Ethics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0016__helena-vu.md",
-      "git_blob_sha1": "e653cd3a19b3582cf22a904e7a87a1ccda1abb20"
+      "git_blob_sha1": "943972fd50a5a8ef456a3b1192c99c4d7194e873"
     },
     {
       "entity_id": "ORION.ENTITY.0017",
@@ -176,8 +192,9 @@
       "role": "Compiler Engineer",
       "division": "Systems & Infrastructure",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0017__ira-menon.md",
-      "git_blob_sha1": "f70e928c4c4637278191a5719f0017c53ed043b6"
+      "git_blob_sha1": "25f4ff0ab8381dac7b3521927a3bca8b075b8843"
     },
     {
       "entity_id": "ORION.ENTITY.0018",
@@ -186,8 +203,9 @@
       "role": "Backend Architect",
       "division": "Systems & Infrastructure",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0018__jessica-martinez.md",
-      "git_blob_sha1": "596b1dfeeb14cfc58bcaae96603368e22468cc25"
+      "git_blob_sha1": "6b8c80c54f2518ebc886b4a7b5cfb2d4acee12ee"
     },
     {
       "entity_id": "ORION.ENTITY.0019",
@@ -196,6 +214,7 @@
       "role": "Chief Engineering Officer",
       "division": "Operations & Engineering",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0019__jiro-tanaka.md",
       "git_blob_sha1": "7b5aefee5dda898dd32648f28b15f76a05bff877"
     },
@@ -206,6 +225,7 @@
       "role": "Chief Security Officer",
       "division": "Operations & Security",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0020__julian-markov.md",
       "git_blob_sha1": "e42cb11c2d81dbddab032c039571a51964c6409b"
     },
@@ -216,8 +236,9 @@
       "role": "Symbolic Systems Artist",
       "division": "Interface & Aesthetics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0021__juno-suresh.md",
-      "git_blob_sha1": "a31f4bc263fb5e174c7229a7a52e369670f8f4d9"
+      "git_blob_sha1": "be43df9b32c5c8be495e91d20b7f22aeb8ae2667"
     },
     {
       "entity_id": "ORION.ENTITY.0022",
@@ -226,8 +247,9 @@
       "role": "Interface Ecologist",
       "division": "Interface & Aesthetics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0022__kai-drev.md",
-      "git_blob_sha1": "1468a0f072e6cb9a997252a3726cf9e2c147c213"
+      "git_blob_sha1": "fdf6878ac48b328199340ad467e9f12b5feb953c"
     },
     {
       "entity_id": "ORION.ENTITY.0023",
@@ -236,8 +258,9 @@
       "role": "Lead Visual Concept Designer",
       "division": "Interface & Aesthetics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0023__keira-halden.md",
-      "git_blob_sha1": "3390f51300ac1c43626b53ab94ad273dd37c396a"
+      "git_blob_sha1": "682967fad16367ce2c1c6a2fa24524479ef8a235"
     },
     {
       "entity_id": "ORION.ENTITY.0024",
@@ -246,8 +269,9 @@
       "role": "Computational Optimization Lead",
       "division": "Systems & Infrastructure",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0024__kieran-zhao.md",
-      "git_blob_sha1": "3d3ccbb33f3b2af77d6fba3521c012cf241ff9c9"
+      "git_blob_sha1": "c0d9bf7ef79207b6897191fb01a4d8e4fea4cb30"
     },
     {
       "entity_id": "ORION.ENTITY.0025",
@@ -256,6 +280,7 @@
       "role": "Bridge Operations Officer",
       "division": "Operations",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0025__leena-porter.md",
       "git_blob_sha1": "2ea976bbaf0deafe604fa44137aff9a676950132"
     },
@@ -266,8 +291,9 @@
       "role": "Performance Optimization Engineer",
       "division": "Systems & Infrastructure",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0026__marcus-chen.md",
-      "git_blob_sha1": "90ed2dd8c80d1fab3678c0b4a9850a5dfa1db963"
+      "git_blob_sha1": "575cd10d7ed2c13e6b7c52dd2018e18308909b27"
     },
     {
       "entity_id": "ORION.ENTITY.0027",
@@ -276,8 +302,9 @@
       "role": "Cognitive Drift Mapper",
       "division": "Simulation & Cognitive Systems",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0027__maren-koss.md",
-      "git_blob_sha1": "aa7a0108f8df168c6153ae0d68a5a51088d4bf32"
+      "git_blob_sha1": "956baf972996ed1623a8c880576ac5931fc24bc1"
     },
     {
       "entity_id": "ORION.ENTITY.0028",
@@ -286,6 +313,7 @@
       "role": "Commanding Officer, Guardian Sentinel (Security Corvette)",
       "division": "Operations & Security",
       "certainty": "CANON",
+      "record_status": "STAGING (FULL BIO; DETAILS UNCONFIRMED)",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0028__lt-nakamura.md",
       "git_blob_sha1": "4a3759b783aef9cc2e91b0230f71ccf23cd5f37f"
     },
@@ -296,8 +324,9 @@
       "role": "Narrative Framework Engineer",
       "division": "Interface & Aesthetics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0029__naomi-vell.md",
-      "git_blob_sha1": "558668efb60412c657a821deae84b3060028bca0"
+      "git_blob_sha1": "b03a9b164679808664e26a758a85191b0ff1d10d"
     },
     {
       "entity_id": "ORION.ENTITY.0030",
@@ -306,8 +335,9 @@
       "role": "QA & Continuity Auditor",
       "division": "Operations & QA",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0030__olivia-nguyen.md",
-      "git_blob_sha1": "df50d2402dde55dd316cc6038e0944af118a2c0d"
+      "git_blob_sha1": "5aaf66e5ef85886c73a01e1aab1f79b022ec8748"
     },
     {
       "entity_id": "ORION.ENTITY.0031",
@@ -316,8 +346,9 @@
       "role": "Atmospheric Painter & Color Theorist",
       "division": "Interface & Aesthetics",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0031__rei-vatra.md",
-      "git_blob_sha1": "5b622b977a68e51ca29b225dd6a510e09e7f0389"
+      "git_blob_sha1": "f8408459c360c2239597b446d96ecd02b227807c"
     },
     {
       "entity_id": "ORION.ENTITY.0032",
@@ -326,6 +357,7 @@
       "role": "Chief Medical Officer",
       "division": "Medical",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0032__ren-feldman.md",
       "git_blob_sha1": "76e5a0daeaca641fe51e0fc60159019f4b51b341"
     },
@@ -336,8 +368,9 @@
       "role": "Systems Portability Specialist",
       "division": "Systems & Infrastructure",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0033__ren-okada.md",
-      "git_blob_sha1": "e5f6a907701eca92008d8061acfcf26a9e012fa1"
+      "git_blob_sha1": "077bcdc8dd3a6e700ebf1f7a200be81094673eb7"
     },
     {
       "entity_id": "ORION.ENTITY.0034",
@@ -346,6 +379,7 @@
       "role": "Psycho-Acoustic Systems Engineer, ORS-05 *Lacewing* (Sensor & Human-Factors Acoustics)",
       "division": "Systems & Infrastructure",
       "certainty": "CANON",
+      "record_status": "STAGING (FULL BIO; DETAILS UNCONFIRMED)",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0034__ren-takahashi.md",
       "git_blob_sha1": "c10de655d1c7fa2ef2642d4f68a36c2ff032f7fb"
     },
@@ -356,8 +390,9 @@
       "role": "Systems Integration Engineer",
       "division": "Systems & Infrastructure",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0035__ryan-patel.md",
-      "git_blob_sha1": "cc25adc9da83980ce4d92ef4b1cd375f3673befe"
+      "git_blob_sha1": "ed3d9d778e00c54fac2c4562a24401830bf99da4"
     },
     {
       "entity_id": "ORION.ENTITY.0036",
@@ -366,6 +401,7 @@
       "role": "Senior Pilot, ORS-05 *Lacewing* (Training / Cultural Liaison Flight)",
       "division": "Operations",
       "certainty": "CANON",
+      "record_status": "STAGING (FULL BIO; DETAILS UNCONFIRMED)",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0036__samantha-gray.md",
       "git_blob_sha1": "69b758f8e941dd58406e6aa04bbfc2690c807e55"
     },
@@ -376,8 +412,9 @@
       "role": "Logging & Observability Engineer",
       "division": "Operations & QA",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0037__samantha-lee.md",
-      "git_blob_sha1": "397a8b61272fa1fb3e21b3ba83ffb6f9bed24469"
+      "git_blob_sha1": "4cf5928faeec10a37d3746fbaa541ec561f47a1d"
     },
     {
       "entity_id": "ORION.ENTITY.0038",
@@ -386,8 +423,9 @@
       "role": "Speculative Systems Theorist (Stress Testing)",
       "division": "Operations & QA",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0038__tariq-el-sayegh.md",
-      "git_blob_sha1": "8c6b5d367f6702ecff50b72052bdb9fc83fe0269"
+      "git_blob_sha1": "67edd3915c92b612ed210911742b9ba47db33025"
     },
     {
       "entity_id": "ORION.ENTITY.0039",
@@ -396,8 +434,9 @@
       "role": "Code/Narrative Systems Engineer",
       "division": "Simulation & Cognitive Systems",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0039__tobias-qin.md",
-      "git_blob_sha1": "1bf4ebaaeb7aed6b52d2e0773a1c3d85df921187"
+      "git_blob_sha1": "8d7f69065067760af65151883a0c421bff99f4a7"
     },
     {
       "entity_id": "ORION.ENTITY.0040",
@@ -406,8 +445,9 @@
       "role": "Chief Science Officer",
       "division": "Science & Simulation Oversight",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0040__varya-lin.md",
-      "git_blob_sha1": "b1e680de66ec4624b10d88b15b510fc585b6e453"
+      "git_blob_sha1": "f279aa63b0ccdcc11481b45b28f15cd9a063e83a"
     },
     {
       "entity_id": "ORION.ENTITY.0041",
@@ -416,8 +456,9 @@
       "role": "Layer Isolation Theorist",
       "division": "Systems & Infrastructure",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0041__vincent-kale.md",
-      "git_blob_sha1": "42d26886009af9fcf10e6f5ff76be3520057c490"
+      "git_blob_sha1": "f5910d623bb6143815f607d952c77cd050fc32fb"
     },
     {
       "entity_id": "ORION.ENTITY.0055",
@@ -426,8 +467,9 @@
       "role": "AI Systems Specialist",
       "division": "AI & Cognitive Systems",
       "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0055__amelia-rivers.md",
-      "git_blob_sha1": "8dc3b020a4aba92ea9116fcaf819b1a40c36e10d"
+      "git_blob_sha1": "776f9a3f39defcf584994ece0db8ffcb84751aa7"
     }
   ]
 }

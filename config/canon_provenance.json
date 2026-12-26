@@ -41,7 +41,7 @@
       "supporting_canonrec_path": "canon/L1/station/POWERED_WATCH_AND_GROUND_SEGMENT.md",
       "supporting_canonrec_sha256": "710eceefc5c09f17864ea845469d7d6725d19ed4cf560108dcb542e4a2d1bc4c",
       "cloudbank_path": "config/l1_runtime_baseline.json",
-      "cloudbank_sha256": "0562fc272b70622038dc4ab1acce0c241708f9574a7de7455e6b8526a95b2791",
+      "cloudbank_sha256": "803efda795b69c52195658e9355fc689ddc96a8a189184dbe32aa144d169dd83",
       "cloudbank_role": "runtime_projection_non_authoritative",
       "resolved_claim": "Orion Station is stationed at a Lagrange point in real space.",
       "remaining_uncertainty": "Exact libration point, primary-body system, range, and exact one-way light-time remain unresolved."

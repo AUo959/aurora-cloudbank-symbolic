@@ -18,9 +18,14 @@ enemy command node within its own weapon reach, the commit leaves at least the
 reserve floor uncommitted, and the estimated insertion time fits inside the
 survival window. Refusals are recorded with their reason.
 
-While a mission is in ``INSERT`` its side does not fire on the objective,
-except a ship the objective fired on in the previous step (self-defence, logged
-on the attempt). Every parameter is scenario calibration on the carrying ship.
+A mission whose carrier is out of action before ``INSERT`` aborts: its craft
+never launch.
+
+During ``INSERT`` the side holds fire on the objective only from the step in
+which waiting for the craft is expected to take it out of action sooner than
+the guns alone would (amendment 2026-12-26; see ``_hold_estimate``). While it holds,
+a ship the objective fired on in the previous step may still fire on it
+(self-defence, logged on the attempt). Every parameter is scenario calibration on the carrying ship.
 Without ``embarked_detachments`` on any ship, nothing here runs.
 """
 from __future__ import annotations
@@ -31,19 +36,27 @@ from typing import Any, Mapping, Sequence
 from simulation.runtime.gumas_movement_geometry.constants import MACROSTEP_MS
 from simulation.runtime.gumas_movement_geometry.geometry import round_half_even_fraction, separation_um
 
-from .boarding import _command_nodes, _craft_intercepted, _enemy_node, _launch_contact, _success_chance, _suit_leg
+from .boarding import (
+    _command_nodes,
+    _craft_intercept_rate,
+    _craft_intercepted,
+    _enemy_node,
+    _launch_contact,
+    _success_chance,
+    _suit_leg,
+)
 from .constants import (
     BOARDING_LAUNCH_MAX_SHIELD_Q1000,
     BOARDING_MISSION_PARAMETERS_FIELD,
     BOARDING_MISSIONS_FIELD,
     DETACHMENTS_AVAILABLE_FIELD,
     EMBARKED_DETACHMENTS_FIELD,
+    MISSION_ABOARD_STATES,
     MISSION_RESTRICTED_STATES,
     PRIMARY_TARGETS_FIELD,
     PROTECTED_DISPOSITIONS,
     RECOVERY_LATTICE_FIELD,
 )
-
 
 
 def advance_um(params: Mapping[str, Any]) -> int:
@@ -72,7 +85,7 @@ def restricted_objectives(state: Mapping[str, Any]) -> dict[str, frozenset[str]]
     """Objectives each side may not fire on this step."""
     out: dict[str, set[str]] = {}
     for mission in state.get(BOARDING_MISSIONS_FIELD) or []:
-        if mission["state"] in MISSION_RESTRICTED_STATES:
+        if mission["state"] in MISSION_RESTRICTED_STATES and mission.get("hold_fire"):
             out.setdefault(str(mission["side_id"]), set()).add(str(mission["objective_ship_id"]))
     return {side: frozenset(ids) for side, ids in out.items()}
 
@@ -133,6 +146,65 @@ def survival_window_steps(shield_q1000: int, params: Mapping[str, Any]) -> int:
     return max(0, BOARDING_LAUNCH_MAX_SHIELD_Q1000 - shield_q1000) // regen if regen > 0 else 10**6
 
 
+def _integrity_milliunits(vessel: Mapping[str, Any]) -> int:
+    physical = vessel.get("physical") or {}
+    return sum(int(physical.get(f"{layer}_current_milliunits") or 0) for layer in ("shield", "armor", "hull"))
+
+
+def _observed(mission: dict[str, Any], ctx: Mapping[str, Any]) -> dict[str, Any]:
+    """Record the objective's shield, armor and hull total for this step."""
+    total = _integrity_milliunits(ctx["vessels_by_id"][mission["objective_ship_id"]])
+    samples = [*mission.get("objective_integrity_milliunits", []), total]
+    return {**mission, "objective_integrity_milliunits": samples}
+
+
+def gun_steps(samples: Sequence[int], window: int) -> int | None:
+    """Steps the guns need to finish the objective at the best rate they have shown; None if they did no damage.
+
+    The best rate over any ``window`` steps is used, not the latest, because
+    ships cool between salvos and a lull does not mean the guns have stopped.
+    """
+    span = min(window, len(samples) - 1)
+    loss = max((samples[i] - samples[i + span] for i in range(len(samples) - span)), default=0)
+    return -(-samples[-1] * span // loss) if loss > 0 else None
+
+
+def _seizure_chance(mission: Mapping[str, Any], target: Mapping[str, Any], steps: int) -> int:
+    """Chance that the craft arrive and the assault succeeds, against the target as it is now."""
+    party = {"party_strength_q1000": int(mission["party_strength_q1000"])}
+    party.update(_suit_leg(party, target))
+    chance, survives = _success_chance(party, target), 1000 - _craft_intercept_rate(target)
+    return round_half_even_fraction(chance * survives**steps, 1000**steps)
+
+
+def _hold_estimate(mission: Mapping[str, Any], target: Mapping[str, Any]) -> dict[str, Any]:
+    """Compare waiting for the craft with leaving the objective to the guns.
+
+    The guns need G more steps. Waiting takes the I steps the craft still need
+    and, if the assault fails, G steps after that: I + (1 - p) * G. Waiting is
+    sooner than the guns alone exactly when I < p * G. If the guns have done no
+    damage there is no G, and the hold gives nothing up.
+    """
+    steps = insertion_steps(int(mission["remaining_um"]), mission["params"])
+    chance = _seizure_chance(mission, target, steps)
+    guns = gun_steps(mission["objective_integrity_milliunits"], int(mission["params"]["gun_rate_window_steps"]))
+    return {
+        "insertion_steps": steps,
+        "gun_steps": guns,
+        "seizure_chance_q1000": chance,
+        "hold_fire": guns is None or steps * 1000 < chance * guns,
+    }
+
+
+def _decide_hold(mission: dict[str, Any], target: Mapping[str, Any], macrostep: int) -> dict[str, Any]:
+    """Start holding fire once the estimate favours the craft; a hold lasts until the mission leaves INSERT."""
+    if mission.get("hold_fire"):
+        return mission
+    estimate = _hold_estimate(mission, target)
+    held = {"hold_since_macrostep": macrostep} if estimate["hold_fire"] else {}
+    return {**mission, "hold_fire": estimate["hold_fire"], "hold_estimate": estimate, **held}
+
+
 def _step_suppress(mission: dict[str, Any], ctx: Mapping[str, Any]) -> dict[str, Any]:
     vessels = ctx["vessels_by_id"]
     target = vessels[mission["objective_ship_id"]]
@@ -146,7 +218,8 @@ def _step_suppress(mission: dict[str, Any], ctx: Mapping[str, Any]) -> dict[str,
     steps = insertion_steps(distance, params)
     if shield <= BOARDING_LAUNCH_MAX_SHIELD_Q1000 and steps <= window:
         estimate = {"distance_um": distance, "insertion_steps": steps, "survival_window_steps": window}
-        return _enter(mission, "INSERT", macrostep, remaining_um=distance, insert_estimate=estimate)
+        launched = _enter(mission, "INSERT", macrostep, remaining_um=distance, insert_estimate=estimate)
+        return _decide_hold(launched, target, macrostep)
     if macrostep - int(mission["state_since_macrostep"]) >= int(params["suppress_limit_steps"]):
         return _abort(mission, macrostep, "suppress_timeout", 0)
     return mission
@@ -197,8 +270,10 @@ def _step_insert(mission: dict[str, Any], ctx: Mapping[str, Any]) -> tuple[dict[
         aborted.update(intercept_draw_q1000=intercepted["intercept_draw_q1000"], draw_macrostep=macrostep)
         return aborted, None
     remaining = max(0, int(mission["remaining_um"]) - advance_um(mission["params"]))
+    if _craft_intercept_rate(target):
+        mission = {**mission, "draw_macrostep": macrostep}
     if remaining > 0:
-        return {**mission, "remaining_um": remaining}, None
+        return _decide_hold({**mission, "remaining_um": remaining}, target, macrostep), None
     return _contact({**mission, "remaining_um": 0}, target, ctx)
 
 
@@ -211,6 +286,18 @@ def _recover_steps(mission: Mapping[str, Any], ctx: Mapping[str, Any]) -> int:
 
 def step_mission(mission: dict[str, Any], ctx: Mapping[str, Any]) -> tuple[dict[str, Any], dict | None]:
     """Advance one mission by at most one state; return it and any boarding effect."""
+    if mission["state"] in MISSION_ABOARD_STATES and _out_of_action(ctx["vessels_by_id"][mission["source_ship_id"]]):
+        return _abort(mission, ctx["macrostep"], "carrier_out_of_action", 0), None
+    return _advance_state(_track(mission, ctx), ctx)
+
+
+def _track(mission: dict[str, Any], ctx: Mapping[str, Any]) -> dict[str, Any]:
+    """Watch the objective until the hold starts; from then on the guns no longer show their rate."""
+    watching = mission["state"] in MISSION_ABOARD_STATES | MISSION_RESTRICTED_STATES and not mission.get("hold_fire")
+    return _observed(mission, ctx) if watching else mission
+
+
+def _advance_state(mission: dict[str, Any], ctx: Mapping[str, Any]) -> tuple[dict[str, Any], dict | None]:
     state, macrostep = mission["state"], ctx["macrostep"]
     if state == "PREPARE":
         return _enter(mission, "SUPPRESS", macrostep), None

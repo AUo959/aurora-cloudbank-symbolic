@@ -54,8 +54,8 @@ def load_logistics_calibration(path: str) -> Dict[str, Any]:
         raise AsymmetricScenarioError(f"logistics calibration must define exactly {FUNCTIONS}")
     for name, spec in sorted(calibration["functions"].items()):
         _check_function(name, spec)
-    if abs(int(calibration["functions"]["air_screen"]["fields"]["hit_chance_adjust_q1000"])) > 150:
-        raise AsymmetricScenarioError("air screen hit-chance adjustment exceeds +/-150")
+    if not -150 <= int(calibration["functions"]["air_screen"]["fields"]["hit_chance_adjust_q1000"]) <= 0:
+        raise AsymmetricScenarioError("air screen hit-chance adjustment must be in -150..0")
     calibration["_source"] = {"path": repo_relative(resolved), "sha256": sha256_json(calibration)}
     return calibration
 

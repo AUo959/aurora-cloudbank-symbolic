@@ -91,12 +91,9 @@ def _strings(value: Any) -> List[str]:
     return []
 
 
-def _stated_count(text: str, term: str, calibration: Mapping[str, Any]) -> Optional[int]:
-    """A count word or number that comes before the weapon term in the same text."""
-    tokens = normalize_match_text(text).split()
-    first = normalize_match_text(term).split()[0]
-    stop = tokens.index(first) if first in tokens else len(tokens)
-    for token in tokens[:stop]:
+def _stated_count(tokens: Sequence[str], calibration: Mapping[str, Any]) -> Optional[int]:
+    """The first count word or number in the tokens that lead up to a weapon term."""
+    for token in tokens:
         if token.isdigit():
             return int(token)
         if token in calibration["count_words"]:
@@ -104,15 +101,31 @@ def _stated_count(text: str, term: str, calibration: Mapping[str, Any]) -> Optio
     return None
 
 
+def _term_spans(tokens: Sequence[str], calibration: Mapping[str, Any]) -> List[Tuple[int, int, Sequence[str]]]:
+    """Return (start, end, kinds) for each weapon term in the text; a longer term hides those it overlaps."""
+    found = []
+    for rule in calibration["weapon_terms"]:
+        term = normalize_match_text(rule["term"]).split()
+        size = len(term)
+        found += [(i, i + size, rule["kinds"]) for i in range(len(tokens) - size + 1) if tokens[i:i + size] == term]
+    spans: List[Tuple[int, int, Sequence[str]]] = []
+    for start, end, kinds in sorted(found, key=lambda span: (span[0] - span[1], span[0])):
+        if all(end <= other[0] or start >= other[1] for other in spans):
+            spans.append((start, end, kinds))
+    return sorted(spans, key=lambda span: span[0])
+
+
 def _text_weapons(text: str, calibration: Mapping[str, Any]) -> List[Tuple[str, Optional[int], str]]:
-    """Return (kind, stated count, text) for each weapon kind one text names."""
+    """Return (kind, stated count, text) for every weapon term one text names, in the order stated."""
     if any(term_matches(text, term) for term in calibration["exclude_terms"]):
         return []
-    for rule in calibration["weapon_terms"]:
-        if term_matches(text, rule["term"]):
-            count = _stated_count(text, rule["term"], calibration)
-            return [(kind, count if len(rule["kinds"]) == 1 else None, text) for kind in rule["kinds"]]
-    return []
+    tokens, previous_end = normalize_match_text(text).split(), 0
+    out: List[Tuple[str, Optional[int], str]] = []
+    for start, end, kinds in _term_spans(tokens, calibration):
+        count = _stated_count(tokens[previous_end:start], calibration) if len(kinds) == 1 else None
+        out += [(kind, count, text) for kind in kinds]
+        previous_end = end
+    return out
 
 
 def read_weapons(texts: Sequence[str], calibration: Mapping[str, Any]) -> Dict[str, Any]:

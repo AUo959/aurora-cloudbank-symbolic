@@ -169,11 +169,12 @@ def test_recovery_lattice_shortens_recover():
 
 
 @pytest.mark.unit
-def test_restriction_covers_insert_only_and_self_defence_reads_last_step():
+def test_restriction_covers_held_insert_only_and_self_defence_reads_last_step():
     state = {
         "boarding_missions": [
-            {"side_id": "loyalist", "objective_ship_id": "R-FLAG", "state": "INSERT"},
-            {"side_id": "loyalist", "objective_ship_id": "R-OTHER", "state": "SUPPRESS"},
+            {"side_id": "loyalist", "objective_ship_id": "R-FLAG", "state": "INSERT", "hold_fire": True},
+            {"side_id": "loyalist", "objective_ship_id": "R-FREE", "state": "INSERT", "hold_fire": False},
+            {"side_id": "loyalist", "objective_ship_id": "R-OTHER", "state": "SUPPRESS", "hold_fire": True},
         ],
         "phase6_primary_targets": {"R-FLAG": "L-ESCORT"},
     }
@@ -231,3 +232,127 @@ def test_restricted_objective_is_skipped_unless_it_fired_on_the_shooter():
     CHECK.assertEqual(len(ranked), 1)
     blocked = kernel._ranked_contacts(shooter, [contact], {"R-FLAG": target}, "MAX_EFFECT_FIRE", frozenset({"R-FLAG"}))
     CHECK.assertEqual(blocked, [])
+
+
+def _flag_layers(vessels, *, hull, **point_defense):
+    vessels["R-FLAG"]["physical"].update(hull_current_milliunits=hull, **point_defense)
+
+
+def _to_insert(vessels, contacts, hulls):
+    """Step a mission from its commit, setting the objective's hull before each step."""
+    state = _state(10)
+    for offset, hull in enumerate(hulls):
+        _flag_layers(vessels, hull=hull)
+        out = _step({**state, "macrostep_index": 10 + offset}, vessels, contacts)
+        state = {**state, "boarding_missions": out["missions"], "embarked_detachments_available": out["available"]}
+    return out
+
+
+@pytest.mark.unit
+def test_guns_about_to_finish_the_objective_are_not_held():
+    out = _to_insert(*_world(), [90_000, 60_000, 30_000])
+    mission = out["missions"][0]
+    CHECK.assertEqual((mission["state"], mission["hold_fire"]), ("INSERT", False))
+    CHECK.assertEqual(mission["hold_estimate"]["gun_steps"], 1)
+    CHECK.assertEqual(missions.restricted_objectives({"boarding_missions": out["missions"]}), {})
+
+
+@pytest.mark.unit
+def test_slow_or_silent_guns_are_held_while_the_craft_close():
+    for hulls, guns in (([90_000, 90_000, 89_900], 899), ([90_000] * 3, None)):
+        out = _to_insert(*_world(), hulls)
+        mission = out["missions"][0]
+        CHECK.assertEqual((mission["state"], mission["hold_fire"]), ("INSERT", True))
+        CHECK.assertEqual((mission["hold_estimate"]["gun_steps"], mission["hold_since_macrostep"]), (guns, 12))
+        held = missions.restricted_objectives({"boarding_missions": out["missions"]})
+        CHECK.assertEqual(held, {"loyalist": frozenset({"R-FLAG"})})
+
+
+@pytest.mark.unit
+def test_hold_starts_exactly_when_the_craft_beat_the_guns_and_then_lasts():
+    vessels, _ = _world()
+    mission = {"params": _params(), "party_strength_q1000": 950, "remaining_um": 400_000_000_000,
+               "objective_ship_id": "R-FLAG"}
+    chance = missions._seizure_chance(mission, vessels["R-FLAG"], 5)
+    guns = -(-5000 // chance)
+    for total, expected in ((guns, True), (guns - 1, False)):
+        sampled = {**mission, "objective_integrity_milliunits": [total + 1, total]}
+        decided = missions._decide_hold(sampled, vessels["R-FLAG"], 12)
+        CHECK.assertEqual(decided["hold_estimate"]["insertion_steps"], 5)
+        CHECK.assertEqual(decided["hold_fire"], expected and guns * chance > 5000)
+    held = {**mission, "hold_fire": True, "objective_integrity_milliunits": [100, 1]}
+    CHECK.assertEqual(missions._decide_hold(held, vessels["R-FLAG"], 13), held)
+
+
+@pytest.mark.unit
+def test_gun_steps_use_the_best_rate_shown_so_a_lull_does_not_read_as_silence():
+    CHECK.assertEqual(missions.gun_steps([100, 60, 60, 60], 1), 2)
+    CHECK.assertEqual(missions.gun_steps([100, 60, 60, 60], 6), 5)
+    CHECK.assertIsNone(missions.gun_steps([50, 60, 70], 1))
+    CHECK.assertIsNone(missions.gun_steps([50], 6))
+
+
+@pytest.mark.unit
+def test_point_defence_on_the_craft_lowers_the_seizure_chance():
+    vessels, _ = _world()
+    mission = {"party_strength_q1000": 950}
+    clear = missions._seizure_chance(mission, vessels["R-FLAG"], 5)
+    vessels["R-FLAG"]["physical"].update(point_defense_q1000=500, point_defense_craft_intercept_q1000_per_step=100)
+    CHECK.assertEqual(missions._seizure_chance(mission, vessels["R-FLAG"], 5), round(clear * 0.9**5))
+
+
+@pytest.mark.unit
+def test_a_lost_carrier_launches_nothing():
+    for steps, state_before in ((1, "PREPARE"), (2, "SUPPRESS")):
+        vessels, contacts = _world(objective_shield=900)
+        history = _run(vessels, contacts, steps)
+        CHECK.assertEqual(history[-1]["missions"][0]["state"], state_before)
+        vessels["L-CARRIER"]["disposition"] = "destroyed"
+        vessels["R-FLAG"]["physical"]["shield_current_milliunits"] = 0
+        state = _state(10 + steps, boarding_missions=history[-1]["missions"],
+                       embarked_detachments_available=history[-1]["available"])
+        after = _run(vessels, contacts, 10, start=10 + steps, state=state)
+        CHECK.assertEqual(after[0]["missions"][0]["outcome"], "carrier_out_of_action")
+        done = [m for out in after for m in out["completed"]]
+        CHECK.assertEqual((done[0]["rejoined_detachments"], done[0]["lost_detachments"]), (0, 4))
+        CHECK.assertNotIn("INSERT", [h["state"] for h in done[0]["history"]])
+
+
+@pytest.mark.unit
+def test_craft_in_flight_outlive_their_carrier():
+    vessels, contacts = _world()
+    history = _run(vessels, contacts, 3)
+    vessels["L-CARRIER"]["disposition"] = "disabled"
+    state = _state(13, boarding_missions=history[-1]["missions"],
+                   embarked_detachments_available=history[-1]["available"])
+    CHECK.assertEqual(_step(state, vessels, contacts)["missions"][0]["state"], "INSERT")
+
+
+@pytest.mark.unit
+def test_a_missed_interception_is_recorded_as_a_draw():
+    from simulation.runtime.gumas_sensing_weapons.boarding import _craft_intercepted
+
+    vessels, contacts = _world()
+    mission = _run(vessels, contacts, 3)[-1]["missions"][0]
+    flag = vessels["R-FLAG"]["physical"]
+    flag.update(point_defense_q1000=500, point_defense_craft_intercept_q1000_per_step=1)
+    probe = {"operation_id": mission["mission_id"]}
+    CHECK.assertIsNone(_craft_intercepted(probe, vessels["R-FLAG"], 13, 7, "src"))
+    state = _state(13, boarding_missions=[mission], embarked_detachments_available={"L-CARRIER": 1})
+    CHECK.assertTrue(_step(state, vessels, contacts)["draw_used"])
+    flag["point_defense_craft_intercept_q1000_per_step"] = 0
+    CHECK.assertFalse(_step(state, vessels, contacts)["draw_used"])
+
+
+@pytest.mark.unit
+def test_a_missed_interception_of_a_plain_launch_is_recorded_too():
+    from simulation.runtime.gumas_sensing_weapons.boarding import step_boarding
+
+    vessels, _ = _world(carrier_detachments=None)
+    operation = {"operation_id": "op", "source_ship_id": "L-CARRIER", "target_ship_id": "R-FLAG",
+                 "remaining_um": 400_000_000_000, "party_strength_q1000": 900}
+    state = _state(13, boarding_operations=[operation], boarding_committed_ship_ids=["L-CARRIER"])
+    tactical = {"f-loyalist": "MAX_EFFECT_FIRE", "f-rebel": "MAX_EFFECT_FIRE"}
+    CHECK.assertNotIn("intercept_draw_used", step_boarding(state, vessels, [], tactical, 7, "src")[0])
+    vessels["R-FLAG"]["physical"].update(point_defense_q1000=500, point_defense_craft_intercept_q1000_per_step=1)
+    CHECK.assertTrue(step_boarding(state, vessels, [], tactical, 7, "src")[0]["intercept_draw_used"])

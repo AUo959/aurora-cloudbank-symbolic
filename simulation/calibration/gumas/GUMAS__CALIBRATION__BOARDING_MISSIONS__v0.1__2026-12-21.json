@@ -16,7 +16,7 @@
   },
   "method": {
     "summary": "A carrier commits detachments as a mission when it holds a weapons-quality contact on the enemy command node within its weapon reach, the commit leaves the reserve floor uncommitted, and the insertion fits the survival window. PREPARE (1 step), SUPPRESS until the objective's shields are at or below the launch threshold and the insertion fits the shields' regeneration window, INSERT (craft close at the boarding speed; point defence may intercept; abort if shields recover), contact (suit leg, one assault draw), SECURE or ABORT, RECOVER, then survivors rejoin the carrier.",
-    "fire_rule": "While a mission is in INSERT, its side does not fire on the objective. A ship the objective made its primary target in the previous step may return fire (self_defence on the attempt). The design's split between hull and weapons fire is not modelled: Phase 7 has no system targeting, so self-defence fire is ordinary fire, logged.",
+    "fire_rule": "During INSERT the side keeps firing on the objective until waiting for the craft is expected to take it out of action sooner than the guns alone would, then holds fire until the mission leaves INSERT (revised 2026-12-26). With I insertion steps left, p the chance that the craft arrive and the assault succeeds, and G the steps the guns need at the best loss rate seen over any gun_rate_window_steps since the commit, the side holds when I < p * G, or when the objective has lost nothing. While it holds, a ship the objective made its primary target in the previous step may return fire (self_defence on the attempt). The design's split between hull and weapons fire is not modelled: Phase 7 has no system targeting, so self-defence fire is ordinary fire, logged.",
     "commit_rule": "detachments committed = min(detachments_per_mission, carrier's uncommitted, side's uncommitted - reserve_floor_detachments); a commit below 1 is refused as reserve_floor. A commit whose insertion steps exceed survival_window_steps is refused.",
     "survival_window_rule": "Unhit shields regain shield_regen_q1000_per_step (#1752: 15/1000). The window is (launch threshold - current shield fraction) / regen steps; INSERT starts only when the insertion fits it.",
     "losses_rule": "Secured: loss_permille_secured (Dark Star: 0 of 48 killed). Failed assault: loss_permille_failed_assault (assumption). Intercepted craft: all detachments lost. Survivors of a carrier that is out of action when recovery ends are lost with it.",
@@ -38,7 +38,8 @@
     "recover_steps_with_lattice": 3,
     "loss_permille_secured": 0,
     "loss_permille_failed_assault": 500,
-    "insertion_closing_speed_um_s": 8000000000
+    "insertion_closing_speed_um_s": 8000000000,
+    "gun_rate_window_steps": 6
   },
   "lattice_terms": [
     "recovery lattice",

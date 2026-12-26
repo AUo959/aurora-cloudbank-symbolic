@@ -64,6 +64,23 @@ def test_canon_count_before_the_weapon_term_sets_the_mounts():
 
 
 @pytest.mark.unit
+def test_every_weapon_kind_in_one_text_is_read_with_its_own_count():
+    found = read_weapons(["Six plasma lances, two railguns and missiles"], _cal())
+    CHECK.assertEqual(found["kinds"], {"directed_energy": 6, "kinetic": 2, "guided": None})
+    CHECK.assertEqual(found["anchors"], ["Six plasma lances, two railguns and missiles"])
+    built = build_mounts("S", {**found, "source": "x"}, "capital", _cal())
+    CHECK.assertEqual(_kinds(built), ["directed_energy"] * 6 + ["kinetic"] * 2 + ["guided"])
+    CHECK.assertEqual(built["count_provenance"], "MIXED")
+
+
+@pytest.mark.unit
+def test_overlapping_terms_name_one_weapon_and_order_follows_the_text():
+    CHECK.assertEqual(read_weapons(["Two plasma lances"], _cal())["kinds"], {"directed_energy": 2})
+    mixed = read_weapons(["Railgun array and four ion cannons"], _cal())["kinds"]
+    CHECK.assertEqual(list(mixed.items()), [("kinetic", None), ("directed_energy", 4)])
+
+
+@pytest.mark.unit
 def test_uncounted_kinds_take_the_size_tier_count():
     built = build_mounts("S", _weapons("Long-range rail cannons"), "capital", _cal())
     CHECK.assertEqual(_kinds(built), ["kinetic"] * 4)

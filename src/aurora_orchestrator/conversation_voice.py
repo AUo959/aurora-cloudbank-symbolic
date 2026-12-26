@@ -29,6 +29,8 @@ CREDITS = "https://ai-gateway.vercel.sh/v1/credits"
 BACKUP_SETTING = "AURORA_CONVERSATION_BACKUP_MODEL"
 # Token Pass credit, in USD, that must be left before the backup answers, so one answer can't spill past it
 PASS_FLOOR = 0.25
+# Vercel's name for the provider that Token Pass credit pays for
+PASS_PROVIDER = "token-pass"
 MAX_ANSWER_TOKENS = 4000
 TIMEOUT_SECONDS = 120.0
 PLAN_SETTING = "CLAUDE_CODE_OAUTH_TOKEN"
@@ -99,13 +101,17 @@ class Voice:
 
     def __init__(
         self, model: str, identity: Callable[[], str] = platform_identity, http: Optional[httpx.Client] = None,
-        note: str = "",
+        note: str = "", only: str = "",
     ) -> None:
-        """Speak with *model*; *identity* supplies the bearer token; *note* is added to the instructions."""
+        """Speak with *model*; *identity* supplies the bearer token; *note* is added to the instructions.
+
+        *only* names the one provider that may answer; without it the gateway picks, and may switch when one fails.
+        """
         self.model = model
         self._identity = identity
         self._http = http or httpx.Client(timeout=TIMEOUT_SECONDS)
         self._note = note
+        self._routing = {"providerOptions": {"gateway": {"only": [only]}}} if only else {}
 
     def answer(self, context: Dict[str, Any], messages: List[Dict[str, str]]) -> str:
         """Return Aurora's reply to the last message."""
@@ -115,6 +121,7 @@ class Voice:
             "max_tokens": MAX_ANSWER_TOKENS,
             "system": f"{instructions}\n\n{situation(context)}",
             "messages": messages,
+            **self._routing,
         }
         try:
             headers = {"Authorization": f"Bearer {self._identity()}", "anthropic-version": "2023-06-01"}
@@ -248,7 +255,11 @@ def pass_credit_left(credits: Dict[str, Any]) -> bool:
 
 
 class PassOnlyVoice:
-    """A gateway voice that answers only while the team's Token Pass credit lasts."""
+    """A gateway voice that answers only while the team's Token Pass credit lasts.
+
+    The credit check alone is not enough: when the Token Pass provider fails, the gateway would hand the request to
+    another provider and bill ordinary credit. So the request names Token Pass as the only provider.
+    """
 
     def __init__(
         self, model: str, identity: Callable[[], str] = platform_identity, http: Optional[httpx.Client] = None
@@ -257,7 +268,7 @@ class PassOnlyVoice:
         self.model = model
         self._identity = identity
         self._http = http or httpx.Client(timeout=TIMEOUT_SECONDS)
-        self._voice = Voice(model, identity, self._http, note=BACKUP_NOTE)
+        self._voice = Voice(model, identity, self._http, note=BACKUP_NOTE, only=PASS_PROVIDER)
 
     def answer(self, context: Dict[str, Any], messages: List[Dict[str, str]]) -> str:
         """Return Aurora's reply, or refuse when the pass credit is used up or can't be read."""

@@ -436,6 +436,32 @@ def test_pass_only_voice_answers_on_pass_credit_and_says_so():
     body = json.loads(seen[1].content)
     case.assertEqual(body["model"], "zai/glm-5.3")
     case.assertIn("backup voice", body["system"])
+    case.assertEqual(body["providerOptions"], {"gateway": {"only": ["token-pass"]}})
+
+
+def test_an_ordinary_gateway_voice_leaves_routing_alone():
+    """Only the backup is tied to Token Pass."""
+    seen = []
+    Voice("some/model", lambda: "id", pass_gateway({}, seen)).answer({"aurora_record": ""}, [])
+    case.assertNotIn("providerOptions", json.loads(seen[0].content))
+
+
+@pytest.mark.parametrize("status", [403, 429, 500, 503])
+def test_a_token_pass_failure_leaves_the_backup_silent(status):
+    """When Token Pass fails, the backup asks once and gives up; it never retries another way."""
+    seen = []
+
+    def reply(request):
+        """Report credit left, then fail the message."""
+        seen.append(request)
+        if request.url.path.endswith("/credits"):
+            return httpx.Response(200, json={"token_pass": {"remaining": "3"}})
+        return httpx.Response(status, json={})
+
+    voice = PassOnlyVoice("zai/glm-5.3", lambda: "id", httpx.Client(transport=httpx.MockTransport(reply)))
+    with pytest.raises(VoiceUnavailable):
+        voice.answer({"aurora_record": ""}, [])
+    case.assertEqual(len(seen), 2)
 
 
 @pytest.mark.parametrize("credits,status", [({"token_pass": {"remaining": "0"}}, 200), ({}, 500)])

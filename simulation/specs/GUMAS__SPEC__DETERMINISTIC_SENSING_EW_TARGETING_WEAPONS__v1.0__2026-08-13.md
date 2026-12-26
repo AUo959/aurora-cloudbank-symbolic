@@ -493,7 +493,7 @@ Lifecycle, at most one transition per mission per macrostep, after fire:
 5. **SECURE / ABORT** move to **RECOVER** for `recover_steps`, or `recover_steps_with_lattice` when the carrier has a lattice.
 6. When RECOVER ends, survivors (detachments minus the loss rate for the outcome, ROUND_HALF_EVEN) rejoin the carrier's reserve and can be committed again. If the carrier is out of action they are lost with it.
 
-Fire restriction: while a mission is in INSERT, its side's ships skip the objective in target selection. A ship that the objective made its primary target in the previous step (state field `phase6_primary_targets`) may still fire on it; the attempt records `self_defence: true`. The design's split between hull fire and weapons fire is not modelled, because Phase 7 has no system targeting, so self-defence fire is ordinary fire.
+Fire restriction (revised by amendment 2026-12-26: only while the mission holds fire): while a mission is in INSERT, its side's ships skip the objective in target selection. A ship that the objective made its primary target in the previous step (state field `phase6_primary_targets`) may still fire on it; the attempt records `self_defence: true`. The design's split between hull fire and weapons fire is not modelled, because Phase 7 has no system targeting, so self-defence fire is ordinary fire.
 
 State fields in mission mode: `boarding_missions` (active missions with their state history), `embarked_detachments_available`, `phase6_primary_targets`. The receipt's `boarding.missions` lists commits, completed missions (with outcome, survivors, rejoined and lost detachments), refusals, the reserve, and whether a mission draw was made; `boarding.mission_states` gives each active mission's state.
 
@@ -506,7 +506,7 @@ Acceptance tests added:
 28. missions pass through PREPARE, SUPPRESS, INSERT, SECURE or ABORT, RECOVER in order, and survivors rejoin;
 29. shields recovering before contact abort the mission rather than repel it;
 30. a recovery lattice shortens RECOVER;
-31. the objective is skipped in target selection during INSERT except by a ship it fired on;
+31. the objective is skipped in target selection during INSERT (since amendment 2026-12-26, while the mission holds fire) except by a ship it fired on;
 32. the same inputs give byte-identical mission records.
 
 ## Resupply and air screen (amendment 2026-12-21c, Phase-6 v1.7.0)
@@ -515,7 +515,7 @@ Fidelity packet P6. Both read optional `physical` fields that only an opt-in asy
 
 | Field | Written where canon states | Effect | Calibration |
 | --- | --- | --- | --- |
-| `air_screen` | "fighters" or "tactical interceptors" (Palisade's role, Judicator Prime's support craft) | A target with a friendly screening ship in action within `range_m`, itself included, adds `hit_chance_adjust_q1000` to the hit chance. Screens don't stack; the strongest applies. The attempt records `air_screen_adjust_q1000` when non-zero. | -40, 1,000 km; bounded to +/-150 |
+| `air_screen` | "fighters" or "tactical interceptors" (Palisade's role, Judicator Prime's support craft) | A target with a friendly screening ship in action within `range_m`, itself included, adds `hit_chance_adjust_q1000` to the hit chance. Screens don't stack; the strongest applies. The attempt records `air_screen_adjust_q1000` when non-zero. | -40, 1,000 km; -150 to 0 (amendment 2026-12-26) |
 | `resupply` | "resupply" or "replenishment" (Reliant's and Sustainer's roles) | After fire, each supplier in action gives up to `rate_q1000_per_step` in total, neediest friendly ship first (lowest of ammunition and energy, then ship id), to friendly ships in action within `range_m`, never itself. Ammunition is refilled before energy, neither above 1000, and each unit costs the supplier one unit of `supply`. The receipt lists `resupply_transfers`. | 50 per step, 2,000 km |
 
 The hit chance becomes the v1.4.0 formula plus `air_screen_adjust_q1000`, clamped to 25..975 as before.
@@ -524,6 +524,36 @@ Acceptance tests added:
 
 33. a target with no friendly screen in range, or whose screening ship is out of action, gets the v1.6.0 hit chance;
 34. resupply goes neediest first, never exceeds 1000 or the supplier's supply, and spends supply one for one.
+
+## Boarding fire hold and review corrections (amendment 2026-12-26, Phase-6 v1.8.0)
+
+The 48-seed measurement of 2026-12-26 (ORIONCORE `reports/analysis/gumas_p3_p6_multiseed_20261226/`) found that at 25 km/s insertion the v1.6.0 restriction cut the boarding side's wins from 36 to 25 of 48. The side stopped firing on the enemy command ship for the whole crossing, although its guns would usually have finished that ship first. This amendment makes the hold conditional and corrects findings from the Codex reviews of packets P4 to P6. Runs without embarked detachments, weapon mounts or logistics change only through the Phase-6 source hash.
+
+**Fire hold.** From the commit, the mission records the objective's shield, armor and hull total each step (`objective_integrity_milliunits`). On entering INSERT, and on each INSERT step until the hold starts, it writes `hold_estimate`:
+
+- `insertion_steps` (I): steps the craft still need;
+- `gun_steps` (G): the current total divided by the largest loss over any `gun_rate_window_steps` since the commit (fewer when fewer are recorded), or null when there was no loss. The best window is used because ships cool between salvos, so a lull is not silence;
+- `seizure_chance_q1000` (p): the assault success chance against the objective as it is now, after the suit leg, times the chance that the craft pass point defence for I steps.
+
+Waiting for the craft takes I steps and, if the assault fails, G more: `I + (1 - p) * G`. The side holds fire (`hold_fire`) when that is sooner than the guns alone, `I < p * G`, or when G is null. A hold that has started lasts until the mission leaves INSERT, because the guns then no longer show their rate. Until it starts, target selection is unrestricted. Self-defence fire is unchanged.
+
+In this model fire on the objective never endangers the craft, so continuing to fire is never slower than holding. The hold represents the boarding doctrine of the design, and the rule applies it only where it is expected to cost little. `gun_rate_window_steps` (6) is SCENARIO_LOCAL_CALIBRATION, not canon.
+
+**Lost carrier.** A mission in PREPARE or SUPPRESS whose carrier is out of action aborts (`carrier_out_of_action`), and its detachments are lost with the carrier. Craft already in INSERT continue, as before.
+
+**Interception draws.** A step in which point defence draws against the craft sets the mission `draw_used` flag, or `boarding.intercept_draw_used` for a v1.5.0 launch, whether or not the draw hits. `deterministic_child_draw_used` includes both.
+
+**Weapon text.** A canon text gives every weapon kind it names, in the order stated. Where terms overlap ("plasma lances" and "lances") the longest counts once. A stated count applies to the first weapon term after it.
+
+**Air screen.** The adjustment must be between -150 and 0. A positive value was accepted before and then ignored.
+
+Acceptance tests added:
+
+35. guns about to finish the objective are not held, slow or silent guns are, and the hold starts exactly when `I < p * G`;
+36. a mission whose carrier is out of action before INSERT launches nothing, and craft in flight continue;
+37. a missed interception draw is recorded as a draw, for missions and for plain launches;
+38. one text naming several weapon kinds gives each kind with its own count;
+39. an air-screen adjustment above 0 or below -150 is rejected.
 
 ## Contact and weapon schemas
 

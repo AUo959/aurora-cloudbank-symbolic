@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 PHASE6_CONTRACT_ID = "GUMAS_SENSING_EW_TARGETING_WEAPONS_v1_0"
-PHASE6_VERSION = "1.7.0"
+PHASE6_VERSION = "1.8.0"
 CANONICAL_JSON_PROFILE = "aurora-canonical-json-v1"
 
 CONTACT_MIN_Q1000 = 150
@@ -128,6 +128,9 @@ BOARDING_MISSIONS_FIELD = "boarding_missions"
 DETACHMENTS_AVAILABLE_FIELD = "embarked_detachments_available"
 PRIMARY_TARGETS_FIELD = "phase6_primary_targets"
 MISSION_RESTRICTED_STATES = frozenset({"INSERT"})
+# Amendment 2026-12-26: states before the craft leave the carrier. A mission in
+# one of these ends if its carrier is out of action.
+MISSION_ABOARD_STATES = frozenset({"PREPARE", "SUPPRESS"})
 
 # Amendment 2026-12-21c (fidelity packet P6: resupply and air screen). Optional
 # physical fields written by an opt-in scenario where CANON text states the

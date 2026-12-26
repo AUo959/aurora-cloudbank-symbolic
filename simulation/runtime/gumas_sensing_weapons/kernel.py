@@ -954,6 +954,7 @@ def step_phase6_state(
         "deterministic_child_draw_used": any(
             item.get("fired") for item in attempts
         ) or any("draw_q1000" in item for item in boarding["resolutions"])
+        or bool(boarding.get("intercept_draw_used"))
         or bool(boarding.get("missions", {}).get("draw_used")),
         "ambient_rng_used": False,
         "floating_authority_used": False,

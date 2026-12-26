@@ -45,6 +45,7 @@ PARAMETER_KEYS = (
     "loss_permille_secured",
     "loss_permille_failed_assault",
     "insertion_closing_speed_um_s",
+    "gun_rate_window_steps",
 )
 ASSUMABLE_KEYS = ("insertion_closing_speed_um_s",)
 
@@ -63,6 +64,8 @@ def _check_parameters(parameters: Mapping[str, Any]) -> None:
         raise AsymmetricScenarioError("party strengths and loss rates must be q1000 values")
     if int(parameters["detachments_per_mission"]) < 1:
         raise AsymmetricScenarioError("detachments_per_mission must be at least 1")
+    if not _positive_int(parameters["gun_rate_window_steps"]):
+        raise AsymmetricScenarioError("gun_rate_window_steps must be a positive int")
 
 
 def load_boarding_mission_calibration(path: str) -> Dict[str, Any]:

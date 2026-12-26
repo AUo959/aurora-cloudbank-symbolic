@@ -6,12 +6,14 @@ GUMAS_CANONREC_ROOT names a clean CanonRec checkout at the pinned commit.
 
 from __future__ import annotations
 
+import copy
+import json
 import os
 from unittest import TestCase
 
 import pytest
 
-from simulation.runtime.gumas_asymmetric import resolve_asymmetric_inputs
+from simulation.runtime.gumas_asymmetric import AsymmetricScenarioError, logistics, resolve_asymmetric_inputs
 from simulation.runtime.gumas_asymmetric.logistics import UNKNOWN, apply_logistics, load_logistics_calibration
 from simulation.runtime.gumas_damage_disposition.repair import repair_armor
 from simulation.runtime.gumas_sensing_weapons.logistics import screen_adjust_q1000, step_resupply
@@ -52,6 +54,24 @@ def test_screen_covers_friendly_ships_in_range_only():
     CHECK.assertEqual(screen_adjust_q1000(enemy, vessels), 0)
     carrier["disposition"] = "destroyed"
     CHECK.assertEqual(screen_adjust_q1000(near, vessels), 0)
+
+
+@pytest.mark.unit
+def test_a_screen_that_would_make_ships_easier_to_hit_is_rejected(tmp_path, monkeypatch):
+    calibration = load_logistics_calibration(CALIBRATION)
+    calibration.pop("_source")
+    path = tmp_path / "calibration.json"
+    monkeypatch.setattr(logistics, "repo_file", lambda _: path)
+    monkeypatch.setattr(logistics, "repo_relative", str)
+    for value, accepted in ((-150, True), (0, True), (1, False), (40, False), (-151, False)):
+        changed = copy.deepcopy(calibration)
+        changed["functions"]["air_screen"]["fields"]["hit_chance_adjust_q1000"] = value
+        path.write_text(json.dumps(changed), encoding="utf-8")
+        if accepted:
+            load_logistics_calibration("calibration.json")
+            continue
+        with pytest.raises(AsymmetricScenarioError):
+            load_logistics_calibration("calibration.json")
 
 
 @pytest.mark.unit

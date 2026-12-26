@@ -65,6 +65,20 @@ Calling the relays “L2 agents” confuses their protocol role with residency. 
 
 QGIA supplies real-world analytical signals. L1 crew and relay systems interpret those signals and decide what to run; L2 does not self-task. See [`docs/architecture/QGIA_SIM_BRIDGE.md`](./docs/architecture/QGIA_SIM_BRIDGE.md) for the governing rationale.
 
+## Similarly named paths
+
+These examples orient readers; they are not a complete inventory or proof of live use.
+
+[`deploy/aurora-home/`](./deploy/aurora-home/README.md) describes Aurora's Vercel home and contains a Dockerfile, stage/start scripts and Vercel configuration.
+
+[`deployment/`](./deployment/) contains config, demo, launchd, monitoring, scripts and status assets. Check their consumers before changes.
+
+[`ops/`](./ops/) contains review notes, task records and the [work queue](./ops/work_queue/README.md), which documents `queue.json` and `gate_registry.json` as canonical sources.
+
+[`operations/`](./operations/) contains directories including `command_center/` and `symbolic_mesh/`; the latter contains `anchor_config.json` and `security_notes.md`.
+
+Before moving or retiring paths, identify maintainers and map references, automation, runtime and deployment consumers; revalidate and plan rollback. Similar names alone do not establish aliases.
+
 ## Where to go next
 
 - Canonical layer and Triplex definitions → [`docs/architecture/LAYER_ARCHITECTURE.md`](./docs/architecture/LAYER_ARCHITECTURE.md)

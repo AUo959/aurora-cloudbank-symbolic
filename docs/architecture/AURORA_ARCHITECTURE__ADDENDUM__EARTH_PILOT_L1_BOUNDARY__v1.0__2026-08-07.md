@@ -4,7 +4,7 @@
 **Version:** v1.0  
 **Date:** 2026-08-07  
 **Authority:** Operator Decision / Orion Station Architecture Council  
-**Status:** Proposed canon until merged  
+**Status:** Active (merged 2026-08-08, PR #1448)  
 **Amends:** `docs/architecture/LAYER_ARCHITECTURE.md`  
 **Related implementation:** `src/mesh/models.py`, `src/mesh/runtime.py`, `config/mesh/terminals/l1_terminal_registry.v1.json`  
 **Related canon authority:** CanonRec `ORION__ENTITY_REGISTRY__v1.0.md`

@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
+from src.aurora_orchestrator.operational_awareness import attention_checks, read_operational_awareness
 from src.aurora_orchestrator.repo_watch import find_repository_attention, read_repositories
 from src.core.time_utils import utc_iso, utc_now
 
@@ -48,12 +49,13 @@ def _age_days(timestamp: Any) -> Optional[int]:
 
 
 def read_station() -> Reading:
-    """L1: the recorded station state and how old that record is."""
+    """L1: historical project record, never evidence of a live run."""
     from src.api.l1_station_api import _load_state
 
     state, file_status = _load_state()
     if not isinstance(state, dict):
-        return {"state_file": file_status, "state_age_days": None, "station_status": None}
+        return {"state_file": file_status, "state_age_days": None, "station_status": None,
+                "source_kind": "historical_project_state"}
     station = state.get("station_infrastructure")
     meta = state.get("metadata")
     recorded = state.get("last_updated")
@@ -62,12 +64,15 @@ def read_station() -> Reading:
     return {
         "state_file": file_status,
         "state_age_days": _age_days(recorded),
-        "station_status": station.get("operational_status") if isinstance(station, dict) else None,
+        "station_status": None,
+        "historical_station_status": station.get("operational_status") if isinstance(station, dict) else None,
+        "source_kind": "historical_project_state",
+        "source_as_of": recorded,
     }
 
 
 def read_gumas_runs() -> Reading:
-    """L2: the newest recorded GUMAS run evidence, read from disk and never run here."""
+    """L2: bundled historical GUMAS evidence, not an instance registry."""
     files = sorted(GUMAS_RUNS_DIR.glob("GUMAS__EVIDENCE__*.json"))
     if not files:
         return None
@@ -79,6 +84,7 @@ def read_gumas_runs() -> Reading:
         if isinstance(control, dict) and "passed" in control
     }
     return {
+        "source_kind": "bundled_historical_evidence",
         "evidence_file": files[-1].name,
         "as_of": evidence.get("as_of"),
         "age_days": _age_days(evidence.get("as_of")),
@@ -127,6 +133,7 @@ def read_drift() -> Reading:
         return None
     alerts = [alert for detector in detectors for alert in detector.get_alerts(since=since)]
     return {
+        "source_scope": "local_process_only",
         "alerts_24h": len(alerts),
         "critical_24h": sum(alert.level.value == "critical" for alert in alerts),
     }
@@ -141,6 +148,7 @@ def read_ethics() -> Reading:
         return None
     violations = monitoring.ethics_engine.get_violations(since=utc_now() - timedelta(days=1))
     return {
+        "source_scope": "local_process_only",
         "violations_24h": len(violations),
         "blocked_24h": sum(bool(violation.blocked) for violation in violations),
     }
@@ -174,7 +182,8 @@ def collect_readings() -> Dict[str, Any]:
     unavailable = [
         f"{group}.{name}" for group, values in groups.items() for name, value in values.items() if value is None
     ]
-    readings = {"timestamp": utc_iso(), "layers": layers, "platform": platform, "unavailable": unavailable}
+    readings = {"timestamp": utc_iso(), "layers": layers, "platform": platform, "unavailable": unavailable,
+                "operational_awareness": read_operational_awareness(utc_now())}
     repositories = read_repositories()
     if repositories is not None:  # only present while Aurora watches the repositories
         readings["repositories"] = repositories
@@ -212,6 +221,7 @@ def find_attention(readings: Dict[str, Any], previous: Iterable[str] = ()) -> Li
         "platform.slow_requests": _above(requests, "p95_latency_ms", P95_LATENCY_LIMIT_MS),
         "platform.memory_nearly_full": _above(platform.get("memory"), "active_fill", MEMORY_FILL_LIMIT),
     }
+    checks.update(attention_checks(readings.get("operational_awareness", {})))
     open_before = set(previous)
     own = [name for name, raised in checks.items() if raised or (raised is None and name in open_before)]
     return own + find_repository_attention(readings.get("repositories"), sorted(open_before))

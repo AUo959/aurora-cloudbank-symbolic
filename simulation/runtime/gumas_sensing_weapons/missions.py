@@ -379,6 +379,7 @@ def _commit_for(carrier: Mapping[str, Any], available: dict[str, int], ctx: Mapp
         "params": dict(params),
         "commit_estimate": {"distance_um": int(contact["distance_um"]), "insertion_steps": steps,
                             "reserve_after": _side_available(available, vessels, side_id)},
+        "objective_integrity_milliunits": [_integrity_milliunits(vessels[objective_id])],
         "state": "PREPARE",
         "state_since_macrostep": macrostep,
         "history": [{"state": "PREPARE", "macrostep_index": macrostep}],

@@ -259,13 +259,20 @@ def test_guns_about_to_finish_the_objective_are_not_held():
 
 @pytest.mark.unit
 def test_slow_or_silent_guns_are_held_while_the_craft_close():
-    for hulls, guns in (([90_000, 90_000, 89_900], 899), ([90_000] * 3, None)):
+    for hulls, guns in (([90_000, 90_000, 89_900], 1798), ([90_000] * 3, None)):
         out = _to_insert(*_world(), hulls)
         mission = out["missions"][0]
         CHECK.assertEqual((mission["state"], mission["hold_fire"]), ("INSERT", True))
         CHECK.assertEqual((mission["hold_estimate"]["gun_steps"], mission["hold_since_macrostep"]), (guns, 12))
         held = missions.restricted_objectives({"boarding_missions": out["missions"]})
         CHECK.assertEqual(held, {"loyalist": frozenset({"R-FLAG"})})
+
+
+@pytest.mark.unit
+def test_damage_done_in_the_commit_step_counts_as_gunfire():
+    mission = _to_insert(*_world(), [90_000, 30_000, 30_000])["missions"][0]
+    CHECK.assertEqual(mission["objective_integrity_milliunits"], [90_000, 30_000, 30_000])
+    CHECK.assertEqual((mission["hold_estimate"]["gun_steps"], mission["hold_fire"]), (1, False))
 
 
 @pytest.mark.unit

@@ -113,21 +113,34 @@ def _validate_identity(data: Any, layer: str, name: str, scope: str) -> None:
         raise ValueError("invalid sequence")
 
 
-def _validate_measurements(data: dict[str, Any], layer: str, name: str) -> None:
-    lifecycle, coverage = data["lifecycle"], data["coverage"]
+def _validate_measurement_values(measured: Any, allowed: frozenset[str]) -> None:
+    if not isinstance(measured, dict) or not set(measured) <= allowed:
+        raise ValueError("unexpected measurement")
+    if not all(_number(value) for value in measured.values()):
+        raise ValueError("invalid measurement")
+
+
+def _validate_coverage_metadata(lifecycle: Any, coverage: Any) -> None:
     if not isinstance(lifecycle, str) or lifecycle not in _LIFECYCLES:
         raise ValueError("invalid lifecycle")
     if not isinstance(coverage, str) or coverage not in _COVERAGE:
         raise ValueError("invalid coverage")
+
+
+def _validate_coverage(data: dict[str, Any], allowed: frozenset[str]) -> None:
+    lifecycle, coverage = data["lifecycle"], data["coverage"]
+    _validate_coverage_metadata(lifecycle, coverage)
     measured = data["measurements"]
-    if not isinstance(measured, dict) or not set(measured) <= CHANNELS[layer][name]:
-        raise ValueError("unexpected measurement")
-    if not all(_number(value) for value in measured.values()):
-        raise ValueError("invalid measurement")
-    if coverage == "reported_complete" and set(measured) != CHANNELS[layer][name]:
+    if coverage == "reported_complete" and set(measured) != allowed:
         raise ValueError("reported complete without all fields")
     if (lifecycle == "unavailable" or coverage == "unmeasured") and measured:
         raise ValueError("unavailable measurement")
+
+
+def _validate_measurements(data: dict[str, Any], layer: str, name: str) -> None:
+    allowed = CHANNELS[layer][name]
+    _validate_measurement_values(data["measurements"], allowed)
+    _validate_coverage(data, allowed)
     if "modeled_tick" in data and (layer == "L3" or not _number(data["modeled_tick"])):
         raise ValueError("invalid modeled tick")
 

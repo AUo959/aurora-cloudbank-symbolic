@@ -68,7 +68,8 @@ def receipt(stamp: SourceStamp, measurements: dict[str, int], *, lifecycle: str,
     return data
 
 
-def _validate(data: dict) -> None:
+def _validate_source(data: dict) -> None:
+    """Require the declared fixed source and scope before measuring it."""
     layer, channel, scope = data["layer"], data["channel"], data["scope_id"]
     if layer not in CHANNELS or channel not in CHANNELS[layer]:
         raise ValueError("Unknown source channel")
@@ -76,6 +77,10 @@ def _validate(data: dict) -> None:
         raise ValueError("Invalid scope identity")
     _validate_identity(data, layer, channel, scope)
     _validate_measurements(data, layer, channel)
+
+
+def _validate(data: dict) -> None:
+    _validate_source(data)
     observed, published = _time(data["observed_at"]), _time(data["published_at"])
     if observed > published:
         raise ValueError("Publication precedes source observation")
@@ -106,22 +111,28 @@ def _integer_count(value: Any) -> int:
     return value
 
 
-def project_l1_snapshot(stamp: SourceStamp, snapshot: dict, manifest_status: str,
-                        published_at: datetime) -> dict:
-    """Project selected build_sensor_snapshot output; omit default-filled metrics."""
-    _require(stamp, "L1", "station_runtime")
+def _selected_l1_reading(stamp: SourceStamp, snapshot: dict) -> dict:
+    """Validate the owner-selected ledger and its actual sensor observation."""
     if snapshot.get("source") != "persisted_run_ledger" or snapshot.get("run_id") != stamp.scope_id:
         raise ValueError("Not the selected L1 run ledger")
     if snapshot.get("physical_hardware_feed") is not False:
         raise ValueError("Not a simulation-ledger projection")
-    lifecycle = L1_LIFECYCLE.get(manifest_status)
-    if lifecycle is None:
-        raise ValueError("Unrecognized selected run lifecycle")
     reading = snapshot["reading"]
     if reading.get("sensor_id") != "internal.l1_runtime" or reading.get("layer") != "L1":
         raise ValueError("Unexpected sensor identity")
     if _time(reading["timestamp"]) < stamp.observed_at:
         raise ValueError("Stamp cannot rejuvenate an earlier observation")
+    return reading
+
+
+def project_l1_snapshot(stamp: SourceStamp, snapshot: dict, manifest_status: str,
+                        published_at: datetime) -> dict:
+    """Project selected build_sensor_snapshot output; omit default-filled metrics."""
+    _require(stamp, "L1", "station_runtime")
+    reading = _selected_l1_reading(stamp, snapshot)
+    lifecycle = L1_LIFECYCLE.get(manifest_status)
+    if lifecycle is None:
+        raise ValueError("Unrecognized selected run lifecycle")
     if reading.get("provider_bound") is not True or lifecycle == "unavailable":
         return unavailable(stamp, published_at)
     measurements = _l1_measured(reading)
@@ -145,24 +156,29 @@ def _run_registration(row: dict) -> bool:
     return (row.get("kind"), row.get("layer"), row.get("status")) == ("run", "L2", "ACCEPTED")
 
 
+def _registration_source(row: dict) -> tuple[str, tuple[str, datetime]]:
+    """Validate native registration locators and source digests."""
+    source = row["source"]
+    path = Path(source["path"])
+    if len(path.parts) != 3 or path.parts[0] != "runs" or path.name != "receipt.json":
+        raise ValueError("Unexpected run-receipt locator")
+    source_hash = source["sha256"]
+    if not _token(source_hash, _REVISION) or len(source_hash) != 64:
+        raise ValueError("Missing run receipt digest")
+    return path.parts[1], (source_hash, _time(row["timestamp"]))
+
+
 def _completion_sources(records: list[dict]) -> dict[str, tuple[str, datetime]]:
     """Read accepted Canon Operations run projections, not a lifecycle heartbeat."""
     runs: dict[str, tuple[str, datetime]] = {}
     for row in records:
         if not _run_registration(row):
             continue
-        source = row["source"]
-        path = Path(source["path"])
-        if len(path.parts) != 3 or path.parts[0] != "runs" or path.name != "receipt.json":
-            raise ValueError("Unexpected run-receipt locator")
-        source_hash = source["sha256"]
-        if not _token(source_hash, _REVISION) or len(source_hash) != 64:
-            raise ValueError("Missing run receipt digest")
-        current = (source_hash, _time(row["timestamp"]))
-        previous = runs.get(path.parts[1])
+        run_id, current = _registration_source(row)
+        previous = runs.get(run_id)
         if previous is not None and previous[0] != current[0]:
             raise ValueError("Conflicting receipt for the same run")
-        runs[path.parts[1]] = max(previous, current) if previous else current
+        runs[run_id] = max(previous, current) if previous else current
     return runs
 
 
@@ -212,23 +228,31 @@ def project_caelion(stamp: SourceStamp, summary: dict | None, published_at: date
                    coverage="partial", published_at=published_at)
 
 
+def _exchange_evaluations(rows: list[dict]) -> list[dict]:
+    evaluations = [row for row in rows if row.get("kind") == "evaluation"]
+    ids = [row["audit_id"] for row in evaluations]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Duplicate audit evaluations")
+    return evaluations
+
+
+def _exchange_violations(evaluations: list[dict]) -> int:
+    return sum(any(code in {"XCH-E301", "XCH-E302"} for code in row["body"]["codes"])
+               for row in evaluations)
+
+
 def project_velatrix_exchange(stamp: SourceStamp, rows: list[dict],
                               published_at: datetime) -> dict:
     """Scoped QGIA exchange transparency checks; not global framework clearance."""
     _require(stamp, "L3", "velatrix")
-    evaluations = [row for row in rows if row.get("kind") == "evaluation"]
+    evaluations = _exchange_evaluations(rows)
     if not evaluations:
         return unavailable(stamp, published_at)
-    ids = [row["audit_id"] for row in evaluations]
-    if len(ids) != len(set(ids)):
-        raise ValueError("Duplicate audit evaluations")
     latest = max(_time(row["recorded_at"]) for row in evaluations)
     if latest > stamp.observed_at:
         raise ValueError("Exchange audit postdates source stamp")
-    violations = sum(any(code in {"XCH-E301", "XCH-E302"} for code in row["body"]["codes"])
-                     for row in evaluations)
     historical = replace(stamp, observed_at=latest)
-    return receipt(historical, {"checks": len(evaluations), "violations": violations},
+    return receipt(historical, {"checks": len(evaluations), "violations": _exchange_violations(evaluations)},
                    lifecycle="completed", coverage="partial", published_at=published_at)
 
 

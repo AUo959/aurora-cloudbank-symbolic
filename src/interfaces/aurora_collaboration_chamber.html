@@ -81,12 +81,20 @@
 
         .channel,
         .agent {
+            color: inherit;
+            font: inherit;
+            text-align: left;
             border-radius: 16px;
             padding: 14px;
             border: 1px solid transparent;
             background: rgba(115, 210, 255, 0.04);
             cursor: pointer;
             transition: border-color 140ms ease, transform 140ms ease, background 140ms ease;
+        }
+
+        .channel span,
+        .agent span {
+            display: block;
         }
 
         .channel:hover,
@@ -272,7 +280,7 @@
 
             <section class="composer">
                 <div class="typing-indicator" id="typingIndicator"></div>
-                <textarea id="messageInput" placeholder="Type a message for the current line or channel..."></textarea>
+                <textarea id="messageInput" aria-label="Message" placeholder="Type a message for the current line or channel..."></textarea>
                 <div class="composer-row">
                     <div class="meta" id="composerMeta"></div>
                     <div style="display:flex; gap:10px;">
@@ -347,19 +355,19 @@
 
             renderChannels() {
                 this.channelList.innerHTML = this.status.channels.map((channel) => `
-                    <div class="channel ${this.channelId === channel ? 'active' : ''}" onclick="chamber.selectChannel('${channel}')">
-                        <div>${channel}</div>
-                        <div class="channel-sub">${channel.startsWith('#') ? 'Broadcast channel' : 'Direct line'}</div>
-                    </div>
+                    <button type="button" class="channel ${this.channelId === channel ? 'active' : ''}" onclick="chamber.selectChannel('${channel}')">
+                        <span>${channel}</span>
+                        <span class="channel-sub">${channel.startsWith('#') ? 'Broadcast channel' : 'Direct line'}</span>
+                    </button>
                 `).join('');
             }
 
             renderAgents() {
                 this.agentList.innerHTML = this.status.agents.map((agent) => `
-                    <div class="agent ${this.selectedAgent === agent.agent_id ? 'active' : ''}" onclick="chamber.selectAgent('${agent.agent_id}')">
-                        <div>${agent.display_name}</div>
-                        <div class="channel-sub">${agent.execution_mode} | ${agent.status}</div>
-                    </div>
+                    <button type="button" class="agent ${this.selectedAgent === agent.agent_id ? 'active' : ''}" onclick="chamber.selectAgent('${agent.agent_id}')">
+                        <span>${agent.display_name}</span>
+                        <span class="channel-sub">${agent.execution_mode} | ${agent.status}</span>
+                    </button>
                 `).join('');
             }
 

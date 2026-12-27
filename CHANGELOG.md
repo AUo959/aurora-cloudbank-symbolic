@@ -28,6 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CanonRec commit in ORIONCORE's registry, so the two no longer drift apart.
 - Removed the Project Board CI Sync workflow. It ran on every check completion and
   never updated a board.
+- Log messages can no longer be split into forged lines by a caller's input. The
+  existing filter sat on the root logger, where Python does not apply it to
+  records from module loggers; every record in the API process is now sanitized.
+- Command-node payloads are encrypted with AES-256-GCM instead of CBC, so a
+  changed file is rejected. Files written before this change cannot be read by
+  `decryptPayload`; nothing in the repository read them.
 - `/collab` routes now need a login. They relied on a placeholder that checked
   nothing, now removed. Reads need a JWT access token; state changes also need
   `X-CSRF-Token` and a role above observer. `/collab/workflow/trigger` takes its

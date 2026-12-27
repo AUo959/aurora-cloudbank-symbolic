@@ -14,11 +14,11 @@ import secrets
 import time
 from contextlib import asynccontextmanager
 
-# Install log-injection filter as early as possible so all subsequent loggers
-# inherit it.  Import is guarded so a missing data_guardian doesn't crash startup.
+# Install log-injection protection as early as possible so it covers every logger.
+# Import is guarded so a missing data_guardian doesn't crash startup.
 try:
-    from modules.data_guardian.log_sanitizer import SanitizingLogFilter as _SanitizingLogFilter
-    logging.getLogger().addFilter(_SanitizingLogFilter())
+    from modules.data_guardian.log_sanitizer import install_log_sanitizer as _install_log_sanitizer
+    _install_log_sanitizer()
 except Exception:  # pragma: no cover - graceful degradation
     pass
 from datetime import datetime, timezone

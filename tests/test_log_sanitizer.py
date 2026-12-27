@@ -1,12 +1,18 @@
 """Tests for modules/data_guardian/log_sanitizer.py (Issue #781)."""
 
+import copy
+import io
 import logging
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
 from modules.data_guardian.log_sanitizer import (
     MAX_LOG_MSG_LENGTH,
     SanitizingLogFilter,
+    install_log_sanitizer,
     sanitize_log_output,
 )
 
@@ -110,3 +116,71 @@ class TestSanitizingLogFilter:
         f.filter(record)
         assert record.msg == "plain message"
         assert record.args is None
+
+    def test_numeric_args_still_format(self):
+        record = self._make_record("%d items, %.1f%%", 3, 99.5)
+        SanitizingLogFilter().filter(record)
+        assert record.getMessage() == "3 items, 99.5%"
+
+
+@pytest.fixture
+def child_log():
+    """Yield a child logger and the text its parent's handler writes."""
+    original = logging.getLogRecordFactory()
+    logging.setLogRecordFactory(logging.LogRecord)
+    install_log_sanitizer()
+    parent = logging.getLogger("log_sanitizer_test")
+    stream = io.StringIO()
+    handler = logging.StreamHandler(stream)
+    parent.addHandler(handler)
+    parent.setLevel(logging.INFO)
+    yield logging.getLogger("log_sanitizer_test.child"), stream
+    parent.removeHandler(handler)
+    logging.setLogRecordFactory(original)
+
+
+@pytest.mark.unit
+@pytest.mark.security
+class TestInstallLogSanitizer:
+    """install_log_sanitizer protects every logger, including child loggers."""
+
+    def test_child_logger_cannot_forge_a_line(self, child_log):
+        logger, stream = child_log
+        logger.info("Registered %s", "x\nroot: FORGED")
+        logger.info(f"Registered {'y'}\r\nroot: FORGED")
+        assert stream.getvalue().count("\n") == 2
+        assert "Registered x\\nroot: FORGED" in stream.getvalue()
+
+    def test_numbers_and_objects_format_as_before(self, child_log):
+        logger, stream = child_log
+        logger.info("%d %.2f %r %s", 5, 1.5, "a", ["b"])
+        assert stream.getvalue() == "5 1.50 'a' ['b']\n"
+
+    def test_installing_twice_changes_nothing(self, child_log):
+        factory = logging.getLogRecordFactory()
+        install_log_sanitizer()
+        assert logging.getLogRecordFactory() is factory
+
+    def test_existing_factory_is_kept(self, child_log):
+        def tagged(*args, **kwargs):
+            record = logging.LogRecord(*args, **kwargs)
+            record.trace_id = "t-1"
+            return record
+
+        logging.setLogRecordFactory(tagged)
+        install_log_sanitizer()
+        record = logging.makeLogRecord({"msg": "a\nb"})
+        assert record.trace_id == "t-1"
+        assert record.getMessage() == "a\\nb"
+
+    def test_copied_record_stays_sanitized(self, child_log):
+        record = copy.copy(logging.makeLogRecord({"msg": "a\nb"}))  # uvicorn formats a copy
+        assert record.getMessage() == "a\\nb"
+
+    @pytest.mark.parametrize("server", ["api.aurora_api", "src.servers.l2_integration_server"])
+    def test_servers_install_it(self, server):
+        code = f"import {server}, logging, sys; f = logging.getLogRecordFactory(); " \
+            "sys.exit(0 if getattr(f, 'sanitizes_log_records', False) else 3)"
+        root = Path(__file__).resolve().parents[1]
+        result = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, check=False)  # nosec B603
+        assert result.returncode == 0, result.stderr[-500:]

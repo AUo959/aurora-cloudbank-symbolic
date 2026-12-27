@@ -27,9 +27,9 @@ export function isEncryptionAvailable() {
 }
 
 /**
- * Encrypt a payload using AES-256-CBC
+ * Encrypt a payload using AES-256-GCM, so tampering is detected on decryption
  * @param {object} payload - The payload to encrypt
- * @returns {object} Object with iv and encrypted data in hex format
+ * @returns {object} Object with iv, tag and encrypted data in hex format
  * @throws {Error} If encryption key is not configured
  */
 export function encryptPayload(payload) {
@@ -40,20 +40,21 @@ export function encryptPayload(payload) {
     );
   }
 
-  const iv = crypto.randomBytes(16);
-  const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   let encrypted = cipher.update(JSON.stringify(payload));
   encrypted = Buffer.concat([encrypted, cipher.final()]);
 
   return {
     iv: iv.toString('hex'),
+    tag: cipher.getAuthTag().toString('hex'),
     data: encrypted.toString('hex'),
   };
 }
 
 /**
  * Decrypt an encrypted payload
- * @param {object} encryptedData - Object with iv and data in hex format
+ * @param {object} encryptedData - Object with iv, tag and data in hex format
  * @returns {object} The decrypted payload
  * @throws {Error} If encryption key is not configured or decryption fails
  */
@@ -65,9 +66,14 @@ export function decryptPayload(encryptedData) {
     );
   }
 
+  if (!encryptedData.tag) {
+    throw new Error('Encrypted payload has no authentication tag; it cannot be trusted');
+  }
+
   const iv = Buffer.from(encryptedData.iv, 'hex');
   const encryptedText = Buffer.from(encryptedData.data, 'hex');
-  const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
+  decipher.setAuthTag(Buffer.from(encryptedData.tag, 'hex'));
   let decrypted = decipher.update(encryptedText);
   decrypted = Buffer.concat([decrypted, decipher.final()]);
 

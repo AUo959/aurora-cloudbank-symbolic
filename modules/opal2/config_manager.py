@@ -440,7 +440,9 @@ class ConfigurationManager:
                                 pending_tasks=self._pending_tasks,
                             )
                         else:
-                            asyncio.create_task(callback(change_event))
+                            task = asyncio.create_task(callback(change_event))
+                            self._pending_tasks.add(task)
+                            task.add_done_callback(self._pending_tasks.discard)
                     else:
                         callback(change_event)
                 except Exception as e:

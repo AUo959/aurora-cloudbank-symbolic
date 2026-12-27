@@ -79,7 +79,7 @@ class ZipWizSymbolicInterface:
             self.logger.info(f"Executed symbolic command: {symbol}")
             return result
 
-        self.logger.warning(f"Unknown command attempted: {symbol}")
+        self.logger.warning("Unknown command attempted: %r", symbol)
         return f"❓ Unknown symbol command: {symbol}"
 
     def optimal_path_pulse(self):
@@ -223,5 +223,5 @@ if __name__ == "__main__":
     import uvicorn
     print("🚀 ZIPWIZ Optimizer Core - Aurora Integration")
     print("🔒 Privacy-first symbolic interface")
-    print("📡 Starting on http://0.0.0.0:5000")
-    uvicorn.run(app, host="0.0.0.0", port=5000)
+    print("📡 Starting on http://127.0.0.1:5000")
+    uvicorn.run(app, host="127.0.0.1", port=5000)

@@ -411,6 +411,8 @@ _ws_clients: Set[WebSocket] = set()
 
 # Async queue used by the broadcast hook to pass events to the WS loop
 _ws_event_queue: asyncio.Queue = asyncio.Queue()
+# The event loop keeps only a weak reference to tasks, so hold a strong one here.
+_ws_broadcast_task: Optional[asyncio.Task] = None
 
 
 def _ws_enqueue_event(payload: Dict[str, Any]) -> None:
@@ -486,4 +488,6 @@ async def start_ws_broadcast_loop() -> None:
         async def startup():
             asyncio.create_task(start_ws_broadcast_loop())
     """
-    asyncio.create_task(_ws_broadcast_loop())
+    global _ws_broadcast_task
+    if _ws_broadcast_task is None or _ws_broadcast_task.done():
+        _ws_broadcast_task = asyncio.create_task(_ws_broadcast_loop())

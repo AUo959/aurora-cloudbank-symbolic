@@ -58,6 +58,7 @@ from fastapi import (
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.staticfiles import StaticFiles
+from modules.data_guardian.log_sanitizer import install_log_sanitizer
 from src.integrations.chatgpt_agent_mode import AURORA_CUSTOM_GPT, auroraCustomGptBridge
 from src.mesh.models import MeshMessageRequest
 from src.mesh.runtime import MeshRuntime
@@ -73,6 +74,8 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 INTERNAL_SERVER_ERROR = "Internal server error"
+
+install_log_sanitizer()
 INTERNAL_ERROR_RESPONSE = {500: {"description": INTERNAL_SERVER_ERROR}}
 
 

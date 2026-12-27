@@ -148,6 +148,9 @@
         }
 
         .agent-orb {
+            display: block;
+            padding: 0;
+            border: 0;
             width: 80px;
             height: 80px;
             border-radius: 50%;
@@ -317,7 +320,7 @@
                 <div class="command-panel">
                     <div class="section-title" style="color: #00ffff;">Command Center</div>
                     
-                    <input type="text" class="command-input" id="commandInput" 
+                    <input type="text" class="command-input" id="commandInput" aria-label="Aurora command"
                            placeholder="Enter Aurora command...">
                     
                     <button class="command-button" onclick="executeCommand()">
@@ -384,29 +387,29 @@
                 <div class="agent-constellation">
                     <div class="section-title" style="color: #ffff00;">Agent Constellation</div>
                     
-                    <div class="agent-orb archy" onclick="selectAgent('ARCHY')">
-                        <div class="status-indicator"></div>
-                    </div>
+                    <button type="button" class="agent-orb archy" aria-label="Select ARCHY" onclick="selectAgent('ARCHY')">
+                        <span class="status-indicator"></span>
+                    </button>
                     <div class="agent-name">ARCHY</div>
                     
-                    <div class="agent-orb oppy" onclick="selectAgent('OPPY')">
-                        <div class="status-indicator"></div>
-                    </div>
+                    <button type="button" class="agent-orb oppy" aria-label="Select OPPY" onclick="selectAgent('OPPY')">
+                        <span class="status-indicator"></span>
+                    </button>
                     <div class="agent-name">OPPY</div>
                     
-                    <div class="agent-orb liora" onclick="selectAgent('LIORA')">
-                        <div class="status-indicator"></div>
-                    </div>
+                    <button type="button" class="agent-orb liora" aria-label="Select LIORA" onclick="selectAgent('LIORA')">
+                        <span class="status-indicator"></span>
+                    </button>
                     <div class="agent-name">LIORA</div>
                     
-                    <div class="agent-orb starling" onclick="selectAgent('STARLING_AU')">
-                        <div class="status-indicator"></div>
-                    </div>
+                    <button type="button" class="agent-orb starling" aria-label="Select STARLING_AU" onclick="selectAgent('STARLING_AU')">
+                        <span class="status-indicator"></span>
+                    </button>
                     <div class="agent-name">STARLING_AU</div>
                     
-                    <div class="agent-orb riverthread" onclick="selectAgent('RIVERTHREAD_808')">
-                        <div class="status-indicator"></div>
-                    </div>
+                    <button type="button" class="agent-orb riverthread" aria-label="Select RIVERTHREAD_808" onclick="selectAgent('RIVERTHREAD_808')">
+                        <span class="status-indicator"></span>
+                    </button>
                     <div class="agent-name">RIVERTHREAD_808</div>
                 </div>
             </div>

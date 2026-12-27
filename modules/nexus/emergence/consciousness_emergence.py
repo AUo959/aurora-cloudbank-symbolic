@@ -562,7 +562,9 @@ class ConsciousnessEmergenceProtocol:
                     pending_tasks=self._pending_tasks,
                 )
             else:
-                asyncio.create_task(self._flag_entropy_divergence())
+                task = asyncio.create_task(self._flag_entropy_divergence())
+                self._pending_tasks.add(task)
+                task.add_done_callback(self._pending_tasks.discard)
             
     def _calculate_entropy_drift(self):
         """Calculate entropy drift from baseline"""

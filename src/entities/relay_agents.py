@@ -23,12 +23,16 @@ participate in every significant operation, providing real-time feedback
 and autonomous corrections.
 """
 
+import json
 from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional
 from datetime import datetime
 from src.core.time_utils import utc_now, utc_iso
 
 from src.core.event_system import Event, StationLocation
+
+# Payload size above which an operation counts as complex, as in AuroraEntity.
+COMPLEX_PAYLOAD_CHARS = 500
 
 
 @dataclass
@@ -322,8 +326,8 @@ class ARCHYEntity:
                 suggestion="Add context_tag for data lineage tracking"
             ))
         
-        # Check 3: High-risk operations should have ethical properties set
-        if event.risk_score > 0.5 and event.risk_score == 0.0:
+        # Check 3: Complex operations should have a risk score (0.0 is the unset default)
+        if len(json.dumps(event.payload)) > COMPLEX_PAYLOAD_CHARS and not event.risk_score:
             violations.append(ArchitectureViolation(
                 violation_type="risk_assessment_missing",
                 severity="warning",

@@ -23,7 +23,7 @@ def _battle(outcome):
     side = {"vessels": 19, "disposition": {"destroyed": 12, "disabled": 3, "combat_capable": 4}}
     rebel = {"vessels": 19, "disposition": {"destroyed": 15, "disabled": 2, "combat_capable": 2}}
     meta = {
-        "scenario_id": "SIM-L2-TEST-001", "evidence_grade": False,
+        "scenario_id": "SIM-L2-TEST-001", "evidence_grade": True, "mode": "exploratory",
         "identities": {"run_identity_sha256": "b" * 64},
         "outcome": {
             "terminal_outcome": outcome, "macrosteps": 288, "final_elapsed_ms": 2_880_000, "weapon_attempts": 783,

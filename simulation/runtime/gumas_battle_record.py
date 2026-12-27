@@ -113,7 +113,7 @@ def asymmetric_battle_record(
         run_id=f"{meta['scenario_id']}.{meta['identities']['run_identity_sha256'][:12]}",
         finished_on=finished_on,
         title=title,
-        grade="evidence" if meta["evidence_grade"] else "exploratory",
+        grade="evidence" if meta["evidence_grade"] and meta["mode"] == "evidence" else "exploratory",
         what_happened=_what_happened(result),
         what_decided_it={
             "basis": "engine_rule",

@@ -1,7 +1,7 @@
 """What Aurora knows of finished GUMAS (L2) runs, read from the records those runs leave.
 
 Records come from the copy built into this home and, once downloaded, from the
-repository shelf, which is refreshed every few hours. So a run finished after
+repository shelf, which the awareness loop's home refreshes every few hours. So a run finished after
 the last deploy still reaches Aurora. Nothing here runs GUMAS or writes a record.
 """
 
@@ -16,11 +16,11 @@ from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 from simulation.runtime.gumas_run_record import RECORDS_DIR, RunRecordError, load
+from src.aurora_orchestrator.repo_shelf import SHELF_SETTING
 from src.core.time_utils import utc_now
 
 logger = logging.getLogger(__name__)
 
-SHELF_SETTING = "AURORA_REPO_SHELF"
 # Where each repository keeps its records: battles beside the engine, studies beside their analysis.
 SHELF_PLACES = (
     ("aurora-cloudbank-symbolic", "simulation/runs/gumas/records/*.json"),

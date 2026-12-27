@@ -159,7 +159,8 @@ def check_datetime_utcnow() -> Result:
 
 
 def check_csrf_router_coverage() -> Result:
-    files = _regex_files(r"Depends\(verify_csrf", ("api", "modules", "src"))
+    pattern = r"Depends\((verify_csrf|require_csrf|require_write|require_admin_write)"
+    files = _regex_files(pattern, ("api", "modules", "src"))
     n = len(files)
     status = "fail" if n < 5 else "warn" if n < 10 else "pass"
     return Result(n, status, "Issue #784 target: every state-changing router")
@@ -573,7 +574,7 @@ CHECKS: list[Check] = [
           check_str_e_leak, required=True),
     Check("security", "datetime.utcnow() call sites", "0", "#768",
           check_datetime_utcnow),
-    Check("security", "Files using Depends(verify_csrf_token)", ">=10", "#784",
+    Check("security", "Files using a CSRF dependency", ">=10", "#784",
           check_csrf_router_coverage, required=True),
     Check("security", "Third-party GitHub Actions SHA-pinned", "all", "#832",
           check_third_party_action_sha_pins),

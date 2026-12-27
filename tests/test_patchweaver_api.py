@@ -20,10 +20,11 @@ def api_client():
 @pytest.fixture
 def auth_headers():
     """Provide authentication headers for testing"""
-    return {
-        "Authorization": "Bearer test_token",
-        "X-CSRF-Token": "test_csrf_token"
-    }
+    from src.middleware.fastapi_security import generate_csrf_token
+    from src.security.oauth2 import OAuth2Handler
+
+    token = OAuth2Handler.create_access_token({"sub": "test-admin", "role": "admin"})
+    return {"Authorization": f"Bearer {token}", "X-CSRF-Token": generate_csrf_token("test-session")}
 
 
 @pytest.fixture(autouse=True)
@@ -59,12 +60,8 @@ class TestPatchWeaverAPI:
         # Should get 401 (unauthorized) or 403, not 404
         assert response.status_code in [401, 403, 422]
     
-    @pytest.mark.skip(reason="Requires proper auth setup - endpoint structure verified")
     def test_apply_patch_with_auth(self, api_client, auth_headers):
         """Test applying patch with authentication"""
-        # Note: This test requires proper authentication setup
-        # Skipped by default but validates the expected flow
-        
         patch_request = {
             "patch": {
                 "set": {
@@ -89,8 +86,19 @@ class TestPatchWeaverAPI:
         assert "success" in data
         assert "before_hash" in data
         assert "after_hash" in data
-    
-    @pytest.mark.skip(reason="Requires proper auth setup - endpoint structure verified")
+
+    def test_audit_record_names_the_logged_in_user(self, api_client, auth_headers):
+        """A caller cannot sign a patch with someone else's name"""
+        api_client.post(
+            "/admin/patchweaver/apply",
+            json={"patch": {"set": {"test/key": "value"}}, "context": {"agent_id": "someone-else"}},
+            headers=auth_headers
+        )
+        history = api_client.get("/admin/patchweaver/history?limit=1", headers=auth_headers).json()
+
+        assert "test-admin" in json.dumps(history["operations"])
+        assert "someone-else" not in json.dumps(history["operations"])
+
     def test_get_history_with_auth(self, api_client, auth_headers):
         """Test retrieving patch history with authentication"""
         response = api_client.get(
@@ -104,7 +112,6 @@ class TestPatchWeaverAPI:
         assert "operations" in data
         assert isinstance(data["operations"], list)
     
-    @pytest.mark.skip(reason="Requires proper auth setup - endpoint structure verified")
     def test_verify_state_with_auth(self, api_client, auth_headers):
         """Test verifying state hash with authentication"""
         # First apply a patch to get a hash

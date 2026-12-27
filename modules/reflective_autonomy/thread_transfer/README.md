@@ -75,17 +75,22 @@ All endpoints are prefixed with `/api/thread-bridge/`:
 
 ### Example API Calls
 
+The `POST` calls need an access token from `/api/auth/token` (role above observer) and a CSRF token
+from `/api/csrf-token`.
+
 ```bash
 # Get bridge status
 curl http://localhost:8000/api/thread-bridge/status
 
 # Initiate handshake
 curl -X POST http://localhost:8000/api/thread-bridge/handshake \
+  -H "Authorization: Bearer $ACCESS_TOKEN" -H "X-CSRF-Token: $CSRF_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"thread_id": "STARLING_AU"}'
 
 # Validate continuity
 curl -X POST http://localhost:8000/api/thread-bridge/validate \
+  -H "Authorization: Bearer $ACCESS_TOKEN" -H "X-CSRF-Token: $CSRF_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "source": "RIVERTHREAD_808",
@@ -97,6 +102,7 @@ curl http://localhost:8000/api/thread-bridge/companions
 
 # Transfer context
 curl -X POST http://localhost:8000/api/thread-bridge/transfer \
+  -H "Authorization: Bearer $ACCESS_TOKEN" -H "X-CSRF-Token: $CSRF_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "source": "RIVERTHREAD_808",

@@ -93,6 +93,11 @@ class AnomalyDetection:
     metadata: Dict[str, Any]
 
 
+def _usable_std(baseline: dict[str, Any]) -> float:
+    """Return the baseline's spread, or 1% of its mean when every sample was the same and the spread is zero."""
+    return baseline["std"] or max(abs(baseline["mean"]) * 0.01, 1e-9)
+
+
 class AnomalyDetectionEngine:
     """
     Detects anomalies in system behavior, data patterns, and operational metrics.
@@ -134,11 +139,11 @@ class AnomalyDetectionEngine:
             # Get historical baseline
             baseline = await self._get_baseline(metric_name, context)
             self._record_sample(metric_name, current_value)
-            if not baseline or baseline["std"] <= 0:
+            if not baseline or baseline["std"] < 0:
                 return None
             
             # Calculate deviation
-            deviation = abs(current_value - baseline["mean"]) / baseline["std"]
+            deviation = abs(current_value - baseline["mean"]) / _usable_std(baseline)
             
             if deviation > self.config["anomaly_threshold"]:
                 self._anomalies_detected += 1

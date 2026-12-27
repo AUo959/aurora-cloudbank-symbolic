@@ -44,6 +44,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     else:
         if not args.responses:
             raise SystemExit("run needs --responses")
+        harness.check_responses_target(args.responses)
         result = asyncio.run(
             harness.run(
                 task_set,

@@ -31,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Combining two bipolar symbolic vectors keeps both. It used to return the first one unchanged.
+- The anomaly detector reports a change from a baseline that never varied.
+- OPAL2 conformance reports a `$ref` that points at something other than a schema.
+- Claude models receive the tools a request carries and return their calls.
+- `make` and the dev container use `.venv.local` when setup had to fall back to it.
 - `scripts/mesh-runtime-launch.sh` stopped on an import error, and the app it launches had
   no `/api/mesh`, `/chamber` or `/ws/mesh` routes. It now starts and serves them.
 - The mesh server's message, activation, history and event routes need a login. The login

@@ -47,7 +47,13 @@ external engagement requires Gate-001B evidence.
 The ORD-3 implementation traces to the Aurora MCP Shuttle Bay technical
 specification v1.0, dated 2025-11-29, archived in ORIONCORE at
 `archives/recovered_prototypes/aurora_new_11_9/02_DOCUMENTATION/Technical_Proposals/AURORA_MCP_SHUTTLE_BAY_TECHNICAL_SPEC_v1.0.md`
-(git blob `e82d1a7c`, SHA-256 `96f9514d…dd12d`). That specification defines
+([source](https://github.com/AUo959/Aurora_ORIONCORE_Directory_Main/blob/78dafec5d3fb71307cd5eb2b89d1bb2b96b91db1/archives/recovered_prototypes/aurora_new_11_9/02_DOCUMENTATION/Technical_Proposals/AURORA_MCP_SHUTTLE_BAY_TECHNICAL_SPEC_v1.0.md),
+git blob `e82d1a7c66d5b541432c2d48780d2a854c451b42`,
+SHA-256 `96f9514dbf6e6ad19c7064ad922cddc5de6b3eb07d9b46fbe05de919e16dd12d`).
+The file is in ORIONCORE, not in this repository, so CloudBank's own tests
+cannot check it. Its hashes, and the absence of the words "stillness",
+"paradox" and "custody" in it and in the companion proposal, were rechecked
+against ORIONCORE on 2026-12-27. That specification defines
 the ORD drone set (ORD-1 Gamma Swarm, ORD-2 Delta Scout, ORD-3 Shadowfax,
 ORD-4 Wisp) as MCP response-validation infrastructure. It gives ORD-3 the
 function "post-flight inspection", the AI pilot Aurora Lucent, and

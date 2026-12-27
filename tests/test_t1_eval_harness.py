@@ -178,6 +178,22 @@ def test_write_records_never_overwrites(tmp_path, task_set):
         harness.write_records(path, [])
 
 
+@pytest.mark.parametrize("target", ["taken.jsonl", "missing/responses.jsonl"])
+def test_cli_run_checks_the_destination_before_any_call(tmp_path, monkeypatch, target):
+    """An unusable responses path stops the run before it can spend money."""
+    (tmp_path / "taken.jsonl").write_text("", encoding="utf-8")
+    monkeypatch.setattr(harness, "run", lambda *_args, **_kwargs: pytest.fail("a billed run was started"))
+    with pytest.raises((FileExistsError, FileNotFoundError)):
+        main(["run", "--allow-spend", "--max-usd", "1", "--responses", str(tmp_path / target)])
+
+
+def test_the_spend_guard_counts_dense_text_as_one_token_per_byte(task_set):
+    """Digits and non-English text can cost far more than one token per four characters."""
+    dense = task_set.tasks[0].model_copy(update={"prompt": "\u8ed2" * 1000, "system_prompt": ""})
+    assert harness.max_input_tokens(dense) >= 3000
+    assert harness.max_input_tokens(dense) > 4 * harness.estimate_input_tokens(dense)
+
+
 def test_cli_plan_and_score(tmp_path, task_set, capsys):
     """The CLI prints JSON for plan and score."""
     path = tmp_path / "responses.jsonl"

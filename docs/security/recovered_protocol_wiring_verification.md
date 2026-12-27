@@ -5,8 +5,17 @@
 **Operator decision:** Issue #1126, 2026-06-22; issue #1350, 2026-07-27  
 **Classification:** Internal / Institutional assurance gate  
 **Data treatment:** First-class operational data  
-**Status:** ⚠️ Gate-001A revision 2 FINDING — deterministic capability PASS; Run 001 ORD-3 finding resolved; OPAL2 SHERLOCK / WATSON lineage finding open (#1361); Gate-001B remains PENDING  
+**Status:** ⚠️ Gate-001A revision 2 FINDING — process capability BLOCKED because the package has no decision trace (see Correction below); Run 001 ORD-3 finding resolved; OPAL2 SHERLOCK / WATSON lineage finding open (#1361); Gate-001B remains PENDING  
 **Latest Gate-001A event:** `AURORA-GATE-001A-RECOVERED-PROTOCOL-WIRING-001` revision 2 · baseline `a32e7e89dfdf949d8e2d848e94e40f856e1e8fca` · report `docs/security/assurance_runs/gate-001a/2026-12-22-run-002-recovered-protocol-wiring-retest/AURORA_SECURITY__REPORT__GATE_001A_RECOVERED_PROTOCOL_WIRING_RETEST__v1.0__2026-12-22.md`
+
+### Correction (2026-12-27)
+
+The revision 2 package contains no ordered event and decision trace, and none
+was preserved from that run. Section A.7 requires one, so revision 2's process
+capability reads as **BLOCKED**, not PASS. The package files are unchanged,
+because its manifest binds them. The subject verdict, FINDING, does not depend
+on the trace and still stands. Revision 3, which the package already plans,
+must record its trace as it runs.
 
 ---
 

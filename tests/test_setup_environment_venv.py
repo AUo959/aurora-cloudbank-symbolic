@@ -58,3 +58,19 @@ def test_functional_venv_is_kept(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
     assert "already exists and is functional" in result.stdout
     assert marker.exists()
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make required")
+@pytest.mark.parametrize(
+    "present,expected",
+    [([], ".venv"), ([".venv.local"], ".venv.local"), ([".venv", ".venv.local"], ".venv")],
+)
+def test_make_uses_the_environment_setup_created(tmp_path, present, expected):
+    """The Makefile follows setup's fallback, and prefers .venv whenever it is usable."""
+    for name in present:
+        (tmp_path / name / "bin").mkdir(parents=True)
+        (tmp_path / name / "bin" / "activate").touch()
+    makefile = SCRIPT.parents[1] / "Makefile"
+    command = ["make", "-s", "-f", str(makefile), "--eval", "show-venv: ; @echo $(VENV_DIR)", "show-venv"]
+    result = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, timeout=60)
+    assert result.stdout.strip() == expected, result.stderr

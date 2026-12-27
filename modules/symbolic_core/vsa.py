@@ -73,17 +73,22 @@ class SymbolicVector(BaseModel):
         bound = np.bitwise_xor(left, right) if self.vector_type == "binary" else left * right
         return self._derive(f"({self.symbol})*({other.symbol})", bound)
 
+    def _tie_signs(self, other: "SymbolicVector") -> np.ndarray:
+        """Return the deterministic signs that settle ties, the same whichever vector comes first."""
+        pair = ",".join(sorted((self.symbol, other.symbol)))
+        return np.asarray(SymbolicVector.from_symbol(f"tie({pair})", self.dim, "bipolar").vector)
+
     def superpose(self, other: "SymbolicVector") -> "SymbolicVector":
         """Superpose two vectors.
 
-        Bipolar: elementwise sum, then sign; a tie (opposite signs) keeps this vector's element so the
-        result stays in {-1, 1}. Binary: elementwise OR. Real: elementwise sum.
+        Bipolar: elementwise sum, then sign; a tie (opposite signs) takes a sign derived from both symbols, so
+        the result stays in {-1, 1} and favours neither side. Binary: elementwise OR. Real: elementwise sum.
         """
         self._check_compatible(other, "superposition")
         left, right = np.asarray(self.vector), np.asarray(other.vector)
         if self.vector_type == "bipolar":
             summed = np.sign(left + right)
-            combined = np.where(summed == 0, left, summed)
+            combined = np.where(summed == 0, self._tie_signs(other), summed)
         elif self.vector_type == "binary":
             combined = np.bitwise_or(left, right)
         else:

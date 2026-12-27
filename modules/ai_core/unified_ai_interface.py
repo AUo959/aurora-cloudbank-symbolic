@@ -11,6 +11,7 @@ Multi-model AI abstraction layer supporting:
 
 import asyncio
 import copy
+import json
 import logging
 import os
 from dataclasses import dataclass, field
@@ -157,6 +158,21 @@ class AIResponse:
     metadata: Dict[str, Any] = field(default_factory=dict)
     context_tag: str = "aurora_ai_response"
     timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+def _anthropic_tool(func: Dict[str, Any]) -> Dict[str, Any]:
+    """Return a flat function definition in the shape the Anthropic Messages API expects."""
+    schema = func.get("parameters") or {"type": "object", "properties": {}}
+    return {"name": func["name"], "description": func.get("description", ""), "input_schema": schema}
+
+
+def _anthropic_calls(blocks: List[Any]) -> List[Dict[str, Any]]:
+    """Return tool_use blocks in the same function-call shape the OpenAI path returns."""
+    return [
+        {"id": b.id, "type": "function", "function": {"name": b.name, "arguments": json.dumps(b.input)}}
+        for b in blocks
+        if b.type == "tool_use"
+    ]
 
 
 class UnifiedAIInterface:
@@ -618,21 +634,24 @@ class UnifiedAIInterface:
         # TypeError there before a request is even made. `AIRequest.temperature`
         # and `.top_p` remain compatibility fields; reasoning OpenAI models
         # also omit them.
+        extra = {"tools": [_anthropic_tool(func) for func in request.functions]} if request.functions else {}
         response = await self.anthropic_client.messages.create(
             model=model.value,
             max_tokens=request.max_tokens,
             system=request.system_prompt or "",
             messages=messages,
+            **extra,
         )
 
         latency = (asyncio.get_event_loop().time() - start_time) * 1000
 
         return AIResponse(
-            content=response.content[0].text if response.content else "",
+            content="".join(block.text for block in response.content if block.type == "text"),
             model_used=model,
             provider=AIProvider.ANTHROPIC,
             tokens_used=response.usage.input_tokens + response.usage.output_tokens,
             latency_ms=latency,
+            function_calls=_anthropic_calls(response.content) or None,
             context_tag=request.context_tag,
             metadata={
                 "input_tokens": response.usage.input_tokens,

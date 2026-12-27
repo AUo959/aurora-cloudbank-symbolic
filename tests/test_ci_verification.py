@@ -305,6 +305,6 @@ def test_new_unresolved_fork_attempt_at_final_check_blocks_old_success():
 def test_the_wait_outlasts_the_canonical_job_it_waits_for():
     """A slow but successful CI Check must not fail the job that waits for its receipt."""
     files = workflows()
-    canonical = files['aurora-ci-minimal.yml']['jobs']['ci']['timeout-minutes'] * 60
-    waiting_job = files['k8s-deploy.yml']['jobs']['test']['timeout-minutes'] * 60
+    canonical = int(files['aurora-ci-minimal.yml']['jobs']['ci']['timeout-minutes']) * 60
+    waiting_job = int(files['k8s-deploy.yml']['jobs']['test']['timeout-minutes']) * 60
     assert canonical < ci.WAIT_SECONDS < waiting_job

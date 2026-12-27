@@ -308,7 +308,6 @@ curl -X POST https://aurora.example.com/admin/patchweaver/apply \
       "delete": ["old_key"]
     },
     "context": {
-      "agent_id": "admin_user",
       "context_tag": "config_update",
       "reason": "Update production config"
     }
@@ -337,8 +336,9 @@ Response:
 
 PatchWeaver operations are restricted to admin users:
 
-- CSRF protection required
-- Authentication token required
+- Access token for a user with the admin role required (401 without one, 403 for other roles)
+- CSRF token in the `X-CSRF-Token` header required to apply or verify
+- The audit record names the logged-in user; an `agent_id` sent in `context` is ignored
 - Rate limiting enforced (strict)
 - All operations logged with full audit trail
 

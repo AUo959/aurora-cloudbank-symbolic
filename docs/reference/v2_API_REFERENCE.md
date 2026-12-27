@@ -32,13 +32,23 @@
 
 ## Authentication
 
-All v2 endpoints support optional HTTP Bearer authentication:
+`GET` endpoints need no login. Every `POST` and `DELETE` endpoint needs an access token for a user
+whose role is above observer, and a CSRF token in its own header:
 
 ```bash
-curl -H "Authorization: Bearer YOUR_TOKEN" http://localhost:8000/api/v2/nodes
+# 1. Log in
+ACCESS_TOKEN=$(curl -s -X POST http://localhost:8000/api/auth/token \
+  -d "username=$AURORA_USER" --data-urlencode "password=$AURORA_PASSWORD" | jq -r .access_token)
+# 2. Get a CSRF token (valid for five minutes)
+CSRF_TOKEN=$(curl -s http://localhost:8000/api/csrf-token | jq -r .csrf_token)
+# 3. Send both
+curl -X POST "http://localhost:8000/api/v2/drift/observe?drift=0.002" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "X-CSRF-Token: $CSRF_TOKEN"
 ```
 
-Authentication is **optional** for read operations, **recommended** for write operations.
+Without a valid access token the answer is 401. Without a CSRF token, or as an observer, it is 403.
+The examples below leave these two headers out for brevity.
 
 ---
 

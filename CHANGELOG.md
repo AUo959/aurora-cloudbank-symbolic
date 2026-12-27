@@ -22,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The state-changing routes under `/geometric`, `/agent`, `/api/thread-bridge` and
+  `/api/v2`, plus `/sonnet4/enable`, now need a login with a role above observer
+  and an `X-CSRF-Token` header. `/admin/patchweaver` needs the admin role, and its
+  audit record names the logged-in user. The routes previously read the CSRF token
+  from the JSON body, so calls made as documented failed with 422.
+- Removing a bridge node returned 500 because of a wrong import, and a refusal by
+  the ethics gate would have been logged and then ignored. Both are fixed.
+- `/api/v2/repos/register` returned 500 after registering a repository.
 - The knowledge index job opens a pull request when the QGIA repositories change,
   instead of failing on every real update.
 - The weekly station state refresh also moves `deploy/aurora-home/canon.pin` to the

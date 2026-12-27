@@ -14,13 +14,12 @@ import os
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from fastapi.security import HTTPAuthorizationCredentials
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from src.middleware.fastapi_security import limiter, verify_csrf_token
+from src.middleware.fastapi_security import limiter
+from src.security.access import require_write
 from src.security.oauth2 import User, get_current_active_user
-from src.security.roles import Role
 
 from .assets import (
     AssetChange,
@@ -86,19 +85,6 @@ def tenant_for(username: str, namespace: str) -> str:
 def tenant_namespace(user: User, namespace: str) -> str:
     """Return the storage namespace for a caller's namespace."""
     return tenant_for(user.username, namespace)
-
-
-def require_write(
-    csrf_token: Optional[str] = Header(None, alias="X-CSRF-Token"),
-    current_user: User = Depends(get_current_active_user),
-) -> User:
-    """Require a JWT, a CSRF token, and a role that may write."""
-    if not csrf_token:
-        raise HTTPException(status_code=403, detail="Missing CSRF token")
-    verify_csrf_token(HTTPAuthorizationCredentials(scheme="Bearer", credentials=csrf_token))
-    if current_user.role == Role.OBSERVER:
-        raise HTTPException(status_code=403, detail="Observers have read-only access")
-    return current_user
 
 
 def _http_error(exc: Exception) -> HTTPException:

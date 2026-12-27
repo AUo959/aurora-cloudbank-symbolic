@@ -1,6 +1,6 @@
 """Regression: OpenAI clients must build on openai 3.x, whose HTTP layer is httpx2."""
 
-import importlib
+import importlib.util
 
 import pytest
 
@@ -14,7 +14,10 @@ def test_mesh_client_builds_with_sdk_timeout(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-used")
     import src.mesh.live_agents as live_agents
 
-    module = importlib.reload(live_agents)
+    # Load a private copy. Reloading the shared module replaces its exception class for every later test.
+    spec = importlib.util.spec_from_file_location("src.mesh.live_agents_probe", live_agents.__file__)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
     assert module._MESH_CLIENT is not None
 
 

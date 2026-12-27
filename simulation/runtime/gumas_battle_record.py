@@ -93,7 +93,7 @@ def _battle_record(**fields: Any) -> dict[str, Any]:
     })
 
 
-def _what_happened(result: Mapping[str, Any]) -> dict[str, Any]:
+def what_happened(result: Mapping[str, Any]) -> dict[str, Any]:
     outcome, losses = result["terminal_outcome"], sorted(_losses(result["sides"]).items())
     out = "; ".join(f"{side} lost {lost} of {fielded} ships" for side, (lost, fielded) in losses)
     return {
@@ -119,7 +119,7 @@ def asymmetric_battle_record(
         finished_on=finished_on,
         title=title,
         grade="evidence" if meta["evidence_grade"] and meta["mode"] == "evidence" else "exploratory",
-        what_happened=_what_happened(result),
+        what_happened=what_happened(result),
         what_decided_it={
             "basis": "engine_rule",
             "summary": _decided_summary(result["terminal_outcome"], resolution, flagships),

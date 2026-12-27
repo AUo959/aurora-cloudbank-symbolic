@@ -432,10 +432,17 @@ def resolve_asymmetric_inputs(
     *,
     mode: str = MODE_EXPLORATORY,
     doctrine_overrides: Mapping[str, str] | None = None,
+    seed_u64: int | None = None,
 ) -> AsymmetricInputs:
-    """Resolve per-side manifests, the spliced T0 and a per-side-doctrine run context."""
+    """Resolve per-side manifests, the spliced T0 and a per-side-doctrine run context.
+
+    ``seed_u64`` replaces the frozen baseline's seed and nothing else.
+    """
     scenario = copy.deepcopy(dict(scenario))
     baseline, calibration, source_set = control_documents()
+    if seed_u64 is not None:
+        baseline = copy.deepcopy(baseline)
+        baseline["determinism"]["seed_u64"] = seed_u64
     _check_scenario(scenario, baseline, mode)
     sides = scenario["sides"]
     _pin_side_authorities(source_set, sides)

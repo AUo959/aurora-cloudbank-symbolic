@@ -199,6 +199,30 @@ def _group_mean(scores: List[Optional[float]]) -> Optional[float]:
 # CORE HR MODULE
 # ============================================================================
 
+CULTURAL_CONCERN_ACTIONS: Dict[str, List[str]] = {
+    CulturalHealthMetric.PSYCHOLOGICAL_SAFETY.value: [
+        "Conduct team-wide psychological safety workshop",
+        "Increase frequency of anonymous feedback mechanisms",
+        "Review and reinforce Culture Charter principles",
+    ],
+    CulturalHealthMetric.COLLABORATION.value: [
+        "Implement cross-functional project initiatives",
+        "Schedule regular collaboration retrospectives",
+        "Recognize and celebrate collaborative achievements",
+    ],
+    CulturalHealthMetric.TRANSPARENCY.value: [
+        "Increase leadership communication frequency",
+        "Implement open decision-making processes",
+        "Create visibility into project roadmaps",
+    ],
+    CulturalHealthMetric.INNOVATION_CAPACITY.value: [
+        "Allocate dedicated innovation time (20% projects)",
+        "Reduce fear of failure through experimentation frameworks",
+        "Showcase and reward innovative thinking",
+    ],
+}
+
+
 class AuroraHRModule:
     """
     Advanced Human Resources Module for Aurora Platform
@@ -886,28 +910,13 @@ class AuroraHRModule:
     def _generate_cultural_recommendations(self, metric_scores: Dict[str, Optional[float]],
                                           concerns: List[str]) -> List[str]:
         """Generate actionable cultural improvement recommendations"""
-        recommendations = []
-        
-        if CulturalHealthMetric.PSYCHOLOGICAL_SAFETY.value in concerns:
-            recommendations.append("Conduct team-wide psychological safety workshop")
-            recommendations.append("Increase frequency of anonymous feedback mechanisms")
-            recommendations.append("Review and reinforce Culture Charter principles")
-        
-        if CulturalHealthMetric.COLLABORATION.value in concerns:
-            recommendations.append("Implement cross-functional project initiatives")
-            recommendations.append("Schedule regular collaboration retrospectives")
-            recommendations.append("Recognize and celebrate collaborative achievements")
-        
-        if CulturalHealthMetric.TRANSPARENCY.value in concerns:
-            recommendations.append("Increase leadership communication frequency")
-            recommendations.append("Implement open decision-making processes")
-            recommendations.append("Create visibility into project roadmaps")
-        
-        if CulturalHealthMetric.INNOVATION_CAPACITY.value in concerns:
-            recommendations.append("Allocate dedicated innovation time (20% projects)")
-            recommendations.append("Reduce fear of failure through experimentation frameworks")
-            recommendations.append("Showcase and reward innovative thinking")
-        
+        recommendations = [
+            action
+            for metric, actions in CULTURAL_CONCERN_ACTIONS.items()
+            if metric in concerns
+            for action in actions
+        ]
+
         unmeasured = [metric for metric, score in metric_scores.items() if score is None]
         if unmeasured:
             recommendations.append(f"Survey the crew, with consent, on: {', '.join(unmeasured)}")

@@ -49,9 +49,9 @@
                 </div>
                 <button type="button" class="quiet" id="hail">Hail</button>
             </div>
-            <ol id="feed" class="feed" aria-live="polite" tabindex="0" aria-label="Messages"></ol>
+            <ol id="feed" class="feed" aria-live="polite" aria-label="Messages"></ol>
             <form id="composer" class="composer">
-                <p id="notice" role="status"></p>
+                <output id="notice"></output>
                 <label class="sr" for="text">Message</label>
                 <textarea id="text" rows="3" maxlength="4000" placeholder="Write a message, or {{@mesh ::: message}} for everyone. /help lists commands."></textarea>
                 <div class="composer-row">

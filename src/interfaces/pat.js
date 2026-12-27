@@ -7,14 +7,16 @@ const HELP = '/switch name, /mesh message, /aurora message, /arbitrate reason, /
 const REFRESH_MS = 3000;
 
 class Terminal {
+    me = null;
+    people = [];
+    line = null;
+    drawn = {};
+    hailed = new Set();
+    pending = null;
+
     constructor() {
         this.login = new MeshLogin($('loginForm'));
-        this.me = null;
-        this.people = [];
-        this.line = null;
-        this.drawn = {};
-        this.hailed = new Set();
-        this.pending = null;
+        $('feed').tabIndex = 0; // The feed scrolls, so it must be reachable by keyboard.
         this.bind();
     }
 
@@ -28,9 +30,9 @@ class Terminal {
         $('signOut').addEventListener('click', () => this.login.signOut());
         $('openDesign').addEventListener('click', () => this.openDesign());
         $('closeDesign').addEventListener('click', () => $('design').close());
-        $('designForm').addEventListener('submit', (event) => { event.preventDefault(); this.saveDesign(); });
+        $('designForm').addEventListener('submit', (event) => { event.preventDefault(); void this.saveDesign(); });
         $('closeReason').addEventListener('click', () => $('reason').close());
-        $('reasonForm').addEventListener('submit', (event) => { event.preventDefault(); this.confirmControl(); });
+        $('reasonForm').addEventListener('submit', (event) => { event.preventDefault(); void this.confirmControl(); });
         $('presence').addEventListener('change', (event) => this.attempt(() => this.setPresence(event.target.value)));
         document.querySelectorAll('.tabs button').forEach((tab) => {
             tab.addEventListener('click', () => this.show(tab.dataset.tab));
@@ -47,7 +49,7 @@ class Terminal {
         this.line = { kind: 'person', id: this.me.active_line.terminal_id, name: this.me.active_line.display_name };
         this.applyDesign(this.me.preferences);
         await this.refresh();
-        setInterval(() => { if (!document.hidden) { this.refresh(); } }, REFRESH_MS);
+        setInterval(() => { if (!document.hidden) { void this.refresh(); } }, REFRESH_MS);
     }
 
     async attempt(work) {
@@ -120,7 +122,7 @@ class Terminal {
         this.pending = null;
         this.notify('');
         this.show('talk');
-        this.refresh();
+        void this.refresh();
         $('text').focus();
     }
 
@@ -283,7 +285,7 @@ class Terminal {
     submit() {
         const text = $('text').value.trim();
         if (!text) { return; }
-        this.attempt(async () => {
+        void this.attempt(async () => {
             if (text.startsWith('/')) {
                 await this.command(text);
             } else if (this.pending && !text.startsWith('{{')) {
@@ -297,7 +299,10 @@ class Terminal {
     }
 
     async send(text, extra = {}) {
-        const line = text.startsWith('{{') ? {} : this.line.kind === 'channel' ? { channel: this.line.id } : { to: this.line.id };
+        let line = {};
+        if (!text.startsWith('{{')) {
+            line = this.line.kind === 'channel' ? { channel: this.line.id } : { to: this.line.id };
+        }
         const sent = await this.login.request('/api/pat/messages', 'POST', {
             text, ...line, priority: $('priority').value, request_class: $('requestClass').value,
             via_aurora: $('viaAurora').checked, request_id: crypto.randomUUID?.() || `${Date.now()}`, ...extra,
@@ -384,4 +389,4 @@ class Terminal {
     }
 }
 
-new Terminal().start();
+new Terminal().start().catch((error) => { $('ownerMeta').textContent = error.message; });

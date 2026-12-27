@@ -75,4 +75,5 @@ No message, request class, alias or sender label grants authority to act.
 - The page refreshes every three seconds.
 - Hailing plays a tone. There is no voice.
 - Location services from the 2025 designs are not built, because no location source exists.
-- A message whose live answer was in progress when the server stopped stays `delivered`.
+- A message whose live answer was in progress when the server stopped, or when the cutoff was engaged, stays
+  `delivered`. Send it again to ask again.

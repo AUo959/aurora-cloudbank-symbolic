@@ -601,6 +601,7 @@ class MeshRuntime:
 
             self._check_traffic_gate()
             reply_text, mode, trace_detail = await self._generate_reply(manifest, request.content, channel_id)
+            self._check_traffic_gate()  # A cutoff may have been engaged while the reply was being written.
             await self._record_event(
                 "trace_update",
                 message_id=message_id,

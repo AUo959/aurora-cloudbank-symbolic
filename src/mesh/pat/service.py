@@ -277,7 +277,8 @@ class PatService:
             return ""
         recipient = self.directory.get(record["delivery"]["recipient_terminal"])
         aurora = self.directory.aurora().terminal_id
-        about_arbitration = message["content"].startswith("Arbitration required:")
+        calls_arbitration = message["content"].startswith("Arbitration required:")
+        about_arbitration = message["channel"] == MESH_CHANNEL and calls_arbitration
         if stillness and not about_arbitration and aurora not in (message["sender_terminal"], recipient.terminal_id):
             return "stillness: arbitration is open"
         if saved.get(recipient.terminal_id, recipient.default_availability) == Availability.DND.value:
@@ -349,7 +350,7 @@ class PatService:
     def _history_for(self, message: Dict[str, Any], recipient: Terminal) -> List[Dict[str, Any]]:
         """Return only the thread this message belongs to, never another conversation."""
         if message["channel"]:
-            items = self.store.channel_messages(message["channel"], 12)
+            items = self.store.channel_messages(message["channel"], recipient.terminal_id, 12)
         else:
             items = self.store.conversation(message["sender_terminal"], recipient.terminal_id)
         return [item for item in items if item["message_id"] != message["message_id"]]
@@ -452,7 +453,7 @@ class PatService:
         if channel not in self.directory.channels_for(terminal):
             raise NotPermittedError(f"This terminal is not a member of '{channel}'.")
         self.release_held()
-        return self.store.channel_messages(channel, limit)
+        return self.store.channel_messages(channel, terminal.terminal_id, limit)
 
     def conversation(self, terminal: Terminal, other: str, limit: int = 100) -> List[Dict[str, Any]]:
         """Return this terminal's direct line with one other terminal."""

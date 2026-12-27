@@ -2,16 +2,17 @@
 'use strict';
 
 class MeshLogin {
+    token = sessionStorage.getItem('mesh-token') || '';
+    csrf = '';
+    csrfExpires = 0;
+    waiting = [];
+
     constructor(form) {
         this.form = form;
         this.error = form.querySelector('[data-error]');
-        this.token = sessionStorage.getItem('mesh-token') || '';
-        this.csrf = '';
-        this.csrfExpires = 0;
-        this.waiting = [];
         form.addEventListener('submit', (event) => {
             event.preventDefault();
-            this.submit();
+            this.submit().catch((error) => { this.error.textContent = `Login did not go through: ${error.message}`; });
         });
     }
 

@@ -373,3 +373,22 @@ def test_state_survives_a_restart(pat, tmp_path):
     CHECK.assertEqual(state_of(again, message, "Ira Menon"), "queued")
     CHECK.assertEqual(again.preferences(ira).theme, "celestial")
     again.store.close()
+
+
+def test_a_channel_shows_only_what_reached_the_reader(pat):
+    """A message held by stillness or DND stays out of the member's channel view and thread context."""
+    pilot, olivia = pat.directory.pilot, pat.directory.resolve("Olivia")[0]
+    pat.set_availability(olivia, Availability.DND)
+    pat.send(pilot, SendRequest(text="{{@#crew_lounge ::: Tea is on}}"))
+    CHECK.assertEqual(len(pat.channel_feed(pilot, "#crew_lounge")), 1)
+    CHECK.assertEqual(pat.channel_feed(olivia, "#crew_lounge"), [])
+    pat.set_availability(olivia, Availability.AVAILABLE)
+    CHECK.assertEqual(len(pat.channel_feed(olivia, "#crew_lounge")), 1)
+
+
+def test_wording_a_private_message_as_arbitration_does_not_pass_stillness(pat):
+    """Only a real arbitration call to the whole mesh moves during stillness."""
+    pilot = pat.directory.pilot
+    pat.send(pilot, SendRequest(text="{{@mesh ::: Arbitration required: docking order}}"))
+    sent = pat.send(pilot, SendRequest(text="{{@Olivia ::: Arbitration required: not really}}"))
+    CHECK.assertEqual(sent[0]["deliveries"][0]["state"], "queued")

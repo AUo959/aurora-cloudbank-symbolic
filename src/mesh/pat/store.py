@@ -276,12 +276,13 @@ class PatStore:
         )
         return [json.loads(row["body_json"]) for row in rows]
 
-    def channel_messages(self, channel: str, limit: int = 100) -> List[Dict[str, Any]]:
-        """Return a group channel's messages in the order they were sent."""
+    def channel_messages(self, channel: str, reader: str, limit: int = 100) -> List[Dict[str, Any]]:
+        """Return a group channel's messages that reached the reader or that they sent, oldest first."""
         rows = self._all(
-            "SELECT body_json FROM (SELECT seq, body_json FROM pat_messages WHERE channel = ? "
-            "ORDER BY seq DESC LIMIT ?) ORDER BY seq",
-            (channel, limit),
+            "SELECT body_json FROM (SELECT m.seq, m.body_json FROM pat_messages m WHERE m.channel = ? "
+            "AND (m.sender_terminal = ? OR EXISTS (SELECT 1 FROM pat_deliveries d WHERE d.message_id = m.message_id "
+            "AND d.recipient_terminal = ? AND d.delivered_at IS NOT NULL)) ORDER BY m.seq DESC LIMIT ?) ORDER BY seq",
+            (channel, reader, reader, limit),
         )
         return [json.loads(row["body_json"]) for row in rows]
 

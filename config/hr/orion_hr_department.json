@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "department_id": "ORION.STATION.HUMAN_RESOURCES",
+  "layer": "L1",
+  "projection_role": "runtime_projection_non_authoritative",
+  "canon_source": "AUo959/CanonRec@366d9a4bd3b61fe184a3a8ac3dff507ea1bf43cb:canon/L1/station/HUMAN_RESOURCES.md",
+  "address": "aurora.hr.query",
+  "mission": "To cultivate a psychologically safe, structurally resilient, and ethically grounded simulation environment through proactive onboarding, interpersonal systems design, and culture maintenance.",
+  "decides": {
+    "entity_id": "ORION.ENTITY.0001",
+    "name": "Alex Thorne"
+  },
+  "posts": [
+    {
+      "entity_id": "ORION.ENTITY.0016",
+      "name": "Helena Vu",
+      "title": "Director",
+      "mesh_agent": "helena_vu"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0056",
+      "name": "Tomas Erien",
+      "title": "Organizational Architect",
+      "mesh_agent": "tomas_erien"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0057",
+      "name": "Marla Osei",
+      "title": "Onboarding & Cultural Immersion Specialist",
+      "mesh_agent": "marla_osei"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0058",
+      "name": "Lior Venn",
+      "title": "Interpersonal Systems Mediator",
+      "mesh_agent": "lior_venn"
+    }
+  ],
+  "functions": {
+    "workforce": {
+      "lead": "ORION.ENTITY.0016",
+      "does": "Track workload and forecast when the station needs people or new departments, with Aurora."
+    },
+    "strategy_session": {
+      "lead": "ORION.ENTITY.0016",
+      "does": "Hold a live session with the Pilot on whom to hire and which departments to grow, ending in a Role-Need Matrix."
+    },
+    "recruitment": {
+      "lead": "ORION.ENTITY.0016",
+      "does": "Recruit, or reassign people already aboard."
+    },
+    "org_map": {
+      "lead": "ORION.ENTITY.0056",
+      "does": "Map teams, how they connect and where the structure is thin."
+    },
+    "onboarding": {
+      "lead": "ORION.ENTITY.0057",
+      "does": "Bring new crew aboard, from pre-arrival to mastery."
+    },
+    "mediation": {
+      "lead": "ORION.ENTITY.0058",
+      "does": "Mediate conflict between people, and between crew and AI systems."
+    },
+    "culture": {
+      "lead": "ORION.ENTITY.0016",
+      "does": "Look after crew welfare and culture, with Medical."
+    }
+  },
+  "limits": [
+    "HR recommends and Alex Thorne decides.",
+    "Station command, security and ethics outrank HR.",
+    "HR does not invent people.",
+    "Crew welfare is reported as patterns, never as a score on a person, unless that person agreed to it.",
+    "What has not been measured is reported as unmeasured."
+  ],
+  "charter": {
+    "values": [
+      "approachability",
+      "respectful_hierarchy",
+      "collaboration_over_competition",
+      "transparency",
+      "synergy"
+    ],
+    "opening_line": "Let us strive to be like water — adaptable, resilient, and always in motion."
+  },
+  "onboarding": {
+    "source": "modules/hr/aurora_hr_module_advanced_v3.py (Helios, 2025-11): design policy, not canon",
+    "advance_at": 0.8,
+    "phases": [
+      {
+        "id": "pre_arrival",
+        "tasks": [
+          "Complete HR paperwork and documentation",
+          "Review Culture Charter",
+          "Complete security and access setup",
+          "Schedule first day orientation",
+          "Receive welcome package and team directory"
+        ]
+      },
+      {
+        "id": "orientation",
+        "tasks": [
+          "Complete system access training",
+          "Meet with HR Director Helena Vu",
+          "Shadow buddy for first week",
+          "Review department mission and goals",
+          "Attend team introduction meeting",
+          "Complete Aurora Platform overview training"
+        ]
+      },
+      {
+        "id": "integration",
+        "tasks": [
+          "Lead first small project or task",
+          "Participate in cross-department collaboration",
+          "Complete technical skill assessments",
+          "30-day check-in with manager",
+          "Provide feedback on onboarding experience"
+        ]
+      },
+      {
+        "id": "autonomy",
+        "tasks": [
+          "Own significant project component",
+          "Mentor another team member",
+          "Contribute to department planning",
+          "60-day performance review",
+          "Begin specialization path planning"
+        ]
+      },
+      {
+        "id": "mastery",
+        "tasks": [
+          "Full project ownership",
+          "Participate in strategic planning",
+          "Eligible for buddy assignment",
+          "90-day onboarding completion review",
+          "Recognition and celebration"
+        ]
+      }
+    ]
+  },
+  "mediation": {
+    "source": "modules/hr/aurora_hr_module_advanced_v3.py (Helios, 2025-11): design policy, not canon",
+    "escalate_after_hours": 24,
+    "severities": {
+      "1": "minor",
+      "2": "moderate",
+      "3": "significant",
+      "4": "critical"
+    }
+  },
+  "culture_survey": {
+    "minimum_group": 5,
+    "minimum_group_source": "modules/hr/consent/store.py K_ANONYMITY_THRESHOLD",
+    "concern_below": 0.6,
+    "concern_source": "modules/hr/aurora_hr_module_advanced_v3.py (Helios, 2025-11): design policy, not canon"
+  },
+  "unknown": [
+    "deck and compartment",
+    "station clearance of the director and staff",
+    "authorized headcount beyond the four posts",
+    "whether the Station Administration team in the crew manifest belongs to HR",
+    "whether Elian Marr has come aboard"
+  ]
+}

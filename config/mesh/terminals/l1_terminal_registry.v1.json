@@ -126,6 +126,142 @@
     },
     {
       "aliases": [
+        "l1.tomas_erien.term",
+        "personal_access_terminal:tomas_erien"
+      ],
+      "canon_authority": "reference",
+      "canon_entity_id": "ORION.ENTITY.0056",
+      "canon_layer": "L1",
+      "canon_preferred_name": "Tomas Erien",
+      "canon_source": "CanonRec:canon/L1/characters/ORION.ENTITY.0056__tomas-erien.md",
+      "canon_type": "Human",
+      "l1_station_layer": "L1",
+      "mesh_route": {
+        "channel_id": "private:crew:tomas_erien",
+        "owner_agent_id": "tomas_erien",
+        "routable": true,
+        "route_kind": "mesh_agent"
+      },
+      "owner_agent_id": "tomas_erien",
+      "owner_class": "human_l1",
+      "owner_display_name": "Tomas Erien",
+      "source_pointers": [
+        "CanonRec:canon/L1/characters/ORION.ENTITY.0056__tomas-erien.md",
+        "config/mesh/agents/tomas_erien.json"
+      ],
+      "station_context": {
+        "role_or_function": "Organizational Architect",
+        "source_posture": "source_pointer_only_not_canon_promotion",
+        "source_refs": "ORION.ENTITY.0056"
+      },
+      "terminal_id": "l1_tomas_erien_terminal",
+      "terminal_namespace": "l1.tomas_erien.term",
+      "terminal_type": "crew"
+    },
+    {
+      "aliases": [
+        "l1.marla_osei.term",
+        "personal_access_terminal:marla_osei"
+      ],
+      "canon_authority": "reference",
+      "canon_entity_id": "ORION.ENTITY.0057",
+      "canon_layer": "L1",
+      "canon_preferred_name": "Marla Osei",
+      "canon_source": "CanonRec:canon/L1/characters/ORION.ENTITY.0057__marla-osei.md",
+      "canon_type": "Human",
+      "l1_station_layer": "L1",
+      "mesh_route": {
+        "channel_id": "private:crew:marla_osei",
+        "owner_agent_id": "marla_osei",
+        "routable": true,
+        "route_kind": "mesh_agent"
+      },
+      "owner_agent_id": "marla_osei",
+      "owner_class": "human_l1",
+      "owner_display_name": "Marla Osei",
+      "source_pointers": [
+        "CanonRec:canon/L1/characters/ORION.ENTITY.0057__marla-osei.md",
+        "config/mesh/agents/marla_osei.json"
+      ],
+      "station_context": {
+        "role_or_function": "Onboarding & Cultural Immersion Specialist",
+        "source_posture": "source_pointer_only_not_canon_promotion",
+        "source_refs": "ORION.ENTITY.0057"
+      },
+      "terminal_id": "l1_marla_osei_terminal",
+      "terminal_namespace": "l1.marla_osei.term",
+      "terminal_type": "crew"
+    },
+    {
+      "aliases": [
+        "l1.lior_venn.term",
+        "personal_access_terminal:lior_venn"
+      ],
+      "canon_authority": "reference",
+      "canon_entity_id": "ORION.ENTITY.0058",
+      "canon_layer": "L1",
+      "canon_preferred_name": "Lior Venn",
+      "canon_source": "CanonRec:canon/L1/characters/ORION.ENTITY.0058__lior-venn.md",
+      "canon_type": "Human",
+      "l1_station_layer": "L1",
+      "mesh_route": {
+        "channel_id": "private:crew:lior_venn",
+        "owner_agent_id": "lior_venn",
+        "routable": true,
+        "route_kind": "mesh_agent"
+      },
+      "owner_agent_id": "lior_venn",
+      "owner_class": "human_l1",
+      "owner_display_name": "Lior Venn",
+      "source_pointers": [
+        "CanonRec:canon/L1/characters/ORION.ENTITY.0058__lior-venn.md",
+        "config/mesh/agents/lior_venn.json"
+      ],
+      "station_context": {
+        "role_or_function": "Interpersonal Systems Mediator",
+        "source_posture": "source_pointer_only_not_canon_promotion",
+        "source_refs": "ORION.ENTITY.0058"
+      },
+      "terminal_id": "l1_lior_venn_terminal",
+      "terminal_namespace": "l1.lior_venn.term",
+      "terminal_type": "crew"
+    },
+    {
+      "aliases": [
+        "l1.elian_marr.term",
+        "personal_access_terminal:elian_marr"
+      ],
+      "canon_authority": "reference",
+      "canon_entity_id": "ORION.ENTITY.0059",
+      "canon_layer": "L1",
+      "canon_preferred_name": "Lt. Commander Elian Marr",
+      "canon_source": "CanonRec:canon/L1/characters/ORION.ENTITY.0059__elian-marr.md",
+      "canon_type": "Human",
+      "l1_station_layer": "L1",
+      "mesh_route": {
+        "channel_id": "private:crew:elian_marr",
+        "owner_agent_id": "elian_marr",
+        "routable": true,
+        "route_kind": "mesh_agent"
+      },
+      "owner_agent_id": "elian_marr",
+      "owner_class": "human_l1",
+      "owner_display_name": "Elian Marr",
+      "source_pointers": [
+        "CanonRec:canon/L1/characters/ORION.ENTITY.0059__elian-marr.md",
+        "config/mesh/agents/elian_marr.json"
+      ],
+      "station_context": {
+        "role_or_function": "Enforcement Systems Archivist",
+        "source_posture": "source_pointer_only_not_canon_promotion",
+        "source_refs": "ORION.ENTITY.0059"
+      },
+      "terminal_id": "l1_elian_marr_terminal",
+      "terminal_namespace": "l1.elian_marr.term",
+      "terminal_type": "crew"
+    },
+    {
+      "aliases": [
         "cross_domain_r_d.amina.term",
         "l1.amina_velin.term",
         "personal_access_terminal:amina_velin"

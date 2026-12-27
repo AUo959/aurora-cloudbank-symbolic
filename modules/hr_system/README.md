@@ -68,17 +68,9 @@ from modules.hr_system.core.staffing_analyzer import StaffingAnalyzer
 
 analyzer = StaffingAnalyzer()
 needs = analyzer.analyze_department_needs("Security")
-# Returns: {
-#   "department": "Security",
-#   "current_staff": 15,
-#   "recommended_staff": 18,
-#   "gap_analysis": {
-#     "cybersecurity_specialists": 3,
-#     "physical_security": 0
-#   },
-#   "priority": "HIGH",
-#   "rationale": "Phase 2 security sprint requires additional capacity"
-# }
+# current_staff counts canon records whose division or role mentions Security.
+# Without readings, priority is "unmeasured" and no change is recommended.
+# Pass readings=[DepartmentReading(...)] from modules.hr.department to get a need.
 ```
 
 ### 2. Character Generator
@@ -274,7 +266,7 @@ crew_member = {
 hr_metrics = {
     "staffing": {
         "current_human_crew_complement": None,  # Unknown; see config/l1_population_model.json
-        "identified_human_records": 42,
+        "identified_human_records": 46,
         "crew_capacity": 250,
         "departments": {
             "Operations": "12/30",
@@ -359,14 +351,15 @@ curl -X POST http://localhost:8000/hr/generate-candidate \
 
 ## 📝 Development Notes
 
-**Current Status:** 🚧 MODULE INITIALIZATION
+**Current Status:** The staffing analyzer and organizational intelligence read crew records and measured workload
+through `modules/hr/department`. The character generator writes candidates, never crew: a person joins Orion only through
+a CanonRec record. Helena Vu holds the HR post, so there is no Chief HR Officer vacancy.
 
 **Next Steps:**
-1. Implement core classes (StaffingAnalyzer, CharacterGenerator)
+1. Feed measured workload to the staffing analyzer
 2. Create API routes and schemas
-3. Generate initial candidate pool for Chief HR Officer
-4. Create Commander review interface
-5. Integrate with simulation state
+3. Create Commander review interface
+4. Integrate with simulation state
 
 **Dependencies:**
 - `modules/aumemmanager` - Memory allocation for crew profiles

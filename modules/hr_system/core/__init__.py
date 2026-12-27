@@ -15,17 +15,11 @@ from .character_generator import (
     ExperienceLevel,
     Department
 )
-from .staffing_analyzer import (
-    StaffingAnalyzer,
-    StaffingMetrics,
-    StaffingRecommendation
-)
+from .staffing_analyzer import StaffingAnalyzer
 
 __all__ = [
     "CharacterGenerator",
     "StaffingAnalyzer",
-    "StaffingMetrics",
-    "StaffingRecommendation",
     "CharacterProfile",
     "QuantumProfile",
     "Rank",

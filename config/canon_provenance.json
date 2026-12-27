@@ -26,7 +26,7 @@
       "canonrec_path": "canon/L1/station/ORION_STATION_CANONICAL_STAFF_REGISTRY.json",
       "canonrec_sha256": "4cc8bf4f808f68e1c4e3e505d32c15bf7c92959fd09a9d419e6c6254e848542d",
       "cloudbank_path": "ORION_STATION_CANONICAL_STAFF_REGISTRY.json",
-      "cloudbank_sha256": "364d6cd1763d38b8b9f7f06ff170b53da84af1239535e9eeaed98592d7d574e1",
+      "cloudbank_sha256": "08a2dcdc5ccb52cee9204982219db417367979c64b9dafbe2bb78e48ce0b4c61",
       "cloudbank_role": "runtime_projection_non_authoritative",
       "conflict_policy": "CanonRec controls canon authority. A differing CloudBank projection must not override CanonRec; CloudBank-only details remain provenance-labeled runtime/reference data until traced or promoted through canon review."
     },
@@ -41,7 +41,7 @@
       "supporting_canonrec_path": "canon/L1/station/POWERED_WATCH_AND_GROUND_SEGMENT.md",
       "supporting_canonrec_sha256": "710eceefc5c09f17864ea845469d7d6725d19ed4cf560108dcb542e4a2d1bc4c",
       "cloudbank_path": "config/l1_runtime_baseline.json",
-      "cloudbank_sha256": "803efda795b69c52195658e9355fc689ddc96a8a189184dbe32aa144d169dd83",
+      "cloudbank_sha256": "7548205af602233f02446e42e163e797f5b6d32dc048d5b0c927431f1faf59e3",
       "cloudbank_role": "runtime_projection_non_authoritative",
       "resolved_claim": "Orion Station is stationed at a Lagrange point in real space.",
       "remaining_uncertainty": "Exact libration point, primary-body system, range, and exact one-way light-time remain unresolved."

@@ -1,5 +1,9 @@
 # 🎖️ CHIEF HUMAN RESOURCES OFFICER - CANDIDATE POOL
 
+> **Superseded, 2026-12-27.** This post was never vacant. Helena Vu (ORION.ENTITY.0016) has directed Human Resources since
+> 2025-04-01. The five people below were generated as candidates, were never hired and are not Orion crew. See CanonRec
+> `canon/L1/station/HUMAN_RESOURCES.md` and `docs/modules/hr/ORION_HR_DEPARTMENT.md`. Kept as a historical record.
+
 **Position:** Chief Human Resources Officer  
 **Rank:** Lieutenant Commander  
 **Department:** Human Resources (New Department)  

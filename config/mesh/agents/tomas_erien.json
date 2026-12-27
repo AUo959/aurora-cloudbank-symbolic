@@ -1,0 +1,35 @@
+{
+  "aliases": [
+    "tomas erien",
+    "erien"
+  ],
+  "channels": [
+    "private:crew:tomas_erien",
+    "#crew_lounge"
+  ],
+  "continuity_log_file": "",
+  "default_channel": "private:crew:tomas_erien",
+  "display_name": "Tomas Erien",
+  "execution_mode": "live_llm",
+  "id": "tomas_erien",
+  "instruction_profile_file": "",
+  "memory_files": [
+    "config/mesh/memory/tomas_erien.md"
+  ],
+  "model_profile": {
+    "max_output_tokens": 220,
+    "model": "gpt-6-luna",
+    "reasoning_effort": "none",
+    "provider": "openai",
+    "temperature": 0.4
+  },
+  "response_policy": {
+    "fallback_to_deterministic": true,
+    "signature": "Tomas Erien",
+    "style": "adaptive"
+  },
+  "tool_bindings": [],
+  "typing_profile": {
+    "delay_ms": 500
+  }
+}

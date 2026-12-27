@@ -3,11 +3,11 @@
   "purpose": "Pinned index of CanonRec L1 character records. tests/test_canon_l1_roster_coverage.py checks that every entry has a row in ORION_STATION_CANONICAL_STAFF_REGISTRY.json and a mesh agent.",
   "authority": {
     "repository": "AUo959/CanonRec",
-    "revision": "dbd1318cda5cbcbb4e794b6559ae8c4a3c1e0c41",
+    "revision": "366d9a4bd3b61fe184a3a8ac3dff507ea1bf43cb",
     "source_dir": "canon/L1/characters"
   },
   "regenerate": "Run scripts/build_canon_l1_index.py against a CanonRec checkout at a newer revision when CanonRec admits, renames or retires an L1 character, or changes a record's status.",
-  "count": 42,
+  "count": 46,
   "characters": [
     {
       "entity_id": "ORION.ENTITY.0001",
@@ -183,7 +183,7 @@
       "certainty": "CANON_PROMOTE",
       "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0016__helena-vu.md",
-      "git_blob_sha1": "943972fd50a5a8ef456a3b1192c99c4d7194e873"
+      "git_blob_sha1": "4e815f75cc416fdd5e76732a360b8e8a5140c4fe"
     },
     {
       "entity_id": "ORION.ENTITY.0017",
@@ -447,7 +447,7 @@
       "certainty": "CANON_PROMOTE",
       "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0040__varya-lin.md",
-      "git_blob_sha1": "f279aa63b0ccdcc11481b45b28f15cd9a063e83a"
+      "git_blob_sha1": "7d669238cd1083452d853be28cda92ac72b11fd4"
     },
     {
       "entity_id": "ORION.ENTITY.0041",
@@ -470,6 +470,50 @@
       "record_status": "CONFIRMED",
       "canonrec_path": "canon/L1/characters/ORION.ENTITY.0055__amelia-rivers.md",
       "git_blob_sha1": "776f9a3f39defcf584994ece0db8ffcb84751aa7"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0056",
+      "name": "Tomas Erien",
+      "display_name": "Tomas Erien",
+      "role": "Organizational Architect",
+      "division": "Command & Ethics",
+      "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0056__tomas-erien.md",
+      "git_blob_sha1": "886a31c8bb0d844fc8b55a1d575a8e341754cf9a"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0057",
+      "name": "Marla Osei",
+      "display_name": "Marla Osei",
+      "role": "Onboarding & Cultural Immersion Specialist",
+      "division": "Command & Ethics",
+      "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0057__marla-osei.md",
+      "git_blob_sha1": "2d9dfe38076b39c40e6a8a90fe3ba6a06814325d"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0058",
+      "name": "Lior Venn",
+      "display_name": "Lior Venn",
+      "role": "Interpersonal Systems Mediator",
+      "division": "Command & Ethics",
+      "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0058__lior-venn.md",
+      "git_blob_sha1": "d1db4a4b604a79f53d4ea823534fd6bffde3baae"
+    },
+    {
+      "entity_id": "ORION.ENTITY.0059",
+      "name": "Lt. Commander Elian Marr",
+      "display_name": "Elian Marr",
+      "role": "Enforcement Systems Archivist",
+      "division": "Research & Simulation",
+      "certainty": "CANON_PROMOTE",
+      "record_status": "CONFIRMED",
+      "canonrec_path": "canon/L1/characters/ORION.ENTITY.0059__elian-marr.md",
+      "git_blob_sha1": "53d756fc8c6ca7e8740364a7fabaffaa484904e9"
     }
   ]
 }

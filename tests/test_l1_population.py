@@ -69,7 +69,7 @@ def _post(number: int = 1, **changes) -> StaffingDemand:
 def test_counts_come_from_the_records(sources):
     counts = population.derive_counts(sources)
     assert counts["identified_human_records"] == len(sources["registry"]["human_staff"])
-    assert counts["persona_resolved_humans"] + counts["partially_resolved_humans"] == 42
+    assert counts["persona_resolved_humans"] + counts["partially_resolved_humans"] == 46
     assert counts["partially_resolved_humans"] == 6
     assert population.baseline_disagreements(BASELINE["population"], counts) == []
 
@@ -127,7 +127,7 @@ def test_station_state_publishes_the_derived_counts(sources):
 def test_complement_of_81_with_a_smaller_named_subset():
     snapshot = _snapshot(current_human_crew_complement=81)
     snapshot.validate()
-    assert snapshot.unresolved_or_background_crew == 39
+    assert snapshot.unresolved_or_background_crew == 35
     assert snapshot.persona_resolved_humans < snapshot.identified_human_records < 81
 
 
@@ -143,8 +143,8 @@ def test_impossible_counts_are_refused(changes):
 def test_unnamed_crew_cover_a_requirement_as_counts_only():
     runtime = _runtime(_snapshot(current_human_crew_complement=81))
     report = runtime.staffing_coverage({"Engineering": 30, "Medical": 20}, {"Engineering": 5, "Medical": 1})
-    assert report.filled_by_background == {"Engineering": 25, "Medical": 14}
-    assert report.uncovered == {"Engineering": 0, "Medical": 5}
+    assert report.filled_by_background == {"Engineering": 25, "Medical": 10}
+    assert report.uncovered == {"Engineering": 0, "Medical": 9}
     assert runtime.state.staffing.personnel == {}
 
 
@@ -171,7 +171,7 @@ def test_noticing_someone_does_not_add_them_to_the_station(tmp_path):
 
 
 def test_noticed_crew_are_not_counted_twice():
-    runtime = _runtime(_snapshot(current_human_crew_complement=44))
+    runtime = _runtime(_snapshot(current_human_crew_complement=48))
     runtime.identify_background_crew(_post(), receipt=_receipt("notice-1"))
     report = runtime.staffing_coverage({"Engineering": 5}, {})
     assert report.filled_by_identified == {"Engineering": 1}
@@ -179,7 +179,7 @@ def test_noticed_crew_are_not_counted_twice():
 
 
 def test_no_more_people_are_found_than_the_station_holds():
-    runtime = _runtime(_snapshot(current_human_crew_complement=43))
+    runtime = _runtime(_snapshot(current_human_crew_complement=47))
     runtime.identify_background_crew(_post(1), receipt=_receipt("notice-1"))
     with pytest.raises(ValueError, match="no unidentified crew remain"):
         runtime.identify_background_crew(_post(2), receipt=_receipt("notice-2"))

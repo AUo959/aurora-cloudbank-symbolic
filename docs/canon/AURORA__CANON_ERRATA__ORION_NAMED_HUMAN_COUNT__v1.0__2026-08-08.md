@@ -96,5 +96,8 @@ identified_human_records = 42
 missing_named_human_claim = false
 ```
 
+Update, 2026-12-27: the count is now **46**. CanonRec PR #46 added ORION.ENTITY.0056 to 0059 (three Human Resources staff
+and Lt. Commander Elian Marr, who was in pre-arrival when last recorded).
+
 The rest of this erratum stands: 36 remains a retired Phase-1 off-by-one, and the
 named-record count still says nothing about the station's total crew complement.

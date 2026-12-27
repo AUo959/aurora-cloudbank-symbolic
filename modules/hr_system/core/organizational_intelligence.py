@@ -7,14 +7,14 @@ Ethics: Picard_Delta_3
 DLP: CONFIDENTIAL
 
 Capacity planning and organizational intelligence derived from staffing analysis.
-Provides a unified view of org-wide and per-department staffing health.
+Capacity here is the number of people on record. Utilization stays None until workload is measured.
 """
 
 from datetime import datetime, UTC
 from typing import Any, Dict, List, Optional
 import logging
 
-from .staffing_analyzer import StaffingAnalyzer
+from .staffing_analyzer import UNMEASURED, StaffingAnalyzer
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +82,8 @@ class OrganizationalIntelligence:
         current = result["current_staff"]
         recommended = result["recommended_staff"]
         gap = recommended - current
-        trajectory = _infer_growth_trajectory(gap, max(1, recommended))
+        unmeasured = result["priority"] == UNMEASURED
+        trajectory = "unknown" if unmeasured else _infer_growth_trajectory(gap, max(1, recommended))
 
         logger.info(
             "OrganizationalIntelligence: department=%s current=%d recommended=%d",
@@ -95,7 +96,7 @@ class OrganizationalIntelligence:
             "departments": [department],
             "total_capacity": recommended,
             "current_staff": current,
-            "current_utilization": round(current / max(1, recommended), 4),
+            "current_utilization": None,
             "total_gap": gap,
             "gap_analysis": result.get("gap_analysis", {}),
             "priority": result.get("priority"),
@@ -107,10 +108,9 @@ class OrganizationalIntelligence:
 
     def _org_analysis(self, context_tag: str, timestamp: str) -> Dict[str, Any]:
         summary = self._analyzer.get_organization_summary()
-        dept_names = [d.title() for d in self._analyzer.get_department_list()]
+        dept_names = self._analyzer.get_department_list()
         total_capacity = summary["total_recommended_staff"]
         total_gap = summary["total_gap"]
-        trajectory = _infer_growth_trajectory(total_gap, max(1, total_capacity))
 
         logger.info(
             "OrganizationalIntelligence: org-wide total_current=%d total_recommended=%d",
@@ -122,12 +122,10 @@ class OrganizationalIntelligence:
             "departments": dept_names,
             "total_capacity": total_capacity,
             "current_staff": summary["total_current_staff"],
-            "current_utilization": round(
-                summary["organization_capacity_utilization"] / 100, 4
-            ),
+            "current_utilization": summary["organization_capacity_utilization"],
             "total_gap": total_gap,
             "high_priority_departments": summary["high_priority_departments"],
-            "growth_trajectory": trajectory,
+            "growth_trajectory": "unknown",
             "context_tag": context_tag,
             "timestamp": timestamp,
         }

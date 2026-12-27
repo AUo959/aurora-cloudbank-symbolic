@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   own private project. See `deploy/mesh/README.md`.
 - Crew on the hosted mesh can answer on Vercel Token Pass credit alone (`MESH_TOKEN_PASS_MODEL`, off by
   default), keeping part of it back for Aurora's backup voice.
+- Crew on the mesh remember the simulated station hours they worked: what they did, and with whom. The weekly
+  station refresh brings in new hours from ORIONCORE.
 - GUMAS run records: a finished battle leaves a short account of what happened, what decided it
   and how to replay it. Aurora's awareness loop notices each new one, including runs that reach
   main after the last deploy. See `simulation/runs/gumas/records/README.md`.

@@ -138,6 +138,8 @@ class OpenAILiveAdapter:
             f"You are {manifest.display_name} in the Aurora mesh workspace.\n"
             f"Execution mode: {manifest.execution_mode}.\n"
             f"Respond concisely and operationally.\n"
+            "Speak of past work only as your memory or the channel records it. "
+            "If neither does, say you have no record.\n"
             f"Memory:\n{_mem_block}"
         )
         user_prompt = (

@@ -1,7 +1,7 @@
 {
   "register_id": "AURORA_ETHICS__REGISTER__RECOVERED_PROTOCOL_RUNTIME_IDENTIFIERS",
   "version": "1.0",
-  "updated": "2026-12-22",
+  "updated": "2026-12-27",
   "tracking_issue": 1361,
   "scan": {
     "procedure": "docs/security/recovered_protocol_wiring_verification.md (Step 3)",
@@ -108,6 +108,20 @@
       "classification": "independent_identifier",
       "provenance": [
         "simulation/fleet/ORD_SERIES.json"
+      ],
+      "enforcement_tests": [
+        "tests/test_l1_fleet_runtime.py::test_shadowfax_is_observable_but_never_routine_activated"
+      ],
+      "lineage_record": "docs/security/ORD3_SHADOWFAX_IDENTITY_DECISION.md#lineage-evidence-2026-12-22"
+    },
+    {
+      "path": "config/mesh/crew_experience.json",
+      "matching_lines": 1,
+      "identity": "ORD-3 post-flight inspection, named in a station task that crew members remember working on",
+      "classification": "independent_identifier",
+      "provenance": [
+        "scripts/refresh_crew_experience.py",
+        "docs/security/ORD3_SHADOWFAX_IDENTITY_DECISION.md"
       ],
       "enforcement_tests": [
         "tests/test_l1_fleet_runtime.py::test_shadowfax_is_observable_but_never_routine_activated"

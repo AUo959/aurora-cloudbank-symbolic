@@ -79,7 +79,7 @@ class ZipWizSymbolicInterface:
             self.logger.info(f"Executed symbolic command: {symbol}")
             return result
 
-        self.logger.warning(f"Unknown command attempted: {symbol}")
+        self.logger.warning("Unknown command attempted: %r", symbol)
         return f"❓ Unknown symbol command: {symbol}"
 
     def optimal_path_pulse(self):

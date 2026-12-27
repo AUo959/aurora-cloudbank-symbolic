@@ -3,6 +3,9 @@
 import copy
 import io
 import logging
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -174,7 +177,10 @@ class TestInstallLogSanitizer:
         record = copy.copy(logging.makeLogRecord({"msg": "a\nb"}))  # uvicorn formats a copy
         assert record.getMessage() == "a\\nb"
 
-    def test_api_installs_it(self):
-        import api.aurora_api  # noqa: F401
-
-        assert getattr(logging.getLogRecordFactory(), "sanitizes_log_records", False)
+    @pytest.mark.parametrize("server", ["api.aurora_api", "src.servers.l2_integration_server"])
+    def test_servers_install_it(self, server):
+        code = f"import {server}, logging, sys; f = logging.getLogRecordFactory(); " \
+            "sys.exit(0 if getattr(f, 'sanitizes_log_records', False) else 3)"
+        root = Path(__file__).resolve().parents[1]
+        result = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, check=False)  # nosec B603
+        assert result.returncode == 0, result.stderr[-500:]

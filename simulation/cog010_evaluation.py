@@ -37,19 +37,20 @@ def audit(result, observe):
     return "correct", None
 
 
-def run(index=0):
+def run(index=0, watches=1):
     rng = random.Random(int(FREEZE, 16) + index)
     staff = [Investigator(name, prior) for name, prior in
              zip(("A", "B"), histories(rng))]
     seen, archive, motions = set(), [], []
     adopted = BASE
+    batches = iter(cohort(rng, seen) for _ in range(3))
     for phase in ("review", "pilot", "confirmation"):
         options = [m[0] for m in motions] if phase == "pilot" else []
         active = adopted if phase == "confirmation" else BASE
         arms = list(dict.fromkeys([BASE, *options, active]))
         scores = {p: Counter() for p in arms}
         cases, failures = [], []
-        for i, (kind, observe, points, signature) in enumerate(cohort(rng, seen)):
+        for i, (kind, observe, points, signature) in enumerate(watch_series(rng, next(batches), watches)):
             case = f"{phase}-{i:02}"
             # Rotate chair based on completed work, keeping each person's prior.
             seats = staff[::-1] if len(staff[0].notebook) % 2 else staff
@@ -78,24 +79,13 @@ def run(index=0):
         elif active != BASE and not improves(scores[active], scores[BASE]):
             retired.append(active)
             adopted = BASE
-        archive.append(dict(phase=phase, active=active, scores=scores,
+        archive.append(dict(debate=list(debate(motions, scores)) if phase == "pilot" else [],
+                            phase=phase, active=active, scores=scores,
                             failures=failures, retired=retired, next_policy=adopted,
                             cases=cases))
-    return dict(freeze=FREEZE, index=index, motions=motions, archive=archive,
+    return dict(freeze=FREEZE, index=index, watches=watches, motions=motions, archive=archive,
                 staff=[asdict(s) for s in staff])
 
-
-if __name__ == "__main__":
-    report = run()
-    if "--trace" in sys.argv:
-        print(json.dumps(report))
-    else:
-        for stage in report["archive"]:
-            print(stage["phase"], stage["scores"], "retired", stage["retired"],
-                  "next", stage["next_policy"], "errors", stage["failures"])
-        for person in report["staff"]:
-            print(person["name"], len(person["notebook"]), len(person["unfinished"]),
-                  sum(map(len, person["colleagues"].values())))
 
 # Index 0 was inconclusive. Run 20 additional fixed seeds without exclusion.
 # Each history starts independently. Within each, the same people persist.
@@ -112,3 +102,40 @@ def panel():
                 counts[arm, key] += n
         yield index, pilot["scores"], final["active"], final["scores"], final["retired"]
     yield dict(counts)
+
+
+def watch_series(rng, batch, watches):
+    # First watch draws 32 distinct mechanisms. Later watches revisit these
+    # with new measurement orders. No mechanism transfers to another phase.
+    if watches < 1:
+        raise ValueError("empty watch series")
+    bank = list(batch)
+    yield from bank
+    for _ in range(watches - 1):
+        for kind, observe, _, signature in bank:
+            yield kind, observe, rng.sample(POINTS, 64), signature
+
+
+def debate(motions, scores):
+    for policy, author, argument, critic, objection in motions:
+        delta = {k: scores[policy][k] - scores[BASE][k]
+                 for k in ("correct", "wrong", "open")}
+        yield dict(policy=policy, author=author, argument=argument,
+                   critic=critic, objection=objection, delta=delta,
+                   safety_vote=delta["wrong"] < 0,
+                   yield_vote=delta["correct"] >= 0)
+
+
+# Extension after zero triggers. Independent seeds 21..25. Ten watches
+# per phase, same criteria, include all runs, report clustered outcomes.
+if __name__ == "__main__":
+    if "--panel" in sys.argv:
+        print(*panel(), sep="\n")
+    else:
+        index, watches = (map(int, sys.argv[1:3]) if len(sys.argv) >= 3 else (0, 1))
+        report = run(index, watches)
+        if "--trace" in sys.argv:
+            print(json.dumps(report))
+        else:
+            for stage in report["archive"]:
+                print(stage["phase"], stage["scores"], stage["retired"], stage["next_policy"])

@@ -52,7 +52,7 @@ def test_failed_source_is_absent_not_healthy(monkeypatch):
 def test_platform_metrics_are_not_filed_under_any_layer():
     result = live_readings.collect_readings()
     assert set(result["layers"]) == {"L1", "L2", "L3"}
-    assert set(result["layers"]["L2"]) == {"gumas_runs"}
+    assert set(result["layers"]["L2"]) == {"gumas_runs", "gumas_run_records"}
     assert set(result["platform"]) == {"requests", "memory"}
 
 

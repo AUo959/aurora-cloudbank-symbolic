@@ -1,0 +1,54 @@
+{
+  "canon_promotion": false,
+  "canon_status": "non_canon_simulation_instance",
+  "checks_passed": null,
+  "evidence": [],
+  "finished_on": "2026-12-27",
+  "grade": "exploratory",
+  "kind": "battle",
+  "layer": "L2",
+  "limits": [
+    "One battle with one seed. It shows how this battle ended, not what would change the result."
+  ],
+  "replay": {
+    "clean": true,
+    "command": "python -m simulation.runtime.gumas_asymmetric.cli --canonrec-root <CanonRec> --scenario simulation/scenarios/gumas/SCENARIO__P17_JUDICATOR_PRIME_POINT_DEFENSE__v0.1__2026-12-20.json --mode exploratory --out <folder>",
+    "commit": "1db66537bef598756edbf372c862d7ae4b777db7",
+    "expect": {
+      "final_state_sha256": "6c78f1d83b3783ae269a5a7852a47115c603cb5b9d39c2e6c13fd4b0caf27cac",
+      "ledger_chain_sha256": "65de408cfcfc73b01a4c7ddfc4a5224c577d6a355e174c617c4c4702ff9fe11d"
+    },
+    "inputs": {
+      "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a",
+      "scenario": "simulation/scenarios/gumas/SCENARIO__P17_JUDICATOR_PRIME_POINT_DEFENSE__v0.1__2026-12-20.json",
+      "seed_u64": "1593560554842931876"
+    },
+    "repository": "AUo959/aurora-cloudbank-symbolic"
+  },
+  "run_id": "SIM-L2-P17-JUDICATOR-PRIME-POINT-DEFENSE-001.18c765303655",
+  "schema": "aurora.gumas_run_record.v1",
+  "title": "Union task force with Judicator Prime (loyalist) against Union task force, class-only (rebel)",
+  "what_decided_it": {
+    "basis": "engine_rule",
+    "measured": {
+      "loyalist_break_pressure_q1000": 497,
+      "loyalist_flagship_lost_at_ms": null,
+      "loyalist_rout_threshold_q1000": 443,
+      "rebel_break_pressure_q1000": 733,
+      "rebel_flagship_lost_at_ms": 2760000,
+      "rebel_rout_threshold_q1000": 444
+    },
+    "summary": "The rebel side broke. Its break pressure (lost morale, cohesion and fighting ships) was 733 against a limit of 444, 236 above the other side's, and had stayed over for 120 seconds. The loyalist flagship never left action. The rebel flagship left action at 46.0 min."
+  },
+  "what_happened": {
+    "measured": {
+      "ended_by": "rout",
+      "loyalist_ships_out": 15,
+      "macrosteps": 288,
+      "rebel_ships_out": 17,
+      "victor": "loyalist",
+      "weapon_attempts": 783
+    },
+    "summary": "The loyalist side won by rout after 48.0 min of battle time; loyalist lost 15 of 19 ships; rebel lost 17 of 19 ships."
+  }
+}

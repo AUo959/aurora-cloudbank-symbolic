@@ -23,11 +23,12 @@ as described in the Living Computation paradigm.
 import asyncio
 import logging
 from datetime import datetime
-from typing import Dict, Any, Optional
+from typing import Any, Dict, List, Optional
 from enum import Enum
 from dataclasses import dataclass
 
 from src.aurora_orchestrator.awareness_journal import AwarenessJournal
+from src.aurora_orchestrator.gumas_run_reports import read_runs
 from src.aurora_orchestrator.live_readings import collect_readings, find_attention
 
 # Try to import Aurora consciousness agent
@@ -380,6 +381,7 @@ class AuroraOrchestrator:
             'attention': attention,
             'new_attention': sorted(set(attention) - previous),
             'cleared_attention': sorted(previous - set(attention)),
+            'new_gumas_runs': self._notice_gumas_runs(),
         }
         thought = self.aurora.think({'type': 'awareness', **observation})
         del self.aurora.thoughts[:-MAX_THOUGHTS_IN_MEMORY]
@@ -392,6 +394,22 @@ class AuroraOrchestrator:
         self.stats['last_observation'] = observation['timestamp']
         self.stats['consecutive_failures'] = 0
         return observation
+
+    def _notice_gumas_runs(self) -> List[Dict[str, str]]:
+        """Take in each finished GUMAS (L2) run not noticed before, or revised since: its result and what decided it."""
+        runs = {run.key: run.record for run in read_runs()[0]}
+        new = [runs[key] for key in self.journal.notice_runs(runs)]
+        for record in new:
+            self.logger.info("Aurora noticed a finished GUMAS run: %s", record['run_id'])
+        return [
+            {
+                'run_id': record['run_id'],
+                'what_happened': record['what_happened']['summary'],
+                'what_decided_it': record['what_decided_it']['summary'],
+                'basis': record['what_decided_it']['basis'],
+            }
+            for record in new
+        ]
 
     async def _orchestration_cycle(self):
         """

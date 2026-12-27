@@ -13,8 +13,8 @@ import asyncio
 import logging
 import os
 import re
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -32,6 +32,7 @@ from src.aurora_orchestrator.conversation_room import (
     quiet,
 )
 from src.aurora_orchestrator.conversation_voice import AnyVoice, VoiceUnavailable, how_you_answer, open_voice
+from src.aurora_orchestrator.gumas_run_reports import for_conversation
 from src.aurora_orchestrator.repo_shelf import RepoShelf
 from src.aurora_orchestrator.repo_watch import RepoWatch
 
@@ -209,6 +210,7 @@ class Conversation:
             "canon_excerpts": describe(excerpts),
             "current_reading": self.journal.last,
             "memory": {**self.journal.summary(), "recent_changes": noticing.changes(self.journal.recent(200))[-20:]},
+            "newest_gumas_runs": {"layer": "L2", "records": for_conversation(self.journal.data["runs_noticed"])},
             "said_in_other_threads": self._elsewhere(number, recent),
             "how_you_answer": how_you_answer(self.voice),
             "repositories_you_can_read": self.shelf.contents() if self.shelf is not None else [],
@@ -245,8 +247,9 @@ class Conversation:
         if self.watch is not None:
             self.watch.refresh()
         if self.shelf is not None:
-            self.shelf.refresh()
-        self.answer_pending(now)
+            self.shelf.refresh()  # waits for a refresh already under way, so answers start from full copies
+        with self.shelf.lock if self.shelf is not None else nullcontext():
+            self.answer_pending(now)
         self.speak_up(now)
 
     async def _run(self) -> None:
@@ -283,7 +286,7 @@ def _setting(name: str) -> str:
     return value
 
 
-def open_conversation(journal: AwarenessJournal) -> Optional[Conversation]:
+def open_conversation(journal: AwarenessJournal, shelf: Optional[RepoShelf] = None) -> Optional[Conversation]:
     """Build the conversation from the environment, or None when it is off."""
     if not conversation_enabled():
         return None
@@ -293,8 +296,6 @@ def open_conversation(journal: AwarenessJournal) -> Optional[Conversation]:
     token = StoredToken(stored) if stored else ConnectedToken(_setting("AURORA_CONVERSATION_CONNECTOR"), repo)
     logger.info("Aurora signs in to GitHub with %s", "a stored repository token" if stored else "Vercel Connect")
     library = open_library(_setting("AURORA_CANON_ROOT"))
-    shelf_root = os.environ.get("AURORA_REPO_SHELF", "").strip()
-    shelf = RepoShelf(Path(shelf_root)) if shelf_root else None
     return Conversation(
         room=Room(repo, _setting("AURORA_CONVERSATION_PARTNER"), token, signs_as_user=bool(stored)),
         journal=journal,

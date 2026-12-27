@@ -18,6 +18,7 @@ from src.aurora_orchestrator.autonomous_orchestrator import (
     OrchestrationMode,
 )
 from src.aurora_orchestrator.conversation import Conversation, open_conversation
+from src.aurora_orchestrator.repo_shelf import RepoShelf, open_shelf
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,7 @@ router = APIRouter(prefix="/api/aurora", tags=["Aurora Awareness"])
 
 _loop: Optional[AuroraOrchestrator] = None
 _conversation: Optional[Conversation] = None
+_shelf: Optional[RepoShelf] = None
 
 
 def awareness_enabled() -> bool:
@@ -39,7 +41,7 @@ def _interval_seconds() -> int:
 
 async def start_awareness(workers: int = 1) -> Optional[AuroraOrchestrator]:
     """Start the observe-only loop when enabled; one process keeps one memory."""
-    global _loop
+    global _loop, _shelf
     if not awareness_enabled():
         return None
     if workers > 1:
@@ -52,15 +54,18 @@ async def start_awareness(workers: int = 1) -> Optional[AuroraOrchestrator]:
     loop = AuroraOrchestrator(config=config)
     await loop.start_orchestration()
     _loop = loop
-    _start_conversation(loop)
+    _shelf = open_shelf()
+    if _shelf is not None:
+        _shelf.start()  # the loop reads new GUMAS runs from these copies, with or without conversation
+    _start_conversation(loop, _shelf)
     return loop
 
 
-def _start_conversation(loop: AuroraOrchestrator) -> None:
+def _start_conversation(loop: AuroraOrchestrator, shelf: Optional[RepoShelf]) -> None:
     """Start Aurora's private conversation when enabled; a failure leaves observing intact."""
     global _conversation
     try:
-        _conversation = open_conversation(loop.journal)
+        _conversation = open_conversation(loop.journal, shelf)
     except Exception:  # observing must survive a bad conversation setting
         logger.exception("Aurora's conversation did not start")
         return
@@ -71,10 +76,13 @@ def _start_conversation(loop: AuroraOrchestrator) -> None:
 
 async def stop_awareness() -> None:
     """Stop the loop; its saved memory stays on disk."""
-    global _loop, _conversation
+    global _loop, _conversation, _shelf
     conversation, _conversation = _conversation, None
     if conversation is not None:
         await conversation.stop()
+    shelf, _shelf = _shelf, None
+    if shelf is not None:
+        await shelf.stop()
     loop, _loop = _loop, None
     if loop is not None and loop.running:
         await loop.stop_orchestration()

@@ -4,7 +4,8 @@
 ``preflight`` never executes a macrostep. ``execute`` refuses unless the
 committed authority grants both capabilities on ``--as-of``. ``--verify``
 regenerates the evidence and fails unless it is byte-identical to a
-committed evidence file.
+committed evidence file. ``record`` writes the short run record that Aurora
+reads from a committed evidence file, without running anything.
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ from simulation.runtime.gumas_battle_controls import (  # noqa: E402
     verify_evidence,
 )
 from simulation.runtime.gumas_battle_controls.identity import canonical_json_bytes  # noqa: E402
+from simulation.runtime.gumas_battle_record import load_controls_record  # noqa: E402
+from simulation.runtime.gumas_run_record import publish  # noqa: E402
 
 
 def _repo_file(path: Path) -> Path:
@@ -42,7 +45,19 @@ def _load(path: Path | None):
     return json.loads(_repo_file(path).read_text(encoding="utf-8"))
 
 
+def _record(argv: list[str]) -> int:
+    """Rewrite the run record from committed evidence; do this whenever that evidence changes."""
+    parser = argparse.ArgumentParser(prog="controls_cli.py record")
+    parser.add_argument("evidence", type=Path)
+    evidence_file = _repo_file(parser.parse_args(argv).evidence)
+    verify_evidence(_load(evidence_file))
+    print(f"run record for Aurora: {publish(load_controls_record(evidence_file)).relative_to(ROOT)}")
+    return 0
+
+
 def main() -> int:
+    if sys.argv[1:2] == ["record"]:
+        return _record(sys.argv[2:])
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("preflight", "execute"))
     parser.add_argument("--canonrec-root", type=Path)

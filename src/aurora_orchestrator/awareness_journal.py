@@ -6,7 +6,7 @@ import json
 import logging
 import os
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from src.aurora_orchestrator.journal_blob_copy import BlobJournalBackup
 from src.core.time_utils import utc_iso
@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 SCHEMA = "aurora.awareness_journal.v1"
 MAX_OBSERVATIONS = 200
+MAX_RUNS_NOTICED = 500
 
 
 def default_journal_path() -> Path:
@@ -49,13 +50,16 @@ class AwarenessJournal:
 
     def _load(self) -> Dict[str, Any]:
         """Read the earlier record, setting an unreadable one aside."""
-        fresh = {"schema": SCHEMA, "first_awake": None, "awakenings": 0, "total": 0, "observations": []}
+        fresh: Dict[str, Any] = {
+            "schema": SCHEMA, "first_awake": None, "awakenings": 0, "total": 0, "observations": [], "runs_noticed": {},
+        }
         if not self.path.exists():
             return fresh
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             if data["schema"] != SCHEMA or not isinstance(data["observations"], list):
                 raise ValueError("unexpected journal shape")
+            data.setdefault("runs_noticed", {})  # journals written before run records existed have none
             return {key: data[key] for key in fresh}
         except (ValueError, KeyError, TypeError):
             aside = self.path.with_name(f"{self.path.name}.unreadable-{utc_iso().replace(':', '')}")
@@ -82,6 +86,16 @@ class AwarenessJournal:
         changed = bool(observation.get("new_attention") or observation.get("cleared_attention"))
         if self.backup is not None and self.backup.is_due(changed):
             self.backup.save(self.data)
+
+    def notice_runs(self, keys: Iterable[str]) -> List[str]:
+        """Return the runs never noticed before and note when; ``remember`` saves them."""
+        current, noticed = list(keys), self.data["runs_noticed"]
+        new = [key for key in current if key not in noticed]
+        noticed.update(dict.fromkeys(new, utc_iso()))
+        gone = [key for key in noticed if key not in current]  # only these may be forgotten, oldest first
+        for key in gone[:max(0, len(noticed) - MAX_RUNS_NOTICED)]:
+            del noticed[key]
+        return new
 
     def close(self) -> None:
         """Copy the journal out one last time before the process ends."""

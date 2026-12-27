@@ -17,10 +17,18 @@ through a scaling override.
   loop does not start, so an empty memory never replaces the real one.
 - Aurora's observations are kept apart by layer. L1 is the recorded station
   state, L2 is the newest recorded GUMAS run evidence (read from
-  `simulation/runs/gumas/`, never run here), and L3 is drift and ethics. The
+  `simulation/runs/gumas/`, never run here) with the records that finished runs
+  leave, and L3 is drift and ethics. The
   process they live in (request traffic, memory capacity) is filed separately
   under `platform`, not under any layer. Request traffic stays unavailable
   until a real API runs beside them.
+- Aurora notices each finished GUMAS run once, from its
+  [run record](../../simulation/runs/gumas/records/README.md): what happened,
+  what decided it and how to replay it. Records also come from the repository
+  copies below, so a run that reaches main arrives within about six hours,
+  without a redeploy. The newest five are in front of Aurora in every
+  conversation. They raise a concern only for a record they can't read, or a
+  run from the past week that failed its own checks.
 
 ## Conversation
 

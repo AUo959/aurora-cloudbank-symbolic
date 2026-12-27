@@ -79,28 +79,35 @@ def read_runs() -> Tuple[List[RunReport], Dict[str, str]]:
     return ordered, problems
 
 
+def _newest(record: Dict[str, Any]) -> Dict[str, Any]:
+    """Shorten one record to what the loop keeps in memory every minute."""
+    return {
+        "run_id": record["run_id"],
+        "finished_on": record["finished_on"],
+        "what_happened": record["what_happened"]["summary"],
+        "what_decided_it": record["what_decided_it"]["summary"],
+        "basis": record["what_decided_it"]["basis"],
+    }
+
+
+def _failed_lately(runs: List[RunReport]) -> List[str]:
+    """Name the runs from the past week that failed their own checks."""
+    since = (utc_now() - timedelta(days=FAILED_CHECKS_DAYS)).date().isoformat()
+    failed = [run.record for run in runs if run.record["checks_passed"] is False]
+    return [record["run_id"] for record in failed if record["finished_on"] >= since]
+
+
 def read_run_records() -> Optional[Dict[str, Any]]:
     """L2: how many runs are recorded, and what the newest one found."""
     runs, problems = read_runs()
     if not runs and not problems:
         return None
-    recent = (utc_now() - timedelta(days=FAILED_CHECKS_DAYS)).date().isoformat()
-    failed = [run.record for run in runs if run.record["checks_passed"] is False]
-    reading: Dict[str, Any] = {
+    return {
         "recorded": len(runs),
+        "newest": _newest(runs[0].record) if runs else None,
         "unreadable": [f"{source}: {problem}" for source, problem in sorted(problems.items())],
-        "checks_failed": [record["run_id"] for record in failed if record["finished_on"] >= recent],
+        "checks_failed": _failed_lately(runs),
     }
-    if runs:
-        newest = runs[0].record
-        reading["newest"] = {
-            "run_id": newest["run_id"],
-            "finished_on": newest["finished_on"],
-            "what_happened": newest["what_happened"]["summary"],
-            "what_decided_it": newest["what_decided_it"]["summary"],
-            "basis": newest["what_decided_it"]["basis"],
-        }
-    return reading
 
 
 def for_conversation(first_noticed: Dict[str, str]) -> List[Dict[str, Any]]:

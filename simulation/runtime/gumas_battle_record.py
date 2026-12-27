@@ -6,7 +6,7 @@ import hashlib
 import json
 import subprocess  # nosec B404 - fixed git commands, no shell
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any, Mapping
 
 from simulation.runtime.gumas_run_record import CANON_STATUS, HUB, ROOT, SAME_COMMIT, SCHEMA, validate
 
@@ -22,10 +22,6 @@ MODES = {
 
 def _minutes(elapsed_ms: int) -> str:
     return f"{elapsed_ms / 60000:.1f} min"
-
-
-def _named(sides: Iterable[str]) -> str:
-    return " and ".join(sorted(sides))
 
 
 def ending(outcome: Mapping[str, Any]) -> str:
@@ -84,112 +80,111 @@ def _measured_decision(resolution: Mapping[str, Any], flagships: Mapping[str, An
     return measured
 
 
+def _battle_record(**fields: Any) -> dict[str, Any]:
+    """Fill in what is true of every single-battle record, and check the whole."""
+    return validate({
+        "schema": SCHEMA, "kind": "battle", "layer": "L2", "canon_status": CANON_STATUS, "canon_promotion": False,
+        "limits": [ONE_BATTLE], **fields,
+    })
+
+
+def _what_happened(result: Mapping[str, Any]) -> dict[str, Any]:
+    outcome, losses = result["terminal_outcome"], sorted(_losses(result["sides"]).items())
+    out = "; ".join(f"{side} lost {lost} of {fielded} ships" for side, (lost, fielded) in losses)
+    return {
+        "summary": f"{ending(outcome)} after {_minutes(result['final_elapsed_ms'])} of battle time; {out}.",
+        "measured": {
+            "victor": outcome["victor_side_id"],
+            "ended_by": outcome["termination_mode"],
+            "macrosteps": result["macrosteps"],
+            "weapon_attempts": result["weapon_attempts"],
+            **{f"{side}_ships_out": lost for side, (lost, _) in losses},
+        },
+    }
+
+
 def asymmetric_battle_record(
     meta: Mapping[str, Any], run: Mapping[str, Any], *, finished_on: str, title: str, command: str,
     inputs: Mapping[str, Any], code: tuple[str, bool],
 ) -> dict[str, Any]:
     """Record one battle run by the asymmetric runner from its run_meta and final Phase-8 state."""
-    result, resolution = meta["outcome"], run["final_resolution"]
-    outcome, flagships = result["terminal_outcome"], run["flagship_lost_at_ms"]
-    losses = _losses(result["sides"])
-    out = "; ".join(f"{side} lost {lost} of {fielded} ships" for side, (lost, fielded) in sorted(losses.items()))
-    commit, clean = code
-    return validate({
-        "schema": SCHEMA,
-        "run_id": f"{meta['scenario_id']}.{meta['identities']['run_identity_sha256'][:12]}",
-        "kind": "battle",
-        "layer": "L2",
-        "canon_status": CANON_STATUS,
-        "canon_promotion": False,
-        "finished_on": finished_on,
-        "title": title,
-        "grade": "evidence" if meta["evidence_grade"] else "exploratory",
-        "what_happened": {
-            "summary": f"{ending(outcome)} after {_minutes(result['final_elapsed_ms'])} of battle time; {out}.",
-            "measured": {
-                "victor": outcome["victor_side_id"],
-                "ended_by": outcome["termination_mode"],
-                "macrosteps": result["macrosteps"],
-                "weapon_attempts": result["weapon_attempts"],
-                **{f"{side}_ships_out": lost for side, (lost, _) in sorted(losses.items())},
-            },
-        },
-        "what_decided_it": {
+    result, resolution, flagships = meta["outcome"], run["final_resolution"], run["flagship_lost_at_ms"]
+    return _battle_record(
+        run_id=f"{meta['scenario_id']}.{meta['identities']['run_identity_sha256'][:12]}",
+        finished_on=finished_on,
+        title=title,
+        grade="evidence" if meta["evidence_grade"] else "exploratory",
+        what_happened=_what_happened(result),
+        what_decided_it={
             "basis": "engine_rule",
-            "summary": _decided_summary(outcome, resolution, flagships),
+            "summary": _decided_summary(result["terminal_outcome"], resolution, flagships),
             "measured": _measured_decision(resolution, flagships),
         },
-        "replay": {
-            "repository": HUB,
-            "commit": commit,
-            "clean": clean,
-            "command": command,
-            "inputs": dict(inputs),
+        replay={
+            "repository": HUB, "commit": code[0], "clean": code[1], "command": command, "inputs": dict(inputs),
             "expect": {name: result[name] for name in ("final_state_sha256", "ledger_chain_sha256")},
         },
-        "evidence": [],
-        "checks_passed": None,
-        "limits": [ONE_BATTLE],
-    })
+        evidence=[],
+        checks_passed=None,
+    )
+
+
+def _run0_happened(run0: Mapping[str, Any], controls: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+    outcome = run0["terminal_outcome"]
+    failed = sorted(name for name, control in controls.items() if control["passed"] is not True)
+    passed = len(controls) - len(failed)
+    checks = f"{passed} of {len(controls)} controls passed" + (f"; failed: {', '.join(failed)}" if failed else "")
+    return {
+        "summary": f"{ending(outcome)} after {_minutes(run0['final_elapsed_ms'])} of battle time. {checks}.",
+        "measured": {
+            "victor": outcome["victor_side_id"],
+            "ended_by": outcome["termination_mode"],
+            "macrosteps": run0["macrosteps_executed"],
+            "controls_passed": passed,
+            "controls_total": len(controls),
+        },
+    }
+
+
+def _run0_decided(outcome: Mapping[str, Any]) -> str:
+    routed = " and ".join(sorted(outcome["routed_side_ids"]))
+    if routed:
+        return f"The {routed} side broke and routed. The sealed evidence keeps the ending, not the pressures behind it."
+    return f"The engine's {str(outcome['termination_mode']).replace('_', ' ')} rule ended it."
 
 
 def controls_record(evidence: Mapping[str, Any], evidence_file: Path) -> dict[str, Any]:
     """Record Run 0 and its determinism and substitution controls from their sealed evidence file."""
     run0 = evidence["run0_receipt"]
     controls = {name: item for name, item in evidence["controls"].items() if isinstance(item, dict)}
-    outcome, identities = run0["terminal_outcome"], run0["input_identities"]
-    passed = sorted(name for name, control in controls.items() if control["passed"] is True)
-    failed = sorted(set(controls) - set(passed))
-    checks = f"{len(passed)} of {len(controls)} controls passed"
     path = Path(evidence_file).resolve().relative_to(ROOT.resolve()).as_posix()
-    routed = _named(outcome["routed_side_ids"])
-    decided = f"The {routed} side broke and routed." if routed else (
-        f"The engine's {str(outcome['termination_mode']).replace('_', ' ')} rule ended it."
-    )
-    return validate({
-        "schema": SCHEMA,
-        "run_id": "GUMAS.RUN0_AND_CONTROLS",
-        "kind": "battle",
-        "layer": "L2",
-        "canon_status": CANON_STATUS,
-        "canon_promotion": False,
-        "finished_on": evidence["as_of"],
-        "title": "Run 0, the first full battle, with its replay and substitution controls",
-        "grade": "evidence",
-        "what_happened": {
-            "summary": f"{ending(outcome)} after {_minutes(run0['final_elapsed_ms'])} of battle time. {checks}"
-            + (f"; failed: {', '.join(failed)}." if failed else "."),
-            "measured": {
-                "victor": outcome["victor_side_id"],
-                "ended_by": outcome["termination_mode"],
-                "macrosteps": run0["macrosteps_executed"],
-                "controls_passed": len(passed),
-                "controls_total": len(controls),
-            },
+    digest = hashlib.sha256(Path(evidence_file).read_bytes()).hexdigest()
+    return _battle_record(
+        run_id="GUMAS.RUN0_AND_CONTROLS",
+        finished_on=evidence["as_of"],
+        title="Run 0, the first full battle, with its replay and substitution controls",
+        grade="evidence",
+        what_happened=_run0_happened(run0, controls),
+        what_decided_it={
+            "basis": "engine_rule", "summary": _run0_decided(run0["terminal_outcome"]), "measured": {},
         },
-        "what_decided_it": {
-            "basis": "engine_rule",
-            "summary": f"{decided} The sealed evidence keeps the ending but not the pressures behind it.",
-            "measured": {},
-        },
-        "replay": {
+        replay={
             "repository": HUB,
             "commit": SAME_COMMIT,
             "clean": True,
             "command": f"{CONTROLS_CLI} execute --canonrec-root <CanonRec> --authority <authority file> "
             f"--as-of {evidence['as_of']} --verify {path}",
             "inputs": {
-                "canonrec_commit": identities["canonrec_commit"],
+                "canonrec_commit": run0["input_identities"]["canonrec_commit"],
                 "authority_id": run0["authority"]["authority_id"],
             },
-            "expect": {"evidence_sha256": evidence["evidence_sha256"], "final_state_sha256": run0["final_state_sha256"]},
+            "expect": {
+                "evidence_sha256": evidence["evidence_sha256"], "final_state_sha256": run0["final_state_sha256"],
+            },
         },
-        "evidence": [{
-            "repository": HUB, "path": path, "sha256": hashlib.sha256(Path(evidence_file).read_bytes()).hexdigest(),
-        }],
-        "checks_passed": evidence["all_controls_passed"],
-        "limits": [ONE_BATTLE],
-    })
+        evidence=[{"repository": HUB, "path": path, "sha256": digest}],
+        checks_passed=evidence["all_controls_passed"],
+    )
 
 
 def load_controls_record(evidence_file: Path) -> dict[str, Any]:

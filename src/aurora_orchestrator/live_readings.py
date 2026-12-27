@@ -20,7 +20,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
-from src.aurora_orchestrator.gumas_run_reports import read_run_records
 from src.aurora_orchestrator.repo_watch import find_repository_attention, read_repositories
 from src.core.time_utils import utc_iso, utc_now
 
@@ -92,6 +91,13 @@ def read_gumas_runs() -> Reading:
     }
 
 
+def read_gumas_run_records() -> Reading:
+    """L2: how many finished GUMAS runs left a record, and what the newest one found."""
+    from src.aurora_orchestrator.gumas_run_reports import read_run_records
+
+    return read_run_records()
+
+
 def read_requests() -> Reading:
     """Platform: request traffic over the rolling window, or None with no traffic."""
     from src.monitoring.metrics_pusher import get_pusher
@@ -149,7 +155,7 @@ def read_ethics() -> Reading:
 
 SOURCES: Dict[str, Dict[str, Callable[[], Reading]]] = {
     "L1": {"station": read_station},
-    "L2": {"gumas_runs": read_gumas_runs, "gumas_run_records": read_run_records},
+    "L2": {"gumas_runs": read_gumas_runs, "gumas_run_records": read_gumas_run_records},
     "L3": {"drift": read_drift, "ethics": read_ethics},
 }
 PLATFORM_SOURCES: Dict[str, Callable[[], Reading]] = {"requests": read_requests, "memory": read_memory}

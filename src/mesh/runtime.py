@@ -5,11 +5,11 @@ from __future__ import annotations
 import asyncio
 import json
 import threading
-import time
 import uuid
+from concurrent.futures import Future
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
 try:
     from fastapi import WebSocket
@@ -17,9 +17,10 @@ except ImportError:  # pragma: no cover - runtime still works without FastAPI in
     WebSocket = Any  # type: ignore[misc,assignment]
 
 from .database import Database, hosted_url, open_database
-from .live_agents import LiveAdapterUnavailable, OpenAILiveAdapter
+from .live_agents import LiveAdapterUnavailable, open_adapter
 from .manifests import build_alias_index, ensure_seed_memory_files, load_manifests, normalize_lookup
 from .models import AgentManifest, MeshEvent, MeshMessageRequest
+from .replies import PendingReplies
 from .terminals import PersonalTerminalProfile, TerminalDirectory, load_terminal_directory
 
 
@@ -273,9 +274,9 @@ class MeshRuntime:
         self.store = MeshStore(
             self.runtime_root / "mesh.db", None if self.hosted else self.runtime_root / "transcripts"
         )
-        self._replies: Set[threading.Thread] = set()
+        self.replies = PendingReplies()
         self.websocket_hub = WebSocketHub()
-        self.live_adapter = OpenAILiveAdapter()
+        self.live_adapter = open_adapter()
         self.manifests: Dict[str, AgentManifest] = {}
         self.alias_index: Dict[str, str] = {}
         self.terminal_directory = TerminalDirectory([])
@@ -343,7 +344,7 @@ class MeshRuntime:
             "orion_core": ORION_CORE,
             "live_socket": not self.hosted,
             "live_adapter": {
-                "provider": "openai",
+                "provider": self.live_adapter.provider,
                 "available": self.live_adapter.available(),
             },
         }
@@ -444,23 +445,16 @@ class MeshRuntime:
         manifest: AgentManifest,
     ) -> None:
         """Run target processing outside the request event loop."""
+        reply: Future = Future()
 
         def runner() -> None:
             try:
                 asyncio.run(self._process_target(message_id, channel_id, request, manifest))
             finally:
-                self._replies.discard(threading.current_thread())
+                reply.set_result(None)
 
-        thread = threading.Thread(target=runner, daemon=True)
-        self._replies.add(thread)
-        thread.start()
-
-    def wait_for_replies(self, seconds: float) -> None:
-        """Wait until the agents asked so far have answered, or the time is up."""
-        deadline = time.monotonic() + seconds
-        # A copy, because each thread removes itself from the set when it ends.
-        for thread in self._replies.copy():
-            thread.join(max(0.0, deadline - time.monotonic()))
+        self.replies.add(reply)
+        threading.Thread(target=runner, daemon=True).start()
 
     async def inject_agent_message(
         self,
@@ -562,7 +556,7 @@ class MeshRuntime:
         if manifest.execution_mode == "live_llm":
             try:
                 reply = await self.live_adapter.generate_reply(manifest, content, memory_text, recent_events)
-                return reply, "live_llm", "OpenAI live adapter completed successfully"
+                return reply, "live_llm", self.live_adapter.completed()
             except LiveAdapterUnavailable as exc:
                 if not manifest.response_policy.fallback_to_deterministic:
                     raise

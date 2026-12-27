@@ -5,12 +5,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from concurrent.futures import Executor, Future, ThreadPoolExecutor, wait
+from concurrent.futures import Executor, ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Set
+from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional
 
 from ..models import AgentManifest
+from ..replies import PendingReplies
 from .directory import MESH_CHANNEL, PatDirectory
 from .models import (
     MAX_CONTENT,
@@ -69,7 +70,7 @@ class PatService:
         self.store = store
         self.directory = PatDirectory(runtime.terminal_directory, runtime.manifests, pilot_path, environ)
         self._executor = executor or ThreadPoolExecutor(max_workers=4, thread_name_prefix="pat-reply")
-        self._replies: Set[Future] = set()
+        self.replies = PendingReplies()
         self._terminal_of_agent = {item.agent_id: item for item in self.directory.reachable() if item.agent_id}
         runtime.traffic_gate = self._refuse_during_cutoff
         runtime.hold_reason = self._chamber_hold
@@ -325,13 +326,7 @@ class PatService:
             count = asked.get(message["message_id"], 0)
             if recipient.agent_id and wants_reply and not hidden and count < MAX_LIVE_REPLIES:
                 asked[message["message_id"]] = count + 1
-                future = self._executor.submit(self._answer, message, recipient)
-                self._replies.add(future)
-                future.add_done_callback(self._replies.discard)
-
-    def wait_for_replies(self, seconds: float) -> None:
-        """Wait until the recipients asked so far have answered, or the time is up."""
-        wait(list(self._replies), timeout=seconds)
+                self.replies.add(self._executor.submit(self._answer, message, recipient))
 
     def _answer(self, message: Dict[str, Any], recipient: Terminal) -> None:
         """Get the recipient's own live answer, or record that only the terminal received it."""

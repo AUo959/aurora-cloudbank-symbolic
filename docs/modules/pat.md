@@ -20,7 +20,7 @@ export AURORA_PAT_BINDINGS='{"olivia": "l1_olivia_nguyen_terminal"}'
 
 To host it on Vercel, see [deploy/mesh](../../deploy/mesh/README.md).
 
-Live answers need `OPENAI_API_KEY`. Without it a message is recorded as received, with no answer.
+Live answers need `OPENAI_API_KEY`, or `MESH_TOKEN_PASS_MODEL` on Vercel. Without either, a message is recorded as received, with no answer.
 
 ## Addressing
 

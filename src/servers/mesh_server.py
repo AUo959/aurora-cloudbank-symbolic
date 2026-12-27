@@ -280,17 +280,20 @@ def register_mesh_surface(mesh_app: FastAPI, project_root: Path, mesh_runtime: M
 
 
 def _finish_replies_before_answering(app: FastAPI, mesh_runtime: MeshRuntime, pat_service: PatService) -> None:
-    """Hold a change's answer until the replies it caused are saved, because the host may then stop the server."""
+    """Hold each answer until the replies its request started are saved, because the host may then stop the server.
 
-    def wait_for_replies() -> None:
-        mesh_runtime.wait_for_replies(REPLY_WAIT_SECONDS)
-        pat_service.wait_for_replies(REPLY_WAIT_SECONDS)
+    Reading counts too: opening an inbox delivers what was waiting, and that can ask an agent to reply.
+    """
+    pending = (mesh_runtime.replies, pat_service.replies)
 
     @app.middleware("http")
     async def finish_replies(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        mesh_runtime.live_adapter.note_request(request.headers)
+        already = [replies.under_way() for replies in pending]
         response = await call_next(request)
-        if request.method != "GET":
-            await run_in_threadpool(wait_for_replies)
+        for replies, earlier in zip(pending, already):
+            if replies.under_way() - earlier:
+                await run_in_threadpool(replies.wait, REPLY_WAIT_SECONDS, earlier)
         return response
 
 

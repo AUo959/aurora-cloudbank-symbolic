@@ -1,11 +1,14 @@
 """What a Personal Access Terminal does with a message, from sending to an answer."""
 
+import asyncio
 import shutil
 import unittest
-from concurrent.futures import Executor, Future
+from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 from src.mesh.models import MeshMessageRequest
 from src.mesh.pat.models import (
@@ -20,7 +23,9 @@ from src.mesh.pat.models import (
 )
 from src.mesh.pat.service import MAX_LIVE_REPLIES, PatService
 from src.mesh.pat.store import PatStore
+from src.mesh.replies import PendingReplies
 from src.mesh.runtime import MeshRuntime
+from src.servers.mesh_server import _finish_replies_before_answering
 
 CHECK = unittest.TestCase()
 ROOT = Path(__file__).resolve().parents[1]
@@ -392,3 +397,45 @@ def test_wording_a_private_message_as_arbitration_does_not_pass_stillness(pat):
     pat.send(pilot, SendRequest(text="{{@mesh ::: Arbitration required: docking order}}"))
     sent = pat.send(pilot, SendRequest(text="{{@Olivia ::: Arbitration required: not really}}"))
     CHECK.assertEqual(sent[0]["deliveries"][0]["state"], "queued")
+
+
+class SlowModel(FakeModel):
+    """Takes long enough to answer that an impatient server would have been stopped."""
+
+    def note_request(self, _headers):
+        """Need no identity."""
+
+    async def generate_reply(self, manifest, content, _memory, history):
+        """Answer late."""
+        await asyncio.sleep(0.5)
+        return await super().generate_reply(manifest, content, _memory, history)
+
+
+def test_a_hosted_read_that_starts_a_reply_waits_for_it(pat):
+    """Another server's message, delivered by someone opening an inbox, is answered before the inbox is shown."""
+    pat.runtime.live_adapter = SlowModel()
+    ira, pilot = person(pat, "Ira Menon"), pat.directory.pilot
+    message = send(pat, pilot, "{{@Ira Menon ::: Awake?}}")
+    pat.store.set_availability(ira.terminal_id, Availability.AVAILABLE.value)
+    app = FastAPI()
+    app.get("/inbox")(lambda: {"items": len(pat.inbox(pilot))})
+    _finish_replies_before_answering(app, pat.runtime, pat)
+    with ThreadPoolExecutor() as workers:
+        pat._executor = workers
+        CHECK.assertEqual(TestClient(app).get("/inbox").status_code, 200)
+        answered = pat.store.deliveries_of(message["message_id"])[0]["state"]
+    CHECK.assertEqual(answered, "responded")
+
+
+def test_waiting_ignores_replies_another_request_started():
+    """A page that keeps polling is not held up by someone else's question, and the wait ends on time."""
+    pending, other, mine = PendingReplies(), Future(), Future()
+    pending.add(other)
+    earlier = pending.under_way()
+    pending.wait(30, earlier)
+    pending.add(mine)
+    pending.wait(0.01, earlier)
+    CHECK.assertEqual(pending.under_way(), {other, mine})
+    mine.set_result(None)
+    pending.wait(30, earlier)
+    CHECK.assertEqual(pending.under_way(), {other})

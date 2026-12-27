@@ -403,4 +403,4 @@ class Terminal {
     }
 }
 
-new Terminal().start().catch((error) => { $('ownerMeta').textContent = error.message; });
+void new Terminal().start(); // start() reports its own failures on the page.

@@ -504,7 +504,7 @@
         "create_app() defines GET /api/mesh/agents, GET /api/mesh/agents/{agent_id}, and POST /api/mesh/agents/{agent_id}/activate.",
         "tests/test_mesh_router_v1.py validates the mesh-agent API and UI contract."
       ],
-      "notes": "Canonical Mesh Runtime V1 surface."
+      "notes": "Canonical Mesh Runtime V1 surface. create_app() is defined in src/servers/mesh_server.py, which deploy/mesh runs alone on Vercel."
     },
     {
       "id": "pat_terminal_overlay",

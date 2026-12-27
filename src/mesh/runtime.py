@@ -4,18 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import json
-import sqlite3
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set
 
 try:
     from fastapi import WebSocket
 except ImportError:  # pragma: no cover - runtime still works without FastAPI installed
     WebSocket = Any  # type: ignore[misc,assignment]
 
+from .database import Database, hosted_url, open_database
 from .live_agents import LiveAdapterUnavailable, OpenAILiveAdapter
 from .manifests import build_alias_index, ensure_seed_memory_files, load_manifests, normalize_lookup
 from .models import AgentManifest, MeshEvent, MeshMessageRequest
@@ -30,153 +31,101 @@ ORION_CORE = {
 }
 
 
-class MeshStore:
-    """SQLite-backed persistence for mesh messages and events."""
+MESH_SCHEMA = """
+CREATE TABLE IF NOT EXISTS agent_state (
+    agent_id TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL,
+    execution_mode TEXT NOT NULL,
+    manifest_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'ready',
+    activated_at TEXT,
+    last_heartbeat TEXT
+);
+CREATE TABLE IF NOT EXISTS messages (
+    message_id TEXT PRIMARY KEY,
+    sender_id TEXT NOT NULL,
+    sender_name TEXT NOT NULL,
+    target_agent_id TEXT,
+    channel_id TEXT NOT NULL,
+    content TEXT NOT NULL,
+    message_type TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS events (
+    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id TEXT NOT NULL,
+    channel_id TEXT NOT NULL,
+    agent_id TEXT,
+    event_type TEXT NOT NULL,
+    timestamp TEXT NOT NULL,
+    payload_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_events_channel_id ON events(channel_id, event_id);
+CREATE INDEX IF NOT EXISTS idx_events_message_id ON events(message_id, event_id);
+"""
 
-    def __init__(self, db_path: Path, transcript_dir: Path) -> None:
+
+class MeshStore:
+    """The record of mesh messages and events."""
+
+    def __init__(self, db_path: Path, transcript_dir: Optional[Path]) -> None:
+        """Open the database. Transcript files are kept only when a directory is given."""
         self.db_path = db_path
         self.transcript_dir = transcript_dir
-        self.transcript_dir.mkdir(parents=True, exist_ok=True)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._lock = threading.Lock()
-        self._connection = sqlite3.connect(str(db_path), check_same_thread=False)
-        self._connection.row_factory = sqlite3.Row
-        self._initialize_schema()
+        if transcript_dir:
+            transcript_dir.mkdir(parents=True, exist_ok=True)
+        self._db: Database = open_database(db_path)
+        self._db.create(MESH_SCHEMA)
 
-    def _initialize_schema(self) -> None:
-        with self._lock:
-            self._connection.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS agent_state (
-                    agent_id TEXT PRIMARY KEY,
-                    display_name TEXT NOT NULL,
-                    execution_mode TEXT NOT NULL,
-                    manifest_json TEXT NOT NULL,
-                    status TEXT NOT NULL DEFAULT 'ready',
-                    activated_at TEXT,
-                    last_heartbeat TEXT
-                );
+    def upsert_manifests(self, manifests: Iterable[AgentManifest]) -> None:
+        """Record every agent, keeping the status of those already known."""
+        with self._db.write() as transaction:
+            for manifest in manifests:
+                transaction.execute(
+                    "INSERT INTO agent_state (agent_id, display_name, execution_mode, manifest_json) "
+                    "VALUES (?, ?, ?, ?) ON CONFLICT(agent_id) DO UPDATE SET display_name = excluded.display_name, "
+                    "execution_mode = excluded.execution_mode, manifest_json = excluded.manifest_json",
+                    (manifest.id, manifest.display_name, manifest.execution_mode, manifest.to_json()),
+                )
 
-                CREATE TABLE IF NOT EXISTS messages (
-                    message_id TEXT PRIMARY KEY,
-                    sender_id TEXT NOT NULL,
-                    sender_name TEXT NOT NULL,
-                    target_agent_id TEXT,
-                    channel_id TEXT NOT NULL,
-                    content TEXT NOT NULL,
-                    message_type TEXT NOT NULL,
-                    created_at TEXT NOT NULL
-                );
-
-                CREATE TABLE IF NOT EXISTS events (
-                    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    message_id TEXT NOT NULL,
-                    channel_id TEXT NOT NULL,
-                    agent_id TEXT,
-                    event_type TEXT NOT NULL,
-                    timestamp TEXT NOT NULL,
-                    payload_json TEXT NOT NULL
-                );
-
-                CREATE INDEX IF NOT EXISTS idx_events_channel_id ON events(channel_id, event_id);
-                CREATE INDEX IF NOT EXISTS idx_events_message_id ON events(message_id, event_id);
-                """
-            )
-            self._connection.commit()
-
-    def upsert_manifest(self, manifest: AgentManifest) -> None:
-        with self._lock:
-            current = self._connection.execute(
-                "SELECT status, activated_at, last_heartbeat FROM agent_state WHERE agent_id = ?",
-                (manifest.id,),
-            ).fetchone()
-            status = current["status"] if current else "ready"
-            activated_at = current["activated_at"] if current else None
-            last_heartbeat = current["last_heartbeat"] if current else None
-            self._connection.execute(
-                """
-                INSERT INTO agent_state (
-                    agent_id, display_name, execution_mode, manifest_json, status, activated_at, last_heartbeat
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(agent_id) DO UPDATE SET
-                    display_name = excluded.display_name,
-                    execution_mode = excluded.execution_mode,
-                    manifest_json = excluded.manifest_json,
-                    status = excluded.status,
-                    activated_at = COALESCE(agent_state.activated_at, excluded.activated_at),
-                    last_heartbeat = COALESCE(agent_state.last_heartbeat, excluded.last_heartbeat)
-                """,
-                (
-                    manifest.id,
-                    manifest.display_name,
-                    manifest.execution_mode,
-                    manifest.to_json(),
-                    status,
-                    activated_at,
-                    last_heartbeat,
-                ),
-            )
-            self._connection.commit()
+    def _change_agent(self, statement: str, args: Sequence[Any]) -> Dict[str, Any]:
+        with self._db.write() as transaction:
+            rows = transaction.execute(statement, args).fetchall()
+        return dict(rows[0]) if rows else {}
 
     def set_agent_status(self, agent_id: str, status: str) -> Dict[str, Any]:
+        """Set an agent's status, noting when they first became active."""
         now = utcnow()
-        activated_at = now if status == "active" else None
-        with self._lock:
-            self._connection.execute(
-                """
-                UPDATE agent_state
-                SET status = ?, activated_at = COALESCE(activated_at, ?), last_heartbeat = ?
-                WHERE agent_id = ?
-                """,
-                (status, activated_at, now, agent_id),
-            )
-            self._connection.commit()
-            row = self._connection.execute(
-                "SELECT * FROM agent_state WHERE agent_id = ?",
-                (agent_id,),
-            ).fetchone()
-        return dict(row) if row else {}
+        return self._change_agent(
+            "UPDATE agent_state SET status = ?, activated_at = COALESCE(activated_at, ?), last_heartbeat = ? "
+            "WHERE agent_id = ? RETURNING *",
+            (status, now if status == "active" else None, now, agent_id),
+        )
 
     def heartbeat(self, agent_id: str) -> Dict[str, Any]:
-        now = utcnow()
-        with self._lock:
-            self._connection.execute(
-                "UPDATE agent_state SET last_heartbeat = ?, status = CASE WHEN status = 'disconnected' THEN 'ready' ELSE status END WHERE agent_id = ?",
-                (now, agent_id),
-            )
-            self._connection.commit()
-            row = self._connection.execute(
-                "SELECT * FROM agent_state WHERE agent_id = ?",
-                (agent_id,),
-            ).fetchone()
-        return dict(row) if row else {}
+        """Note that an agent was heard from, which also reconnects them."""
+        return self._change_agent(
+            "UPDATE agent_state SET last_heartbeat = ?, "
+            "status = CASE WHEN status = 'disconnected' THEN 'ready' ELSE status END "
+            "WHERE agent_id = ? RETURNING *",
+            (utcnow(), agent_id),
+        )
 
     def disconnect(self, agent_id: str) -> Dict[str, Any]:
-        now = utcnow()
-        with self._lock:
-            self._connection.execute(
-                "UPDATE agent_state SET status = 'disconnected', last_heartbeat = ? WHERE agent_id = ?",
-                (now, agent_id),
-            )
-            self._connection.commit()
-            row = self._connection.execute(
-                "SELECT * FROM agent_state WHERE agent_id = ?",
-                (agent_id,),
-            ).fetchone()
-        return dict(row) if row else {}
+        """Mark an agent as disconnected."""
+        return self._change_agent(
+            "UPDATE agent_state SET status = 'disconnected', last_heartbeat = ? WHERE agent_id = ? RETURNING *",
+            (utcnow(), agent_id),
+        )
 
     def list_agent_rows(self) -> List[Dict[str, Any]]:
-        with self._lock:
-            rows = self._connection.execute("SELECT * FROM agent_state ORDER BY display_name").fetchall()
-        return [dict(row) for row in rows]
+        """Return every agent's saved state."""
+        return self._db.read("SELECT * FROM agent_state ORDER BY display_name")
 
     def get_agent_row(self, agent_id: str) -> Optional[Dict[str, Any]]:
-        with self._lock:
-            row = self._connection.execute(
-                "SELECT * FROM agent_state WHERE agent_id = ?",
-                (agent_id,),
-            ).fetchone()
-        return dict(row) if row else None
+        """Return one agent's saved state."""
+        rows = self._db.read("SELECT * FROM agent_state WHERE agent_id = ?", (agent_id,))
+        return rows[0] if rows else None
 
     def create_message(
         self,
@@ -188,21 +137,18 @@ class MeshStore:
         content: str,
         message_type: str,
     ) -> None:
-        with self._lock:
-            self._connection.execute(
-                """
-                INSERT INTO messages (
-                    message_id, sender_id, sender_name, target_agent_id, channel_id, content, message_type, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+        """Record a message."""
+        with self._db.write() as transaction:
+            transaction.execute(
+                "INSERT INTO messages (message_id, sender_id, sender_name, target_agent_id, channel_id, content, "
+                "message_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (message_id, sender_id, sender_name, target_agent_id, channel_id, content, message_type, utcnow()),
             )
-            self._connection.commit()
 
     def get_message(self, message_id: str) -> Optional[Dict[str, Any]]:
-        with self._lock:
-            row = self._connection.execute("SELECT * FROM messages WHERE message_id = ?", (message_id,)).fetchone()
-        return dict(row) if row else None
+        """Return a message by id."""
+        rows = self._db.read("SELECT * FROM messages WHERE message_id = ?", (message_id,))
+        return rows[0] if rows else None
 
     def append_event(
         self,
@@ -212,21 +158,17 @@ class MeshStore:
         agent_id: Optional[str],
         payload: Dict[str, Any],
     ) -> MeshEvent:
+        """Record an event and return it with its number."""
         timestamp = utcnow()
-        payload_json = json.dumps(payload, sort_keys=True)
-        with self._lock:
-            cursor = self._connection.execute(
-                """
-                INSERT INTO events (message_id, channel_id, agent_id, event_type, timestamp, payload_json)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (message_id, channel_id, agent_id, event_type, timestamp, payload_json),
-            )
-            self._connection.commit()
-            event_id = int(cursor.lastrowid)
+        with self._db.write() as transaction:
+            rows = transaction.execute(
+                "INSERT INTO events (message_id, channel_id, agent_id, event_type, timestamp, payload_json) "
+                "VALUES (?, ?, ?, ?, ?, ?) RETURNING event_id",
+                (message_id, channel_id, agent_id, event_type, timestamp, json.dumps(payload, sort_keys=True)),
+            ).fetchall()
 
         envelope = MeshEvent(
-            event_id=event_id,
+            event_id=int(rows[0]["event_id"]),
             event_type=event_type,
             message_id=message_id,
             channel_id=channel_id,
@@ -234,64 +176,42 @@ class MeshStore:
             timestamp=timestamp,
             payload=payload,
         )
-        self._append_transcript(channel_id, envelope)
-        if event_type == "trace_update":
-            self._append_trace(envelope)
+        if self.transcript_dir:
+            self._append_transcript(slugify(channel_id), envelope)
+            if event_type == "trace_update":
+                self._append_transcript("trace", envelope)
         return envelope
 
     def get_events_after(self, after: int = 0, limit: int = 100) -> Dict[str, Any]:
-        with self._lock:
-            rows = self._connection.execute(
-                """
-                SELECT event_id, message_id, channel_id, agent_id, event_type, timestamp, payload_json
-                FROM events
-                WHERE event_id > ?
-                ORDER BY event_id ASC
-                LIMIT ?
-                """,
-                (after, limit),
-            ).fetchall()
-        events = [self._row_to_event(row) for row in rows]
-        next_cursor = events[-1].event_id if events else after
-        return {"events": [event.to_dict() for event in events], "next_cursor": next_cursor}
+        """Return the events that follow a cursor, oldest first."""
+        rows = self._db.read("SELECT * FROM events WHERE event_id > ? ORDER BY event_id LIMIT ?", (after, limit))
+        return self._page([self._row_to_event(row) for row in rows], after)
 
     def get_channel_history(self, channel_id: str, limit: int = 100) -> Dict[str, Any]:
-        with self._lock:
-            rows = self._connection.execute(
-                """
-                SELECT event_id, message_id, channel_id, agent_id, event_type, timestamp, payload_json
-                FROM events
-                WHERE channel_id = ?
-                ORDER BY event_id DESC
-                LIMIT ?
-                """,
-                (channel_id, limit),
-            ).fetchall()
-        events = [self._row_to_event(row) for row in reversed(rows)]
-        next_cursor = events[-1].event_id if events else 0
-        return {"events": [event.to_dict() for event in events], "next_cursor": next_cursor}
+        """Return a channel's newest events, oldest first."""
+        return self._page(self._newest_in(channel_id, limit), 0)
 
     def get_recent_events(self, channel_id: str, limit: int = 12) -> List[Dict[str, Any]]:
-        with self._lock:
-            rows = self._connection.execute(
-                """
-                SELECT event_id, message_id, channel_id, agent_id, event_type, timestamp, payload_json
-                FROM events
-                WHERE channel_id = ?
-                ORDER BY event_id DESC
-                LIMIT ?
-                """,
-                (channel_id, limit),
-            ).fetchall()
-        return [self._row_to_event(row).to_dict() for row in reversed(rows)]
+        """Return a channel's newest events, oldest first, without a cursor."""
+        return [event.to_dict() for event in self._newest_in(channel_id, limit)]
+
+    def _newest_in(self, channel_id: str, limit: int) -> List[MeshEvent]:
+        rows = self._db.read(
+            "SELECT * FROM events WHERE channel_id = ? ORDER BY event_id DESC LIMIT ?", (channel_id, limit)
+        )
+        return [self._row_to_event(row) for row in reversed(rows)]
+
+    @staticmethod
+    def _page(events: List[MeshEvent], empty_cursor: int) -> Dict[str, Any]:
+        cursor = events[-1].event_id if events else empty_cursor
+        return {"events": [event.to_dict() for event in events], "next_cursor": cursor}
 
     def last_event_id(self) -> int:
-        with self._lock:
-            row = self._connection.execute("SELECT MAX(event_id) AS event_id FROM events").fetchone()
-        return int(row["event_id"] or 0)
+        """Return the newest event's number, or 0."""
+        return int(self._db.read("SELECT MAX(event_id) AS event_id FROM events")[0]["event_id"] or 0)
 
-    def _row_to_event(self, row: sqlite3.Row) -> MeshEvent:
-        payload = json.loads(row["payload_json"]) if row["payload_json"] else {}
+    @staticmethod
+    def _row_to_event(row: Dict[str, Any]) -> MeshEvent:
         return MeshEvent(
             event_id=int(row["event_id"]),
             event_type=row["event_type"],
@@ -299,17 +219,11 @@ class MeshStore:
             channel_id=row["channel_id"],
             agent_id=row["agent_id"],
             timestamp=row["timestamp"],
-            payload=payload,
+            payload=json.loads(row["payload_json"]) if row["payload_json"] else {},
         )
 
-    def _append_transcript(self, channel_id: str, event: MeshEvent) -> None:
-        path = self.transcript_dir / f"{slugify(channel_id)}.jsonl"
-        with path.open("a", encoding="utf-8") as handle:
-            handle.write(event.to_json() + "\n")
-
-    def _append_trace(self, event: MeshEvent) -> None:
-        path = self.transcript_dir / "trace.jsonl"
-        with path.open("a", encoding="utf-8") as handle:
+    def _append_transcript(self, name: str, event: MeshEvent) -> None:
+        with (self.transcript_dir / f"{name}.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(event.to_json() + "\n")
 
 
@@ -354,7 +268,12 @@ class MeshRuntime:
         self.terminal_dir = self.project_root / "config" / "mesh" / "terminals"
         self.memory_dir = self.project_root / "config" / "mesh" / "memory"
         ensure_seed_memory_files(self.memory_dir)
-        self.store = MeshStore(self.runtime_root / "mesh.db", self.runtime_root / "transcripts")
+        # A hosted server keeps no files and may stop after it answers, so it finishes replies first.
+        self.hosted = bool(hosted_url())
+        self.store = MeshStore(
+            self.runtime_root / "mesh.db", None if self.hosted else self.runtime_root / "transcripts"
+        )
+        self._replies: Set[threading.Thread] = set()
         self.websocket_hub = WebSocketHub()
         self.live_adapter = OpenAILiveAdapter()
         self.manifests: Dict[str, AgentManifest] = {}
@@ -370,8 +289,7 @@ class MeshRuntime:
         self.manifests = load_manifests(self.manifest_dir)
         self.alias_index = build_alias_index(self.manifests.values())
         self.terminal_directory = load_terminal_directory(self.terminal_dir, self.manifests)
-        for manifest in self.manifests.values():
-            self.store.upsert_manifest(manifest)
+        self.store.upsert_manifests(self.manifests.values())
 
     def list_agents(self) -> List[Dict[str, Any]]:
         agent_rows = {row["agent_id"]: row for row in self.store.list_agent_rows()}
@@ -423,6 +341,7 @@ class MeshRuntime:
             "terminals": terminals,
             "channels": channels,
             "orion_core": ORION_CORE,
+            "live_socket": not self.hosted,
             "live_adapter": {
                 "provider": "openai",
                 "available": self.live_adapter.available(),
@@ -527,10 +446,21 @@ class MeshRuntime:
         """Run target processing outside the request event loop."""
 
         def runner() -> None:
-            asyncio.run(self._process_target(message_id, channel_id, request, manifest))
+            try:
+                asyncio.run(self._process_target(message_id, channel_id, request, manifest))
+            finally:
+                self._replies.discard(threading.current_thread())
 
         thread = threading.Thread(target=runner, daemon=True)
+        self._replies.add(thread)
         thread.start()
+
+    def wait_for_replies(self, seconds: float) -> None:
+        """Wait until the agents asked so far have answered, or the time is up."""
+        deadline = time.monotonic() + seconds
+        # A copy, because each thread removes itself from the set when it ends.
+        for thread in self._replies.copy():
+            thread.join(max(0.0, deadline - time.monotonic()))
 
     async def inject_agent_message(
         self,

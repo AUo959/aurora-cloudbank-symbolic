@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 import os
+import uuid
 
 import pytest
 
@@ -44,3 +45,20 @@ def deterministic_git_default_branch() -> Iterator[None]:
                 os.environ.pop(name, None)
             else:
                 os.environ[name] = previous
+
+
+@pytest.fixture(autouse=True)
+def mesh_tests_on_postgres(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Give each test an empty hosted mesh database when MESH_TEST_DATABASE_URL names a Postgres server."""
+    server = os.environ.get("MESH_TEST_DATABASE_URL")
+    if not server:
+        yield
+        return
+    import psycopg
+
+    schema = f"mesh_{uuid.uuid4().hex}"
+    with psycopg.connect(server, autocommit=True) as connection:
+        connection.execute(f"CREATE SCHEMA {schema}")
+        monkeypatch.setenv("MESH_DATABASE_URL", f"{server}?options=-csearch_path%3D{schema}")
+        yield
+        connection.execute(f"DROP SCHEMA {schema} CASCADE")

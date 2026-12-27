@@ -78,7 +78,7 @@ from src.middleware.csrf_middleware import GlobalCsrfMiddleware
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from src.security.access import require_admin, require_admin_write, require_write, verify_csrf_header
-from src.security.oauth2 import User
+from src.security.oauth2 import User, get_current_active_user
 from src.agents.crew.base_agent import get_all_crew_agents
 
 # Action Guard: fire-and-forget ethics/compliance evaluation on response paths
@@ -800,7 +800,7 @@ if EVENT_COORDINATION_AVAILABLE and EVENT_COORDINATION_ROUTER:
 # Include Fleet Bridge API routes if available
 if FLEET_BRIDGE_AVAILABLE and FLEET_BRIDGE_ROUTER:
     try:
-        app.include_router(FLEET_BRIDGE_ROUTER)
+        app.include_router(FLEET_BRIDGE_ROUTER, dependencies=[Depends(get_current_active_user)])
         logger.info("Fleet Bridge API routes integrated successfully")
     except Exception as e:
         logger.error("Failed to integrate Fleet Bridge API routes: %s", e)
@@ -1185,7 +1185,7 @@ async def enable_sonnet4(
         raise HTTPException(status_code=500, detail="Failed to enable Sonnet 4")
 
 
-@app.get("/sonnet4/status")
+@app.get("/sonnet4/status", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("200/minute")  # Read-only operation
 def get_sonnet4_status(request: Request):
     """Get Claude Sonnet 4 status"""
@@ -1201,7 +1201,7 @@ def get_sonnet4_status(request: Request):
     }
 
 
-@app.get("/sonnet4/clients/{client_id}")
+@app.get("/sonnet4/clients/{client_id}", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("200/minute")  # Read-only operation - client status
 def get_client_sonnet4_status(client_id: str, request: Request):
     """Get Claude Sonnet 4 status for specific client"""
@@ -1351,7 +1351,7 @@ def prometheus_metrics(request: Request):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/telemetry/snapshot")
+@app.get("/telemetry/snapshot", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("60/minute")  # Snapshot retrieval - moderate usage
 def telemetry_snapshot(request: Request, context_tag: Optional[str] = None):
     """
@@ -1386,7 +1386,7 @@ def telemetry_snapshot(request: Request, context_tag: Optional[str] = None):
 # HALO/PAS Continuity Endpoints
 # ================================
 
-@app.get("/continuity/halo_pas/status")
+@app.get("/continuity/halo_pas/status", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("60/minute")  # Status check - moderate monitoring
 async def get_halo_pas_status(request: Request):
     """
@@ -1526,7 +1526,7 @@ async def manage_agent_session(
         raise HTTPException(status_code=500, detail="Session management failed.")
 
 
-@app.get("/agent/status")
+@app.get("/agent/status", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("200/minute")  # Read-only operation - agent status
 async def get_agent_status(request: Request):
     """Get current agent system status and health information"""
@@ -1738,7 +1738,7 @@ async def rag_chat_endpoint(req: RAGChatRequest, request: Request):
 # THREAD TRANSFER BRIDGE ENDPOINTS
 # ==============================================================================
 
-@app.get("/api/thread-bridge/status")
+@app.get("/api/thread-bridge/status", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("20/minute")
 async def thread_bridge_status_endpoint(request: Request):
     """
@@ -1864,7 +1864,7 @@ async def thread_bridge_validate_endpoint(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/thread-bridge/companions")
+@app.get("/api/thread-bridge/companions", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("30/minute")
 async def thread_bridge_companions_endpoint(request: Request):
     """
@@ -2167,7 +2167,7 @@ async def v2_unregister_node(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v2/nodes/{node_id}/health")
+@app.get("/api/v2/nodes/{node_id}/health", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("60/minute")
 async def v2_get_node_health(node_id: str, request: Request):
     """
@@ -2205,7 +2205,7 @@ async def v2_get_node_health(node_id: str, request: Request):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v2/nodes")
+@app.get("/api/v2/nodes", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("60/minute")
 async def v2_list_nodes(request: Request):
     """
@@ -2246,7 +2246,7 @@ async def v2_list_nodes(request: Request):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v2/cluster/health")
+@app.get("/api/v2/cluster/health", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("30/minute")
 async def v2_get_cluster_health(request: Request):
     """
@@ -2513,7 +2513,7 @@ async def v2_predict_drift(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v2/drift/patterns")
+@app.get("/api/v2/drift/patterns", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("30/minute")
 async def v2_analyze_patterns(request: Request):
     """
@@ -2580,7 +2580,7 @@ async def v2_record_observation(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v2/drift/accuracy")
+@app.get("/api/v2/drift/accuracy", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("30/minute")
 async def v2_get_prediction_accuracy(request: Request):
     """
@@ -2799,7 +2799,7 @@ async def v2_validate_hierarchy(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v2/layers/bridges")
+@app.get("/api/v2/layers/bridges", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("60/minute")
 async def v2_list_layer_bridges(thread_id: Optional[str] = None, layer: Optional[str] = None, request: Request = None):
     """
@@ -2849,7 +2849,7 @@ async def v2_list_layer_bridges(thread_id: Optional[str] = None, layer: Optional
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.get("/api/v2/layers/statistics")
+@app.get("/api/v2/layers/statistics", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("60/minute")
 async def v2_get_layer_statistics(request: Request):
     """
@@ -3310,7 +3310,7 @@ try:
             _sfo = get_system_flow_orchestrator()
         return _sfo
 
-    @app.get("/api/quantum-forge/flow/status")
+    @app.get("/api/quantum-forge/flow/status", dependencies=[Depends(get_current_active_user)])
     @limiter.limit("60/minute")
     async def quantum_forge_flow_status(request: Request):
         """

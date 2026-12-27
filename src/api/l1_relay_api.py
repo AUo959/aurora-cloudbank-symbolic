@@ -48,6 +48,7 @@ from src.bridges.l1_relay_bridge import l1_relay_bridge as l2_bridge
 # Import security utilities
 from src.middleware.fastapi_security import limiter
 from src.security.access import require_login
+from src.security.oauth2 import get_current_active_user
 
 _process_halo_controller = get_active_halo_pas_controller()
 if _process_halo_controller is not None:
@@ -303,7 +304,7 @@ async def get_health(request: Request):
         )
 
 
-@router.get("/constellation", response_model=ConstellationResponse)
+@router.get("/constellation", response_model=ConstellationResponse, dependencies=[Depends(get_current_active_user)])
 @limiter.limit("30/minute")
 async def get_constellation_status(request: Request):
     """
@@ -387,7 +388,7 @@ async def activate_agent(
         )
 
 
-@router.get("/agent/{agent_id}", response_model=AgentStatusResponse)
+@router.get("/agent/{agent_id}", response_model=AgentStatusResponse, dependencies=[Depends(get_current_active_user)])
 @limiter.limit("60/minute")
 async def get_agent_status(agent_id: str, request: Request):
     """

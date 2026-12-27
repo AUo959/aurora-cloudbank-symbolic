@@ -18,10 +18,14 @@ if TYPE_CHECKING:  # pragma: no cover
     from src.sensors.array import SensorArrayFacade
 
 try:
-    from fastapi import APIRouter, HTTPException
+    from fastapi import APIRouter, Depends, HTTPException
+
+    from src.security.oauth2 import get_current_active_user
     _FASTAPI = True
 except ImportError:  # pragma: no cover — headless/test contexts
     APIRouter = None  # type: ignore[assignment]
+    Depends = None  # type: ignore[assignment]
+    get_current_active_user = None  # type: ignore[assignment]
     HTTPException = None  # type: ignore[assignment]
     _FASTAPI = False
 
@@ -40,6 +44,7 @@ def build_router(array: "SensorArrayFacade"):
         raise RuntimeError("fastapi is not installed; sensor API unavailable")
 
     router = APIRouter(tags=["sensors"])
+    login = [Depends(get_current_active_user)]
 
     # -- internal / external (generic category reads) -------------------------
     for group, cats in (
@@ -57,39 +62,39 @@ def build_router(array: "SensorArrayFacade"):
                         raise HTTPException(404, f"no sensor for {group}/{cat}")
                     return _dump(reading)
                 return endpoint
-            router.add_api_route(f"/{group}/{cat}", make(), methods=["GET"])
+            router.add_api_route(f"/{group}/{cat}", make(), methods=["GET"], dependencies=login)
 
     # -- observatory symbolic --------------------------------------------------
     router.add_api_route(
         "/observatory/symbolic/concept-resonance",
-        lambda: _dump(array.concept_resonance_reading()), methods=["GET"])
+        lambda: _dump(array.concept_resonance_reading()), methods=["GET"], dependencies=login)
     router.add_api_route(
         "/observatory/symbolic/ethical-signal",
-        lambda: _dump(array.ethical_signal_reading()), methods=["GET"])
+        lambda: _dump(array.ethical_signal_reading()), methods=["GET"], dependencies=login)
     router.add_api_route(
         "/observatory/symbolic/ethical-signal/{entity_id}",
         lambda entity_id: _dump(array.ethical_signal_reading(entity_id)),
-        methods=["GET"])
+        methods=["GET"], dependencies=login)
     router.add_api_route(
         "/observatory/symbolic/drift-presignature",
-        lambda: _dump(array.drift_presignature()), methods=["GET"])
+        lambda: _dump(array.drift_presignature()), methods=["GET"], dependencies=login)
     # NEW in v0.3.0:
     router.add_api_route(
         "/observatory/symbolic/integration-depth",
-        lambda: _dump(array.integration_depth()), methods=["GET"])
+        lambda: _dump(array.integration_depth()), methods=["GET"], dependencies=login)
 
     # -- fusion ------------------------------------------------------------------
     router.add_api_route("/fusion/resonance",
-                         lambda: _dump(array.fusion_resonance()), methods=["GET"])
+                         lambda: _dump(array.fusion_resonance()), methods=["GET"], dependencies=login)
     router.add_api_route("/fusion/oscillation-health",
-                         lambda: _dump(array.oscillation_health()), methods=["GET"])
+                         lambda: _dump(array.oscillation_health()), methods=["GET"], dependencies=login)
     router.add_api_route("/fusion/forecasts",
-                         lambda: _dump(array.forecasts()), methods=["GET"])
+                         lambda: _dump(array.forecasts()), methods=["GET"], dependencies=login)
     router.add_api_route(
         "/fusion/forecasts/{anomaly_type}",
-        lambda anomaly_type: _dump(array.forecasts(anomaly_type)), methods=["GET"])
+        lambda anomaly_type: _dump(array.forecasts(anomaly_type)), methods=["GET"], dependencies=login)
     router.add_api_route("/fusion/certification",
-                         lambda: _dump(array.certification()), methods=["GET"])
+                         lambda: _dump(array.certification()), methods=["GET"], dependencies=login)
 
     # -- health -------------------------------------------------------------------
     router.add_api_route("/health/status",

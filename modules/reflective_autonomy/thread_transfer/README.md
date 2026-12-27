@@ -80,7 +80,7 @@ from `/api/csrf-token`.
 
 ```bash
 # Get bridge status
-curl http://localhost:8000/api/thread-bridge/status
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/api/thread-bridge/status
 
 # Initiate handshake
 curl -X POST http://localhost:8000/api/thread-bridge/handshake \
@@ -98,7 +98,7 @@ curl -X POST http://localhost:8000/api/thread-bridge/validate \
   }'
 
 # Get companions
-curl http://localhost:8000/api/thread-bridge/companions
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/api/thread-bridge/companions
 
 # Transfer context
 curl -X POST http://localhost:8000/api/thread-bridge/transfer \

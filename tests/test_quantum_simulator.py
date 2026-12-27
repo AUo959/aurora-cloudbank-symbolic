@@ -624,7 +624,7 @@ def test_get_simulation_result_endpoint(test_client):
     simulation_id = create_response.json()["simulation_id"]
 
     # Retrieve it
-    response = test_client.get(f"/simulate/results/{simulation_id}")
+    response = test_client.get(f"/simulate/results/{simulation_id}", headers=_auth_header())
     assert response.status_code == 200
     data = response.json()
     assert data["simulation_id"] == simulation_id
@@ -691,7 +691,7 @@ def test_progress_websocket_returns_completed_result(test_client):
 @pytest.mark.quantum
 def test_list_scenarios_endpoint(test_client):
     """Test list scenarios endpoint."""
-    response = test_client.get("/simulate/scenarios")
+    response = test_client.get("/simulate/scenarios", headers=_auth_header())
     assert response.status_code == 200
     data = response.json()
     assert isinstance(data, list)
@@ -701,7 +701,7 @@ def test_list_scenarios_endpoint(test_client):
 @pytest.mark.quantum
 def test_cache_stats_endpoint(test_client):
     """Test cache stats endpoint."""
-    response = test_client.get("/simulate/cache/stats")
+    response = test_client.get("/simulate/cache/stats", headers=_auth_header())
     assert response.status_code == 200
     data = response.json()
     assert "total_entries" in data

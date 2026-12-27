@@ -25,6 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 
 from src.security.access import require_write
+from src.security.oauth2 import get_current_active_user
 
 from src.agents.crew import (
     get_crew_agent,
@@ -174,7 +175,10 @@ class AgentStatusResponse(BaseModel):
 
 # API Endpoints
 
-@router.get("/{agent_surname}/status", response_model=AgentStatusResponse)
+@router.get(
+    "/{agent_surname}/status", response_model=AgentStatusResponse,
+    dependencies=[Depends(get_current_active_user)],
+)
 async def get_agent_status(agent_surname: str) -> Dict[str, Any]:
     """
     Get comprehensive status for a crew agent.
@@ -200,7 +204,7 @@ async def get_agent_status(agent_surname: str) -> Dict[str, Any]:
     return agent.get_status()
 
 
-@router.get("/{agent_surname}/capabilities")
+@router.get("/{agent_surname}/capabilities", dependencies=[Depends(get_current_active_user)])
 async def get_agent_capabilities(agent_surname: str) -> Dict[str, Any]:
     """
     Get agent's capabilities and tools.
@@ -360,7 +364,7 @@ async def coordinate_collaboration(request: CollaborationRequest) -> Dict[str, A
         )
 
 
-@router.get("/all")
+@router.get("/all", dependencies=[Depends(get_current_active_user)])
 async def get_all_agents() -> Dict[str, Any]:
     """
     Get all registered crew agents.
@@ -387,7 +391,7 @@ async def get_all_agents() -> Dict[str, Any]:
     }
 
 
-@router.get("/role/{role}")
+@router.get("/role/{role}", dependencies=[Depends(get_current_active_user)])
 async def get_agents_by_role_endpoint(role: str) -> Dict[str, Any]:
     """
     Get all agents with a specific role.
@@ -424,7 +428,7 @@ async def get_agents_by_role_endpoint(role: str) -> Dict[str, Any]:
     }
 
 
-@router.get("/division/{division}")
+@router.get("/division/{division}", dependencies=[Depends(get_current_active_user)])
 async def get_agents_by_division_endpoint(division: str) -> Dict[str, Any]:
     """
     Get all agents in a specific division.

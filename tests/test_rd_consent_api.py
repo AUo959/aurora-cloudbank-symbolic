@@ -274,7 +274,7 @@ def test_aggregate_is_anonymized_and_suppresses_small_buckets(client):
     _create_grant(client)
     _create_grant(client, subject="crew_bo")
 
-    resp = client.get("/rd/consent/aggregate")
+    resp = client.get("/rd/consent/aggregate", headers=login_headers())
     assert resp.status_code == 200
     payload = resp.json()["aggregate"]
     assert payload["anonymized"] is True

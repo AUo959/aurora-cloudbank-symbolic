@@ -105,7 +105,7 @@ class StatusUpdateInput(BaseModel):
     status: ComponentStatusEnum
 
 
-@router.get("/components", response_model=List[ComponentResponse])
+@router.get("/components", response_model=List[ComponentResponse], dependencies=[Depends(get_current_active_user)])
 async def list_components(
     status: Optional[ComponentStatusEnum] = Query(None, description="Filter by status")
 ):
@@ -164,7 +164,7 @@ async def register_component(component: ComponentInput):
     return registered.to_dict()
 
 
-@router.get("/components/{name}", response_model=ComponentResponse)
+@router.get("/components/{name}", response_model=ComponentResponse, dependencies=[Depends(get_current_active_user)])
 async def get_component(name: str):
     """
     Get details for a specific component
@@ -208,7 +208,7 @@ async def update_component_status(name: str, status_update: StatusUpdateInput):
     }
 
 
-@router.get("/dependencies/{name}", response_model=Dict[str, Any])
+@router.get("/dependencies/{name}", response_model=Dict[str, Any], dependencies=[Depends(get_current_active_user)])
 async def get_dependencies(
     name: str,
     recursive: bool = Query(False, description="Include transitive dependencies")
@@ -235,7 +235,7 @@ async def get_dependencies(
     }
 
 
-@router.get("/conflicts", response_model=List[Dict[str, Any]])
+@router.get("/conflicts", response_model=List[Dict[str, Any]], dependencies=[Depends(get_current_active_user)])
 async def detect_conflicts():
     """
     Detect dependency conflicts in the registry
@@ -248,7 +248,7 @@ async def detect_conflicts():
     return conflicts
 
 
-@router.get("/export", response_model=Dict[str, Any])
+@router.get("/export", response_model=Dict[str, Any], dependencies=[Depends(get_current_active_user)])
 async def export_registry(context_tag: Optional[str] = Query(None, description="DLP context tag")):
     """
     Export complete registry state

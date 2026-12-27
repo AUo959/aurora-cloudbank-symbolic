@@ -162,7 +162,7 @@ async def generate_character(request: CharacterGenerationRequest):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.get("/organizational_intel")
+@router.get("/organizational_intel", dependencies=[Depends(get_current_active_user)])
 async def get_organizational_intelligence(
     department: Optional[str] = Query(None, description="Filter by department")
 ):

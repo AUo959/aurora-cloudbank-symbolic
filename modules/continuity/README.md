@@ -87,7 +87,8 @@ controller = HALOPASController(
 The controller is integrated into the Aurora API at `/continuity/halo_pas/status`:
 
 ```bash
-curl http://localhost:8000/continuity/halo_pas/status
+# ACCESS_TOKEN comes from POST /api/auth/token
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/continuity/halo_pas/status
 ```
 
 Returns:

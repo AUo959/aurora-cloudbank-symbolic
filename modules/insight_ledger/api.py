@@ -113,6 +113,7 @@ async def record_insight(request: RecordInsightRequest) -> RecordInsightResponse
     response_model=VerifyIntegrityResponse,
     summary="Verify Ledger Integrity",
     description="Cryptographically verify the integrity of the entire ledger or a subset",
+    dependencies=[Depends(get_current_active_user)],
 )
 async def verify_integrity(
     limit: Optional[int] = Query(None, ge=1, le=100000, description="Max entries to verify (None=all)"),
@@ -176,6 +177,7 @@ async def query_history(query: Optional[AuditQuery] = None) -> QueryHistoryRespo
     response_model=LedgerStats,
     summary="Get Ledger Statistics",
     description="Retrieve ledger health metrics, entry counts, and integrity status",
+    dependencies=[Depends(get_current_active_user)],
 )
 async def get_stats() -> LedgerStats:
     """Return ledger health, counts, and storage statistics."""

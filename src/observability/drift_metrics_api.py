@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from src.monitoring.drift_detector import DriftDetector, DriftLevel
 from src.middleware.error_helpers import http_error
 from src.security.access import require_write
+from src.security.oauth2 import get_current_active_user
 
 logger = logging.getLogger(__name__)
 
@@ -148,7 +149,8 @@ async def get_prometheus_metrics():
 @router.get(
     "/summary",
     summary="Drift metrics summary",
-    description="Get JSON summary of current drift state"
+    description="Get JSON summary of current drift state",
+    dependencies=[Depends(get_current_active_user)],
 )
 async def get_drift_summary() -> Dict[str, Any]:
     """
@@ -178,7 +180,8 @@ async def get_drift_summary() -> Dict[str, Any]:
 @router.get(
     "/alerts",
     summary="Get drift alerts",
-    description="Get recent drift alerts with optional filtering"
+    description="Get recent drift alerts with optional filtering",
+    dependencies=[Depends(get_current_active_user)],
 )
 async def get_drift_alerts(
     agent_id: Optional[str] = Query(None, description="Filter by agent ID"),
@@ -240,7 +243,8 @@ async def get_drift_alerts(
 @router.get(
     "/baselines",
     summary="Get current baselines",
-    description="Get current baseline configurations for all monitored metrics"
+    description="Get current baseline configurations for all monitored metrics",
+    dependencies=[Depends(get_current_active_user)],
 )
 async def get_baselines() -> Dict[str, Any]:
     """
@@ -377,7 +381,7 @@ async def health_check() -> Dict[str, Any]:
         return {
             "success": False,
             "healthy": False,
-            "error": str(e),
+            "error": "Health check failed",
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "context_tag": "drift_metrics_api_v1",
         }

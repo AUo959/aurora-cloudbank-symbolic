@@ -22,10 +22,11 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.core.time_utils import utc_iso
+from src.security.oauth2 import get_current_active_user
 
 router = APIRouter(prefix="/api/aurora", tags=["L1 Station"])
 
@@ -123,7 +124,10 @@ async def get_l1_health() -> L1HealthResponse:
     )
 
 
-@router.get("/simulation/state", response_model=SimulationStateResponse)
+@router.get(
+    "/simulation/state", response_model=SimulationStateResponse,
+    dependencies=[Depends(get_current_active_user)],
+)
 async def get_simulation_state() -> SimulationStateResponse:
     """Return the current canonical simulation state (read-only)."""
     state, file_status = _load_state()

@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from src.middleware.exception_handler import processing_handler, integration_handler
 from src.security.access import require_write
+from src.security.oauth2 import get_current_active_user
 
 from src.coordination.event_models import (
     ConflictReport,
@@ -208,7 +209,7 @@ async def unsubscribe_from_events(subscription_id: str) -> Dict[str, Any]:
         raise HTTPException(status_code=500, detail="Unsubscribe failed")
 
 
-@router.get("/subscriptions/{agent_id}")
+@router.get("/subscriptions/{agent_id}", dependencies=[Depends(get_current_active_user)])
 async def get_agent_subscriptions(agent_id: str) -> Dict[str, Any]:
     """
     Get all active subscriptions for an agent
@@ -227,7 +228,7 @@ async def get_agent_subscriptions(agent_id: str) -> Dict[str, Any]:
 
 
 # Event Discovery and Replay
-@router.get("/events/discover")
+@router.get("/events/discover", dependencies=[Depends(get_current_active_user)])
 async def discover_events(
     event_types: Optional[List[EventType]] = Query(None),
     priorities: Optional[List[EventPriority]] = Query(None),
@@ -257,7 +258,7 @@ async def discover_events(
         raise HTTPException(status_code=500, detail="Event discovery failed")
 
 
-@router.get("/events/replay/{agent_id}")
+@router.get("/events/replay/{agent_id}", dependencies=[Depends(get_current_active_user)])
 async def replay_events(
     agent_id: str, start_time: Optional[str] = None, end_time: Optional[str] = None
 ) -> Dict[str, Any]:
@@ -457,7 +458,7 @@ async def create_workflow(workflow: WorkflowDefinition) -> Dict[str, Any]:
         raise HTTPException(status_code=500, detail="Workflow creation failed")
 
 
-@router.get("/workflows/{workflow_id}")
+@router.get("/workflows/{workflow_id}", dependencies=[Depends(get_current_active_user)])
 async def get_workflow_status(workflow_id: str) -> Dict[str, Any]:
     """
     Get workflow status
@@ -482,7 +483,7 @@ async def get_workflow_status(workflow_id: str) -> Dict[str, Any]:
 
 
 # Monitoring and Metrics
-@router.get("/metrics")
+@router.get("/metrics", dependencies=[Depends(get_current_active_user)])
 async def get_registry_metrics() -> Dict[str, Any]:
     """
     Get coordination registry metrics and statistics
@@ -500,7 +501,7 @@ async def get_registry_metrics() -> Dict[str, Any]:
         raise HTTPException(status_code=500, detail="Metrics retrieval failed")
 
 
-@router.get("/status")
+@router.get("/status", dependencies=[Depends(get_current_active_user)])
 async def get_registry_status() -> Dict[str, Any]:
     """
     Get coordination registry health status

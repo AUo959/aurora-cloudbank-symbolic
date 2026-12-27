@@ -32,7 +32,7 @@ response=$(curl -s -X POST "http://localhost:8000/sonnet4/enable" \
 if echo "$response" | grep -q '"status": *"success"'; then
     echo "✅ Claude Sonnet 4 successfully enabled for all clients!"
     echo "📊 Status:"
-    curl -s "http://localhost:8000/sonnet4/status" | python -m json.tool
+    curl -s -H "Authorization: Bearer ${AURORA_ACCESS_TOKEN}" "http://localhost:8000/sonnet4/status" | python -m json.tool
 else
     echo "❌ Failed to enable Claude Sonnet 4"
     echo "Response: $response"

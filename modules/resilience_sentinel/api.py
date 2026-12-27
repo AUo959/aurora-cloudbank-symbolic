@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from src.middleware.fastapi_security import verify_ws_token
 from src.security.access import require_write
+from src.security.oauth2 import get_current_active_user
 
 from src.sensors.crew_load import CognitiveLoadMonitor, MicrobiomeProxySensor
 
@@ -150,7 +151,7 @@ async def get_health():
     )
 
 
-@router.get("/crew-load/status")
+@router.get("/crew-load/status", dependencies=[Depends(get_current_active_user)])
 async def get_crew_load_status():
     """
     PROJECT SENTINEL Stream 1 — crew cognitive-load monitoring status.
@@ -177,7 +178,7 @@ async def get_crew_load_status():
     }
 
 
-@router.get("/metrics", response_model=Dict[str, Any])
+@router.get("/metrics", response_model=Dict[str, Any], dependencies=[Depends(get_current_active_user)])
 async def get_metrics_summary():
     """
     Get summary of all collected metrics.
@@ -189,7 +190,10 @@ async def get_metrics_summary():
     return engine.get_metrics_summary()
 
 
-@router.get("/metrics/{metric_name}", response_model=MetricStatsResponse)
+@router.get(
+    "/metrics/{metric_name}", response_model=MetricStatsResponse,
+    dependencies=[Depends(get_current_active_user)],
+)
 async def get_metric_stats(metric_name: str):
     """
     Get detailed statistics for a specific metric.
@@ -209,7 +213,10 @@ async def get_metric_stats(metric_name: str):
     return MetricStatsResponse(**stats)
 
 
-@router.get("/metrics/{metric_name}/history", response_model=List[MetricResponse])
+@router.get(
+    "/metrics/{metric_name}/history", response_model=List[MetricResponse],
+    dependencies=[Depends(get_current_active_user)],
+)
 async def get_metric_history(
     metric_name: str,
     count: int = Query(100, ge=1, le=1000, description="Number of recent values"),
@@ -260,7 +267,7 @@ async def trigger_collection():
     }
 
 
-@router.get("/alerts", response_model=Dict[str, Any])
+@router.get("/alerts", response_model=Dict[str, Any], dependencies=[Depends(get_current_active_user)])
 async def get_alerts(
     active_only: bool = Query(True, description="Filter to active alerts only"),
     severity: Optional[str] = Query(None, description="Filter by severity"),
@@ -335,7 +342,7 @@ async def resolve_alert(request: AlertAckRequest):
     return {"success": True, "message": f"Alert {request.alert_id} resolved"}
 
 
-@router.get("/alerts/rules", response_model=List[Dict[str, Any]])
+@router.get("/alerts/rules", response_model=List[Dict[str, Any]], dependencies=[Depends(get_current_active_user)])
 async def get_alert_rules():
     """Get all configured alert rules."""
     engine = get_monitoring_engine()
@@ -394,7 +401,7 @@ async def delete_alert_rule(rule_name: str):
     return {"success": True, "message": f"Rule '{rule_name}' deleted"}
 
 
-@router.get("/notifications/status")
+@router.get("/notifications/status", dependencies=[Depends(get_current_active_user)])
 async def get_notification_status():
     """
     Get notification system status.
@@ -405,7 +412,7 @@ async def get_notification_status():
     return engine.get_notification_status()
 
 
-@router.get("/notifications/channels")
+@router.get("/notifications/channels", dependencies=[Depends(get_current_active_user)])
 async def list_notification_channels():
     """
     List all registered notification channels.
@@ -425,7 +432,7 @@ async def list_notification_channels():
     }
 
 
-@router.get("/notifications/history")
+@router.get("/notifications/history", dependencies=[Depends(get_current_active_user)])
 async def get_notification_history(
     limit: int = Query(100, ge=1, le=1000, description="Number of records to return"),
 ):
@@ -450,7 +457,7 @@ async def get_notification_history(
     }
 
 
-@router.get("/dashboard", response_model=DashboardResponse)
+@router.get("/dashboard", response_model=DashboardResponse, dependencies=[Depends(get_current_active_user)])
 async def get_dashboard():
     """
     Get comprehensive dashboard data.

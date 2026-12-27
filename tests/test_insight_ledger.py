@@ -594,7 +594,7 @@ def test_api_record_insight(api_client):
 @pytest.mark.api
 def test_api_verify_integrity(api_client):
     """Test GET /ledger/verify endpoint."""
-    response = api_client.get("/ledger/verify")
+    response = api_client.get("/ledger/verify", headers=_auth_header())
 
     assert response.status_code == 200
     data = response.json()
@@ -638,7 +638,7 @@ def test_api_query_history(api_client):
 @pytest.mark.api
 def test_api_get_stats(api_client):
     """Test GET /ledger/stats endpoint."""
-    response = api_client.get("/ledger/stats")
+    response = api_client.get("/ledger/stats", headers=_auth_header())
 
     assert response.status_code == 200
     data = response.json()

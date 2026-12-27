@@ -268,7 +268,8 @@ free -h
 df -h
 
 # Check API performance
-time curl http://localhost:8000/api/fleet/status
+# ACCESS_TOKEN comes from POST /api/auth/token
+time curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/api/fleet/status
 
 # Check for resource leaks
 ps aux --sort=-%mem | head -10
@@ -380,7 +381,7 @@ curl http://localhost:8000/health
 pytest tests/test_fleet_bridge_integration.py -v -x
 
 # 10. Monitor for 15 minutes
-watch -n 30 'curl -s http://localhost:8000/api/fleet/status | jq .'
+watch -n 30 'curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/api/fleet/status | jq .'
 ```
 
 **Post-Rollback:**

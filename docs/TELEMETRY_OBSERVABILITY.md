@@ -299,7 +299,7 @@ All telemetry endpoints support DLP tracking via the `context_tag` parameter:
 
 ```bash
 # Tag metrics export with DLP context
-curl "http://localhost:8000/telemetry/snapshot?context_tag=deployment_v2.1.0"
+curl -H "Authorization: Bearer $ACCESS_TOKEN" "http://localhost:8000/telemetry/snapshot?context_tag=deployment_v2.1.0"
 
 # Tag R-2 summary with audit context
 curl "http://localhost:8000/r2-telemetry/summary?context_tag=security_audit_2025Q1"

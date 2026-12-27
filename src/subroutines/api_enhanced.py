@@ -90,7 +90,7 @@ async def check_ethics_compliance(request: EthicsCheckRequest) -> Dict[str, Any]
         )
 
 
-@router.get("/ethics/stats")
+@router.get("/ethics/stats", dependencies=[Depends(get_current_active_user)])
 async def get_ethics_stats() -> Dict[str, Any]:
     """Get ethics compliance statistics"""
     try:
@@ -213,7 +213,7 @@ async def detect_anomaly(request: AnomalyCheckRequest) -> Dict[str, Any]:
         )
 
 
-@router.get("/integration/validate")
+@router.get("/integration/validate", dependencies=[Depends(get_current_active_user)])
 async def validate_integrations() -> Dict[str, Any]:
     """
     Validate all module integrations.
@@ -296,7 +296,7 @@ async def scan_for_threats(request: ThreatScanRequest) -> Dict[str, Any]:
         )
 
 
-@router.get("/knowledge/sync")
+@router.get("/knowledge/sync", dependencies=[Depends(get_current_active_user)])
 async def sync_knowledge_bases() -> Dict[str, Any]:
     """
     Synchronize knowledge bases.
@@ -323,7 +323,7 @@ async def sync_knowledge_bases() -> Dict[str, Any]:
         )
 
 
-@router.get("/dependencies/health")
+@router.get("/dependencies/health", dependencies=[Depends(get_current_active_user)])
 async def check_dependencies() -> Dict[str, Any]:
     """
     Check health of all dependencies.
@@ -359,7 +359,7 @@ async def check_dependencies() -> Dict[str, Any]:
         )
 
 
-@router.get("/performance/profile")
+@router.get("/performance/profile", dependencies=[Depends(get_current_active_user)])
 async def get_performance_profile() -> Dict[str, Any]:
     """
     Get system performance profile.

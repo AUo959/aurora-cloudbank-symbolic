@@ -304,7 +304,7 @@ transfer = bridge.transfer_context(
 
 ```bash
 # Check bridge status
-curl http://localhost:8000/api/thread-bridge/status
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/api/thread-bridge/status
 
 # Initiate handshake
 curl -X POST http://localhost:8000/api/thread-bridge/handshake \

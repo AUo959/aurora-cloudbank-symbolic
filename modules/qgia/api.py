@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from src.security.access import require_write
+from src.security.oauth2 import get_current_active_user
 
 from .forecast_engine import QGIAForecastEngine
 from .scenario import EXAMPLE_SCENARIOS, create_scenario
@@ -129,7 +130,7 @@ async def qgia_health() -> Dict[str, Any]:
         }
     except Exception as exc:
         logger.exception("QGIA health check failed")
-        raise HTTPException(status_code=503, detail=f"QGIA engine unavailable: {exc}") from exc
+        raise HTTPException(status_code=503, detail="QGIA engine unavailable") from exc
 
 
 @router.post("/forecast", response_model=ForecastOutput, status_code=201, dependencies=[Depends(require_write)])
@@ -169,7 +170,7 @@ async def run_forecast(request: RunForecastRequest) -> ForecastOutput:
         raise HTTPException(status_code=500, detail=f"Forecast failed: {exc}") from exc
 
 
-@router.get("/forecast", response_model=List[ForecastListItem])
+@router.get("/forecast", response_model=List[ForecastListItem], dependencies=[Depends(get_current_active_user)])
 async def list_forecasts(
     scenario_id: Optional[str] = Query(default=None, description="Filter by scenario_id"),
     limit: int = Query(default=20, ge=1, le=100, description="Max results"),
@@ -192,7 +193,7 @@ async def list_forecasts(
     ]
 
 
-@router.get("/forecast/{forecast_id}", response_model=ForecastOutput)
+@router.get("/forecast/{forecast_id}", response_model=ForecastOutput, dependencies=[Depends(get_current_active_user)])
 async def get_forecast(forecast_id: str) -> ForecastOutput:
     """Retrieve a previously computed forecast by its ID.
 
@@ -207,7 +208,7 @@ async def get_forecast(forecast_id: str) -> ForecastOutput:
     return result
 
 
-@router.get("/population", response_model=PopulationSummary)
+@router.get("/population", response_model=PopulationSummary, dependencies=[Depends(get_current_active_user)])
 async def get_population() -> PopulationSummary:
     """Return summary statistics for the 551-analyst population.
 
@@ -236,7 +237,7 @@ async def get_population() -> PopulationSummary:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-@router.get("/network", response_model=NetworkSummary)
+@router.get("/network", response_model=NetworkSummary, dependencies=[Depends(get_current_active_user)])
 async def get_network_summary() -> NetworkSummary:
     """Return high-level statistics for the analyst trust network.
 

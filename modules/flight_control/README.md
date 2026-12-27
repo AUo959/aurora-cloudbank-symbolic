@@ -30,7 +30,8 @@ Requires Python API running:
 # Terminal 1: Start Python API
 python -m uvicorn api.aurora_api:app --reload
 
-# Terminal 2: Run bridge demo
+# Terminal 2: Run bridge demo (the fleet API needs an access token from POST /api/auth/token)
+export AURORA_ACCESS_TOKEN=<access token>
 node modules/flight_control/demo_fleet_bridge.js
 ```
 
@@ -41,7 +42,7 @@ node modules/flight_control/demo_fleet_bridge.js
 
 ### Python-JS Fleet Bridge
 - **Python API:** FastAPI router at `/api/fleet/*` exposes registered vessels, probes, drones
-- **JS Client:** `FleetBridgeClient` polls Python API (default 30s) and syncs craft to `stationState.craft`
+- **JS Client:** `FleetBridgeClient` polls Python API (default 30s) with the `accessToken` it is given and syncs craft to `stationState.craft`
 - **Schema Mapping:** Python `CraftProfile` → JS `CraftProfile` (automatic field name mapping)
 - **Merge Strategy:** Python fleet data is authoritative; locally-added craft are preserved
 - **Events:** Bridge emits `bridge:synced`, `bridge:sync-failed`, `bridge:error` on telemetry bus

@@ -118,7 +118,7 @@ def test_list_forecasts(client, forecast_payload):
     """GET /qgia/forecast should return a list."""
     # Ensure at least one forecast exists
     client.post("/qgia/forecast", json=forecast_payload, headers=_auth_headers())
-    resp = client.get("/qgia/forecast")
+    resp = client.get("/qgia/forecast", headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert isinstance(data, list)
@@ -129,7 +129,7 @@ def test_list_forecasts(client, forecast_payload):
 @pytest.mark.unit
 def test_list_forecasts_filter_by_scenario_id(client, forecast_payload):
     """GET /qgia/forecast?scenario_id=X should filter results."""
-    resp = client.get("/qgia/forecast?scenario_id=TEST-001")
+    resp = client.get("/qgia/forecast?scenario_id=TEST-001", headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     for item in data:
@@ -148,7 +148,7 @@ def test_get_forecast_by_id(client, forecast_payload):
     assert post_resp.status_code == 201
     forecast_id = post_resp.json()["forecast_id"]
 
-    get_resp = client.get(f"/qgia/forecast/{forecast_id}")
+    get_resp = client.get(f"/qgia/forecast/{forecast_id}", headers=_auth_headers())
     assert get_resp.status_code == 200
     assert get_resp.json()["forecast_id"] == forecast_id
 
@@ -157,7 +157,7 @@ def test_get_forecast_by_id(client, forecast_payload):
 @pytest.mark.unit
 def test_get_forecast_not_found(client):
     """GET /qgia/forecast/NONEXISTENT should return 404."""
-    resp = client.get("/qgia/forecast/QSFE-NONEXISTENT123")
+    resp = client.get("/qgia/forecast/QSFE-NONEXISTENT123", headers=_auth_headers())
     assert resp.status_code == 404
 
 
@@ -169,7 +169,7 @@ def test_get_forecast_not_found(client):
 @pytest.mark.unit
 def test_population_summary(client):
     """GET /qgia/population should return agent counts > 0."""
-    resp = client.get("/qgia/population")
+    resp = client.get("/qgia/population", headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert data["total_agents"] > 0
@@ -186,7 +186,7 @@ def test_population_summary(client):
 @pytest.mark.unit
 def test_network_summary(client):
     """GET /qgia/network should return edge stats."""
-    resp = client.get("/qgia/network")
+    resp = client.get("/qgia/network", headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert data["total_edges"] > 0

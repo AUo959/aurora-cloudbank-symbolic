@@ -266,7 +266,7 @@ def check_access(
     }
 
 
-@router.get("/aggregate")
+@router.get("/aggregate", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("120/minute")
 def aggregate(request: Request) -> Dict[str, Any]:
     """Tier 1 (default) view: anonymized aggregate, no grant required.

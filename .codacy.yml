@@ -43,3 +43,4 @@ exclude_paths:
   - 'docs/review-notes/external_reviews_2026/**'
   # Generated lock files; their length is not a code-quality finding.
   - '**/uv.lock'
+  - 'deploy/mesh/requirements.txt'

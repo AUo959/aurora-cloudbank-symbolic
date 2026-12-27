@@ -88,33 +88,35 @@ class MeshStore:
                     (manifest.id, manifest.display_name, manifest.execution_mode, manifest.to_json()),
                 )
 
-    def _change_agent(self, assignments: str, args: Sequence[Any], agent_id: str) -> Dict[str, Any]:
+    def _change_agent(self, statement: str, args: Sequence[Any]) -> Dict[str, Any]:
         with self._db.write() as transaction:
-            rows = transaction.execute(
-                f"UPDATE agent_state SET {assignments} WHERE agent_id = ? RETURNING *", (*args, agent_id)
-            ).fetchall()
+            rows = transaction.execute(statement, args).fetchall()
         return dict(rows[0]) if rows else {}
 
     def set_agent_status(self, agent_id: str, status: str) -> Dict[str, Any]:
         """Set an agent's status, noting when they first became active."""
         now = utcnow()
         return self._change_agent(
-            "status = ?, activated_at = COALESCE(activated_at, ?), last_heartbeat = ?",
-            (status, now if status == "active" else None, now),
-            agent_id,
+            "UPDATE agent_state SET status = ?, activated_at = COALESCE(activated_at, ?), last_heartbeat = ? "
+            "WHERE agent_id = ? RETURNING *",
+            (status, now if status == "active" else None, now, agent_id),
         )
 
     def heartbeat(self, agent_id: str) -> Dict[str, Any]:
         """Note that an agent was heard from, which also reconnects them."""
         return self._change_agent(
-            "last_heartbeat = ?, status = CASE WHEN status = 'disconnected' THEN 'ready' ELSE status END",
-            (utcnow(),),
-            agent_id,
+            "UPDATE agent_state SET last_heartbeat = ?, "
+            "status = CASE WHEN status = 'disconnected' THEN 'ready' ELSE status END "
+            "WHERE agent_id = ? RETURNING *",
+            (utcnow(), agent_id),
         )
 
     def disconnect(self, agent_id: str) -> Dict[str, Any]:
         """Mark an agent as disconnected."""
-        return self._change_agent("status = 'disconnected', last_heartbeat = ?", (utcnow(),), agent_id)
+        return self._change_agent(
+            "UPDATE agent_state SET status = 'disconnected', last_heartbeat = ? WHERE agent_id = ? RETURNING *",
+            (utcnow(), agent_id),
+        )
 
     def list_agent_rows(self) -> List[Dict[str, Any]]:
         """Return every agent's saved state."""

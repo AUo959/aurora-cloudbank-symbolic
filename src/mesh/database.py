@@ -120,12 +120,11 @@ class PostgresDatabase:
 
     def create(self, schema: str) -> None:
         """Create missing tables."""
+        tables = schema.format(
+            serial="BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY", view="CREATE OR REPLACE VIEW"
+        )
         with self.write() as transaction:
-            transaction.execute(
-                schema.format(
-                    serial="BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY", view="CREATE OR REPLACE VIEW"
-                )
-            )
+            transaction.execute(tables)
 
     def read(self, sql: str, args: Arguments = ()) -> List[Row]:
         """Return rows."""

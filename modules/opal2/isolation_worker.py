@@ -33,10 +33,14 @@ import hashlib
 import json
 import os
 import re
-import resource
 import shutil
 import sys
 import traceback
+
+try:
+    import resource
+except ImportError:  # Windows: the module still imports there, but the host never starts a worker outside Linux
+    resource = None
 
 _BLOCKED_PREFIXES = (
     "socket.",
@@ -87,14 +91,15 @@ _WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
 
 
 _MS_RDONLY, _MS_REMOUNT, _MS_BIND, _MS_REC = 0x1, 0x20, 0x1000, 0x4000
-# statvfs flags a remount must keep, or the kernel refuses to remount a mount inherited from the host
+# statvfs flags a remount must keep, by their name in os (macOS lacks most of them), or
+# the kernel refuses to remount a mount inherited from the host
 _KEPT_FLAGS = (
-    (os.ST_NOSUID, 0x2),
-    (os.ST_NODEV, 0x4),
-    (os.ST_NOEXEC, 0x8),
-    (os.ST_NOATIME, 0x400),
-    (os.ST_NODIRATIME, 0x800),
-    (os.ST_RELATIME, 0x200000),
+    ("ST_NOSUID", 0x2),
+    ("ST_NODEV", 0x4),
+    ("ST_NOEXEC", 0x8),
+    ("ST_NOATIME", 0x400),
+    ("ST_NODIRATIME", 0x800),
+    ("ST_RELATIME", 0x200000),
 )
 
 
@@ -129,7 +134,7 @@ def _mount_points() -> list[str]:
 
 def _kept_flags(point: str) -> int:
     flags = os.statvfs(point).f_flag
-    return sum(mount_flag for stat_flag, mount_flag in _KEPT_FLAGS if flags & stat_flag)
+    return sum(mount_flag for name, mount_flag in _KEPT_FLAGS if flags & getattr(os, name))
 
 
 def _skipped(point: str, root: str) -> bool:

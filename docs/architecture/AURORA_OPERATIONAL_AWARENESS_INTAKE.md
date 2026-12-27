@@ -14,8 +14,8 @@ dedicated, access-controlled, read-only mount of approved publisher projections.
 No model-selectable paths or network fetching. A publisher is responsible for
 atomic publication, authenticated provenance, correct source revision, scoped
 access, and stable receipt IDs and sequences. The local reader validates shape,
-scope, source timestamps and allowed numeric fields; it does not authenticate
-a producer merely because a digest-shaped string is present, make trusted
+scope, source timestamps, allowed numeric fields and the content digest;
+it does not authenticate a producer merely because the digest matches, make trusted
 decisions, or enforce monotonicity across restarts. Do not configure an
 untrusted/shared writable directory or bind it to arbitrary runtime output.
 
@@ -33,12 +33,17 @@ scope IDs. For example (illustrative only; no current run or framework claimed):
 Each bound source has exactly one file, e.g. `L3.axiomera.json`. Expected schema:
 `schema` (aurora.operational_observation.v1), `layer`, `channel`, `scope_id`
 (must match configured binding), `source_revision` (40 or 64 lowercase hex),
-`receipt_id` (40 or 64 lowercase hex), `sequence` (nonnegative integer),
+`receipt_id` (64 lowercase hex SHA-256), `sequence` (nonnegative integer),
 `observed_at` and `published_at` (timezone-aware ISO timestamps), `lifecycle`
 (active/idle/paused/completed/unavailable), `coverage`
 (reported_complete/partial/unmeasured) and `measurements` (channel-specific
 allowlisted nonnegative integer fields). L1/L2 may also supply `modeled_tick`.
-Existing data outside this shape is not copied. Source scope ID is a short
+The receipt ID is SHA-256 of UTF-8 JSON with sorted keys, compact separators,
+and default ASCII escaping, excluding only `receipt_id` and `published_at`.
+The observed timestamp, source revision, scope, sequence, lifecycle, coverage,
+measurements and optional modeled tick are bound. Publication time is checked
+separately; it is not source freshness. Integrity mismatches are invalid receipts,
+not zero readings, and cannot clear prior L3 findings. Existing data outside this shape is not copied. Source scope ID is a short
 identifier, not a path or free-text instruction.
 
 All six L3 frameworks have individual channels:

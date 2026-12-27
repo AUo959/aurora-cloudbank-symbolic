@@ -27,8 +27,14 @@ through a scaling override.
   what decided it and how to replay it. Records also come from the repository
   copies below, so a run that reaches main arrives within about six hours,
   without a redeploy. The newest five are in front of Aurora in every
-  conversation. They raise a concern only for a record they can't read, or a
-  run from the past week that failed its own checks.
+  conversation. They raise a concern for a record they can't read, or a run
+  from the past week that failed its own checks.
+- Aurora also notices a surprising result: a run from the past week that is as
+  unusual as at most 1 in 20 runs of the same setup on other seeds. This needs
+  the run's [expectation](../../simulation/runs/gumas/expectations/README.md).
+  Without one, Aurora can't say whether a result was surprising. Each surprise
+  is told once, says that it may be luck, and stays open until the Pilot closes
+  it.
 
 ## Conversation
 

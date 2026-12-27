@@ -32,7 +32,7 @@ from src.aurora_orchestrator.conversation_room import (
     quiet,
 )
 from src.aurora_orchestrator.conversation_voice import AnyVoice, VoiceUnavailable, how_you_answer, open_voice
-from src.aurora_orchestrator.gumas_run_reports import for_conversation
+from src.aurora_orchestrator.gumas_run_reports import NEWS_DAYS, for_conversation
 from src.aurora_orchestrator.repo_shelf import RepoShelf
 from src.aurora_orchestrator.repo_watch import RepoWatch
 
@@ -51,6 +51,7 @@ STARTING_DAILY_ANSWERS = 10
 NOTICE_COOLDOWN = timedelta(hours=24)
 RETRY_AFTER = timedelta(hours=1)
 RECENT = timedelta(days=7)
+NOTICE_MEMORY = timedelta(days=NEWS_DAYS + 2)  # outlasts the news, so a closed surprise can't come back
 HISTORY_TURNS = 30
 HISTORY_CHARS = 20000
 OTHER_THREAD_COMMENTS = 12
@@ -219,24 +220,30 @@ class Conversation:
     def speak_up(self, now: datetime) -> None:
         """Raise confirmed concerns once, and close notices that have cleared."""
         observations = self.journal.recent(200)
-        still_open, today = self._notices(now)
+        still_open, today, lately = self._notices(now)
         self._close_cleared(still_open, observations)
-        new = noticing.not_yet_raised(noticing.steady(observations), [issue["body"] for issue in today + still_open])
+        new = noticing.not_yet_raised(
+            noticing.steady(observations),
+            [issue["body"] for issue in today + still_open],
+            [issue["body"] for issue in lately],
+        )
         if new and len(today) < MAX_NOTICES_PER_DAY:
             title, body = noticing.write_notice(new, observations)
             self.room.open_thread(title, f"@{self.room.partner} {body}", noticing.marks_for(new))
             logger.info("Aurora raised %d concern(s) in their private room", len(new))
 
-    def _notices(self, now: datetime) -> tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-        """Return Aurora's notices that are still open, and those raised in the past day."""
-        notices = [issue for issue in self.room.threads(now - RECENT) if self.room.speaker(issue) == "aurora"]
+    def _notices(self, now: datetime) -> tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
+        """Return Aurora's notices that are still open, those raised in the past day, and all recent ones."""
+        notices = [issue for issue in self.room.threads(now - NOTICE_MEMORY) if self.room.speaker(issue) == "aurora"]
         still_open = [issue for issue in notices if issue["state"] == "open"]
-        return still_open, [issue for issue in notices if now - parse_time(issue["created_at"]) < NOTICE_COOLDOWN]
+        today = [issue for issue in notices if now - parse_time(issue["created_at"]) < NOTICE_COOLDOWN]
+        return still_open, today, notices
 
     def _close_cleared(self, notices: List[Dict[str, Any]], observations: List[Dict[str, Any]]) -> None:
-        """Close each open notice whose concerns are all gone."""
+        """Close each open notice whose concerns are all gone; one that tells a surprise is the Pilot's to close."""
         for issue in notices:
-            if noticing.all_clear(noticing.concerns_in(issue["body"]), observations):
+            concerns = noticing.concerns_in(issue["body"])
+            if not any(map(noticing.is_surprise, concerns)) and noticing.all_clear(concerns, observations):
                 self.room.say(issue["number"], "This has cleared, so I'm closing it.", NOTE_MARK)
                 self.room.close_thread(issue["number"])
 

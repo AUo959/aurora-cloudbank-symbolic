@@ -31,6 +31,7 @@ STATION_STATE_STALE_DAYS = 30
 ERROR_RATE_LIMIT = 0.05
 P95_LATENCY_LIMIT_MS = 1000.0
 MEMORY_FILL_LIMIT = 0.9
+SURPRISE = "L2.gumas_surprise:"  # followed by the run's id
 GUMAS_RUNS_DIR = Path(__file__).resolve().parents[2] / "simulation" / "runs" / "gumas"
 
 
@@ -206,6 +207,14 @@ def _above(reading: Reading, key: str, limit: float) -> Optional[bool]:
     return None if value is None else value > limit
 
 
+def _surprises(records: Reading, open_before: Iterable[str]) -> List[str]:
+    """Name each surprising run as a concern of its own, so a second one is not hidden behind the first."""
+    measured = (records or {}).get("surprising")
+    if measured is None:
+        return sorted(name for name in open_before if name.startswith(SURPRISE))
+    return [f"{SURPRISE}{run_id}" for run_id in sorted(measured)]
+
+
 def find_attention(readings: Dict[str, Any], previous: Iterable[str] = ()) -> List[str]:
     """Name what needs attention.
 
@@ -230,4 +239,5 @@ def find_attention(readings: Dict[str, Any], previous: Iterable[str] = ()) -> Li
     }
     open_before = set(previous)
     own = [name for name, raised in checks.items() if raised or (raised is None and name in open_before)]
+    own += _surprises(records, open_before)
     return own + find_repository_attention(readings.get("repositories"), sorted(open_before))

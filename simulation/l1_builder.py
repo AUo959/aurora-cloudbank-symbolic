@@ -52,6 +52,7 @@ class BuilderSimulation:
         self.launches_lost = 0
         self.gate_failures = 0
         self.supplies_t = 0.0
+        self.supplies_due_t = 0.0
         self.worker_months = 0.0
         self.peak_staff = 0.0
         self.milestones: Dict[str, int] = {}
@@ -147,23 +148,29 @@ class BuilderSimulation:
         self.on_pad_t += built
 
     def _launch(self) -> None:
-        """Fly full loads up to the current cadence, supplying the builders first."""
+        """Fly up to the current cadence, supplying the builders first and carrying over what they still lack."""
         cargo = self.rates.cargo_per_launch()
         self.launch_credit = min(self.launch_credit + self._cadence(), self._cadence() + 1)
-        supplies = self.rates.supplies_t if YARD in self.passed and self._unfinished() else 0.0
+        self.supplies_due_t += self._supplies_needed()
         while self.launch_credit >= 1 and self._load_ready(cargo):
             self.launch_credit -= 1
             self._mark("first_launch")
             self.launches += 1
-            hardware = min(self.on_pad_t, max(0.0, cargo - supplies))
-            self.supplies_t += min(cargo, supplies)
-            supplies = max(0.0, supplies - cargo)
+            supplies = min(cargo, self.supplies_due_t)
+            hardware = min(self.on_pad_t, cargo - supplies)
+            self.supplies_t += supplies
+            self.supplies_due_t -= supplies
             self.on_pad_t -= hardware
             if self.draws.fraction() < assumption(self.model, "launch_loss_rate"):
                 self.launches_lost += 1
                 self.fabricated_t -= hardware
+                self.supplies_due_t += supplies
             else:
                 self.in_orbit_t += hardware * self.rates.retention
+
+    def _supplies_needed(self) -> float:
+        """Return the food and water the builders use this month, once they live at the yard."""
+        return self.rates.supplies_t if YARD in self.passed and self._unfinished() else 0.0
 
     def _cadence(self) -> float:
         """Return launches allowed this month while the launch service ramps up."""
@@ -172,7 +179,9 @@ class BuilderSimulation:
         return full * min(1.0, flown / (assumption(self.model, "launch_ramp_years") * MONTHS_PER_YEAR))
 
     def _load_ready(self, cargo: float) -> bool:
-        """Launch a full hold, or the last part load."""
+        """Launch a full hold, the last part load, or whatever the builders are short of."""
+        if self.supplies_due_t > 1e-6:
+            return True
         finished = self.fabricated_t >= self._total_mass() - 1e-6
         return self.on_pad_t >= cargo or (finished and self.on_pad_t > 1e-6)
 

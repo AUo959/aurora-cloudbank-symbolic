@@ -6,7 +6,7 @@
       "reflex": 2038,
       "reflex_can_precede_the_build": true,
       "spare_years": {
-        "longest": 30.6,
+        "longest": 30.5,
         "reference": 85.9,
         "shortest": 92.7
       },
@@ -18,7 +18,7 @@
       "reflex": 2038,
       "reflex_can_precede_the_build": false,
       "spare_years": {
-        "longest": -91.4,
+        "longest": -91.5,
         "reference": -36.1,
         "shortest": -29.3
       },
@@ -30,17 +30,17 @@
   "layer": "L1",
   "outcomes": [
     {
-      "build_years": 78.4,
+      "build_years": 78.5,
       "commonest_outcome": {
         "form": "none",
         "named_after": "Reflex",
-        "share": 0.225
+        "share": 0.232
       },
       "history": "founded_for_reflex",
       "named_after": {
-        "Orion": 0.113,
-        "Reflex": 0.756,
-        "neither": 0.131
+        "Orion": 0.092,
+        "Reflex": 0.794,
+        "neither": 0.114
       },
       "settled": false
     },
@@ -75,17 +75,17 @@
       "settled": false
     },
     {
-      "build_years": 78.4,
+      "build_years": 78.5,
       "commonest_outcome": {
         "form": "none",
         "named_after": "Orion",
-        "share": 0.24
+        "share": 0.246
       },
       "history": "founded_for_orion",
       "named_after": {
-        "Orion": 0.876,
+        "Orion": 0.863,
         "Reflex": 0.0,
-        "neither": 0.124
+        "neither": 0.137
       },
       "settled": false
     },
@@ -120,17 +120,17 @@
       "settled": false
     },
     {
-      "build_years": 78.4,
+      "build_years": 78.5,
       "commonest_outcome": {
         "form": "Organization",
         "named_after": "neither",
-        "share": 0.305
+        "share": 0.301
       },
       "history": "founded_for_the_chain",
       "named_after": {
-        "Orion": 0.109,
+        "Orion": 0.116,
         "Reflex": 0.0,
-        "neither": 0.891
+        "neither": 0.884
       },
       "settled": false
     },

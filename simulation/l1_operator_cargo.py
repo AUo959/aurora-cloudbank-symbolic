@@ -82,7 +82,7 @@ class CargoOperatorSimulation(OperatorSimulation):
         """Fill the hold from what the station will need when it arrives."""
         horizon = self.scenario.transit_for(line)[1]
         people = len(self.occupants)
-        spares = self.spares_backlog_kg + self.plan.spares_kg_per_day * horizon - self._in_transit("spares")
+        spares = self.spares_backlog_kg + self.plan.spares_kg_per_day * horizon - self._in_transit("spares", horizon)
         needs = {
             "food": self._refill(self.scenario.food, self.totals.food_kg, "food", horizon, people),
             "water": self._refill(self.plan.water, self.water_kg, "water", horizon, people),
@@ -94,14 +94,16 @@ class CargoOperatorSimulation(OperatorSimulation):
         food_kg = loaded.pop("food")
         return food_kg, loaded
 
-    def _in_transit(self, kind: str) -> float:
+    def _in_transit(self, kind: str, horizon: int) -> float:
+        """Return cargo of one kind that arrives within the horizon; later cargo cannot cover the need."""
+        due = [item for item in self.shipments if item.arrival_day <= self.day + horizon]
         if kind == "food":
-            return sum(item.food_kg for item in self.shipments)
-        return sum(item.other_kg.get(kind, 0.0) for item in self.shipments)
+            return sum(item.food_kg for item in due)
+        return sum(item.other_kg.get(kind, 0.0) for item in due)
 
     def _refill(self, store: StationFood, held: float, kind: str, horizon: int, people: int) -> float:
-        """Return what tops up a store after the longest transit, counting cargo already on its way."""
-        expected = held + self._in_transit(kind) - store.daily_draw_kg(people) * horizon
+        """Return what tops up a store after the longest transit, counting cargo that arrives by then."""
+        expected = held + self._in_transit(kind, horizon) - store.daily_draw_kg(people) * horizon
         return store.store_kg - min(store.store_kg, max(0.0, expected))
 
     def _unload(self, shipment: Shipment) -> Dict[str, float]:

@@ -52,6 +52,34 @@ def test_material_is_conserved_from_factory_to_station(seed):
     assert result["launches"] * run.rates.cargo_per_launch() >= launched + run.supplies_t - 1e-3
 
 
+@pytest.mark.parametrize("seed", [7, 42, 99])
+def test_the_builders_are_supplied_in_every_month_they_live_at_the_yard(seed):
+    run = BuilderSimulation(MODEL, replace(BASE, seed=seed))
+    owed, late = [], []
+    launch = run._launch
+
+    def watched_launch():
+        lost = run.launches_lost
+        launch()
+        owed.append(run.supplies_due_t)
+        late.append(run.launches_lost > lost)
+
+    run._launch = watched_launch
+    run.run()
+    assert run.supplies_t > 0
+    assert not any(due > 1e-6 and not lost for due, lost in zip(owed, late))
+
+
+def test_supplies_fly_even_when_no_hardware_is_ready():
+    run = BuilderSimulation(MODEL, BASE)
+    run.passed.add(YARD)
+    run.launch_credit, run.milestones["first_launch"], run.month = 1.0, 0, 36
+    run._launch()
+    assert run.on_pad_t == 0
+    assert run.launches >= 1
+    assert run.supplies_t > 0
+
+
 def test_nothing_is_assembled_before_what_it_stands_on_is_verified():
     run = BuilderSimulation(MODEL, BASE)
     while "commissioned" not in run.milestones and run.month < 1800:

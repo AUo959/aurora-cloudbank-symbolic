@@ -11,7 +11,7 @@
     "fits_the_fleet_and_readout_clock": false,
     "full_mass_reached_between": [
       2085.7,
-      2148.2
+      2148.3
     ],
     "whole_station_finished_by_activation_in_some_builds": false,
     "work_must_have_begun_between": [
@@ -49,12 +49,12 @@
         54.67
       ],
       "years_to_full_mass": [
-        65.67,
-        67.25
+        65.83,
+        67.33
       ],
       "years_to_verified_core": [
         12.83,
-        41.5
+        41.33
       ]
     },
     {
@@ -74,7 +74,7 @@
       ],
       "years_to_full_mass": [
         30.75,
-        33.5
+        34.33
       ],
       "years_to_verified_core": [
         7.42,
@@ -118,15 +118,15 @@
       ],
       "years_to_first_crew": [
         6.83,
-        12.58
+        12.08
       ],
       "years_to_full_mass": [
         13.08,
-        14.17
+        14.67
       ],
       "years_to_verified_core": [
         3.67,
-        9.42
+        8.92
       ]
     },
     {
@@ -142,7 +142,7 @@
       ],
       "years_to_first_crew": [
         5.92,
-        10.75
+        10.25
       ],
       "years_to_full_mass": [
         9.25,
@@ -157,7 +157,7 @@
       "builders": 800,
       "launches_per_year": 960,
       "mass_share_at_activation": [
-        0.17,
+        0.15,
         0.31
       ],
       "years_from_opening_to_first_launch": [
@@ -166,11 +166,11 @@
       ],
       "years_to_first_crew": [
         5.0,
-        9.0
+        8.5
       ],
       "years_to_full_mass": [
         7.58,
-        9.25
+        9.42
       ],
       "years_to_verified_core": [
         2.83,
@@ -190,7 +190,7 @@
       ],
       "years_to_first_crew": [
         4.5,
-        7.75
+        7.17
       ],
       "years_to_full_mass": [
         5.92,
@@ -213,7 +213,7 @@
         11.17
       ],
       "years_to_first_crew": [
-        4.17,
+        4.25,
         8.58
       ],
       "years_to_full_mass": [

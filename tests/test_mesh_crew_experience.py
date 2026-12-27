@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from scripts import refresh_crew_experience as refresher
-from src.mesh.experience import EXPERIENCE_FILE, WATCHES_REMEMBERED, describe, load_experience
+from src.mesh.experience import EXPERIENCE_FILE, WATCHES_REMEMBERED, describe, load_experience, pack
 from src.mesh.live_agents import OpenAILiveAdapter
 from src.mesh.manifests import load_manifests
 from src.mesh.runtime import MeshRuntime
@@ -72,14 +72,15 @@ def test_the_file_changes_only_when_somebody_has_new_hours(orioncore, tmp_path):
     CHECK.assertEqual(refresher.refresh(orioncore, project), "")
     with pytest.raises(ValueError):
         refresher.refresh(tmp_path / "empty", project)
-    CHECK.assertIn("alex_thorne", load_experience(project))
+    CHECK.assertEqual(load_experience(project), refresher.build(orioncore, ROOT)[0])
+    CHECK.assertEqual((project / EXPERIENCE_FILE).read_text(encoding="utf-8").count("Bay turnover"), 1)
 
 
 def test_a_live_answer_is_given_the_persons_hours(tmp_path, monkeypatch):
     """The model sees that person's watches, marked as simulated, and is told not to make up others."""
     project = copy_mesh_project(tmp_path)
     watch = {"date": "2026-06-13", "hours": 1, "finished": [], "worked_on": ["Bay turnover"], "alongside": [ZHAO]}
-    (project / EXPERIENCE_FILE).write_text(json.dumps({"crew": {"alex_thorne": [watch]}}), encoding="utf-8")
+    (project / EXPERIENCE_FILE).write_text(json.dumps(pack({"alex_thorne": [watch]})), encoding="utf-8")
     runtime = MeshRuntime(project)
     prompts = []
 

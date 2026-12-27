@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.mesh.experience import EXPERIENCE_FILE  # noqa: E402
+from src.mesh.experience import EXPERIENCE_FILE, load_experience, pack  # noqa: E402
 from src.mesh.manifests import load_manifests, normalize_lookup  # noqa: E402
 
 RUN_FOLDERS = ("reports/simulation", "archives/historical_simulation_outputs")
@@ -106,12 +106,12 @@ def refresh(orioncore: Path, project_root: Path) -> str:
     crew, strangers = build(orioncore, project_root)
     if not crew:
         raise ValueError(f"No simulated station hours found in {orioncore}")
-    if target.exists() and json.loads(target.read_text(encoding="utf-8"))["crew"] == crew:
+    if load_experience(project_root) == crew:
         return ""
     commit = subprocess.run(  # nosec B603 B607
         ["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True, cwd=orioncore
     ).stdout.strip()
-    content = {"note": NOTE, "source": f"AUo959/Aurora_ORIONCORE_Directory_Main@{commit}", "crew": crew}
+    content = {"note": NOTE, "source": f"AUo959/Aurora_ORIONCORE_Directory_Main@{commit}", **pack(crew)}
     target.write_text(json.dumps(content, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     left_out = f" Not on the mesh, so left out: {', '.join(sorted(strangers))}." if strangers else ""
     return f"Crew memories on the mesh now cover {len(crew)} people's simulated watches.{left_out}"

@@ -9,7 +9,11 @@ Canonical runtime endpoints:
 - `POST /api/mesh/messages`
 - `GET /api/mesh/channels/{id}/history`
 - `GET /api/mesh/events?after=<cursor>`
-- `GET /ws/mesh` via native WebSocket
+- `GET /ws/mesh` via native WebSocket; send `{"login": "<access token>"}` to start the event feed
+
+Messages, activation, history and events need an access token from `POST /api/auth/token`, and writes also need an
+`X-CSRF-Token` header from `GET /api/csrf-token`. The login sets the sender; sender fields in the body are ignored.
+Terminal behaviour (availability, receipts, hails, cutoff) is under `/api/pat`: see `docs/modules/pat.md`.
 
 All three `/api/mesh/agents` routes are implemented in `src/servers/l2_integration_server.py#create_app()`
 and covered by `tests/test_mesh_router_v1.py` as of PR #1011.
@@ -38,3 +42,5 @@ Expected event flow for direct user messages:
 4. `agent_typing`
 5. `trace_update`
 6. `agent_reply` or `delivery_error`
+
+A recipient who is on Do not disturb or Invisible gets `delivery_held` in place of steps 3 to 6.

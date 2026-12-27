@@ -1,0 +1,94 @@
+/* Login and authenticated requests shared by the chamber and the Personal Access Terminal. */
+'use strict';
+
+class MeshLogin {
+    constructor(form) {
+        this.form = form;
+        this.error = form.querySelector('[data-error]');
+        this.token = sessionStorage.getItem('mesh-token') || '';
+        this.csrf = '';
+        this.csrfExpires = 0;
+        this.waiting = [];
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            this.submit();
+        });
+    }
+
+    async submit() {
+        this.error.textContent = '';
+        const response = await fetch('/api/auth/token', { method: 'POST', body: new URLSearchParams(new FormData(this.form)) });
+        if (!response.ok) {
+            this.error.textContent = response.status === 401
+                ? 'That username and password were not accepted.'
+                : `Login is not available (${response.status}). Check that the server has users configured.`;
+            return;
+        }
+        this.token = (await response.json()).access_token;
+        sessionStorage.setItem('mesh-token', this.token);
+        this.form.reset();
+        this.form.closest('dialog').close();
+        this.waiting.splice(0).forEach((resolve) => resolve());
+    }
+
+    ask() {
+        const dialog = this.form.closest('dialog');
+        if (!dialog.open) {
+            dialog.showModal();
+        }
+        return new Promise((resolve) => this.waiting.push(resolve));
+    }
+
+    signOut() {
+        this.token = '';
+        sessionStorage.removeItem('mesh-token');
+        location.reload();
+    }
+
+    async csrfToken() {
+        if (Date.now() > this.csrfExpires) {
+            const issued = await (await fetch('/api/csrf-token')).json();
+            this.csrf = issued.csrf_token;
+            this.csrfExpires = Date.now() + (issued.expires_in_seconds - 30) * 1000;
+        }
+        return this.csrf;
+    }
+
+    /* Send a request as the logged-in user, asking for a login first when there is none. */
+    async request(path, method = 'GET', body = undefined) {
+        if (!this.token) {
+            await this.ask();
+        }
+        const headers = { Authorization: `Bearer ${this.token}` };
+        if (method !== 'GET') {
+            headers['X-CSRF-Token'] = await this.csrfToken();
+            headers['Content-Type'] = 'application/json';
+        }
+        const response = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
+        if (response.status === 401) {
+            this.token = '';
+            await this.ask();
+            return this.request(path, method, body);
+        }
+        const answer = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const detail = Array.isArray(answer.detail) ? answer.detail.map((item) => item.msg).join('; ') : answer.detail;
+            throw new Error(detail || `The server answered ${response.status}.`);
+        }
+        return answer;
+    }
+}
+
+/* Build an element. Text always goes in as text, so a message can never become markup. */
+function el(tag, attributes = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [name, value] of Object.entries(attributes)) {
+        if (name.startsWith('on')) {
+            node.addEventListener(name.slice(2), value);
+        } else if (value !== false && value !== null && value !== undefined) {
+            node.setAttribute(name, value === true ? '' : value);
+        }
+    }
+    node.append(...children.filter((child) => child !== null && child !== undefined));
+    return node;
+}

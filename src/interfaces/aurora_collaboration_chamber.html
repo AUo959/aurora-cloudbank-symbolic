@@ -259,6 +259,7 @@
         <aside class="panel sidebar">
             <h1>Aurora Chamber</h1>
             <p>Live chamber playback from the FastAPI mesh runtime. No simulated client replies.</p>
+            <p><a href="/pat" style="color: var(--accent)">Open your Personal Access Terminal</a></p>
 
             <div class="section-label">Channels</div>
             <div class="channel-list" id="channelList"></div>
@@ -284,8 +285,8 @@
                 <div class="composer-row">
                     <div class="meta" id="composerMeta"></div>
                     <div style="display:flex; gap:10px;">
-                        <button class="secondary" onclick="chamber.reloadHistory()">Replay History</button>
-                        <button onclick="chamber.sendMessage()">Send</button>
+                        <button class="secondary" id="replayButton">Replay History</button>
+                        <button id="sendButton">Send</button>
                     </div>
                 </div>
             </section>
@@ -297,9 +298,23 @@
         </aside>
     </div>
 
+    <dialog aria-labelledby="loginTitle">
+        <form id="loginForm">
+            <h2 id="loginTitle">Log in to the chamber</h2>
+            <p><label>Username <input name="username" autocomplete="username" required></label></p>
+            <p><label>Password <input name="password" type="password" autocomplete="current-password" required></label></p>
+            <p data-error role="alert"></p>
+            <button type="submit">Log in</button>
+        </form>
+    </dialog>
+
+    <script src="/assets/mesh-login.js"></script>
     <script>
         class MeshChamber {
             constructor() {
+                this.login = new MeshLogin(document.getElementById('loginForm'));
+                document.getElementById('replayButton').addEventListener('click', () => this.reloadHistory());
+                document.getElementById('sendButton').addEventListener('click', () => this.sendMessage());
                 this.status = null;
                 this.socket = null;
                 this.events = [];
@@ -354,21 +369,21 @@
             }
 
             renderChannels() {
-                this.channelList.innerHTML = this.status.channels.map((channel) => `
-                    <button type="button" class="channel ${this.channelId === channel ? 'active' : ''}" onclick="chamber.selectChannel('${channel}')">
-                        <span>${channel}</span>
-                        <span class="channel-sub">${channel.startsWith('#') ? 'Broadcast channel' : 'Direct line'}</span>
-                    </button>
-                `).join('');
+                this.channelList.replaceChildren(...this.status.channels.map((channel) => el('button', {
+                    type: 'button',
+                    class: this.channelId === channel ? 'channel active' : 'channel',
+                    onclick: () => this.selectChannel(channel),
+                }, el('span', {}, channel),
+                el('span', { class: 'channel-sub' }, channel.startsWith('#') ? 'Broadcast channel' : 'Direct line'))));
             }
 
             renderAgents() {
-                this.agentList.innerHTML = this.status.agents.map((agent) => `
-                    <button type="button" class="agent ${this.selectedAgent === agent.agent_id ? 'active' : ''}" onclick="chamber.selectAgent('${agent.agent_id}')">
-                        <span>${agent.display_name}</span>
-                        <span class="channel-sub">${agent.execution_mode} | ${agent.status}</span>
-                    </button>
-                `).join('');
+                this.agentList.replaceChildren(...this.status.agents.map((agent) => el('button', {
+                    type: 'button',
+                    class: this.selectedAgent === agent.agent_id ? 'agent active' : 'agent',
+                    onclick: () => this.selectAgent(agent.agent_id),
+                }, el('span', {}, agent.display_name),
+                el('span', { class: 'channel-sub' }, `${agent.execution_mode} | ${agent.status}`))));
             }
 
             renderHeader() {
@@ -409,8 +424,13 @@
                 if (!this.channelId) {
                     return;
                 }
-                const response = await fetch(`/api/mesh/channels/${encodeURIComponent(this.channelId)}/history?limit=200`);
-                const history = await response.json();
+                let history;
+                try {
+                    history = await this.login.request(`/api/mesh/channels/${encodeURIComponent(this.channelId)}/history?limit=200`);
+                } catch (error) {
+                    history = { events: [] };
+                    this.reportFailure('history_failed', error);
+                }
                 this.events = history.events || [];
                 this.traceEvents = this.events.filter((event) => event.event_type === 'trace_update');
                 this.renderFeed();
@@ -421,6 +441,7 @@
                 const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
                 this.socket = new WebSocket(`${protocol}//${window.location.host}/ws/mesh`);
                 this.socket.addEventListener('open', () => {
+                    this.socket.send(JSON.stringify({ login: this.login.token }));
                     this.socketStatus.textContent = 'online';
                 });
                 this.socket.addEventListener('close', () => {
@@ -449,7 +470,7 @@
                 if (envelope.event_type === 'agent_reply' && envelope.agent_id) {
                     this.typingAgents.delete(envelope.agent_id);
                 }
-                if (envelope.event_type === 'delivery_error' && envelope.agent_id) {
+                if (['delivery_error', 'delivery_held'].includes(envelope.event_type) && envelope.agent_id) {
                     this.typingAgents.delete(envelope.agent_id);
                 }
                 this.typingIndicator.textContent = this.typingAgents.size
@@ -457,55 +478,54 @@
                     : '';
             }
 
+            describe(event) {
+                const { payload } = event;
+                const speaker = payload.agent_name || event.agent_id;
+                switch (event.event_type) {
+                    case 'message_accepted':
+                        return [event.agent_id ? 'bubble system' : 'bubble user', payload.sender_name || 'User', payload.content];
+                    case 'agent_reply':
+                        return ['bubble reply', speaker, payload.content];
+                    case 'agent_ack':
+                        return ['bubble system', speaker, `Acknowledged in ${payload.execution_mode}`];
+                    case 'agent_typing':
+                        return ['bubble system', speaker, 'Preparing reply'];
+                    case 'delivery_held':
+                        return ['bubble system', speaker, payload.reason];
+                    case 'delivery_error':
+                        return ['bubble error', speaker || 'Delivery error', payload.error];
+                    default:
+                        return ['bubble system', event.event_type, JSON.stringify(payload)];
+                }
+            }
+
             renderFeed() {
-                this.feed.innerHTML = this.events
-                    .filter((event) => event.event_type !== 'trace_update')
-                    .map((event) => {
-                        let bubbleClass = 'bubble system';
-                        let title = event.event_type;
-                        let body = JSON.stringify(event.payload);
-
-                        if (event.event_type === 'message_accepted') {
-                            bubbleClass = event.agent_id ? 'bubble system' : 'bubble user';
-                            title = event.payload.sender_name || 'User';
-                            body = event.payload.content;
-                        } else if (event.event_type === 'agent_reply') {
-                            bubbleClass = 'bubble reply';
-                            title = event.payload.agent_name || event.agent_id;
-                            body = event.payload.content;
-                        } else if (event.event_type === 'agent_ack') {
-                            title = event.payload.agent_name || event.agent_id;
-                            body = `Acknowledged in ${event.payload.execution_mode}`;
-                        } else if (event.event_type === 'agent_typing') {
-                            title = event.payload.agent_name || event.agent_id;
-                            body = 'Preparing reply';
-                        } else if (event.event_type === 'delivery_error') {
-                            bubbleClass = 'bubble error';
-                            title = event.payload.agent_name || event.agent_id || 'Delivery error';
-                            body = event.payload.error;
-                        }
-
-                        return `
-                            <article class="${bubbleClass}">
-                                <div class="bubble-head">
-                                    <div class="bubble-title">${title}</div>
-                                    <div class="meta">${new Date(event.timestamp).toLocaleTimeString()}</div>
-                                </div>
-                                <div>${body}</div>
-                            </article>
-                        `;
-                    }).join('');
+                const shown = this.events.filter((event) => event.event_type !== 'trace_update');
+                this.feed.replaceChildren(...shown.map((event) => {
+                    const [style, title, body] = this.describe(event);
+                    return el('article', { class: style },
+                        el('div', { class: 'bubble-head' },
+                            el('div', { class: 'bubble-title' }, title),
+                            el('div', { class: 'meta' }, new Date(event.timestamp).toLocaleTimeString())),
+                        el('div', {}, String(body)));
+                }));
                 this.feed.scrollTop = this.feed.scrollHeight;
             }
 
             renderTrace() {
-                this.traceList.innerHTML = this.traceEvents.slice(-40).map((event) => `
-                    <div class="trace-item">
-                        <strong>${event.payload.phase || event.event_type}</strong><br>
-                        ${event.payload.detail || ''}<br>
-                        <span class="meta">${new Date(event.timestamp).toLocaleTimeString()}</span>
-                    </div>
-                `).join('');
+                this.traceList.replaceChildren(...this.traceEvents.slice(-40).map((event) => el('div', { class: 'trace-item' },
+                    el('strong', {}, event.payload.phase || event.event_type),
+                    el('div', {}, event.payload.detail || ''),
+                    el('span', { class: 'meta' }, new Date(event.timestamp).toLocaleTimeString()))));
+            }
+
+            reportFailure(phase, error) {
+                this.traceEvents.push({
+                    event_type: 'trace_update',
+                    timestamp: new Date().toISOString(),
+                    payload: { phase, detail: error.message },
+                });
+                this.renderTrace();
             }
 
             async sendMessage() {
@@ -516,25 +536,12 @@
                 const payload = this.selectedAgent
                     ? { to: this.selectedAgent, channel: this.channelId, content, type: 'direct' }
                     : { channel: this.channelId, content, type: this.channelId.startsWith('#') ? 'broadcast' : 'direct' };
-
-                const response = await fetch('/api/mesh/messages', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-
-                if (!response.ok) {
-                    const error = await response.json();
-                    this.traceEvents.push({
-                        event_type: 'trace_update',
-                        timestamp: new Date().toISOString(),
-                        payload: { phase: 'send_failed', detail: error.detail || 'Unable to send message' }
-                    });
-                    this.renderTrace();
-                    return;
+                try {
+                    await this.login.request('/api/mesh/messages', 'POST', payload);
+                    this.messageInput.value = '';
+                } catch (error) {
+                    this.reportFailure('send_failed', error);
                 }
-
-                this.messageInput.value = '';
             }
         }
 

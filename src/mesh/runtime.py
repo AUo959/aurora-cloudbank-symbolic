@@ -9,7 +9,7 @@ import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
 try:
     from fastapi import WebSocket
@@ -317,21 +317,21 @@ class WebSocketHub:
     """Very small same-process broadcast hub for mesh events."""
 
     def __init__(self) -> None:
-        self._connections: Set[WebSocket] = set()
+        self._connections: Dict[WebSocket, Callable[[str], bool]] = {}
         self._lock = threading.Lock()
 
-    async def connect(self, websocket: WebSocket) -> None:
-        await websocket.accept()
+    def add(self, websocket: WebSocket, may_see: Callable[[str], bool]) -> None:
+        """Send an accepted socket the events of the channels it may see."""
         with self._lock:
-            self._connections.add(websocket)
+            self._connections[websocket] = may_see
 
     async def disconnect(self, websocket: WebSocket) -> None:
         with self._lock:
-            self._connections.discard(websocket)
+            self._connections.pop(websocket, None)
 
     async def broadcast(self, payload: Dict[str, Any]) -> None:
         with self._lock:
-            recipients = list(self._connections)
+            recipients = [socket for socket, may_see in self._connections.items() if may_see(payload["channel_id"])]
         stale: List[WebSocket] = []
         for websocket in recipients:
             try:
@@ -341,7 +341,7 @@ class WebSocketHub:
         if stale:
             with self._lock:
                 for websocket in stale:
-                    self._connections.discard(websocket)
+                    self._connections.pop(websocket, None)
 
 
 class MeshRuntime:
@@ -360,6 +360,10 @@ class MeshRuntime:
         self.manifests: Dict[str, AgentManifest] = {}
         self.alias_index: Dict[str, str] = {}
         self.terminal_directory = TerminalDirectory([])
+        # Raises when traffic must stop. The Personal Access Terminal service sets it for the emergency cutoff.
+        self.traffic_gate: Optional[Callable[[], None]] = None
+        # Returns why an agent must not be interrupted now, or an empty string.
+        self.hold_reason: Optional[Callable[[str], str]] = None
         self.reload_manifests()
 
     def reload_manifests(self) -> None:
@@ -431,7 +435,24 @@ class MeshRuntime:
     def get_channel_history(self, channel_id: str, limit: int = 100) -> Dict[str, Any]:
         return self.store.get_channel_history(channel_id=channel_id, limit=limit)
 
+    def _check_traffic_gate(self) -> None:
+        if self.traffic_gate:
+            self.traffic_gate()
+
+    async def live_reply(
+        self, manifest: AgentManifest, content: str, history: Iterable[Dict[str, Any]]
+    ) -> Optional[str]:
+        """Return the agent's own live answer, or None when no live model can speak for them."""
+
+        if manifest.execution_mode != "live_llm":
+            return None
+        try:
+            return await self.live_adapter.generate_reply(manifest, content, self._read_memory(manifest), history)
+        except LiveAdapterUnavailable:
+            return None
+
     async def send_message(self, request: MeshMessageRequest) -> Dict[str, Any]:
+        self._check_traffic_gate()
         target_terminals = self._resolve_terminal_profiles(request.to)
         target_agents = self._resolve_targets(request)
         channel_id = self._resolve_channel(request, target_agents)
@@ -474,7 +495,17 @@ class MeshRuntime:
         )
 
         for manifest in target_agents:
-            self._spawn_target(message_id, channel_id, request, manifest)
+            held = self.hold_reason(manifest.id) if self.hold_reason else ""
+            if held:
+                await self._record_event(
+                    "delivery_held",
+                    message_id=message_id,
+                    channel_id=channel_id,
+                    agent_id=manifest.id,
+                    payload={"agent_name": manifest.display_name, "reason": held},
+                )
+            else:
+                self._spawn_target(message_id, channel_id, request, manifest)
 
         return {
             "success": True,
@@ -508,6 +539,7 @@ class MeshRuntime:
         content: str,
         message_type: str = "direct",
     ) -> Dict[str, Any]:
+        self._check_traffic_gate()
         manifest = self._resolve_manifest(agent_id_or_alias)
         self.heartbeat(manifest.id)
         channel_id = manifest.default_channel if target in {"Aurora", "Pilot", "pilot", "Captain", "captain"} else target
@@ -567,6 +599,7 @@ class MeshRuntime:
                 payload={"agent_name": manifest.display_name, "delay_ms": manifest.typing_profile.delay_ms},
             )
 
+            self._check_traffic_gate()
             reply_text, mode, trace_detail = await self._generate_reply(manifest, request.content, channel_id)
             await self._record_event(
                 "trace_update",

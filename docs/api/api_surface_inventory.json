@@ -511,14 +511,16 @@
       "owner": "mesh-runtime",
       "runtime": "fastapi-standalone-route-group",
       "entrypoint": "src/servers/l2_integration_server.py",
-      "mount_path": "/api/mesh/terminals, /api/mesh/terminals/{terminal_id}",
+      "mount_path": "/api/mesh/terminals, /api/mesh/terminals/{terminal_id}, /api/pat, /pat",
       "service_class": "standalone-service-route-group",
       "status": "active-standalone",
       "status_evidence": [
-        "create_app() defines read-only terminal list and terminal lookup routes.",
+        "The launched app and create_app() both define the read-only terminal lookups and mount src/mesh/pat/api.py.",
+        "tests/test_pat_service.py validates availability, delivery states, hails, group pings, cutoff and arbitration.",
+        "tests/test_pat_api.py validates logins, sender identity, private lines and the launched app's routes.",
         "tests/test_mesh_runtime_api_surface.py validates PAT overlay lookup and Personal Access Terminal versus Personnel Attention Tag disambiguation."
       ],
-      "notes": "Read-only Personal Access Terminal compatibility overlay. It does not implement availability state, audio hailing, group chat, emergency cutoff, or memory preview; those Space configuration capabilities are not active API claims."
+      "notes": "Personal Access Terminals: availability, hailing, group chat, delivery receipts, emergency cutoff, arbitration stillness and thread preview, on the standalone mesh server only. Every /api/pat route needs a login, and the login decides which terminal speaks. The cutoff stops mesh messages; it is not simulation containment. Hailing plays a tone and carries no voice. Location services are not implemented."
     },
     {
       "id": "api_bridge_server",

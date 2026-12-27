@@ -19,6 +19,7 @@ from src.mesh.runtime import MeshRuntime
 try:
     from fastapi.testclient import TestClient
     from src.servers.l2_integration_server import PROJECT_ROOT, _build_argument_parser, create_app
+    from tests._mesh_login import pilot_headers
 
     FASTAPI_AVAILABLE = True
 except ModuleNotFoundError:
@@ -191,7 +192,7 @@ def test_api_surface_and_ui_contract(tmp_path: Path) -> None:
         pytest.skip("fastapi is not installed in this environment")
 
     project_root = copy_mesh_project(tmp_path)
-    client = TestClient(create_app(project_root))
+    client = TestClient(create_app(project_root), headers=pilot_headers())
     expected_total_agents = len(agent_ids(project_root))
 
     chamber_html = client.get("/chamber")
@@ -258,7 +259,7 @@ def test_mesh_agents_list(tmp_path: Path) -> None:
         pytest.skip("fastapi is not installed in this environment")
 
     project_root = copy_mesh_project(tmp_path)
-    client = TestClient(create_app(project_root))
+    client = TestClient(create_app(project_root), headers=pilot_headers())
     expected_agent_ids = set(agent_ids(project_root))
 
     checks = unittest.TestCase()
@@ -283,7 +284,7 @@ def test_mesh_agent_get_by_id(tmp_path: Path) -> None:
         pytest.skip("fastapi is not installed in this environment")
 
     project_root = copy_mesh_project(tmp_path)
-    client = TestClient(create_app(project_root))
+    client = TestClient(create_app(project_root), headers=pilot_headers())
 
     response = client.get("/api/mesh/agents/alex_thorne")
     CHECKS.assertEqual(response.status_code, 200)
@@ -300,7 +301,7 @@ def test_mesh_agent_get_unknown_returns_404(tmp_path: Path) -> None:
         pytest.skip("fastapi is not installed in this environment")
 
     project_root = copy_mesh_project(tmp_path)
-    client = TestClient(create_app(project_root))
+    client = TestClient(create_app(project_root), headers=pilot_headers())
 
     response = client.get("/api/mesh/agents/nonexistent_agent_xyz")
     CHECKS.assertEqual(response.status_code, 404)
@@ -314,7 +315,7 @@ def test_mesh_agent_activate(tmp_path: Path) -> None:
         pytest.skip("fastapi is not installed in this environment")
 
     project_root = copy_mesh_project(tmp_path)
-    client = TestClient(create_app(project_root))
+    client = TestClient(create_app(project_root), headers=pilot_headers())
 
     response = client.post(
         "/api/mesh/agents/alex_thorne/activate",
@@ -335,7 +336,7 @@ def test_mesh_agent_activate_missing_phrase(tmp_path: Path) -> None:
         pytest.skip("fastapi is not installed in this environment")
 
     project_root = copy_mesh_project(tmp_path)
-    client = TestClient(create_app(project_root))
+    client = TestClient(create_app(project_root), headers=pilot_headers())
 
     response = client.post("/api/mesh/agents/alex_thorne/activate", json={})
     CHECKS.assertEqual(response.status_code, 400)
@@ -350,7 +351,7 @@ def test_mesh_agent_activate_unknown_returns_404(tmp_path: Path) -> None:
         pytest.skip("fastapi is not installed in this environment")
 
     project_root = copy_mesh_project(tmp_path)
-    client = TestClient(create_app(project_root))
+    client = TestClient(create_app(project_root), headers=pilot_headers())
 
     response = client.post(
         "/api/mesh/agents/nonexistent_agent_xyz/activate",

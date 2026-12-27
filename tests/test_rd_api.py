@@ -2,15 +2,13 @@ from fastapi.testclient import TestClient
 
 from api.aurora_api import app
 from src.middleware.fastapi_security import generate_csrf_token
+from tests._login import login_headers
 
 client = TestClient(app)
 
 
 def _auth_headers() -> dict:
-    # GlobalCsrfMiddleware checks X-CSRF-Token on unsafe methods; the
-    # require_csrf_token route dependency reads the bearer credentials.
-    token = generate_csrf_token("rd-api-test-session")
-    return {"Authorization": f"Bearer {token}", "X-CSRF-Token": token}
+    return login_headers()
 
 
 def test_rd_health():
@@ -96,7 +94,7 @@ def test_update_readiness_and_coherence():
     assert 0.0 <= coherence <= 1.0
 
 
-def test_mutating_endpoint_requires_csrf_token():
+def test_mutating_endpoint_requires_login():
     r = client.post(
         "/rd/projects",
         json={
@@ -107,8 +105,9 @@ def test_mutating_endpoint_requires_csrf_token():
             "team_members": [],
             "key_technologies": [],
         },
+        headers={"X-CSRF-Token": generate_csrf_token("rd-api-test-session")},
     )
-    assert r.status_code == 403
+    assert r.status_code == 401
 
 
 def test_pipeline_report():

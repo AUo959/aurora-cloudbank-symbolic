@@ -9,26 +9,15 @@ Mounted under the existing ``/rd`` router (modules/hr/rd_api.py), giving:
     GET  /rd/consent/check                  access decision for the requester
     GET  /rd/consent/aggregate              Tier 1 anonymized aggregate
 
-Requester identity — documented interim contract:
-
-These routes do not use the platform login (src.security.oauth2) yet,
-so requester identity is asserted via headers:
-
-    X-Aurora-Requester:      requester id (2-64 chars)
-    X-Aurora-Requester-Role: crew | hr | project_lead
-
-This bounds identity strength at the platform's current level — it does NOT
-make identity claims cryptographically trustworthy, and must be replaced
-with that login dependency. What IS enforced regardless:
-no request without an explicit asserted human requester can create consent
-(automated layers cannot fabricate grants), every mutation requires CSRF,
-and every allow/deny decision lands in the insight_ledger hash chain.
+The caller's identity is the username of their login. X-Aurora-Requester-Role
+(crew, hr or project_lead) says in which capacity they ask, and hr needs an
+administrator login. Every allow or deny decision lands in the insight_ledger
+hash chain.
 """
 
 from __future__ import annotations
 
 import logging
-import re
 from typing import Annotated, Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -36,35 +25,19 @@ from pydantic import BaseModel, Field
 
 from modules.hr.consent.store import ConsentError, ConsentStore
 from src.middleware.error_helpers import http_error
-
-# Aurora security + rate limiting (guard optional import failures gracefully).
-# Uses require_csrf_token (token = Depends(security)) — the dependency form
-# used by modules/gumas, modules/insight_ledger, and modules/aumemmanager.
-try:
-    from src.middleware.fastapi_security import require_csrf_token, limiter
-    SECURITY_AVAILABLE = True
-except Exception:  # pragma: no cover - fallback path
-    SECURITY_AVAILABLE = False
-    def require_csrf_token(*args, **kwargs):  # type: ignore
-        return None
-    class DummyLimiter:  # minimal placeholder
-        @staticmethod
-        def limit(limit_str: str):
-            def _decorator(func):
-                return func
-            return _decorator
-    limiter = DummyLimiter()  # type: ignore
+from src.middleware.fastapi_security import limiter
+from src.security.access import require_write
+from src.security.oauth2 import User, get_current_active_user
+from src.security.roles import Role
 
 logger = logging.getLogger("rd_consent_api")
 
 router = APIRouter(prefix="/consent", tags=["rd-consent"])
 
-_MUTATION_DEPS = [Depends(require_csrf_token)] if SECURITY_AVAILABLE else []
+_MUTATION_DEPS = [Depends(require_write)]
 
-REQUESTER_ID_HEADER = "X-Aurora-Requester"
 REQUESTER_ROLE_HEADER = "X-Aurora-Requester-Role"
 _REQUESTER_ROLES = {"crew", "hr", "project_lead"}
-_ID_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{2,64}$")
 
 _store: Optional[ConsentStore] = None
 
@@ -94,20 +67,17 @@ class Requester:
         return f"project_lead:{self.requester_id}"
 
 
-def get_requester(request: Request) -> Requester:
-    requester_id = request.headers.get(REQUESTER_ID_HEADER, "")
-    role = request.headers.get(REQUESTER_ROLE_HEADER, "")
-    if not _ID_PATTERN.match(requester_id):
-        raise HTTPException(
-            status_code=401,
-            detail=f"missing or invalid {REQUESTER_ID_HEADER} header",
-        )
+def get_requester(request: Request, user: Annotated[User, Depends(get_current_active_user)]) -> Requester:
+    """Identify the requester by their login; only an administrator may act for HR."""
+    role = request.headers.get(REQUESTER_ROLE_HEADER, "crew")
     if role not in _REQUESTER_ROLES:
         raise HTTPException(
-            status_code=401,
+            status_code=422,
             detail=f"{REQUESTER_ROLE_HEADER} must be one of {sorted(_REQUESTER_ROLES)}",
         )
-    return Requester(requester_id, role)
+    if role == "hr" and user.role != Role.ADMIN:
+        raise HTTPException(status_code=403, detail="the hr role needs an administrator login")
+    return Requester(user.username, role)
 
 
 # -------------------------
@@ -134,7 +104,7 @@ class RevokeGrantRequest(BaseModel):
     status_code=201,
     dependencies=_MUTATION_DEPS,
     responses={
-        401: {"description": "Missing or invalid requester identity headers"},
+        401: {"description": "Missing or invalid login"},
         403: {"description": "Requester is not the data subject"},
         409: {"description": "Invalid tier/grantee combination or duplicate active grant"},
     },
@@ -178,7 +148,7 @@ def create_grant(
     "/grants/{grant_id}/revoke",
     dependencies=_MUTATION_DEPS,
     responses={
-        401: {"description": "Missing or invalid requester identity headers"},
+        401: {"description": "Missing or invalid login"},
         403: {"description": "Requester is neither the data subject nor HR"},
         404: {"description": "Grant not found"},
         409: {"description": "Grant is already revoked"},
@@ -216,7 +186,7 @@ def revoke_grant(
 @router.get(
     "/grants/{grant_id}",
     responses={
-        401: {"description": "Missing or invalid requester identity headers"},
+        401: {"description": "Missing or invalid login"},
         404: {"description": "Grant not found (also returned to unauthorized readers)"},
     },
 )
@@ -240,7 +210,7 @@ def get_grant(
 @router.get(
     "/subjects/{subject_id}/grants",
     responses={
-        401: {"description": "Missing or invalid requester identity headers"},
+        401: {"description": "Missing or invalid login"},
         403: {"description": "Requester is neither the subject nor HR"},
     },
 )
@@ -268,7 +238,7 @@ def list_subject_grants(
 @router.get(
     "/check",
     responses={
-        401: {"description": "Missing or invalid requester identity headers"},
+        401: {"description": "Missing or invalid login"},
     },
 )
 @limiter.limit("240/minute")

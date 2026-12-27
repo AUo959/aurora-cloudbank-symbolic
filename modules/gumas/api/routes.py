@@ -25,7 +25,8 @@ from src.monitoring.ethics_engine import (
     RuleCategory
 )
 from src.core.native_dlp_export import NativeDLPTracker
-from src.middleware.fastapi_security import require_csrf_token
+from src.security.access import require_write
+from src.security.oauth2 import get_current_active_user
 from src.middleware.error_helpers import http_error
 
 logger = logging.getLogger(__name__)
@@ -148,7 +149,7 @@ async def health_check() -> HealthResponse:
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.post("/evaluate", response_model=EvaluateActionResponse)
+@router.post("/evaluate", response_model=EvaluateActionResponse, dependencies=[Depends(require_write)])
 async def evaluate_action(request: EvaluateActionRequest) -> EvaluateActionResponse:
     """
     Evaluate an action against ethics rules
@@ -199,7 +200,11 @@ async def evaluate_action(request: EvaluateActionRequest) -> EvaluateActionRespo
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.post("/ethics_check", response_model=UnifiedEthicsCheckResponse)
+@router.post(
+    "/ethics_check",
+    response_model=UnifiedEthicsCheckResponse,
+    dependencies=[Depends(get_current_active_user)],
+)
 async def unified_ethics_check(request: UnifiedEthicsCheckRequest) -> UnifiedEthicsCheckResponse:
     """
     Evaluate signals through the unified config-backed ethics engine.
@@ -239,7 +244,7 @@ async def unified_ethics_check(request: UnifiedEthicsCheckRequest) -> UnifiedEth
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.post("/violations", response_model=List[Dict[str, Any]])
+@router.post("/violations", response_model=List[Dict[str, Any]], dependencies=[Depends(get_current_active_user)])
 async def get_violations(request: ViolationQueryRequest) -> List[Dict[str, Any]]:
     """
     Get violations with optional filtering
@@ -349,7 +354,7 @@ async def get_rule(rule_id: str) -> RuleResponse:
     "/rules",
     response_model=RuleResponse,
     status_code=201,
-    dependencies=[Depends(require_csrf_token)],
+    dependencies=[Depends(require_write)],
 )
 async def add_rule(request: AddRuleRequest) -> RuleResponse:
     """
@@ -414,7 +419,7 @@ async def add_rule(request: AddRuleRequest) -> RuleResponse:
 @router.delete(
     "/rules/{rule_id}",
     status_code=204,
-    dependencies=[Depends(require_csrf_token)],
+    dependencies=[Depends(require_write)],
 )
 async def delete_rule(rule_id: str):
     """
@@ -443,7 +448,7 @@ async def delete_rule(rule_id: str):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.post("/rules/{rule_id}/register-evaluator")
+@router.post("/rules/{rule_id}/register-evaluator", dependencies=[Depends(get_current_active_user)])
 async def register_custom_evaluator(
     rule_id: str,
     condition: str = Query(..., description="Condition pattern to register evaluator for")
@@ -466,7 +471,7 @@ async def register_custom_evaluator(
 @router.delete(
     "/violations",
     status_code=204,
-    dependencies=[Depends(require_csrf_token)],
+    dependencies=[Depends(require_write)],
 )
 async def clear_violations(
     before: Optional[str] = Query(None, description="Clear violations before this ISO timestamp")

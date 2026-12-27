@@ -1,7 +1,7 @@
 # Walkthrough — one request, end to end
 
 This traces a single `POST /memory/create` through every layer it touches:
-ten middlewares, two independent CSRF checks, the memory tier, and the
+ten middlewares, a login, a CSRF token, the memory tier, and the
 observability surface that records it.
 
 Every request, response, header and status code below was produced by running
@@ -14,6 +14,8 @@ that is noted rather than tidied away.
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env          # or export the four keys directly
+export AURORA_AUTH_USERS_JSON='{"you":{"role":"relay_operator","password_env":"MY_AURORA_PASSWORD"}}'
+export MY_AURORA_PASSWORD='choose-one'
 make serve-dev                 # http://localhost:8000
 ```
 
@@ -53,10 +55,17 @@ for i, m in enumerate(a.app.user_middleware, 1):
 
 ---
 
-## Step 1 — Get a CSRF token
+## Step 1 — Log in and get a CSRF token
 
-Every state-changing request needs one. `GET /api/csrf-token` is on the
-middleware allowlist, so it is reachable without one:
+A state-changing request needs a login from an account whose role may write:
+
+```bash
+LOGIN=$(curl -s -X POST localhost:8000/api/auth/token \
+  -d "username=you&password=$MY_AURORA_PASSWORD" | jq -r .access_token)
+```
+
+It also needs a CSRF token. `GET /api/csrf-token` is on the
+middleware allowlist, so it is reachable without either:
 
 ```bash
 curl -s localhost:8000/api/csrf-token
@@ -90,7 +99,7 @@ TOKEN=$(curl -s localhost:8000/api/csrf-token | jq -r .csrf_token)
 curl -i -X POST localhost:8000/memory/create \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: $TOKEN" \
-  -H "Authorization: Bearer $TOKEN" \
+  -H "Authorization: Bearer $LOGIN" \
   -d '{"content":"walkthrough trace","memory_type":"agent",
        "owner":"reviewer","importance":2.0}'
 ```
@@ -106,17 +115,15 @@ x-request-id: d9651e72-5bd2-44b3-9915-49853b1d5dcd
 
 ### Why two headers?
 
-`X-CSRF-Token` and `Authorization: Bearer` carry **the same token** because
-there are two independent CSRF checks, and they disagree about transport:
+They answer different questions. `Authorization: Bearer` says who is calling,
+and `X-CSRF-Token` shows that the request was made on purpose:
 
 | Check | Where | Reads |
 |---|---|---|
 | `GlobalCsrfMiddleware` | every unsafe method, all non-allowlisted paths | `X-CSRF-Token` header |
-| `require_csrf_token` dependency | per-route, e.g. `SENSITIVE_MEMORY_DEPENDENCIES` | `Authorization: Bearer` |
+| `require_write` and its relatives in `src/security/access.py` | per route or router | the JWT in `Authorization: Bearer`, then `X-CSRF-Token` |
 
-Routes carrying both need both headers. This is a wart, not a design — it is
-recorded here rather than hidden, because a reader who sends only one gets a
-403 with no indication that a second check exists.
+A CSRF token does not work as the bearer token: anyone can fetch one.
 
 ### What the tier did with it
 
@@ -131,7 +138,7 @@ Read it back:
 ```bash
 curl -s -X POST localhost:8000/memory/retrieve \
   -H "Content-Type: application/json" \
-  -H "X-CSRF-Token: $TOKEN" -H "Authorization: Bearer $TOKEN" \
+  -H "X-CSRF-Token: $TOKEN" -H "Authorization: Bearer $LOGIN" \
   -d '{"query":"walkthrough","top_k":1}'
 ```
 
@@ -185,6 +192,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST localhost:8000/memory/create \
 |---|---|---|
 | No CSRF token | **403** | `GlobalCsrfMiddleware` |
 | Malformed token | **403** | `GlobalCsrfMiddleware` |
+| Valid token, no login | **401** | `require_write` |
 | Valid token, bad `memory_type` | **400** | route handler |
 | Valid token, 11 MiB body | **413** | `MaxBodySizeMiddleware` |
 | Valid token, valid body | **200** | — |
@@ -205,7 +213,7 @@ actions that need it:
 ```bash
 curl -s -X POST localhost:8000/gumas/evaluate \
   -H "Content-Type: application/json" \
-  -H "X-CSRF-Token: $TOKEN" -H "Authorization: Bearer $TOKEN" \
+  -H "X-CSRF-Token: $TOKEN" -H "Authorization: Bearer $LOGIN" \
   -d '{"agent_id":"reviewer","action_type":"observe_and_learn",
        "context_tag":"walkthrough"}'
 ```
@@ -272,10 +280,10 @@ request. Send your own to trace a call across services.
   `api_integration.py` instantiates it with only `max_active_memories=1000`.
   So the default server holds memories in process: restart it and the count
   returns to zero. The capability exists; this configuration does not use it.
-- **Authentication.** `/api/auth/` only registers when auth users are
+- **A default run without users.** `/api/auth/` only registers when auth users are
   configured (`AURORA_AUTH_USERS_JSON` / `AURORA_AUTH_USERS_FILE`); a default
-  local run starts without it and logs the reason. The `Authorization` header
-  above carries a CSRF token, not a JWT.
+  local run starts without it and logs the reason, and then no protected route
+  can be called. See [`OAUTH2_SETUP_GUIDE.md`](OAUTH2_SETUP_GUIDE.md).
 - **Rate limiting under load.** `SlowAPIMiddleware` is active but a handful of
   curls will not reach the limit.
 - **The audit chain.** `src/monitoring/audit_logger.py` maintains a

@@ -9,10 +9,12 @@ DLP: CONFIDENTIAL
 Additional API endpoints for new subroutine functionality.
 """
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from typing import Dict, Any
 from pydantic import BaseModel, Field
 import logging
+
+from src.security.oauth2 import get_current_active_user
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +53,7 @@ class ThreatScanRequest(BaseModel):
     request_data: Dict[str, Any] = Field(..., description="Request data to scan")
 
 
-@router.post("/ethics/check")
+@router.post("/ethics/check", dependencies=[Depends(get_current_active_user)])
 async def check_ethics_compliance(request: EthicsCheckRequest) -> Dict[str, Any]:
     """
     Check ethics compliance for an operation.
@@ -110,7 +112,7 @@ async def get_ethics_stats() -> Dict[str, Any]:
         )
 
 
-@router.post("/resources/analyze")
+@router.post("/resources/analyze", dependencies=[Depends(get_current_active_user)])
 async def analyze_resources(request: ResourceMetricsRequest) -> Dict[str, Any]:
     """
     Analyze resource usage and get optimization recommendations.
@@ -158,7 +160,7 @@ async def analyze_resources(request: ResourceMetricsRequest) -> Dict[str, Any]:
         )
 
 
-@router.post("/anomaly/detect")
+@router.post("/anomaly/detect", dependencies=[Depends(get_current_active_user)])
 async def detect_anomaly(request: AnomalyCheckRequest) -> Dict[str, Any]:
     """
     Detect anomalies in metrics.
@@ -238,7 +240,7 @@ async def validate_integrations() -> Dict[str, Any]:
         )
 
 
-@router.post("/quantum/optimize")
+@router.post("/quantum/optimize", dependencies=[Depends(get_current_active_user)])
 async def optimize_circuit(request: CircuitOptimizationRequest) -> Dict[str, Any]:
     """
     Optimize a quantum circuit.
@@ -267,7 +269,7 @@ async def optimize_circuit(request: CircuitOptimizationRequest) -> Dict[str, Any
         )
 
 
-@router.post("/security/scan")
+@router.post("/security/scan", dependencies=[Depends(get_current_active_user)])
 async def scan_for_threats(request: ThreatScanRequest) -> Dict[str, Any]:
     """
     Scan for security threats.

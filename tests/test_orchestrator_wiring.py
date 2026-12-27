@@ -16,13 +16,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
-from src.middleware.fastapi_security import generate_csrf_token
+from tests._login import login_headers
 
 
 def _auth_headers():
-    """Return a valid Authorization header for protected endpoint tests."""
-    token = generate_csrf_token("orchestrator-test-session")
-    return {"Authorization": f"Bearer {token}"}
+    return login_headers()
 
 
 # Function-scoped: csrf_client issues a token with a 300s lifetime, and the

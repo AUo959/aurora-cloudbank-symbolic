@@ -5,12 +5,11 @@ from fastapi.testclient import TestClient
 
 from modules.resilience_sentinel import api as sentinel_api
 from modules.resilience_sentinel.alert_manager import Alert, AlertManager, AlertRule, AlertSeverity
-from src.middleware.fastapi_security import generate_csrf_token
+from tests._login import login_headers
 
 
 def _auth_headers() -> dict[str, str]:
-    token = generate_csrf_token("sentinel-test-session")
-    return {"Authorization": f"Bearer {token}"}
+    return login_headers()
 
 
 class _FakeSentinelEngine:

@@ -142,24 +142,14 @@ def csrf_token():
 
 @pytest.fixture
 def csrf_client(csrf_token):
-    """A TestClient for the main app that carries a valid CSRF token.
+    """A TestClient for the main app that is logged in and carries a valid CSRF token.
 
-    Both headers are set because the two CSRF checks read different ones:
-    ``GlobalCsrfMiddleware`` reads ``X-CSRF-Token`` and the per-route
-    ``require_csrf_token`` dependency reads ``Authorization: Bearer``. See
-    docs/WALKTHROUGH.md.
-
-    This exercises the real middleware rather than bypassing it — the token is
-    genuinely signed and genuinely verified.
+    This exercises the real checks rather than bypassing them: both tokens are
+    genuinely signed and genuinely verified. See docs/WALKTHROUGH.md.
     """
     from fastapi.testclient import TestClient
 
     from api.aurora_api import app
+    from tests._login import login_headers
 
-    return TestClient(
-        app,
-        headers={
-            "X-CSRF-Token": csrf_token,
-            "Authorization": f"Bearer {csrf_token}",
-        },
-    )
+    return TestClient(app, headers={**login_headers(), "X-CSRF-Token": csrf_token})

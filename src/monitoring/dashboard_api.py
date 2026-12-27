@@ -26,7 +26,7 @@ except ImportError:
 
 from .monitoring_system import MonitoringSystem
 from src.core.time_utils import utc_now, utc_iso
-from src.middleware.fastapi_security import require_csrf_token
+from src.security.access import require_login
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +129,7 @@ def create_monitoring_router(
     router = APIRouter(
         prefix="/monitoring",
         tags=["monitoring"],
-        dependencies=[Depends(require_csrf_token)],
+        dependencies=[Depends(require_login)],
     )
 
     # Initialize monitoring system

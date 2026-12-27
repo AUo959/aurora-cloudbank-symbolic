@@ -33,17 +33,14 @@ from src.monitoring.ethics_engine import (
     ViolationSeverity,
     RuleCategory
 )
-from src.middleware.fastapi_security import generate_csrf_token
+from tests._login import login_headers
 
 # Create test client
 client = TestClient(app)
 
 
 def _auth_headers() -> dict[str, str]:
-    # GlobalCsrfMiddleware checks X-CSRF-Token on unsafe methods; the
-    # require_csrf_token route dependency reads the bearer credentials.
-    token = generate_csrf_token('gumas-test-session')
-    return {"Authorization": f"Bearer {token}", "X-CSRF-Token": token}
+    return login_headers()
 
 
 @pytest.fixture

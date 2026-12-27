@@ -234,15 +234,6 @@ def test_gumas_ethics_check_delegates_to_unified_engine(tmp_path, monkeypatch):
     monitoring_package = types.ModuleType("src.monitoring")
     monkeypatch.setitem(sys.modules, "src.monitoring", monitoring_package)
     monkeypatch.setitem(sys.modules, "src.monitoring.ethics_engine", legacy_module)
-    middleware_package = types.ModuleType("src.middleware")
-    fastapi_security_module = types.ModuleType("src.middleware.fastapi_security")
-
-    def _require_csrf_token():
-        return True
-
-    fastapi_security_module.require_csrf_token = _require_csrf_token
-    monkeypatch.setitem(sys.modules, "src.middleware", middleware_package)
-    monkeypatch.setitem(sys.modules, "src.middleware.fastapi_security", fastapi_security_module)
 
     spec = importlib.util.spec_from_file_location(
         "_test_gumas_routes", Path("modules/gumas/api/routes.py")

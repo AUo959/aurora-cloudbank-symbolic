@@ -11,8 +11,10 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
+
+from src.security.access import require_write
 
 from .forecast_engine import QGIAForecastEngine
 from .scenario import EXAMPLE_SCENARIOS, create_scenario
@@ -130,7 +132,7 @@ async def qgia_health() -> Dict[str, Any]:
         raise HTTPException(status_code=503, detail=f"QGIA engine unavailable: {exc}") from exc
 
 
-@router.post("/forecast", response_model=ForecastOutput, status_code=201)
+@router.post("/forecast", response_model=ForecastOutput, status_code=201, dependencies=[Depends(require_write)])
 async def run_forecast(request: RunForecastRequest) -> ForecastOutput:
     """Run a full QSFE five-phase belief-propagation forecast.
 
@@ -295,7 +297,12 @@ def _find_example_scenario(name: str) -> Optional[ScenarioInput]:
     return None
 
 
-@router.post("/forecast/example/{scenario_name}", response_model=ForecastOutput, status_code=201)
+@router.post(
+    "/forecast/example/{scenario_name}",
+    response_model=ForecastOutput,
+    status_code=201,
+    dependencies=[Depends(require_write)],
+)
 async def run_example_forecast(scenario_name: str) -> ForecastOutput:
     """Run a forecast using one of the built-in example scenarios.
 

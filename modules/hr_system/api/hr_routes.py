@@ -9,8 +9,10 @@ DLP Context: hr_system_api
 import logging
 from typing import Dict, List, Optional, Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
+
+from src.security.oauth2 import get_current_active_user
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +75,7 @@ async def health_check():
     }
 
 
-@router.post("/analyze_staffing", response_model=StaffingNeedResponse)
+@router.post("/analyze_staffing", response_model=StaffingNeedResponse, dependencies=[Depends(get_current_active_user)])
 async def analyze_staffing_needs(request: StaffingNeedRequest):
     """Analyze staffing needs for a department
     
@@ -108,7 +110,7 @@ async def analyze_staffing_needs(request: StaffingNeedRequest):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.post("/generate_character", response_model=CharacterProfile)
+@router.post("/generate_character", response_model=CharacterProfile, dependencies=[Depends(get_current_active_user)])
 async def generate_character(request: CharacterGenerationRequest):
     """Generate a quantum-symbolic character profile
     

@@ -237,14 +237,16 @@ The server exposes 290 operations across 282 paths and 30 tags with core require
 | Sensors | `/api/sensors/` | System sensor array |
 | Subroutines | `/subroutines/` | Registration and sandboxed execution |
 
-**State-changing requests need a CSRF token.** Fetch one from
-`GET /api/csrf-token` and send it back as the `X-CSRF-Token` header:
+**State-changing requests need a login and a CSRF token.** Get the login from
+`POST /api/auth/token`. Fetch the CSRF token from `GET /api/csrf-token` and send it
+back as the `X-CSRF-Token` header:
 
 ```bash
+LOGIN=$(curl -s -X POST localhost:8000/api/auth/token -d "username=you&password=$MY_AURORA_PASSWORD" | jq -r .access_token)
 TOKEN=$(curl -s localhost:8000/api/csrf-token | jq -r .csrf_token)
 curl -X POST localhost:8000/memory/create \
   -H "Content-Type: application/json" \
-  -H "X-CSRF-Token: $TOKEN" -H "Authorization: Bearer $TOKEN" \
+  -H "X-CSRF-Token: $TOKEN" -H "Authorization: Bearer $LOGIN" \
   -d '{"content":"hello","memory_type":"agent","owner":"you"}'
 ```
 

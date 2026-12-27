@@ -69,7 +69,6 @@ except ImportError:
 # Import centralized security configuration
 from src.middleware.fastapi_security import (
     limiter,
-    require_csrf_token,
     verify_ws_token,
     validate_ws_tool,
     sanitize_request_id,
@@ -1704,7 +1703,7 @@ class RAGChatRequest(BaseModel):
     model: Optional[str] = None
 
 
-@app.post("/api/chat/rag")
+@app.post("/api/chat/rag", dependencies=[Depends(require_write)])
 @limiter.limit("20/minute")  # AI inference - stricter rate limit per IP
 async def rag_chat_endpoint(req: RAGChatRequest, request: Request):
     """Memory-augmented chat endpoint (RAG over AuMemManager).
@@ -3095,7 +3094,8 @@ async def get_patchweaver_history(
     """
     Get history of PatchWeaver operations.
 
-    **Admin-only endpoint** - Requires a login with the admin role. Returns recent patch operations with full DLP metadata.
+    **Admin-only endpoint** - Requires a login with the admin role.
+    Returns recent patch operations with full DLP metadata.
 
     Query parameters:
     - `limit`: Maximum number of operations to return (default: 20)
@@ -3208,50 +3208,6 @@ async def get_performance_budgets(request: Request):
     }
 
 
-# ---------------------------------------------------------------------------
-# RAG Chat endpoint (issue #775) — memory-augmented chat over AuMemManager
-# ---------------------------------------------------------------------------
-
-class RAGChatRequest(BaseModel):
-    """Request model for the memory-augmented RAG chat endpoint."""
-
-    message: str
-    context_id: str
-    user_id: str = "default"
-    top_k: int = Field(default=5, ge=1, le=20)
-    model: Optional[str] = None
-
-
-@app.post("/api/chat/rag")
-@limiter.limit("20/minute")
-async def rag_chat_endpoint(req: RAGChatRequest, request: Request):
-    """
-    Memory-augmented chat endpoint (RAG over AuMemManager).
-
-    Retrieves relevant memories for the given ``context_id``/``message`` pair,
-    injects them as context, calls the unified AI interface, and stores the
-    Q&A exchange back to memory for future retrieval.
-
-    Returns:
-        - ``response``: LLM response text.
-        - ``memories_used``: Number of memory entries injected.
-        - ``context_id``: Echo of the supplied context_id.
-    """
-    try:
-        from modules.ai_core.rag_chat import rag_chat
-        result = await rag_chat(
-            req.message,
-            context_id=req.context_id,
-            user_id=req.user_id,
-            top_k=req.top_k,
-            model=req.model,
-        )
-        return result
-    except Exception:
-        logger.exception("RAG chat endpoint failed")
-        raise HTTPException(status_code=500, detail="RAG chat failed")
-
-
 # ============================================================================
 # Unified AI Interface — wired endpoint (issue #777)
 # ============================================================================
@@ -3277,7 +3233,7 @@ try:
             default_factory=lambda: f"ai_complete_{utc_now().strftime('%Y%m%dT%H%M%S')}"
         )
 
-    @app.post("/api/ai/complete", dependencies=[Depends(require_csrf_token)])
+    @app.post("/api/ai/complete", dependencies=[Depends(require_write)])
     @limiter.limit("30/minute")
     async def ai_complete(request: Request, body: AICompleteRequest):
         """
@@ -3367,7 +3323,7 @@ try:
             logger.error("SystemFlowOrchestrator flow status failed: %s", exc)
             raise HTTPException(status_code=500, detail="Internal server error")
 
-    @app.post("/api/quantum-forge/flow/optimize", dependencies=[Depends(require_csrf_token)])
+    @app.post("/api/quantum-forge/flow/optimize", dependencies=[Depends(require_write)])
     @limiter.limit("10/minute")
     async def quantum_forge_flow_optimize(request: Request):
         """

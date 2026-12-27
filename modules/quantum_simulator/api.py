@@ -13,7 +13,8 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
-from src.middleware.fastapi_security import limiter, require_csrf_token
+from src.middleware.fastapi_security import limiter
+from src.security.access import require_write
 from src.monitoring.ethics_gate import EthicsViolationError, check_ethics
 
 from .orchestrator import get_orchestrator
@@ -36,7 +37,7 @@ except Exception as _ag_exc:  # pragma: no cover - graceful degradation
 
 # Create router
 router = APIRouter(prefix="/simulate", tags=["quantum-simulator"])
-MUTATION_DEPENDENCIES = [Depends(require_csrf_token)]
+MUTATION_DEPENDENCIES = [Depends(require_write)]
 
 # WebSocket connections for progress tracking
 active_connections: Dict[str, List[WebSocket]] = {}

@@ -9,8 +9,10 @@ Anchors: T1:CHECKPOINT_API, SRB:GUMAS_VAULT
 import logging
 from typing import List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from datetime import datetime, timezone
+
+from src.security.access import require_write
 
 from .models import (
     CheckpointRecord,
@@ -46,7 +48,7 @@ async def vault_health() -> VaultHealthResponse:
     )
 
 
-@router.post("/create", response_model=CheckpointRecord, status_code=201)
+@router.post("/create", response_model=CheckpointRecord, status_code=201, dependencies=[Depends(require_write)])
 async def create_checkpoint(request: CreateCheckpointRequest) -> CheckpointRecord:
     """POST /checkpoint/create — snapshot an agent's ethical state.
 
@@ -96,7 +98,7 @@ async def get_checkpoint(checkpoint_id: str) -> CheckpointRecord:
     return record
 
 
-@router.post("/{checkpoint_id}/rollback", response_model=CheckpointRecord)
+@router.post("/{checkpoint_id}/rollback", response_model=CheckpointRecord, dependencies=[Depends(require_write)])
 async def rollback_checkpoint(checkpoint_id: str, request: RollbackRequest) -> CheckpointRecord:
     """POST /checkpoint/{id}/rollback — mark a checkpoint as rolled back.
 

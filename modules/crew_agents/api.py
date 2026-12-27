@@ -21,8 +21,10 @@ API Routes:
 """
 
 from typing import Dict, Any, List
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
+
+from src.security.access import require_write
 
 from src.agents.crew import (
     get_crew_agent,
@@ -226,7 +228,7 @@ async def get_agent_capabilities(agent_surname: str) -> Dict[str, Any]:
     }
 
 
-@router.post("/{agent_surname}/process")
+@router.post("/{agent_surname}/process", dependencies=[Depends(require_write)])
 async def process_agent_task(
     agent_surname: str,
     request: AgentTaskRequest
@@ -285,7 +287,7 @@ async def process_agent_task(
         )
 
 
-@router.post("/collaborate")
+@router.post("/collaborate", dependencies=[Depends(require_write)])
 async def coordinate_collaboration(request: CollaborationRequest) -> Dict[str, Any]:
     """
     Coordinate multi-agent collaboration on a task.

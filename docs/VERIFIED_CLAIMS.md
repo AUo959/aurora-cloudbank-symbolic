@@ -189,10 +189,10 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST localhost:8000/memory/create \
   -H "Content-Type: application/json" -H "X-CSRF-Token: not.a.token" \
   -d '{"content":"x","memory_type":"agent","owner":"you"}'
 
-# valid token
+# valid token and a login (docs/WALKTHROUGH.md shows how to get one)
 curl -s -o /dev/null -w "%{http_code}\n" -X POST localhost:8000/memory/create \
   -H "Content-Type: application/json" \
-  -H "X-CSRF-Token: $TOKEN" -H "Authorization: Bearer $TOKEN" \
+  -H "X-CSRF-Token: $TOKEN" -H "Authorization: Bearer $LOGIN" \
   -d '{"content":"x","memory_type":"agent","owner":"you"}'
 ```
 

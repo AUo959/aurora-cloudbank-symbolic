@@ -10,7 +10,7 @@ Covers the issue's acceptance criteria explicitly:
 
 Follows the tests/test_aumemmanager_api.py pattern: env secrets before
 imports, slowapi stub, a minimal FastAPI app with just the router under
-test, and CSRF bearer tokens from generate_csrf_token.
+test, and login headers from tests/_login.py.
 """
 
 import json
@@ -29,16 +29,12 @@ install_slowapi_stub()
 
 from modules.hr.consent import api as consent_api  # noqa: E402
 from modules.hr.consent.store import ConsentStore  # noqa: E402
-from src.middleware.fastapi_security import generate_csrf_token  # noqa: E402
+from tests._login import login_headers  # noqa: E402
 
 
 def _headers(requester: str, role: str = "crew") -> dict:
-    token = generate_csrf_token("test-session")
-    return {
-        "Authorization": f"Bearer {token}",
-        "X-Aurora-Requester": requester,
-        "X-Aurora-Requester-Role": role,
-    }
+    account_role = "admin" if role == "hr" else "relay_operator"
+    return {**login_headers(requester, account_role), "X-Aurora-Requester-Role": role}
 
 
 @pytest.fixture()
@@ -115,12 +111,29 @@ def test_only_subject_can_create_grant(client):
         "/rd/consent/grants", json=body, headers=_headers("hr_officer", role="hr")
     )
     assert resp.status_code == 403
-    # No requester identity at all → 401
-    token = generate_csrf_token("test-session")
-    resp = client.post(
-        "/rd/consent/grants", json=body, headers={"Authorization": f"Bearer {token}"}
-    )
+    # No login → 401, also when the old identity header names the subject
+    resp = client.post("/rd/consent/grants", json=body, headers={"X-Aurora-Requester": "crew_ana"})
     assert resp.status_code == 401
+
+
+def test_old_identity_header_cannot_name_someone_else(client):
+    """The login decides who is asking, so a header naming the subject changes nothing."""
+    body = {
+        "subject_id": "crew_ana",
+        "tier": 2,
+        "data_class": "coherence_profile",
+        "purpose": "team_coherence_review",
+        "grantee": "hr",
+    }
+    headers = {**_headers("crew_bo"), "X-Aurora-Requester": "crew_ana"}
+    assert client.post("/rd/consent/grants", json=body, headers=headers).status_code == 403
+
+
+def test_hr_role_needs_an_administrator_login(client):
+    headers = {**login_headers("crew_bo"), "X-Aurora-Requester-Role": "hr"}
+    resp = client.get("/rd/consent/subjects/crew_ana/grants", headers=headers)
+    assert resp.status_code == 403
+    assert "administrator" in resp.json()["detail"]
 
 
 def test_revocation_removes_access(client):

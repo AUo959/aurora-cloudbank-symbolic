@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import PlainTextResponse
 
-from src.middleware.fastapi_security import require_csrf_token
+from src.security.access import require_login
 
 try:
     from src.observability import get_r2_telemetry
@@ -27,7 +27,7 @@ except ImportError:
 router = APIRouter(
     prefix="/r2-telemetry",
     tags=["R-2 Agent Telemetry"],
-    dependencies=[Depends(require_csrf_token)],
+    dependencies=[Depends(require_login)],
 )
 
 

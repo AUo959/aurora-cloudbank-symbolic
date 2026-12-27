@@ -18,13 +18,13 @@ from pydantic import BaseModel, Field
 
 from src.aurora.relays.relay_manager import RelayManager, RelayMessage
 from src.aurora.ethics.ethics_gate import EthicsViolation
-from src.middleware.fastapi_security import require_csrf_token
+from src.security.access import require_login
 
 logger = logging.getLogger(__name__)
 router = APIRouter(
     prefix="/relay",
     tags=["relay-manager"],
-    dependencies=[Depends(require_csrf_token)],
+    dependencies=[Depends(require_login)],
 )
 
 # Singleton relay manager instance

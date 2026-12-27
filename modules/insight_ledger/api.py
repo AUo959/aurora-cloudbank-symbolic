@@ -13,14 +13,15 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
-from src.middleware.fastapi_security import require_csrf_token
+from src.security.access import require_login
+from src.security.oauth2 import get_current_active_user
 
 from .ledger_core import InsightLedger
 from .schemas import AuditQuery, InsightRecord, LedgerEntry, LedgerStats, VerificationReport
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/ledger", tags=["Insight Ledger"])
-SENSITIVE_LEDGER_DEPENDENCIES = (Depends(require_csrf_token),)
+SENSITIVE_LEDGER_DEPENDENCIES = (Depends(require_login),)
 _ledger_instance: Optional[InsightLedger] = None
 
 
@@ -148,7 +149,7 @@ async def verify_integrity(
     response_model=QueryHistoryResponse,
     summary="Query Ledger History",
     description="Query ledger entries with flexible filters (time, type, source, tags, etc.)",
-    dependencies=SENSITIVE_LEDGER_DEPENDENCIES,
+    dependencies=[Depends(get_current_active_user)],
 )
 async def query_history(query: Optional[AuditQuery] = None) -> QueryHistoryResponse:
     """Query ledger history with bounded filters and pagination."""

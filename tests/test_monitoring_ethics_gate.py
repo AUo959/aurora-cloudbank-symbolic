@@ -333,13 +333,13 @@ def test_quantum_endpoint_returns_422_when_ethics_blocked():
     from fastapi.testclient import TestClient
 
     from modules.quantum_simulator.api import router
-    from src.middleware.fastapi_security import require_csrf_token
+    from src.security.access import require_write
 
     app = FastAPI()
     app.include_router(router)
 
-    # Override CSRF dependency so it never blocks
-    app.dependency_overrides[require_csrf_token] = lambda: None
+    # Override the login dependency so it never blocks
+    app.dependency_overrides[require_write] = lambda: None
 
     client = TestClient(app, raise_server_exceptions=False)
 
@@ -381,11 +381,11 @@ def test_quantum_endpoint_proceeds_when_ethics_passes():
 
     from modules.quantum_simulator.api import router
     from modules.quantum_simulator.schemas import QuantumBackend, ScenarioType, SimulationResult
-    from src.middleware.fastapi_security import require_csrf_token
+    from src.security.access import require_write
 
     app = FastAPI()
     app.include_router(router)
-    app.dependency_overrides[require_csrf_token] = lambda: None
+    app.dependency_overrides[require_write] = lambda: None
 
     client = TestClient(app, raise_server_exceptions=False)
 

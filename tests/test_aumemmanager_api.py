@@ -16,12 +16,11 @@ os.environ.setdefault("WS_AUTH_SECRET", "test-ws-secret-for-aumemmanager-api")
 install_slowapi_stub()
 
 from modules.aumemmanager.api_integration import router as aumem_router  # noqa: E402
-from src.middleware.fastapi_security import generate_csrf_token  # noqa: E402
+from tests._login import login_headers  # noqa: E402
 
 
 def _auth_header():
-    token = generate_csrf_token("test-session")
-    return {"Authorization": f"Bearer {token}"}
+    return login_headers()
 
 
 def _memory_payload():
@@ -92,7 +91,7 @@ def test_create_and_retrieve_memory_flow(client):
 
     # Retrieve
     r_payload = {"query": "integration-test", "owner": "test_agent", "top_k": 5}
-    r_resp = client.post("/memory/retrieve", json=r_payload)
+    r_resp = client.post("/memory/retrieve", json=r_payload, headers=_auth_header())
     assert r_resp.status_code == 200
     items = r_resp.json()
     assert isinstance(items, list)

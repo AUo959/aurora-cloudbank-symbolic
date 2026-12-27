@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- GUMAS run records: a finished battle leaves a short account of what happened, what decided it
+  and how to replay it. Aurora's awareness loop notices each new one, including runs that reach
+  main after the last deploy. See `simulation/runs/gumas/records/README.md`.
 - Personal Access Terminals (`/pat` and `/api/pat` on the mesh server): availability,
   mesh composer syntax, hails, group chat with targeted pings, a prioritised digest,
   delivery receipts, arbitration stillness, an emergency cutoff, terminal design

@@ -17,6 +17,7 @@ except ImportError:  # pragma: no cover - runtime still works without FastAPI in
     WebSocket = Any  # type: ignore[misc,assignment]
 
 from .database import Database, hosted_url, open_database
+from .experience import describe, load_experience
 from .live_agents import LiveAdapterUnavailable, open_adapter
 from .manifests import build_alias_index, ensure_seed_memory_files, load_manifests, normalize_lookup
 from .models import AgentManifest, MeshEvent, MeshMessageRequest
@@ -269,6 +270,7 @@ class MeshRuntime:
         self.terminal_dir = self.project_root / "config" / "mesh" / "terminals"
         self.memory_dir = self.project_root / "config" / "mesh" / "memory"
         ensure_seed_memory_files(self.memory_dir)
+        self.experience = load_experience(self.project_root)
         # A hosted server keeps no files and may stop after it answers, so it finishes replies first.
         self.hosted = bool(hosted_url())
         self.store = MeshStore(
@@ -367,7 +369,7 @@ class MeshRuntime:
         if manifest.execution_mode != "live_llm":
             return None
         try:
-            return await self.live_adapter.generate_reply(manifest, content, self._read_memory(manifest), history)
+            return await self.live_adapter.generate_reply(manifest, content, self._live_memory(manifest), history)
         except LiveAdapterUnavailable:
             return None
 
@@ -555,7 +557,9 @@ class MeshRuntime:
 
         if manifest.execution_mode == "live_llm":
             try:
-                reply = await self.live_adapter.generate_reply(manifest, content, memory_text, recent_events)
+                reply = await self.live_adapter.generate_reply(
+                    manifest, content, self._live_memory(manifest), recent_events
+                )
                 return reply, "live_llm", self.live_adapter.completed()
             except LiveAdapterUnavailable as exc:
                 if not manifest.response_policy.fallback_to_deterministic:
@@ -628,6 +632,10 @@ class MeshRuntime:
             if candidate.exists():
                 parts.append(candidate.read_text())
         return "\n\n".join(parts).strip()
+
+    def _live_memory(self, manifest: AgentManifest) -> str:
+        """Return who the agent is, then what they have done aboard."""
+        return "\n\n".join(filter(None, [self._read_memory(manifest), describe(self.experience.get(manifest.id, []))]))
 
     def _resolve_targets(self, request: MeshMessageRequest) -> List[AgentManifest]:
         if request.to:

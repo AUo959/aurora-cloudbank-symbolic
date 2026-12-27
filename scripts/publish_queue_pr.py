@@ -33,7 +33,12 @@ POLICIES = {
     ),
     "station-state": (
         r"station-state/refresh-\d{8}-\d{4}",
-        {".aurora/SIMULATION_STATE.json", "AURORA_CONTEXT.json", "deploy/aurora-home/canon.pin"},
+        {
+            ".aurora/SIMULATION_STATE.json",
+            "AURORA_CONTEXT.json",
+            "deploy/aurora-home/canon.pin",
+            "config/mesh/crew_experience.json",
+        },
     ),
     "knowledge-index": (
         r"knowledge-index/refresh-\d{8}-\d{4}",

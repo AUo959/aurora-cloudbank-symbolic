@@ -22,6 +22,17 @@ To host it on Vercel, see [deploy/mesh](../../deploy/mesh/README.md).
 
 Live answers need `OPENAI_API_KEY`, or `MESH_TOKEN_PASS_MODEL` on Vercel. Without either, a message is recorded as received, with no answer.
 
+## What the crew remember
+
+A live answer draws on three things: the person's role text in `config/mesh/memory/`, the recent messages, and the
+watches they worked in ORIONCORE's simulated station hours (`config/mesh/crew_experience.json`). The hours are
+simulated, not canon, and the prompt says so. People are told to say they have no record of anything else.
+
+`scripts/refresh_crew_experience.py` builds that file from an ORIONCORE checkout, and the weekly station refresh runs
+it. Hours produced by tests are left out, and a replayed hour counts once.
+
+Beliefs recorded in L1 research runs are not included: those runs use scripted inputs and none is saved on `main`.
+
 ## Addressing
 
 | Text | Goes to |

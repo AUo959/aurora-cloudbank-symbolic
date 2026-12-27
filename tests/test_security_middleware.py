@@ -20,7 +20,6 @@ from src.middleware.fastapi_security import (
     setup_cors_middleware,
     verify_csrf_token,
     generate_csrf_token,
-    require_auth,
     secure_compare,
     CSRF_SECRET_KEY,
     CSRF_TOKEN_EXPIRY_SECONDS,
@@ -172,16 +171,6 @@ class TestSecurityMiddleware:
             allow_headers=["Content-Type"]
         )
         assert len(app.user_middleware) > 0
-
-    @pytest.mark.asyncio
-    async def test_require_auth_decorator(self):
-        """Test require_auth decorator"""
-        @require_auth(roles=["admin"])
-        async def test_function():
-            return "success"
-
-        result = await test_function()
-        assert result == "success"
 
     def test_cors_middleware_integration(self):
         """Test CORS middleware integration with FastAPI app"""

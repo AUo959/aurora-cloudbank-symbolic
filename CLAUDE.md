@@ -468,16 +468,12 @@ encrypted = cipher.encrypt(nonce, plaintext, associated_data)
 
 **3. Authentication & Authorization**
 ```python
-from src.middleware.fastapi_security import (
-    get_current_user,
-    require_auth,
-    rate_limit
-)
+from src.middleware.fastapi_security import limiter
+from src.security.oauth2 import User, get_current_active_user
 
 @app.post("/protected")
-@require_auth
-@rate_limit(max_calls=100, time_window=60)
-async def protected_endpoint(current_user: User = Depends(get_current_user)):
+@limiter.limit("100/minute")
+async def protected_endpoint(request: Request, current_user: User = Depends(get_current_active_user)):
     # Authenticated and rate-limited endpoint
     pass
 ```

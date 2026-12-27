@@ -564,7 +564,7 @@ curl -H "Authorization: Bearer <token>" \
      http://localhost:8000/protected-endpoint
 
 # Check security middleware
-grep -r "require_auth" api/
+grep -rn "get_current_active_user" src/ modules/
 
 # Run security scans
 make security

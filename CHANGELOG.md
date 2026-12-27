@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `/collab` routes now need a login. They relied on a placeholder that checked
+  nothing, now removed. Reads need a JWT access token; state changes also need
+  `X-CSRF-Token` and a role above observer. `/collab/workflow/trigger` takes its
+  CSRF token from that header instead of `Authorization`. Refresh tokens no
+  longer work as access tokens on any route.
 - Re-verify the AI model catalog against provider documentation (2026-11-07),
   disable the shut-down GPT-4 alias, correct Sonnet 5/GPT-4o input pricing and
   GPT output ceilings, and document GPT-4o's scheduled 2027-01-14 shutdown.

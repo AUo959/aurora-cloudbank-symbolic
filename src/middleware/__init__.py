@@ -10,7 +10,6 @@ from .fastapi_security import (
     get_rate_limiter,
     setup_cors_middleware,
     verify_csrf_token,
-    require_auth,
     secure_compare,
 )
 
@@ -20,6 +19,5 @@ __all__ = [
     "get_rate_limiter",
     "setup_cors_middleware",
     "verify_csrf_token",
-    "require_auth",
     "secure_compare",
 ]

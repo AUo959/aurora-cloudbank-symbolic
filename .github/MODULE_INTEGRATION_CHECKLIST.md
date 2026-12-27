@@ -116,7 +116,7 @@ except ImportError:
 
 ### Endpoint Checklist (for each endpoint)
 - [ ] Async handler function
-- [ ] Security dependency (`Depends(require_auth)` if needed)
+- [ ] Security dependency (`Depends(get_current_active_user)` if needed)
 - [ ] Request validation (Pydantic models)
 - [ ] DLP tracking included
 - [ ] Error handling with HTTPException

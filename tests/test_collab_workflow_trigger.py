@@ -10,11 +10,12 @@ os.environ.setdefault("WS_AUTH_SECRET", "test-ws-secret-for-collab-workflow")
 
 from src.collab.api_routes import router  # noqa: E402
 from src.middleware.fastapi_security import generate_csrf_token  # noqa: E402
+from src.security.oauth2 import OAuth2Handler  # noqa: E402
 
 
 def _auth_headers() -> dict[str, str]:
-    token = generate_csrf_token("collab-workflow-session")
-    return {"Authorization": f"Bearer {token}"}
+    token = OAuth2Handler.create_access_token({"sub": "collab-tester", "role": "relay_operator"})
+    return {"Authorization": f"Bearer {token}", "X-CSRF-Token": generate_csrf_token("collab-workflow-session")}
 
 
 def _client() -> TestClient:

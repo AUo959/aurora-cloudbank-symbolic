@@ -166,7 +166,7 @@
         "Router prefix is /collab.",
         "api/aurora_api.py imports src.collab.api_routes and includes the router."
       ],
-      "notes": "Context export/import, invites, sync, and drift routes."
+      "notes": "Context export/import, invites, sync, and drift routes. Every route needs a JWT; state changes also need a CSRF token and a non-observer role."
     },
     {
       "id": "continuity_registry",

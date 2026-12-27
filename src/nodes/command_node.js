@@ -37,9 +37,9 @@ const SYMBOLIC_NODE_METADATA = {
 
 // --- ENCRYPTION UTILITY ---
 function encryptSymbolicPayload(payload) {
-  const iv = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv(
-    'aes-256-cbc',
+    'aes-256-gcm',
     Buffer.from(AES_KEY, 'hex'),
     iv
   );
@@ -47,6 +47,7 @@ function encryptSymbolicPayload(payload) {
   encrypted = Buffer.concat([encrypted, cipher.final()]);
   return {
     iv: iv.toString('hex'),
+    tag: cipher.getAuthTag().toString('hex'),
     data: encrypted.toString('hex'),
   };
 }

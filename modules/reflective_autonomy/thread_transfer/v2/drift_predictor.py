@@ -204,7 +204,7 @@ class DriftPredictor:
             self.model = LSTMDriftModel()
             if model_path:
                 try:
-                    self.model.load_state_dict(torch.load(model_path))
+                    self.model.load_state_dict(torch.load(model_path, weights_only=True))
                     self.model.eval()
                     logger.info(f"Loaded pre-trained model from {model_path}")
                 except Exception as e:

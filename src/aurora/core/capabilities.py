@@ -5,8 +5,9 @@ Defines the Dynamic Capability & Performance Probing framework.
 This module allows the system to actively probe its optional components (e.g., quantum simulators,
 specialized hardware) to understand not just their presence, but their real-time performance.
 """
-import time
+import asyncio
 import logging
+import time
 from pydantic import BaseModel, Field
 from typing import Dict, Any, Optional
 
@@ -47,7 +48,7 @@ class CapabilityManager:
             start_time = time.time()
             # In a real implementation, this would run a simple, standardized circuit.
             # e.g., simulator = QuantumScenarioSimulator(); await simulator.run_benchmark()
-            time.sleep(0.15)  # Simulate benchmark execution
+            await asyncio.sleep(0.15)  # Simulate benchmark execution
             latency = (time.time() - start_time) * 1000
             
             self._registry[capability_name] = CapabilityStatus(
@@ -69,7 +70,7 @@ class CapabilityManager:
             
             start_time = time.time()
             # e.g., engine = GeometricAlgebraEngine(); engine.run_benchmark()
-            time.sleep(0.05)  # Simulate benchmark execution
+            await asyncio.sleep(0.05)  # Simulate benchmark execution
             latency = (time.time() - start_time) * 1000
             
             self._registry[capability_name] = CapabilityStatus(
@@ -93,8 +94,6 @@ class CapabilityManager:
 
 # Example Usage (for demonstration)
 if __name__ == "__main__":
-    import asyncio
-
     async def main():
         manager = CapabilityManager()
         await manager.probe_all()

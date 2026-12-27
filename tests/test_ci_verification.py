@@ -300,3 +300,11 @@ def test_new_unresolved_fork_attempt_at_final_check_blocks_old_success():
     ticks = iter([0, 0, 2])
     with pytest.raises(TimeoutError):
         ci.wait(ENV, timeout=1, api=fork_api, clock=lambda: next(ticks), sleep=lambda _: None)
+
+
+def test_the_wait_outlasts_the_canonical_job_it_waits_for():
+    """A slow but successful CI Check must not fail the job that waits for its receipt."""
+    files = workflows()
+    canonical = files['aurora-ci-minimal.yml']['jobs']['ci']['timeout-minutes'] * 60
+    waiting_job = files['k8s-deploy.yml']['jobs']['test']['timeout-minutes'] * 60
+    assert canonical < ci.WAIT_SECONDS < waiting_job

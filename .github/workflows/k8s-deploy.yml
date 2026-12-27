@@ -71,7 +71,8 @@ jobs:
   test:
     name: "Run Tests"
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Longer than WAIT_SECONDS in scripts/ci_verification.py
+    timeout-minutes: 30
     if: ${{ !inputs.skip_tests }}
 
     permissions:

@@ -18,6 +18,7 @@ import zipfile
 WORKFLOW = 'aurora-ci-minimal.yml'
 RECEIPT = 'ci-verification.json'
 MAX_BYTES = 16384
+WAIT_SECONDS = 28 * 60  # Outlasts the CI Check job's own 25-minute limit, plus runner start-up.
 
 
 def gh_api(endpoint, binary=False):
@@ -154,7 +155,7 @@ def verify_run(run, expected, api):
     return proof is not None and matching_receipt(proof, expected, run)
 
 
-def wait(environ, timeout=900, interval=15, api=gh_api, clock=time.monotonic, sleep=time.sleep):
+def wait(environ, timeout=WAIT_SECONDS, interval=15, api=gh_api, clock=time.monotonic, sleep=time.sleep):
     expected = context(environ)
     base = f"repos/{expected['repository']}/actions/workflows/{WORKFLOW}/runs"
     endpoint = f"{base}?head_sha={expected['head_sha']}&event={expected['event']}&per_page=100"

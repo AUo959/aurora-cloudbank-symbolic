@@ -61,14 +61,19 @@ def _decided_summary(outcome: Mapping[str, Any], resolution: Mapping[str, Any], 
     return " ".join(parts)
 
 
-def _git(*args: str) -> str:
-    command = ["git", "-C", str(ROOT), *args]
-    return subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()  # nosec B603
+def head_commit(repo: str | Path) -> str:
+    """Return the commit checked out in a repository."""
+    return subprocess.run(  # nosec B603 B607 - fixed argv; the folder is only the working directory
+        ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True
+    ).stdout.strip()
 
 
 def code_state() -> tuple[str, bool]:
     """Return the checked-out commit, and whether the simulation code matches it."""
-    return _git("rev-parse", "HEAD"), not _git("status", "--porcelain", "--", "simulation")
+    changes = subprocess.run(  # nosec B603 B607 - fixed argv, no shell
+        ["git", "status", "--porcelain", "--", "simulation"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.strip()
+    return head_commit(ROOT), not changes
 
 
 def _measured_decision(resolution: Mapping[str, Any], flagships: Mapping[str, Any]) -> dict[str, Any]:

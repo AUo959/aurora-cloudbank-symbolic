@@ -1,16 +1,16 @@
 {
   "version": "1.0.0",
   "source_repo": "qgia-knowledge-spine",
-  "generated_at": "2026-12-26T10:15:51.888870+00:00",
+  "generated_at": "2026-12-27T22:41:07.093361+00:00",
   "documents": [
     {
       "id": "qgia-spine:01_forecasting_methodologies",
       "title": "Forecasting Methodologies Framework",
       "domain": "tier1-methodological-foundations",
       "path": "01_forecasting_methodologies.md",
-      "checksum": "2bb70e6086c13de1",
-      "word_count": 5023,
-      "last_modified": "2026-06-10T22:01:58-04:00",
+      "checksum": "358af4a5311a49bd",
+      "word_count": 5042,
+      "last_modified": "2026-12-27T22:40:41Z",
       "tags": [
         "executive-overview",
         "i-superforecasting-framework",
@@ -23,16 +23,16 @@
         "viii-references",
         "ix-appendices"
       ],
-      "summary": "Forecasting methodologies form the analytical backbone of QGIA's 84.7% accuracy for 12-month geopolitical forecasts. This document consolidates superforecasting principles, probabilistic aggregation techniques, and calibration methods validated through Philip Tetlock's Good Judgment Project and oper"
+      "summary": "Forecasting methodologies form the analytical backbone of QGIA's 12-month geopolitical forecasts. This document consolidates superforecasting principles, probabilistic aggregation techniques, and calibration methods validated through Philip Tetlock's Good Judgment Project and operationalized within "
     },
     {
       "id": "qgia-spine:02_bayesian_frameworks",
       "title": "Bayesian Frameworks for Belief Updating",
       "domain": "tier1-methodological-foundations",
       "path": "02_bayesian_frameworks.md",
-      "checksum": "ad88418bebf948d3",
-      "word_count": 2703,
-      "last_modified": "2026-02-15T23:29:26-05:00",
+      "checksum": "3887b31f2768eb27",
+      "word_count": 2701,
+      "last_modified": "2026-12-27T22:40:41Z",
       "tags": [
         "executive-overview",
         "i-fundamental-bayesian-framework",

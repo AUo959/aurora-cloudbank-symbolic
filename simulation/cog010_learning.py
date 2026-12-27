@@ -1,7 +1,7 @@
 """Offline institutional learning. No station state or canonical personnel.
 
 Freeze: 3 successive cohorts, each 8 parity, 8 majority, 12 conditional,
-8 five-input thresholds. No truth table repeats across cohorts. Four fresh
+4 five-input thresholds. No truth table repeats across cohorts. Four fresh
 replication measurements per arm after the same COG-009 full board.
 Two false releases trigger proposals. Pilot on cohort two, confirm once
 on cohort three. Require fewer errors and no loss of correct releases.

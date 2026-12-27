@@ -2,7 +2,7 @@
 
 The run record is the short account Aurora reads. ``--publish`` also puts it in
 ``simulation/runs/gumas/records/``; it reaches Aurora once that file is on main.
-``--expect 39`` fights the battle on 39 other seeds too, about a minute each per
+``--expect 39`` fights the battle on 39 other seeds too, about three minutes each per
 processor, so Aurora can tell whether this result was surprising.
 
 Example:

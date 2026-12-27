@@ -14,7 +14,8 @@ nothing about a setup nobody ran on other seeds.
 ## Writing one
 
 - **One battle:** add `--expect 39` to `python -m simulation.runtime.gumas_asymmetric.cli ... --publish`. Each other
-  battle takes about a minute on one processor. The seeds follow from the run's name, so they can't be picked to suit.
+  battle takes about three minutes on one processor. The seeds follow from the run's name, so they can't be picked to
+  suit.
 - **A galaxy run in ORIONCORE:** `--publish` writes `run_expectation.json` beside the record.
 
 The battle runtime and the galaxy engine are different simulations, so each run is compared only with its own kind.

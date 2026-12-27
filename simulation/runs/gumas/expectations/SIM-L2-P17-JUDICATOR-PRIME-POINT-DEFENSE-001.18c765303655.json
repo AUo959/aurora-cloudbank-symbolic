@@ -1,0 +1,19 @@
+{
+  "basis": "other_seeds",
+  "canon_status": "non_canon_simulation_instance",
+  "layer": "L2",
+  "made_by": {"clean": true, "command": "python -m simulation.runtime.gumas_asymmetric.cli --canonrec-root <CanonRec> --scenario simulation/scenarios/gumas/SCENARIO__P17_JUDICATOR_PRIME_POINT_DEFENSE__v0.1__2026-12-20.json --mode exploratory --out <folder> --expect 39", "commit": "503115eaf655564595bb68bc21dd37e32578cd4d", "repository": "AUo959/aurora-cloudbank-symbolic"},
+  "made_on": "2026-12-27",
+  "result_sha256": "0d8a2d5cf50cb644687b0eaff658f3b42df4ca1d5f4b4cd3313ac0cc770a8916",
+  "run_id": "SIM-L2-P17-JUDICATOR-PRIME-POINT-DEFENSE-001.18c765303655",
+  "schema": "aurora.gumas_run_expectation.v1",
+  "seeds": ["3977016040734115794", "13370219012984424566", "686192289815337042", "6011651070165806943", "1874619589644414005", "18282362073545482596", "9276510282888700095", "4463014992231712631", "6570524570663983178", "12927490738401429382", "12960863478260897248", "10333724100182584821", "2888920548671674438", "14770769543405346395", "8608660423124519584", "9916532424918089863", "1646331376366564417", "523932464689455230", "17407577770624863121", "1073876360827139852", "3010950881054499553", "15798011048222283180", "11221193772111925650", "4315668357096264524", "16052258636229287083", "13313573767264766635", "8040148565771877439", "9929942272319958441", "13911415671652343567", "2823980136432767837", "9590027331404652667", "12060208985515600441", "10280714333936936383", "17690828986906267693", "8343548873669962721", "12140209270731358891", "11518840538525125031", "12083333369330261213", "11234324549251546207"],
+  "results": {
+    "ended_by": ["rout", "combat_incapacity", "rout", "combat_incapacity", "rout", "combat_incapacity", "rout", "rout", "rout", "combat_incapacity", "rout", "combat_incapacity", "combat_incapacity", "rout", "rout", "combat_incapacity", "rout", "combat_incapacity", "rout", "rout", "rout", "rout", "rout", "rout", "rout", "combat_incapacity", "rout", "combat_incapacity", "rout", "rout", "rout", "rout", "combat_incapacity", "combat_incapacity", "rout", "rout", "rout", "rout", "rout"],
+    "loyalist_ships_out": [14, 18, 15, 17, 18, 19, 13, 14, 11, 18, 13, 17, 17, 15, 16, 17, 10, 18, 15, 15, 14, 14, 15, 13, 11, 19, 13, 19, 13, 15, 17, 15, 17, 17, 14, 15, 14, 14, 13],
+    "macrosteps": [285, 385, 295, 336, 321, 330, 288, 294, 281, 351, 302, 315, 321, 292, 347, 332, 288, 352, 294, 339, 292, 271, 288, 299, 278, 340, 299, 325, 316, 298, 455, 325, 335, 365, 337, 312, 304, 316, 277],
+    "rebel_ships_out": [16, 19, 16, 19, 17, 17, 13, 16, 14, 19, 17, 19, 19, 17, 14, 19, 17, 19, 14, 16, 17, 14, 16, 16, 16, 18, 15, 17, 14, 11, 15, 16, 19, 19, 15, 16, 14, 13, 15],
+    "victor": ["loyalist", "loyalist", "loyalist", "loyalist", "rebel", "rebel", "loyalist", "loyalist", "loyalist", "loyalist", "loyalist", "loyalist", "loyalist", "loyalist", "rebel", "loyalist", "loyalist", "loyalist", "rebel", "loyalist", "loyalist", "loyalist", "loyalist", "loyalist", "loyalist", "rebel", "loyalist", "rebel", "loyalist", "rebel", "rebel", "loyalist", "loyalist", "loyalist", "loyalist", "loyalist", "rebel", "rebel", "loyalist"],
+    "weapon_attempts": [810, 964, 807, 903, 955, 924, 628, 870, 765, 997, 925, 878, 948, 855, 800, 939, 889, 1016, 787, 841, 851, 707, 803, 943, 774, 1036, 684, 974, 673, 704, 859, 922, 1104, 995, 835, 821, 774, 790, 752]
+  }
+}

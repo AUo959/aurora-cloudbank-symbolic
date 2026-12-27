@@ -171,10 +171,10 @@ class PatService:
             channel, named = request.channel, request.to
         if channel:
             return self._channel_recipients(sender, request, channel), channel, line
-        recipients = self.directory.resolve(named) if named else [line or self.active_line(sender)]
-        if named and len(recipients) == 1:
-            line = recipients[0]
-        return self._excluding(recipients, sender), "", line
+        if not named:
+            return self._excluding([line or self.active_line(sender)], sender), "", line
+        recipients = self.directory.resolve(named)
+        return self._excluding(recipients, sender), "", recipients[0] if len(recipients) == 1 else line
 
     @staticmethod
     def _excluding(recipients: List[Terminal], sender: Terminal) -> List[Terminal]:

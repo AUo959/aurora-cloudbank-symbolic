@@ -6,6 +6,8 @@ const PRESENCE = { '/available': 'Available', '/dnd': 'DND', '/invisible': 'Invi
 const HELP = '/switch name, /mesh message, /aurora message, /arbitrate reason, /hail name, /available, /dnd, /invisible, /status';
 const REFRESH_MS = 3000;
 
+const channelName = (name) => (name === '#mesh' ? 'Whole mesh' : name);
+
 class Terminal {
     me = null;
     people = [];
@@ -132,7 +134,7 @@ class Terminal {
             && `${item.display_name} ${item.role}`.toLowerCase().includes(wanted));
         if (!this.changed('lines', [this.line, people, this.me.channels])) { return; }
         $('channels').replaceChildren(...this.me.channels.map((name) => this.lineButton(
-            { kind: 'channel', id: name, name: name === '#mesh' ? 'Whole mesh' : name }, '',
+            { kind: 'channel', id: name, name: channelName(name) }, '',
         )));
         $('people').replaceChildren(...people.map((item) => this.lineButton(
             { kind: 'person', id: item.terminal_id, name: item.display_name }, item.availability,
@@ -223,7 +225,7 @@ class Terminal {
 
     open(message) {
         this.select(message.channel
-            ? { kind: 'channel', id: message.channel, name: message.channel }
+            ? { kind: 'channel', id: message.channel, name: channelName(message.channel) }
             : { kind: 'person', id: message.sender_terminal, name: message.sender_label });
         this.pending = message;
         this.notify(`Replying to ${message.sender_label}: ${message.content.slice(0, 80)}`);
@@ -317,7 +319,7 @@ class Terminal {
     }
 
     lineOf(message) {
-        if (message.channel) { return { kind: 'channel', id: message.channel, name: message.channel }; }
+        if (message.channel) { return { kind: 'channel', id: message.channel, name: channelName(message.channel) }; }
         if (message.deliveries.length !== 1) { return this.line; }
         const [only] = message.deliveries;
         return { kind: 'person', id: only.recipient_terminal, name: only.recipient_name };

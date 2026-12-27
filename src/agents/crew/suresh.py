@@ -88,7 +88,7 @@ class Suresh(BaseCrewAgent):
             location="Visualization Studio, Deck C",
             division="Interface & Aesthetics",
             symbolic_tag="s.tag::interface.symbolic.juno_suresh",
-            model="claude-sonnet-4-5",  # Visual and symbolic reasoning
+            model="claude-sonnet-5-6",  # Visual and symbolic reasoning
             relay_liaison="LIORA",  # Communication and symbolic interface
             glyph_liaison="Sentari"  # Semantic truthfulness
         )

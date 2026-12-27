@@ -88,7 +88,7 @@ class Menon(BaseCrewAgent):
             location="Compiler Engineering Lab, Deck F",
             division="Systems & Infrastructure",
             symbolic_tag="s.tag::systems.compiler.ira_menon",
-            model="claude-sonnet-4-5",  # Precise language and compilation logic
+            model="claude-sonnet-5-6",  # Precise language and compilation logic
             relay_liaison="ARCHY",  # Build architecture coordination
             glyph_liaison="Sentari"  # Semantic precision in compilation
         )

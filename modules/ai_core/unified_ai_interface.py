@@ -39,8 +39,8 @@ class AIProvider(Enum):
 class AIModel(Enum):
     """Supported AI models with version tracking.
 
-    Catalog reconciliation: 2026-11-07 (published provider documentation).
-    Sources and lifecycle notes: docs/MODEL_CATALOG_VERIFICATION_2026-11-07.md.
+    Catalog reconciliation: 2026-12-26 (published provider documentation).
+    Sources and lifecycle notes: docs/MODEL_CATALOG_VERIFICATION_2026-12-26.md.
 
     Identifiers tagged "UNVERIFIED placeholder" below are aspirational and are
     NOT confirmed against the provider's live catalog. They are gated by
@@ -61,13 +61,13 @@ class AIModel(Enum):
     written.
     """
 
-    # Claude family — published catalog checked on 2026-11-07
+    # Claude family — published catalog checked on 2026-12-26
     CLAUDE_OPUS_5 = "claude-opus-5"  # Published catalog: active legacy model
     CLAUDE_SONNET_5 = "claude-sonnet-5"  # Published catalog: active legacy model
 
     # GPT family — current direct OpenAI models
-    GPT_6_1_SOL = "gpt-6.1-sol"  # Published catalog: 2026-11-08
-    GPT_6_ASTRA = "gpt-6-astra"  # Published catalog: 2026-11-08
+    GPT_6_1_SOL = "gpt-6.1-sol"  # Published catalog: 2026-12-20
+    GPT_6_ASTRA = "gpt-6-astra"  # Published catalog: 2026-12-19
     GPT_4 = "gpt-4"  # Shut down 2026-10-23; available=False
     GPT_4_TURBO = "gpt-4-turbo-preview"  # Defined but no capability profile -> not selectable
     GPT_4O = "gpt-4o"  # Legacy identifier; disabled after migration
@@ -188,7 +188,7 @@ class UnifiedAIInterface:
             mathematical_strength=10,
             cost_per_1k_tokens=0.005,  # $5 / 1M input tokens
             latency_avg_ms=1200,
-            verified_on="2026-11-07",
+            verified_on="2026-12-26",
             verified_source="pricing-docs",
         ),
         AIModel.CLAUDE_SONNET_5: ModelCapabilities(
@@ -204,7 +204,7 @@ class UnifiedAIInterface:
             mathematical_strength=9,
             cost_per_1k_tokens=0.002,  # $2 / 1M input tokens
             latency_avg_ms=800,
-            verified_on="2026-11-07",
+            verified_on="2026-12-26",
             verified_source="pricing-docs",
         ),
         AIModel.GPT_6_1_SOL: ModelCapabilities(
@@ -218,7 +218,7 @@ class UnifiedAIInterface:
             code_generation_strength=10,
             mathematical_strength=10,
             cost_per_1k_tokens=0.002,  # Standard uncached input; long-context surcharges apply.
-            verified_on="2026-11-08",
+            verified_on="2026-12-20",
             verified_source="pricing-docs",
         ),
         AIModel.GPT_6_ASTRA: ModelCapabilities(
@@ -232,7 +232,7 @@ class UnifiedAIInterface:
             code_generation_strength=10,
             mathematical_strength=10,
             cost_per_1k_tokens=0.01,  # Standard uncached input; long-context surcharges apply.
-            verified_on="2026-11-08",
+            verified_on="2026-12-19",
             verified_source="pricing-docs",
         ),
         AIModel.GPT_4: ModelCapabilities(

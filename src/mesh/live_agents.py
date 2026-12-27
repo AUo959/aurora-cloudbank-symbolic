@@ -45,7 +45,7 @@ class OpenAILiveAdapter:
 
     def __init__(self) -> None:
         self.api_key = os.getenv("OPENAI_API_KEY", "")
-        self.model = os.getenv("MESH_OPENAI_MODEL", "gpt-4.1-mini")
+        self.model = os.getenv("MESH_OPENAI_MODEL", "gpt-6-luna")
 
     def available(self) -> bool:
         return bool(self.api_key)
@@ -74,6 +74,10 @@ class OpenAILiveAdapter:
             )
         model = manifest.model_profile.get("model", self.model)
         max_output_tokens = int(manifest.model_profile.get("max_output_tokens", 220))
+        # Reasoning tokens count against max_output_tokens, so a reasoning model
+        # at its default effort can spend these short budgets before it answers.
+        effort = manifest.model_profile.get("reasoning_effort")
+        reasoning = {"reasoning": {"effort": effort}} if effort else {}
 
         history_lines = []
         for event in recent_events:
@@ -124,6 +128,7 @@ class OpenAILiveAdapter:
                     {"role": "user", "content": [{"type": "input_text", "text": user_prompt}]},
                 ],
                 max_output_tokens=max_output_tokens,
+                **reasoning,
             )
             output_text = getattr(response, "output_text", "")
             if output_text:

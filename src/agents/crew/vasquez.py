@@ -88,7 +88,7 @@ class Vasquez(BaseCrewAgent):
             location="Flight Control Center, Deck A",
             division="Operations & Quality Assurance",
             symbolic_tag="s.tag::operations.flight.elena_vasquez",
-            model="claude-sonnet-4-5",  # Precision monitoring and coordination
+            model="claude-sonnet-5-6",  # Precision monitoring and coordination
             relay_liaison="LIORA",  # Communications and telemetry coordination
             glyph_liaison="Caelion"  # Operational anchor propagation
         )

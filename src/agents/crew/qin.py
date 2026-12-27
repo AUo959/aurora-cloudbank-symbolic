@@ -88,7 +88,7 @@ class Qin(BaseCrewAgent):
             location="Bridge Chamber, Deck C",
             division="Simulation & Cognitive Systems",
             symbolic_tag="s.tag::code.narrative.tobias_qin",
-            model="claude-sonnet-4-5",  # Linguistic precision
+            model="claude-sonnet-5-6",  # Linguistic precision
             relay_liaison="ARCHY",  # Shares location with Roberts
             glyph_liaison="Sentari"  # Resonance stabilization
         )

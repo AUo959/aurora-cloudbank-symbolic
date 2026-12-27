@@ -88,7 +88,7 @@ class Okada(BaseCrewAgent):
             location="Deployment Center, Deck F",
             division="Systems & Infrastructure",
             symbolic_tag="s.tag::systems.portability.ren_okada",
-            model="claude-sonnet-4-5",  # Resilience engineering
+            model="claude-sonnet-5-6",  # Resilience engineering
             relay_liaison="HALO",  # Cloud infrastructure coordination
             glyph_liaison="Velatrix"  # Technical precision
         )

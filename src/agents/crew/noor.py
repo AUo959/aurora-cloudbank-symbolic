@@ -88,7 +88,7 @@ class Noor(BaseCrewAgent):
             location="Noor Chamber, Deck B / Halo Ring II",
             division="Command & Ethics",
             symbolic_tag="s.tag::ethics.reflex.elira_noor",
-            model="claude-sonnet-4-5",  # Ethical reasoning depth
+            model="claude-sonnet-5-6",  # Ethical reasoning depth
             relay_liaison="HALO",  # Drift Anchor & Synchronization
             glyph_liaison="Axiomera"  # Ethics Arbitration framework
         )

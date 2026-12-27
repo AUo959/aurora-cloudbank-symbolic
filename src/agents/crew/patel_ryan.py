@@ -88,7 +88,7 @@ class PatelRyan(BaseCrewAgent):
             location="Integration Lab, Deck F",
             division="Systems & Infrastructure",
             symbolic_tag="s.tag::systems.integration.ryan_patel",
-            model="claude-sonnet-4-5",  # Precise integration reasoning
+            model="claude-sonnet-5-6",  # Precise integration reasoning
             relay_liaison="ARCHY",  # Integration architecture
             glyph_liaison="Sentari"  # Semantic harmony across layers
         )

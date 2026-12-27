@@ -88,7 +88,7 @@ class Nguyen(BaseCrewAgent):
             location="Quality Assurance Lab, Deck E",
             division="Operations & Quality Assurance",
             symbolic_tag="s.tag::operations.qa.olivia_nguyen",
-            model="claude-sonnet-4-5",  # Methodical and systematic reasoning
+            model="claude-sonnet-5-6",  # Methodical and systematic reasoning
             relay_liaison="OPPY",  # Operational validation coordination
             glyph_liaison="Velatrix"  # Technical precision and rigor
         )

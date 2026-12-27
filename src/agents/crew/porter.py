@@ -88,7 +88,7 @@ class Porter(BaseCrewAgent):
             location="Command Bridge, Deck A",
             division="Operations & Quality Assurance",
             symbolic_tag="s.tag::operations.bridge.leena_porter",
-            model="claude-sonnet-4-5",  # Real-time coordination
+            model="claude-sonnet-5-6",  # Real-time coordination
             relay_liaison="LIORA",  # Communications coordination
             glyph_liaison="Caelion"  # Operational anchor propagation
         )

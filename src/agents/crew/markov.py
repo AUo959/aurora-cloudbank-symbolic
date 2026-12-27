@@ -96,7 +96,7 @@ class Markov(BaseCrewAgent):
             location="Security Operations, Deck B",
             division="Security & Risk Protocols",
             symbolic_tag="s.tag::security.chief.julian_markov",
-            model="gpt-4-turbo",  # Fast pattern recognition for security
+            model="gpt-6.1-sol",  # Fast pattern recognition for security
             relay_liaison=None,
             glyph_liaison="Velatrix"  # Anti-obfuscation framework
         )

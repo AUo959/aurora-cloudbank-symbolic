@@ -88,7 +88,7 @@ class Roberts(BaseCrewAgent):
             location="Bridge Chamber, Deck C",
             division="Simulation & Cognitive Systems",
             symbolic_tag="s.tag::language.bridge.emily_roberts",
-            model="claude-sonnet-4-5",  # Language expertise
+            model="claude-sonnet-5-6",  # Language expertise
             relay_liaison="ARCHY",  # L1 relay agent paired with
             glyph_liaison="Caelion"  # Anchor propagation framework
         )
@@ -125,7 +125,7 @@ class Roberts(BaseCrewAgent):
     async def _integrate_llm(self, context: Dict[str, Any]) -> Dict[str, Any]:
         """Integrate language model with simulation."""
         target_system = context.get('target_system', 'simulation_environment')
-        model_type = context.get('model_type', 'claude-sonnet-4-5')
+        model_type = context.get('model_type', 'claude-sonnet-5-6')
 
         return {
             'task': 'llm_integration',

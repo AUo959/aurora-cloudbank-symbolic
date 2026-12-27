@@ -88,7 +88,7 @@ class Halden(BaseCrewAgent):
             location="Visual Design Studio, Deck C",
             division="Interface & Aesthetics",
             symbolic_tag="s.tag::interface.visual.keira_halden",
-            model="claude-sonnet-4-5",  # Visual and ethical reasoning
+            model="claude-sonnet-5-6",  # Visual and ethical reasoning
             relay_liaison="LIORA",  # Communication and public interface
             glyph_liaison="Axiomera"  # Ethical visual communication
         )

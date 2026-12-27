@@ -88,7 +88,7 @@ class Vatra(BaseCrewAgent):
             location="Color Theory Lab, Deck C",
             division="Interface & Aesthetics",
             symbolic_tag="s.tag::interface.color.rei_vatra",
-            model="claude-sonnet-4-5",  # Precision and aesthetic reasoning
+            model="claude-sonnet-5-6",  # Precision and aesthetic reasoning
             relay_liaison="OPPY",  # Operational environment coordination
             glyph_liaison="Caelion"  # Harmonic atmospheric design
         )

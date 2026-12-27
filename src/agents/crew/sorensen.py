@@ -88,7 +88,7 @@ class Sorensen(BaseCrewAgent):
             location="Ethics Research Lab, Deck B",
             division="Command & Ethics",
             symbolic_tag="s.tag::ethics.narrative.elena_sorensen",
-            model="claude-sonnet-4-5",  # Deep linguistic and moral reasoning
+            model="claude-sonnet-5-6",  # Deep linguistic and moral reasoning
             relay_liaison="Aurora Core",  # Narrative reasoning ethics
             glyph_liaison="Axiomera"  # Ethics framework
         )

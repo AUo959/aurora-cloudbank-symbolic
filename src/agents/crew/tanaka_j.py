@@ -88,7 +88,7 @@ class TanakaJ(BaseCrewAgent):
             location="Engineering Bay, Deck H",
             division="Systems & Infrastructure",
             symbolic_tag="s.tag::engineering.chief.jiro_tanaka",
-            model="claude-sonnet-4-5",  # Technical depth and innovation
+            model="claude-sonnet-5-6",  # Technical depth and innovation
             relay_liaison="OPPY",  # Operational flight & data relay
             glyph_liaison="Velatrix"  # System integrity
         )

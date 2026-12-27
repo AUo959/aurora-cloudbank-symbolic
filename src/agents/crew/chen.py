@@ -88,7 +88,7 @@ class Chen(BaseCrewAgent):
             location="Reactor Bay, Deck H",
             division="Systems & Infrastructure",
             symbolic_tag="s.tag::systems.performance.marcus_chen",
-            model="gpt-4-turbo",  # Fast optimization calculations
+            model="gpt-6.1-sol",  # Fast optimization calculations
             relay_liaison="OPPY",  # Operational Flight & Data Relay
             glyph_liaison=None
         )

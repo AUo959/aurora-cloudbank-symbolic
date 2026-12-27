@@ -88,7 +88,7 @@ class Velin(BaseCrewAgent):
             location="Resonance Lab, Deck C",
             division="Simulation & Cognitive Systems",
             symbolic_tag="s.tag::simulation.resonance.anara_velin",
-            model="claude-sonnet-4-5",  # Complex symbolic reasoning
+            model="claude-sonnet-5-6",  # Complex symbolic reasoning
             relay_liaison="ARCHY",  # Simulation architecture coordination
             glyph_liaison="Axiomera"  # Ethics oversight for simulation scenarios
         )

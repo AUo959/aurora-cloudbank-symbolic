@@ -88,7 +88,7 @@ class Martinez(BaseCrewAgent):
             location="Systems Engineering Lab, Deck F",
             division="Systems & Infrastructure",
             symbolic_tag="s.tag::systems.backend.jessica_martinez",
-            model="claude-sonnet-4-5",  # Technical precision and security
+            model="claude-sonnet-5-6",  # Technical precision and security
             relay_liaison="ARCHY",  # Architectural planning and validation
             glyph_liaison="Velatrix"  # Technical precision
         )

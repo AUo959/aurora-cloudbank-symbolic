@@ -88,7 +88,7 @@ class Zhao(BaseCrewAgent):
             location="Optimization Lab, Deck F",
             division="Systems & Infrastructure",
             symbolic_tag="s.tag::systems.optimization.kieran_zhao",
-            model="claude-sonnet-4-5",  # Deep analytical optimization
+            model="claude-sonnet-5-6",  # Deep analytical optimization
             relay_liaison="Aurora Core",  # Symbolic computation coordination
             glyph_liaison="Axiomera"  # Ethical optimization framework
         )

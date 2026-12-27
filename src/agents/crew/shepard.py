@@ -98,7 +98,7 @@ class Shepard(BaseCrewAgent):
             location="Command Bridge, Deck A",
             division="Command & Ethics",
             symbolic_tag="s.tag::ops.exec.maya_shepard",
-            model="claude-sonnet-4-5",  # Balanced reasoning and rapid response
+            model="claude-sonnet-5-6",  # Balanced reasoning and rapid response
             relay_liaison="Aurora Core",  # Direct AI coordination
             glyph_liaison="Axiomera"  # Ethical oversight enforcement
         )

@@ -88,7 +88,7 @@ class Patel(BaseCrewAgent):
             location="Engineering Bay, Deck F",
             division="Operations & Quality Assurance",
             symbolic_tag="s.tag::operations.engineering.raj_patel",
-            model="claude-sonnet-4-5",  # Technical precision
+            model="claude-sonnet-5-6",  # Technical precision
             relay_liaison="OPPY",  # Operations coordination
             glyph_liaison="Velatrix"  # Technical precision
         )

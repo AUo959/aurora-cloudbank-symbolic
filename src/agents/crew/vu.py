@@ -13,7 +13,7 @@ crew records support, and says so when something has not been measured.
 """
 
 from datetime import date
-from typing import Any, Awaitable, Callable, Dict, List
+from typing import Any, Callable, Dict, List
 
 from modules.hr.department import (
     Candidate,
@@ -93,7 +93,7 @@ class Vu(BaseCrewAgent):
             glyph_liaison="Axiomera",
         )
         self.department = load_department()
-        self._tasks: Dict[str, Callable[[Dict[str, Any]], Awaitable[Dict[str, Any]]]] = {
+        self._tasks: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {
             "department": self._describe,
             "crew_welfare": self._assess_culture,
             "cultural_assessment": self._assess_culture,
@@ -108,13 +108,13 @@ class Vu(BaseCrewAgent):
         task = self._tasks.get(task_type)
         if task is None:
             raise ValueError(f"Unknown task type for Vu: {task_type}")
-        return {"task": task_type, "agent": self.surname, **await task(context)}
+        return {"task": task_type, "agent": self.surname, **task(context)}
 
-    async def _describe(self, context: Dict[str, Any]) -> Dict[str, Any]:
+    def _describe(self, context: Dict[str, Any]) -> Dict[str, Any]:
         """Describe the department: its people, functions, limits and unknowns."""
         return {"status": "on_record", "department": self.department.describe()}
 
-    async def _assess_culture(self, context: Dict[str, Any]) -> Dict[str, Any]:
+    def _assess_culture(self, context: Dict[str, Any]) -> Dict[str, Any]:
         """Report culture and welfare from consented answers, as group results only."""
         answers = [SurveyAnswer(**row) for row in context.get("answers", [])]
         report = read_culture(answers, self.department)
@@ -126,7 +126,7 @@ class Vu(BaseCrewAgent):
             "note": report.note,
         }
 
-    async def _route_conflict(self, context: Dict[str, Any]) -> Dict[str, Any]:
+    def _route_conflict(self, context: Dict[str, Any]) -> Dict[str, Any]:
         """Name who handles a reported conflict. The account is neither kept nor repeated."""
         desk = MediationDesk(self.department)
         parties = tuple(context.get("parties", ()))
@@ -138,14 +138,14 @@ class Vu(BaseCrewAgent):
             "closes_when": "every party agrees to the outcome",
         }
 
-    async def _plan_onboarding(self, context: Dict[str, Any]) -> Dict[str, Any]:
+    def _plan_onboarding(self, context: Dict[str, Any]) -> Dict[str, Any]:
         """Open an onboarding plan. Nothing in it is done until someone records evidence."""
         desk = OnboardingDesk(self.department)
         name = _need(context, "crew_member")
         desk.start(name, _need(context, "role"), _need(context, "manager"), context.get("buddy"))
         return {"status": "planned", "plan": desk.status(name)}
 
-    async def _plan_workforce(self, context: Dict[str, Any]) -> Dict[str, Any]:
+    def _plan_workforce(self, context: Dict[str, Any]) -> Dict[str, Any]:
         """Build a Role-Need Matrix from the readings supplied."""
         readings = [_reading(row) for row in context.get("readings", [])]
         candidates = [_candidate(row) for row in context.get("candidates", [])]
@@ -156,7 +156,7 @@ class Vu(BaseCrewAgent):
             "decided_by": self.department.decided_by,
         }
 
-    async def _hold_session(self, context: Dict[str, Any]) -> Dict[str, Any]:
+    def _hold_session(self, context: Dict[str, Any]) -> Dict[str, Any]:
         """Run a strategy session over the Pilot's ideas and return its record."""
         session = StrategySession(
             [_reading(row) for row in context.get("readings", [])],

@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 
 from api.aurora_api import app
 from src.bridges.l1_relay_bridge import L1RelayAgent, L1RelayBridge, l1_relay_bridge
+from tests._login import login_headers
 
 
 @pytest.fixture(scope="module")
@@ -80,7 +81,7 @@ def test_canonical_and_legacy_health_routes_serve_identically(client):
 
 def test_canonical_and_legacy_constellation_routes_serve(client):
     for prefix in ("/api/l1-relay-agents", "/api/l2-agents"):
-        response = client.get(f"{prefix}/constellation")
+        response = client.get(f"{prefix}/constellation", headers=login_headers())
         assert response.status_code == 200, prefix
         assert "relay_tier" in response.json()
 

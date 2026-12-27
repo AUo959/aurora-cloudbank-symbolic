@@ -35,6 +35,7 @@ const ops = new StationOperationsService({ bus, ethics, getState, setState });
 // Initialize fleet bridge (assumes Python API running on localhost:8000)
 const fleetBridge = new FleetBridgeClient({
   apiBaseUrl: "http://localhost:8000",
+  accessToken: process.env.AURORA_ACCESS_TOKEN,
   pollIntervalMs: 10000, // 10s for demo
   getState,
   setState,
@@ -48,6 +49,7 @@ fleetBridge.on("bridge:error", (data) => bus.emitFrame("fleet:bridge:error", dat
 export async function demoFleetBridge() {
   console.log("=== Fleet Bridge Demo ===");
   console.log("NOTE: This demo requires Python API running at http://localhost:8000");
+  console.log("and AURORA_ACCESS_TOKEN set to an access token from POST /api/auth/token");
   console.log("Start API with: python -m uvicorn api.aurora_api:app --reload\n");
 
   // Seed one dock for demo

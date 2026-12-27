@@ -17,7 +17,7 @@ def _auth_headers() -> dict:
 
 def test_full_coherence_has_ethics_context():
     """Verify /rd/coherence/full includes interpretive guidance."""
-    response = client.get("/rd/coherence/full")
+    response = client.get("/rd/coherence/full", headers=_auth_headers())
     assert response.status_code == 200
     
     data = response.json()
@@ -30,7 +30,7 @@ def test_full_coherence_has_ethics_context():
 
 def test_mediation_has_inquiry_prompts():
     """Verify /rd/coherence/mediation includes conversation starters."""
-    response = client.get("/rd/coherence/mediation?threshold=0.6&limit=5")
+    response = client.get("/rd/coherence/mediation?threshold=0.6&limit=5", headers=_auth_headers())
     assert response.status_code == 200
     
     data = response.json()
@@ -107,7 +107,7 @@ def test_coherence_has_ethics_guidance():
 
 def test_ethics_context_prevents_misuse():
     """Verify ethics context explicitly addresses prohibited uses."""
-    response = client.get("/rd/coherence/mediation")
+    response = client.get("/rd/coherence/mediation", headers=_auth_headers())
     assert response.status_code == 200
     
     data = response.json()

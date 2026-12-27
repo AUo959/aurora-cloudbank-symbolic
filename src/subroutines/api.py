@@ -208,7 +208,7 @@ async def register_subroutine(request: SubroutineCreate) -> Dict[str, Any]:
         )
 
 
-@router.get("/list")
+@router.get("/list", dependencies=[Depends(get_current_active_user)])
 async def list_subroutines(
     category: Optional[str] = None,
     status_filter: Optional[str] = None
@@ -264,7 +264,7 @@ async def list_subroutines(
         )
 
 
-@router.get("/get/{subroutine_id}")
+@router.get("/get/{subroutine_id}", dependencies=[Depends(get_current_active_user)])
 async def get_subroutine(subroutine_id: str) -> Dict[str, Any]:
     """
     Get details for a specific subroutine.
@@ -498,7 +498,7 @@ async def execute_subroutine(request: SubroutineExecutionRequest) -> Dict[str, A
         )
 
 
-@router.get("/stats")
+@router.get("/stats", dependencies=[Depends(get_current_active_user)])
 async def get_registry_stats() -> Dict[str, Any]:
     """
     Get registry statistics.
@@ -523,7 +523,7 @@ async def get_registry_stats() -> Dict[str, Any]:
         )
 
 
-@router.get("/export")
+@router.get("/export", dependencies=[Depends(get_current_active_user)])
 async def export_registry() -> Dict[str, Any]:
     """
     Export full registry state.

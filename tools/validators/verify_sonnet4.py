@@ -103,7 +103,7 @@ async def main():
 
     print("\n💡 Next Steps:")
     print("   1. Start the API: uvicorn aurora_api:app --host 0.0.0.0 --port 8000")
-    print("   2. Test endpoints: curl http://localhost:8000/sonnet4/status")
+    print("   2. Test endpoints: curl -H \"Authorization: Bearer $AURORA_ACCESS_TOKEN\" http://localhost:8000/sonnet4/status")
     print("   3. Monitor client connections and Sonnet 4 activation")
 
     return all_good

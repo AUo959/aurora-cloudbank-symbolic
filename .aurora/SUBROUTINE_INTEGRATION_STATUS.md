@@ -169,7 +169,7 @@ pytest -m unit tests/test_subroutines*.py
 python3 api/aurora_api.py
 
 # Test endpoints
-curl http://localhost:8000/subroutines/list
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/subroutines/list
 curl http://localhost:8000/subroutines/health
 curl -X POST http://localhost:8000/subroutines/ethics/check -H "Content-Type: application/json" -d '{"operation_id":"test","operation_type":"read","operation_context":{}}'
 ```

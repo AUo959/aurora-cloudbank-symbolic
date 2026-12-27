@@ -6,6 +6,8 @@ and synced to JavaScript station state structure.
 import pytest
 from fastapi.testclient import TestClient
 
+from tests._login import login_headers
+
 
 @pytest.mark.integration
 @pytest.mark.api
@@ -16,7 +18,7 @@ def test_fleet_bridge_api_availability():
     client = TestClient(app)
     
     # Check /api/fleet/craft endpoint
-    response = client.get("/api/fleet/craft")
+    response = client.get("/api/fleet/craft", headers=login_headers())
     
     # Should either return 200 with craft list or 503 if registry unavailable
     assert response.status_code in [200, 503], \
@@ -44,7 +46,7 @@ def test_fleet_bridge_craft_schema_mapping():
     from api.aurora_api import app
     
     client = TestClient(app)
-    response = client.get("/api/fleet/craft")
+    response = client.get("/api/fleet/craft", headers=login_headers())
     
     if response.status_code != 200:
         pytest.skip("Fleet registry unavailable")
@@ -81,7 +83,7 @@ def test_fleet_bridge_specific_craft():
     client = TestClient(app)
     
     # Try known vessel ID
-    response = client.get("/api/fleet/craft/ORF-01")
+    response = client.get("/api/fleet/craft/ORF-01", headers=login_headers())
     
     # Should return 200 (found), 404 (not in registry), or 503 (unavailable)
     assert response.status_code in [200, 404, 503]
@@ -99,7 +101,7 @@ def test_fleet_bridge_status_endpoint():
     from api.aurora_api import app
     
     client = TestClient(app)
-    response = client.get("/api/fleet/status")
+    response = client.get("/api/fleet/status", headers=login_headers())
     
     if response.status_code != 200:
         pytest.skip("Fleet registry unavailable")

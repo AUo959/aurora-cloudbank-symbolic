@@ -32,8 +32,8 @@
 
 ## Authentication
 
-`GET` endpoints need no login. Every `POST` and `DELETE` endpoint needs an access token for a user
-whose role is above observer, and a CSRF token in its own header:
+Every endpoint needs an access token; any role may read. `POST` and `DELETE` endpoints also need a
+role above observer and a CSRF token in its own header:
 
 ```bash
 # 1. Log in
@@ -48,7 +48,7 @@ curl -X POST "http://localhost:8000/api/v2/drift/observe?drift=0.002" \
 ```
 
 Without a valid access token the answer is 401. Without a CSRF token, or as an observer, it is 403.
-The examples below leave these two headers out for brevity.
+The `POST` and `DELETE` examples below leave these two headers out for brevity.
 
 ---
 
@@ -183,7 +183,7 @@ Get all registered nodes in the cluster.
 
 **cURL Example**:
 ```bash
-curl http://localhost:8000/api/v2/nodes
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/api/v2/nodes
 ```
 
 ---
@@ -214,7 +214,7 @@ Check health status of a specific node.
 
 **cURL Example**:
 ```bash
-curl http://localhost:8000/api/v2/nodes/550e8400-e29b-41d4-a716-446655440000/health
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/api/v2/nodes/550e8400-e29b-41d4-a716-446655440000/health
 ```
 
 ---
@@ -244,7 +244,7 @@ Get overall cluster health status.
 
 **cURL Example**:
 ```bash
-curl http://localhost:8000/api/v2/cluster/health
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/api/v2/cluster/health
 ```
 
 ---
@@ -577,7 +577,7 @@ Analyze historical drift patterns.
 
 **cURL Example**:
 ```bash
-curl http://localhost:8000/api/v2/drift/patterns
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/api/v2/drift/patterns
 ```
 
 ---
@@ -635,7 +635,7 @@ Get historical prediction accuracy metrics.
 
 **cURL Example**:
 ```bash
-curl http://localhost:8000/api/v2/drift/accuracy
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/api/v2/drift/accuracy
 ```
 
 ---
@@ -847,7 +847,7 @@ List all bridges for a thread.
 
 **cURL Example**:
 ```bash
-curl "http://localhost:8000/api/v2/layers/bridges?thread_id=test-thread"
+curl -H "Authorization: Bearer $ACCESS_TOKEN" "http://localhost:8000/api/v2/layers/bridges?thread_id=test-thread"
 ```
 
 ---
@@ -889,7 +889,7 @@ Get statistics for all layers.
 
 **cURL Example**:
 ```bash
-curl http://localhost:8000/api/v2/layers/statistics
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:8000/api/v2/layers/statistics
 ```
 
 ---

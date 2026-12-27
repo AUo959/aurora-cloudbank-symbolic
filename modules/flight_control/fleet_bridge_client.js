@@ -12,13 +12,15 @@ export class FleetBridgeClient extends EventEmitter {
   /**
    * @param {Object} options
    * @param {string} options.apiBaseUrl - Base URL for Python fleet API
+   * @param {string} [options.accessToken] - Access token from POST /api/auth/token
    * @param {number} [options.pollIntervalMs=30000] - Polling interval (30s default)
    * @param {Function} options.getState - Get current station state
    * @param {Function} options.setState - Set station state
    */
-  constructor({ apiBaseUrl, pollIntervalMs = 30000, getState, setState }) {
+  constructor({ apiBaseUrl, accessToken, pollIntervalMs = 30000, getState, setState }) {
     super();
     this.apiBaseUrl = apiBaseUrl;
+    this.accessToken = accessToken;
     this.pollIntervalMs = pollIntervalMs;
     this.getState = getState;
     this.setState = setState;
@@ -26,6 +28,14 @@ export class FleetBridgeClient extends EventEmitter {
     this.connected = false;
     this.lastSyncMs = 0;
     this.syncCount = 0;
+  }
+
+  /**
+   * The fleet API needs a login: send the access token from POST /api/auth/token
+   * @private
+   */
+  _authHeaders() {
+    return this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {};
   }
 
   /**
@@ -70,7 +80,7 @@ export class FleetBridgeClient extends EventEmitter {
   async _syncFleet() {
     try {
       const url = `${this.apiBaseUrl}/api/fleet/craft`;
-      const response = await fetch(url);
+      const response = await fetch(url, { headers: this._authHeaders() });
       
       if (!response.ok) {
         throw new Error(`Fleet API error: ${response.status} ${response.statusText}`);
@@ -127,7 +137,7 @@ export class FleetBridgeClient extends EventEmitter {
   async getCraftById(craftId) {
     try {
       const url = `${this.apiBaseUrl}/api/fleet/craft/${craftId}`;
-      const response = await fetch(url);
+      const response = await fetch(url, { headers: this._authHeaders() });
       
       if (response.status === 404) return null;
       if (!response.ok) {
@@ -162,7 +172,7 @@ export class FleetBridgeClient extends EventEmitter {
   async getFleetStatus() {
     try {
       const url = `${this.apiBaseUrl}/api/fleet/status`;
-      const response = await fetch(url);
+      const response = await fetch(url, { headers: this._authHeaders() });
       
       if (!response.ok) {
         throw new Error(`Fleet API error: ${response.status} ${response.statusText}`);

@@ -500,7 +500,7 @@ class TestSubroutineAPI:
 
     def test_list_subroutines(self, client):
         """Test listing subroutines"""
-        response = client.get("/subroutines/list")
+        response = client.get("/subroutines/list", headers=login_headers())
         
         assert response.status_code == 200
         data = response.json()
@@ -510,7 +510,7 @@ class TestSubroutineAPI:
 
     def test_get_subroutine(self, client):
         """Test getting specific subroutine"""
-        response = client.get("/subroutines/get/reality_sim_monitor")
+        response = client.get("/subroutines/get/reality_sim_monitor", headers=login_headers())
         
         assert response.status_code == 200
         data = response.json()
@@ -519,7 +519,7 @@ class TestSubroutineAPI:
 
     def test_get_nonexistent(self, client):
         """Test getting nonexistent subroutine"""
-        response = client.get("/subroutines/get/nonexistent")
+        response = client.get("/subroutines/get/nonexistent", headers=login_headers())
         
         assert response.status_code == 404
 
@@ -538,7 +538,7 @@ class TestSubroutineAPI:
 
     def test_get_stats(self, client):
         """Test getting registry stats"""
-        response = client.get("/subroutines/stats")
+        response = client.get("/subroutines/stats", headers=login_headers())
         
         assert response.status_code == 200
         data = response.json()
@@ -548,7 +548,7 @@ class TestSubroutineAPI:
 
     def test_export_registry(self, client):
         """Test exporting registry"""
-        response = client.get("/subroutines/export")
+        response = client.get("/subroutines/export", headers=login_headers())
         
         assert response.status_code == 200
         data = response.json()

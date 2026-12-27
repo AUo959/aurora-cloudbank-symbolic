@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 
 from src.middleware.fastapi_security import limiter
 from src.security.access import require_write
+from src.security.oauth2 import get_current_active_user
 from src.monitoring.ethics_gate import EthicsViolationError, check_ethics
 
 from .orchestrator import get_orchestrator
@@ -160,7 +161,10 @@ async def run_simulation(scenario_request: ScenarioRequest, request: Request) ->
         raise HTTPException(status_code=500, detail="Internal server error") from e
 
 
-@router.get("/results/{simulation_id}", response_model=SimulationResult)
+@router.get(
+    "/results/{simulation_id}", response_model=SimulationResult,
+    dependencies=[Depends(get_current_active_user)],
+)
 async def get_simulation_result(simulation_id: str) -> SimulationResult:
     """
     Retrieve simulation result by ID.
@@ -188,7 +192,7 @@ async def get_simulation_result(simulation_id: str) -> SimulationResult:
     return result
 
 
-@router.get("/scenarios", response_model=List[ScenarioListItem])
+@router.get("/scenarios", response_model=List[ScenarioListItem], dependencies=[Depends(get_current_active_user)])
 async def list_scenarios(
     scenario_type: Optional[ScenarioType] = Query(None, description="Filter by scenario type"),
     status: Optional[str] = Query(None, description="Filter by status"),
@@ -222,7 +226,7 @@ async def list_scenarios(
     return scenarios
 
 
-@router.get("/status/{simulation_id}", response_model=SimulationStatus)
+@router.get("/status/{simulation_id}", response_model=SimulationStatus, dependencies=[Depends(get_current_active_user)])
 async def get_simulation_status(simulation_id: str) -> SimulationStatus:
     """
     Get current status of running simulation.
@@ -323,7 +327,7 @@ async def run_forecast(scenario_request: ScenarioRequest, request: Request) -> S
     return await run_simulation(scenario_request, request)
 
 
-@router.get("/cache/stats")
+@router.get("/cache/stats", dependencies=[Depends(get_current_active_user)])
 async def get_cache_stats() -> Dict:
     """
     Get cache statistics and metrics.
@@ -378,7 +382,7 @@ async def clear_cache(
         cache.clear_all()
 
 
-@router.get("/genealogy/{simulation_id}")
+@router.get("/genealogy/{simulation_id}", dependencies=[Depends(get_current_active_user)])
 async def get_scenario_genealogy(simulation_id: str) -> Dict[str, Any]:
     """
     Get scenario genealogy (parent chain).
@@ -548,11 +552,12 @@ async def quantum_simulator_health():
             "message": "Quantum simulator operational"
         }
     except Exception as e:
+        logger.error("Quantum simulator health check failed: %s", e)
         return JSONResponse(
             status_code=503,
             content={
                 "status": "unhealthy",
-                "error": str(e),
+                "error": "Health check failed",
                 "message": "Quantum simulator unavailable"
             }
         )

@@ -1,4 +1,4 @@
-"""State-changing API routes need a real login."""
+"""API routes need a real login, except the ones listed here as open on purpose."""
 
 import subprocess
 from datetime import timedelta
@@ -140,7 +140,7 @@ def test_a_node_stays_when_the_ethics_gate_refuses(api, monkeypatch):
     _gate(monkeypatch, allowed=False)
     node_id = _register_node(api)
     assert api.delete(f"/api/v2/nodes/{node_id}", headers=_headers()).status_code == 403
-    assert api.get(f"/api/v2/nodes/{node_id}/health").status_code == 200
+    assert api.get(f"/api/v2/nodes/{node_id}/health", headers=_headers()).status_code == 200
 
 
 def test_every_route_accepts_an_operator(api, monkeypatch):
@@ -189,15 +189,99 @@ def _depends_on_a_login(dependant):
     return dependant.call is get_current_user or any(map(_depends_on_a_login, dependant.dependencies))
 
 
-def test_every_state_changing_route_in_the_app_needs_a_login():
-    """A new route that takes POST, PUT, PATCH or DELETE needs a login or a reason in the list above."""
-    unsafe = {"POST", "PUT", "PATCH", "DELETE"}
+def _routes_without_a_login(methods):
+    """Return how many routes take these methods, and which of them need no login."""
     found = [
         (method, route.path, route.dependant)
         for route in _all_routes()
         if getattr(route, "dependant", None)
-        for method in unsafe & set(getattr(route, "methods", None) or ())
+        for method in methods & set(getattr(route, "methods", None) or ())
     ]
-    assert len(found) > 100
-    without = {(method, path) for method, path, dependant in found if not _depends_on_a_login(dependant)}
+    return len(found), {(method, path) for method, path, dependant in found if not _depends_on_a_login(dependant)}
+
+
+def test_every_state_changing_route_in_the_app_needs_a_login():
+    """A new route that takes POST, PUT, PATCH or DELETE needs a login or a reason in the list above."""
+    total, without = _routes_without_a_login({"POST", "PUT", "PATCH", "DELETE"})
+    assert total > 100
     assert without <= OPEN_ON_PURPOSE
+
+
+OPEN_READS = {
+    # Probes: load balancers, containers and uptime checks have no login. They return a status and counts.
+    "/live",
+    "/ready",
+    "/health",
+    "/api/health",
+    "/api/aurora/health/l1",
+    "/api/drift/health",
+    "/api/l1-relay-agents/health",
+    "/api/l2-agents/health",
+    "/api/sensors/health/status",
+    "/api/sensors/health/performance",
+    "/api/synergy/health",
+    "/checkpoint/health",
+    "/data/health",
+    "/gumas/health",
+    "/hr_system/health",
+    "/ledger/health",
+    "/memory/health",
+    "/playground/health",
+    "/qgia/health",
+    "/rd/health",
+    "/sentinel/health",
+    "/simulate/health",
+    "/subroutines/health",
+    "/synergy/health",
+    # Prometheus scrapes these without a login.
+    "/metrics",
+    "/api/drift/metrics",
+    "/playground/metrics",
+    # Needed before a login exists.
+    "/api/csrf-token",
+    # Fixed descriptions of the API that hold no stored data.
+    "/agent/tools",
+    "/agent/gemini/tools",
+    "/api/ai/models",
+    "/api/cask/specs/risk",
+    "/api/cask/specs/technical",
+    "/api/cask/specs/vs-sota",
+    "/api/cask/topology",
+    "/api/coordination/event-types",
+    "/api/performance-budgets",
+    "/data/pii-types",
+    "/data/regions",
+    "/data/strategies",
+    "/gumas/categories",
+    "/gumas/severities",
+    "/qgia/scenarios/examples",
+    "/simulate/backends",
+    # The Synergy Dashboard and the simulation console load these without a sign-in.
+    "/api/synergy/components",
+    "/api/synergy/interactions",
+    "/api/synergy/metrics",
+    "/api/synergy/synergy-scores",
+    "/api/synergy/topology",
+    # The unguessable code in a share link is the permission.
+    "/playground/share/{short_code}",
+}
+
+
+def test_every_read_only_route_in_the_app_needs_a_login():
+    """A new GET route needs a login or a reason in the list above, and the list holds no stale entry."""
+    total, without = _routes_without_a_login({"GET"})
+    assert total > 150
+    assert {path for _, path in without} == OPEN_READS
+
+
+@pytest.mark.parametrize("case", BAD_LOGINS)
+def test_reading_stored_data_without_a_valid_login_is_refused(api, case):
+    """Refuse the read before the route runs; one route from each kind of change."""
+    for path in ("/checkpoint", "/sentinel/alerts", "/api/sensors/internal/biometrics", "/api/v2/nodes"):
+        assert api.get(path, headers=_bad_headers(case)).status_code in ((401, 403) if case == "nothing" else (401,))
+
+
+def test_an_observer_can_read_stored_data_without_a_csrf_token(api):
+    """Reading needs only the login."""
+    for path in ("/checkpoint", "/sentinel/alerts", "/api/sensors/fusion/resonance", "/api/v2/nodes"):
+        assert api.get(path, headers=_headers(role="observer", csrf=False)).status_code == 200, path

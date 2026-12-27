@@ -113,7 +113,9 @@ pip install 'mcp>=2.3.0,<3.0.0' 'httpx>=0.27.0,<1.0.0' 'jsonschema>=4.20.0,<5.0.
 
 ```bash
 # Required
-AURORA_CONNECTOR_TOKEN=<your-bearer-token>   # Auth token for Aurora API
+AURORA_CONNECTOR_TOKEN=<access-token>        # From POST /api/auth/token; valid 30 minutes unless
+                                             # the API sets ACCESS_TOKEN_EXPIRE_MINUTES. Every read but
+                                             # health needs it, and an observer account is enough
 AURORA_API_BASE_URL=http://localhost:8000    # URL of aurora_api_server.py
 
 # Optional

@@ -275,7 +275,7 @@ class TestGumasRulesManagement:
 
     def test_get_all_rules(self, clean_ethics_engine):
         """Test getting all ethics rules."""
-        response = client.get("/gumas/rules")
+        response = client.get("/gumas/rules", headers=_auth_headers())
 
         assert response.status_code == 200
         data = response.json()
@@ -283,7 +283,7 @@ class TestGumasRulesManagement:
 
     def test_get_all_rules_structure(self, clean_ethics_engine):
         """Test rules list response structure."""
-        response = client.get("/gumas/rules")
+        response = client.get("/gumas/rules", headers=_auth_headers())
         data = response.json()
 
         if len(data) > 0:
@@ -307,7 +307,7 @@ class TestGumasRulesManagement:
         )
         clean_ethics_engine.add_rule(test_rule)
 
-        response = client.get("/gumas/rules/test_rule_123")
+        response = client.get("/gumas/rules/test_rule_123", headers=_auth_headers())
 
         assert response.status_code == 200
         data = response.json()
@@ -316,7 +316,7 @@ class TestGumasRulesManagement:
 
     def test_get_nonexistent_rule(self, clean_ethics_engine):
         """Test getting a rule that doesn't exist."""
-        response = client.get("/gumas/rules/nonexistent_rule_id")
+        response = client.get("/gumas/rules/nonexistent_rule_id", headers=_auth_headers())
 
         assert response.status_code == 404
         assert "not found" in response.json()["detail"]
@@ -419,7 +419,7 @@ class TestGumasRulesManagement:
         assert response.status_code == 204
 
         # Verify it's deleted
-        get_response = client.get("/gumas/rules/rule_to_delete")
+        get_response = client.get("/gumas/rules/rule_to_delete", headers=_auth_headers())
         assert get_response.status_code == 404
 
     def test_delete_nonexistent_rule(self, clean_ethics_engine):
@@ -520,7 +520,7 @@ class TestGumasApiIntegration:
         assert add_response.status_code == 201
 
         # 2. Verify rule exists
-        get_response = client.get("/gumas/rules/lifecycle_test_rule")
+        get_response = client.get("/gumas/rules/lifecycle_test_rule", headers=_auth_headers())
         assert get_response.status_code == 200
 
         # 3. Use rule to evaluate an action
@@ -538,7 +538,7 @@ class TestGumasApiIntegration:
         assert delete_response.status_code == 204
 
         # 5. Verify rule is deleted
-        get_after_delete = client.get("/gumas/rules/lifecycle_test_rule")
+        get_after_delete = client.get("/gumas/rules/lifecycle_test_rule", headers=_auth_headers())
         assert get_after_delete.status_code == 404
 
     def test_multi_rule_evaluation(self, clean_ethics_engine):
@@ -563,7 +563,7 @@ class TestGumasApiIntegration:
             assert response.status_code == 201
 
         # Verify all rules are present
-        all_rules = client.get("/gumas/rules")
+        all_rules = client.get("/gumas/rules", headers=_auth_headers())
         rule_ids = [r["id"] for r in all_rules.json()]
 
         for i in range(3):

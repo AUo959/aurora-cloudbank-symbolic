@@ -68,7 +68,7 @@ def unauthenticated_client(app):
 @pytest.mark.synergy
 def test_list_components_empty(client):
     """Test listing components when registry is empty"""
-    response = client.get("/synergy/components")
+    response = client.get("/synergy/components", headers=_auth_headers())
     assert response.status_code == 200
     assert response.json() == []
 
@@ -107,7 +107,7 @@ def test_register_component_requires_auth_before_mutation(unauthenticated_client
 
     checks.assertIn(response.status_code, (401, 403))
     checks.assertEqual(
-        unauthenticated_client.get("/synergy/components/blocked-component").status_code,
+        unauthenticated_client.get("/synergy/components/blocked-component", headers=_auth_headers()).status_code,
         404,
     )
 
@@ -131,7 +131,7 @@ def test_register_component_rejects_csrf_without_user_auth(unauthenticated_clien
 
     checks.assertIn(response.status_code, (401, 403))
     checks.assertEqual(
-        unauthenticated_client.get("/synergy/components/csrf-only-component").status_code,
+        unauthenticated_client.get("/synergy/components/csrf-only-component", headers=_auth_headers()).status_code,
         404,
     )
 
@@ -174,7 +174,7 @@ def test_get_component_by_name(client):
     })
 
     # Then fetch
-    response = client.get("/synergy/components/fetchable")
+    response = client.get("/synergy/components/fetchable", headers=_auth_headers())
     assert response.status_code == 200
 
     data = response.json()
@@ -185,7 +185,7 @@ def test_get_component_by_name(client):
 @pytest.mark.synergy
 def test_get_nonexistent_component(client):
     """Test fetching component that doesn't exist"""
-    response = client.get("/synergy/components/ghost")
+    response = client.get("/synergy/components/ghost", headers=_auth_headers())
     assert response.status_code == 404
     assert "not found" in response.json()["detail"].lower()
 
@@ -210,7 +210,7 @@ def test_update_component_status(client):
     assert response.json()["success"] is True
 
     # Verify change
-    get_response = client.get("/synergy/components/changeable")
+    get_response = client.get("/synergy/components/changeable", headers=_auth_headers())
     assert get_response.json()["status"] == "degraded"
 
 
@@ -235,7 +235,7 @@ def test_update_component_status_requires_auth_before_mutation(unauthenticated_c
     )
 
     checks.assertIn(response.status_code, (401, 403))
-    get_response = unauthenticated_client.get("/synergy/components/changeable")
+    get_response = unauthenticated_client.get("/synergy/components/changeable", headers=_auth_headers())
     checks.assertEqual(get_response.json()["status"], "active")
 
 
@@ -261,7 +261,7 @@ def test_update_component_status_rejects_csrf_without_user_auth(unauthenticated_
     )
 
     checks.assertIn(response.status_code, (401, 403))
-    get_response = unauthenticated_client.get("/synergy/components/csrf-only-changeable")
+    get_response = unauthenticated_client.get("/synergy/components/csrf-only-changeable", headers=_auth_headers())
     checks.assertEqual(get_response.json()["status"], "active")
 
 
@@ -283,7 +283,7 @@ def test_get_dependencies(client):
         "dependencies": [{"name": "base", "required": True}]
     })
 
-    response = client.get("/synergy/dependencies/derived")
+    response = client.get("/synergy/dependencies/derived", headers=_auth_headers())
     assert response.status_code == 200
 
     data = response.json()
@@ -303,7 +303,7 @@ def test_detect_conflicts(client):
         "dependencies": [{"name": "nonexistent", "required": True}]
     })
 
-    response = client.get("/synergy/conflicts")
+    response = client.get("/synergy/conflicts", headers=_auth_headers())
     assert response.status_code == 200
 
     conflicts = response.json()
@@ -322,7 +322,7 @@ def test_export_registry(client):
         "description": "For export"
     })
 
-    response = client.get("/synergy/export")
+    response = client.get("/synergy/export", headers=_auth_headers())
     assert response.status_code == 200
 
     data = response.json()
@@ -336,7 +336,7 @@ def test_export_registry(client):
 @pytest.mark.synergy
 def test_export_with_context_tag(client):
     """Test export with DLP context tag"""
-    response = client.get("/synergy/export?context_tag=test_export_123")
+    response = client.get("/synergy/export?context_tag=test_export_123", headers=_auth_headers())
     assert response.status_code == 200
 
     data = response.json()
@@ -392,7 +392,7 @@ def test_list_components_with_status_filter(client):
     })
 
     # Filter by active
-    response = client.get("/synergy/components?status=active")
+    response = client.get("/synergy/components?status=active", headers=_auth_headers())
     assert response.status_code == 200
 
     components = response.json()
@@ -426,7 +426,7 @@ def test_transitive_dependencies(client):
     })
 
     # Get transitive dependencies
-    response = client.get("/synergy/dependencies/level3?recursive=true")
+    response = client.get("/synergy/dependencies/level3?recursive=true", headers=_auth_headers())
     assert response.status_code == 200
 
     data = response.json()

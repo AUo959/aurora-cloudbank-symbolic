@@ -191,9 +191,9 @@ def demo_fleet_bridge():
     
     endpoints = [
         ("Health", "curl -s http://localhost:8000/health"),
-        ("All Craft", "curl -s http://localhost:8000/api/fleet/craft"),
-        ("Specific Craft", "curl -s http://localhost:8000/api/fleet/craft/OPPY_NAV_CORE_001"),
-        ("Status", "curl -s http://localhost:8000/api/fleet/status"),
+        ("All Craft", "curl -s -H \"Authorization: Bearer $AURORA_ACCESS_TOKEN\" http://localhost:8000/api/fleet/craft"),
+        ("Specific Craft", "curl -s -H \"Authorization: Bearer $AURORA_ACCESS_TOKEN\" http://localhost:8000/api/fleet/craft/OPPY_NAV_CORE_001"),
+        ("Status", "curl -s -H \"Authorization: Bearer $AURORA_ACCESS_TOKEN\" http://localhost:8000/api/fleet/status"),
     ]
     
     for name, cmd in endpoints:

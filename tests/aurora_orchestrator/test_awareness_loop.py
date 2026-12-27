@@ -12,6 +12,7 @@ from src.aurora_orchestrator import autonomous_orchestrator as orchestrator_modu
 from src.aurora_orchestrator import live_readings
 from src.aurora_orchestrator.autonomous_orchestrator import AuroraOrchestrator, OrchestrationConfig, OrchestrationMode
 from src.aurora_orchestrator.awareness_journal import MAX_OBSERVATIONS, AwarenessJournal
+from tests._login import login_headers
 
 
 @pytest.fixture
@@ -185,7 +186,7 @@ def test_running_loop_is_visible_then_stops(journal_path, monkeypatch):
             if loop.stats["total_observations"]:
                 break
             await asyncio.sleep(0.01)
-        seen = await asyncio.to_thread(client.get, "/api/aurora/awareness")
+        seen = await asyncio.to_thread(client.get, "/api/aurora/awareness", headers=login_headers())
         await api.stop_awareness()
         return seen.json()
 
@@ -193,8 +194,8 @@ def test_running_loop_is_visible_then_stops(journal_path, monkeypatch):
     assert body["running"] is True
     assert body["mode"] == "passive"
     assert len(body["observations"]) == 1
-    assert client.get("/api/aurora/awareness").json()["running"] is False
-    assert client.get("/api/aurora/awareness?limit=0").status_code == 422
+    assert client.get("/api/aurora/awareness", headers=login_headers()).json()["running"] is False
+    assert client.get("/api/aurora/awareness?limit=0", headers=login_headers()).status_code == 422
 
 
 def test_notice_evidence_comes_from_the_concerns_own_group():

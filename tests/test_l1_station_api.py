@@ -16,6 +16,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from src.api.l1_station_api import router
+from tests._login import login_headers
 
 app = FastAPI()
 app.include_router(router)
@@ -42,7 +43,7 @@ def test_l1_health_endpoint():
 @pytest.mark.unit
 @pytest.mark.api
 def test_l1_simulation_state_endpoint():
-    resp = client.get("/api/aurora/simulation/state")
+    resp = client.get("/api/aurora/simulation/state", headers=login_headers())
     case.assertEqual(resp.status_code, 200)
     data = resp.json()
     # The canonical state file ships with this PR, so it must load.
@@ -56,8 +57,8 @@ def test_l1_simulation_state_endpoint():
 @pytest.mark.api
 def test_l1_state_is_read_only():
     """Two reads return the same state — the endpoint never mutates it."""
-    first = client.get("/api/aurora/simulation/state").json()
-    second = client.get("/api/aurora/simulation/state").json()
+    first = client.get("/api/aurora/simulation/state", headers=login_headers()).json()
+    second = client.get("/api/aurora/simulation/state", headers=login_headers()).json()
     case.assertEqual(first, second)
 
 

@@ -61,7 +61,7 @@ def test_memory_health_endpoint(client):
 @pytest.mark.api
 @pytest.mark.aurora
 def test_memory_metrics_endpoint(client):
-    resp = client.get("/memory/metrics")
+    resp = client.get("/memory/metrics", headers=_auth_header())
     assert resp.status_code == 200
     data = resp.json()
     # Basic shape validation

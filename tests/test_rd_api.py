@@ -20,7 +20,7 @@ def test_rd_health():
 
 
 def test_list_seed_projects():
-    r = client.get("/rd/projects")
+    r = client.get("/rd/projects", headers=_auth_headers())
     assert r.status_code == 200
     data = r.json()
     assert data["success"] is True
@@ -111,7 +111,7 @@ def test_mutating_endpoint_requires_login():
 
 
 def test_pipeline_report():
-    r = client.get("/rd/report")
+    r = client.get("/rd/report", headers=_auth_headers())
     assert r.status_code == 200
     data = r.json()
     assert data["success"] is True

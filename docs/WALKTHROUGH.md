@@ -257,10 +257,10 @@ Two different questions: `aurora_operations_total` counts HTTP calls,
 `aurora_feature_usage_total` counts *capability* use. A single feature can be
 reached by several routes, so the counts diverge — deliberately.
 
-Tier state also moved:
+Tier state also moved. Reading it needs the login, but no CSRF token:
 
 ```bash
-curl -s localhost:8000/memory/metrics
+curl -s -H "Authorization: Bearer $LOGIN" localhost:8000/memory/metrics
 ```
 
 ```json

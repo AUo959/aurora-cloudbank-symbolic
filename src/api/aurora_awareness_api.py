@@ -10,7 +10,7 @@ import logging
 import os
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
 from src.aurora_orchestrator.autonomous_orchestrator import (
     AuroraOrchestrator,
@@ -18,6 +18,7 @@ from src.aurora_orchestrator.autonomous_orchestrator import (
     OrchestrationMode,
 )
 from src.aurora_orchestrator.conversation import Conversation, open_conversation
+from src.security.oauth2 import get_current_active_user
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +81,7 @@ async def stop_awareness() -> None:
         await loop.stop_orchestration()
 
 
-@router.get("/awareness")
+@router.get("/awareness", dependencies=[Depends(get_current_active_user)])
 async def get_awareness(limit: int = Query(default=1, ge=1, le=50)) -> Dict[str, Any]:
     """Return the loop's state and its latest observations."""
     loop = _loop

@@ -43,6 +43,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so a server without configured users accepts no state changes. Still open:
   `/api/auth/token`, `/api/auth/refresh`, and the three `/subroutines` routes that
   check their own API key.
+- Reading stored or live data needs a login too: about 110 `GET` routes that were open
+  now answer 401 without a JWT from `/api/auth/token`. Any role may read, and no CSRF
+  token is needed. Still open: health checks and probes, Prometheus metrics,
+  `/api/csrf-token`, fixed descriptions of the API, the `/api/synergy` reads behind the
+  dashboard pages, and playground share links. `tests/test_api_login.py` lists each one.
+- Three health routes (`/qgia`, `/simulate`, `/api/drift`) no longer return the text of
+  internal errors.
 - `/rd/consent` takes the caller's identity from the login instead of the
   `X-Aurora-Requester` header, and the `hr` role needs an administrator login.
 - Removed a second, unreachable definition of `/api/chat/rag`.

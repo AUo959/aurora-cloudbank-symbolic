@@ -270,7 +270,7 @@ async def compute_trajectory(payload: TrajectoryRequest, request: Request):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.get("/metrics", response_model=SystemMetricsResponse)
+@router.get("/metrics", response_model=SystemMetricsResponse, dependencies=[Depends(get_current_active_user)])
 async def get_system_metrics():
     """Get comprehensive system metrics"""
     try:
@@ -354,7 +354,7 @@ async def export_system_state():
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.get("/quantum/network_analysis", response_model=Dict[str, Any])
+@router.get("/quantum/network_analysis", response_model=Dict[str, Any], dependencies=[Depends(get_current_active_user)])
 async def get_quantum_network_analysis():
     """Get detailed quantum entanglement network analysis"""
     try:

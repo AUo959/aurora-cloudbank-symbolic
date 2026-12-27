@@ -141,7 +141,7 @@ def test_store_rollback_twice_raises():
 @pytest.mark.unit
 def test_vault_health(client):
     """GET /checkpoint/health should return 200 with status=healthy."""
-    resp = client.get("/checkpoint/health")
+    resp = client.get("/checkpoint/health", headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "healthy"
@@ -167,7 +167,7 @@ def test_create_checkpoint(client, create_payload):
 def test_list_checkpoints(client, create_payload):
     """GET /checkpoint should return a list."""
     client.post("/checkpoint/create", json=create_payload, headers=_auth_headers())
-    resp = client.get("/checkpoint")
+    resp = client.get("/checkpoint", headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert isinstance(data, list)
@@ -182,7 +182,7 @@ def test_get_checkpoint_by_id(client, create_payload):
     assert post.status_code == 201
     chkp_id = post.json()["checkpoint_id"]
 
-    get = client.get(f"/checkpoint/{chkp_id}")
+    get = client.get(f"/checkpoint/{chkp_id}", headers=_auth_headers())
     assert get.status_code == 200
     assert get.json()["checkpoint_id"] == chkp_id
 
@@ -191,7 +191,7 @@ def test_get_checkpoint_by_id(client, create_payload):
 @pytest.mark.unit
 def test_get_checkpoint_not_found(client):
     """GET /checkpoint/UNKNOWN should return 404."""
-    resp = client.get("/checkpoint/CHKP-NONEXISTENT000000")
+    resp = client.get("/checkpoint/CHKP-NONEXISTENT000000", headers=_auth_headers())
     assert resp.status_code == 404
 
 
@@ -220,7 +220,7 @@ def test_agent_history(client, create_payload):
     for _ in range(2):
         client.post("/checkpoint/create", json=create_payload, headers=_auth_headers())
 
-    resp = client.get("/checkpoint/agent/test-agent-001/history")
+    resp = client.get("/checkpoint/agent/test-agent-001/history", headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert isinstance(data, list)

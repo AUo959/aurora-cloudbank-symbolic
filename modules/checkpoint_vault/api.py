@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from datetime import datetime, timezone
 
 from src.security.access import require_write
+from src.security.oauth2 import get_current_active_user
 
 from .models import (
     CheckpointRecord,
@@ -61,7 +62,7 @@ async def create_checkpoint(request: CreateCheckpointRequest) -> CheckpointRecor
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-@router.get("", response_model=List[CheckpointSummary])
+@router.get("", response_model=List[CheckpointSummary], dependencies=[Depends(get_current_active_user)])
 async def list_checkpoints(
     agent_id: Optional[str] = Query(default=None, description="Filter by agent_id"),
     status: Optional[str] = Query(default=None, description="Filter by status"),
@@ -84,7 +85,7 @@ async def list_checkpoints(
     ]
 
 
-@router.get("/{checkpoint_id}", response_model=CheckpointRecord)
+@router.get("/{checkpoint_id}", response_model=CheckpointRecord, dependencies=[Depends(get_current_active_user)])
 async def get_checkpoint(checkpoint_id: str) -> CheckpointRecord:
     """GET /checkpoint/{id} — retrieve a full checkpoint record.
 
@@ -121,7 +122,10 @@ async def rollback_checkpoint(checkpoint_id: str, request: RollbackRequest) -> C
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-@router.get("/agent/{agent_id}/history", response_model=List[CheckpointRecord])
+@router.get(
+    "/agent/{agent_id}/history", response_model=List[CheckpointRecord],
+    dependencies=[Depends(get_current_active_user)],
+)
 async def agent_history(
     agent_id: str,
     limit: int = Query(default=20, ge=1, le=100),

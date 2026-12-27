@@ -43,6 +43,7 @@ from modules.hr.rd_productization import (
 )
 from src.middleware.fastapi_security import limiter
 from src.security.access import require_write
+from src.security.oauth2 import get_current_active_user
 
 logger = logging.getLogger("rd_api")
 
@@ -225,7 +226,7 @@ _extract_anchors_from_markdown()
 # -------------------------
 # Endpoints
 # -------------------------
-@router.get("/projects")
+@router.get("/projects", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("120/minute")
 def list_projects(request: Request) -> Dict[str, Any]:
     """List all active R&D projects with basic metadata."""
@@ -397,7 +398,7 @@ def update_coherence(request: Request, project_id: str, body: CoherenceRequest):
         raise HTTPException(status_code=404, detail="Project not found")
 
 
-@router.get("/capacity/{team_member}")
+@router.get("/capacity/{team_member}", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("120/minute")
 def capacity(team_member: str, request: Request) -> Dict[str, Any]:
     info = pipeline.get_parallel_project_capacity(team_member)
@@ -406,7 +407,7 @@ def capacity(team_member: str, request: Request) -> Dict[str, Any]:
     return info
 
 
-@router.get("/report")
+@router.get("/report", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("60/minute")
 def report(request: Request) -> Dict[str, Any]:
     data = pipeline.generate_pipeline_report()
@@ -440,7 +441,7 @@ def _aggregate_full_vectors() -> Dict[str, List[float]]:
     return combined
 
 
-@router.get("/coherence/full")
+@router.get("/coherence/full", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("60/minute")
 def full_coherence(request: Request) -> Dict[str, Any]:
     vectors = _aggregate_full_vectors()
@@ -482,7 +483,7 @@ def full_coherence(request: Request) -> Dict[str, Any]:
     }
 
 
-@router.get("/coherence/mediation")
+@router.get("/coherence/mediation", dependencies=[Depends(get_current_active_user)])
 @limiter.limit("60/minute")
 def coherence_mediation(request: Request, threshold: float = 0.55, limit: int = 25) -> Dict[str, Any]:
     """Return low-coherence pairs with anchor suggestions.

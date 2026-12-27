@@ -111,7 +111,7 @@ def test_compute_trajectory(client):
 @pytest.mark.quantum
 def test_quantum_network_analysis(client):
     # Request analysis
-    resp = client.get("/memory/quantum/network_analysis")
+    resp = client.get("/memory/quantum/network_analysis", headers=_auth_header())
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "analyzed"

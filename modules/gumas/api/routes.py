@@ -284,7 +284,7 @@ async def get_violations(request: ViolationQueryRequest) -> List[Dict[str, Any]]
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.get("/rules", response_model=List[RuleResponse])
+@router.get("/rules", response_model=List[RuleResponse], dependencies=[Depends(get_current_active_user)])
 async def get_rules() -> List[RuleResponse]:
     """
     Get all configured ethics rules
@@ -319,7 +319,7 @@ async def get_rules() -> List[RuleResponse]:
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.get("/rules/{rule_id}", response_model=RuleResponse)
+@router.get("/rules/{rule_id}", response_model=RuleResponse, dependencies=[Depends(get_current_active_user)])
 async def get_rule(rule_id: str) -> RuleResponse:
     """
     Get specific rule by ID

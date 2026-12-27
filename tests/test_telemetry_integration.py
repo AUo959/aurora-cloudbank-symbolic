@@ -36,7 +36,7 @@ def test_telemetry_snapshot_endpoint():
     from api.aurora_api import app
 
     client = TestClient(app)
-    response = client.get("/telemetry/snapshot")
+    response = client.get("/telemetry/snapshot", headers=_auth_header())
 
     assert response.status_code == 200
     data = response.json()
@@ -55,7 +55,7 @@ def test_telemetry_snapshot_with_context_tag():
     from api.aurora_api import app
 
     client = TestClient(app)
-    response = client.get("/telemetry/snapshot?context_tag=test_context_001")
+    response = client.get("/telemetry/snapshot?context_tag=test_context_001", headers=_auth_header())
 
     assert response.status_code == 200
     data = response.json()
@@ -172,7 +172,7 @@ def test_r2_middleware_records_span_per_request():
     client = TestClient(app)
     # /telemetry/snapshot is a real API path (not in _R2_SKIP_PATHS) so the
     # middleware must wrap it and record an operation.
-    response = client.get("/telemetry/snapshot")
+    response = client.get("/telemetry/snapshot", headers=_auth_header())
     assert response.status_code == 200
 
     r2 = get_r2_telemetry()
@@ -195,7 +195,7 @@ def test_metrics_endpoint_includes_r2_counters():
 
     client = TestClient(app)
     # Trigger a span by hitting a real endpoint first
-    client.get("/telemetry/snapshot")
+    client.get("/telemetry/snapshot", headers=_auth_header())
 
     response = client.get("/metrics")
     assert response.status_code == 200

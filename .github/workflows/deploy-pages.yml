@@ -1,16 +1,56 @@
-# This workflow is disabled
+# Publishes the landing page (index.html) to GitHub Pages.
+# Only that file is published: it needs no other files, while the dashboards
+# under static/ load scripts from absolute paths that do not exist on Pages.
+name: Deploy landing page to GitHub Pages
 
 on:
   push:
     branches:
       - main
+    paths:
+      - index.html
+      - .github/workflows/deploy-pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    if: false
+    # A manual run from another branch must not replace the public page.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Collect the landing page
+        run: |
+          mkdir _site
+          cp index.html _site/
+
+      - name: Configure Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
+
+      - name: Upload the page
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
+        with:
+          path: _site
+
       - name: Deploy
-        run: echo 'Deploying...'
+        id: deployment
+        uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128  # v5.0.0

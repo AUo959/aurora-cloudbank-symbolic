@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of failing on every real update.
 - The weekly station state refresh also moves `deploy/aurora-home/canon.pin` to the
   CanonRec commit in ORIONCORE's registry, so the two no longer drift apart.
+- GitHub Pages publishes the current landing page again. Its workflow had been switched
+  off, so the public page still showed the December 2025 version ("Production Ready").
 - Removed the Project Board CI Sync workflow. It ran on every check completion and
   never updated a board.
 - Log messages can no longer be split into forged lines by a caller's input. The

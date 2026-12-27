@@ -223,5 +223,5 @@ if __name__ == "__main__":
     import uvicorn
     print("🚀 ZIPWIZ Optimizer Core - Aurora Integration")
     print("🔒 Privacy-first symbolic interface")
-    print("📡 Starting on http://0.0.0.0:5000")
-    uvicorn.run(app, host="0.0.0.0", port=5000)
+    print("📡 Starting on http://127.0.0.1:5000")
+    uvicorn.run(app, host="127.0.0.1", port=5000)

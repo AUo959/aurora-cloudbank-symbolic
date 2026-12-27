@@ -237,8 +237,10 @@ class TestLoggingIntegration:
         assert "alice" in log_output
         assert "Fake admin action" in log_output
 
-    def test_unsanitized_logging_would_inject(self, caplog):
+    def test_unsanitized_logging_would_inject(self, caplog, monkeypatch):
         """Demonstrate that without sanitization, injection succeeds."""
+        # Importing the API installs process-wide sanitizing; use stock records here.
+        monkeypatch.setattr(logging, "_logRecordFactory", logging.LogRecord)
         logger = logging.getLogger("test_unsafe")
         
         with caplog.at_level(logging.INFO):

@@ -196,6 +196,8 @@ superseding a reading keeps the other listed. A score cited only as a score is n
 request deletion, rewriting, reconstruction, investigation, containment, canon promotion or L1 authority, and L2
 doctrine (such as the Thermax precedent) reaches L1 review only through a cited policy. Mapping
 `ThermaxContinuityEvaluator` and Nexus `divergent_truths` into disputes is the next step.
+The arbitration-panel lane carries no recovered-protocol identity; linking it to a recovered protocol goes through
+the register in `docs/ethics/recovered_protocols/` (#1361).
 
 ## Replay and selective inheritance (issue #1378, phase 1)
 

@@ -53,7 +53,7 @@ class Layer(str, Enum):
 
 
 class ArbiterType(str, Enum):
-    TRIBUNAL = "tribunal"
+    ARBITRATION_PANEL = "arbitration_panel"
     HUMAN_OPERATOR = "human_operator"
     GOVERNED_PROCESS = "governed_process"
 

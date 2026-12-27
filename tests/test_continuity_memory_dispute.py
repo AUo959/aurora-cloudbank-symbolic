@@ -40,7 +40,7 @@ DISPUTE = MemoryDispute(
 
 
 def _decision(**kw):
-    base = {"decision_id": "dec-1", "dispute_id": "dsp-1", "arbiter_type": ArbiterType.TRIBUNAL,
+    base = {"decision_id": "dec-1", "dispute_id": "dsp-1", "arbiter_type": ArbiterType.ARBITRATION_PANEL,
             "outcome": Outcome.PRESERVE_PARALLEL, "rationale": "Both readings rest on the same fragment.",
             "created_at": NOW, "evidence_refs": ("sherlock:case-1",)}
     base.update(kw)

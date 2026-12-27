@@ -43,9 +43,9 @@ def test_organizational_intelligence_org_wide() -> None:
     assert result["total_capacity"] > 0
 
     assert "current_utilization" in result
-    assert 0.0 <= result["current_utilization"] <= 2.0  # allow over-utilization
+    assert result["current_utilization"] is None, "Nobody has measured workload"
 
-    assert result["growth_trajectory"] in {"expanding", "stable", "contracting", "unknown"}
+    assert result["growth_trajectory"] == "unknown"
 
     assert "degraded" not in result, "Real response must not carry a degraded flag"
 
@@ -92,8 +92,24 @@ def test_staffing_analyzer_real_import() -> None:
     assert result["department"] == "engineering"
     assert "current_staff" in result
     assert "recommended_staff" in result
-    assert result["priority"] in {"critical", "high", "medium", "low"}
+    assert result["priority"] == "unmeasured"
+    assert result["recommended_staff"] == result["current_staff"] > 0
+    assert result == {**analyzer.analyze_department_needs("engineering"), "context_tag": result["context_tag"]}
     assert "degraded" not in result
+
+
+@pytest.mark.unit
+def test_staffing_analyzer_acts_on_a_reading() -> None:
+    """A measured overload raises the recommendation by the role it names."""
+    from modules.hr.department import DepartmentReading
+    from modules.hr_system.core.staffing_analyzer import StaffingAnalyzer
+
+    reading = DepartmentReading("Engineering", "Compiler Engineer", "log:1", "2026-12-27", workload_utilization=1.3)
+    result = StaffingAnalyzer().analyze_department_needs("engineering", readings=[reading])
+
+    assert result["recommended_staff"] == result["current_staff"] + 1
+    assert result["gap_analysis"] == {"Compiler Engineer": 1}
+    assert result["priority"] == "low"
 
 
 # ---------------------------------------------------------------------------

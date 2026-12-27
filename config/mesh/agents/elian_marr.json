@@ -1,0 +1,36 @@
+{
+  "aliases": [
+    "lt. commander elian marr",
+    "elian marr",
+    "marr"
+  ],
+  "channels": [
+    "private:crew:elian_marr",
+    "#crew_lounge"
+  ],
+  "continuity_log_file": "",
+  "default_channel": "private:crew:elian_marr",
+  "display_name": "Elian Marr",
+  "execution_mode": "live_llm",
+  "id": "elian_marr",
+  "instruction_profile_file": "",
+  "memory_files": [
+    "config/mesh/memory/elian_marr.md"
+  ],
+  "model_profile": {
+    "max_output_tokens": 220,
+    "model": "gpt-6-luna",
+    "reasoning_effort": "none",
+    "provider": "openai",
+    "temperature": 0.4
+  },
+  "response_policy": {
+    "fallback_to_deterministic": true,
+    "signature": "Lt. Commander Elian Marr",
+    "style": "adaptive"
+  },
+  "tool_bindings": [],
+  "typing_profile": {
+    "delay_ms": 500
+  }
+}

@@ -3,7 +3,12 @@
 **Symbolic Anchor:** T3-HR-DOCS  
 **Protocol:** Picard_Delta_3  
 **Version:** 3.0.0  
-**Status:** Production Ready
+**Status:** Kept for its API. Orion Station's own department runs in `modules/hr/department`; see
+[ORION_HR_DEPARTMENT.md](ORION_HR_DEPARTMENT.md).
+
+> Scores start as unmeasured (`None`). Until 2026-12-27 this module returned made-up scores for real crew, such as a fixed
+> 0.82 for transparency. Those are gone: a result is a number only when someone recorded a measurement, and a group result
+> needs at least five measured people.
 
 ## Overview
 

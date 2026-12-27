@@ -11,7 +11,9 @@ Ethics: Enforces Picard_Delta_3 protocols across all operations
 Symbolic Anchor: T1-HR-CORE
 Protocol: Picard_Delta_3
 Continuity Checkpoint: CP-HR-V3-INITIAL
-Memory Seal: SHA256:a7b9c2d4e5f6789012345678901234567890abcdef1234567890abcdef123456
+
+Scores start as None and stay None until someone records a measurement. Group results need at least
+MINIMUM_GROUP measured people. The Orion Station department itself runs in modules/hr/department.
 """
 
 import json
@@ -27,6 +29,10 @@ import numpy as np
 # ============================================================================
 # ENUMERATIONS & CONSTANTS
 # ============================================================================
+
+MINIMUM_GROUP = 5  # Same small-group limit as modules/hr/consent/store.py
+UNMEASURED = "unmeasured"
+
 
 class TeamLayer(Enum):
     """Aurora's three-layer architecture"""
@@ -83,10 +89,10 @@ class TeamMember:
     title: str
     department: str
     layer: TeamLayer
-    psychological_safety_score: float = 3.0
-    collaboration_index: float = 0.75
-    innovation_capacity: float = 0.70
-    cultural_alignment: float = 0.80
+    psychological_safety_score: Optional[float] = None
+    collaboration_index: Optional[float] = None
+    innovation_capacity: Optional[float] = None
+    cultural_alignment: Optional[float] = None
     onboarding_phase: OnboardingPhase = OnboardingPhase.MASTERY
     active: bool = True
     hire_date: str = field(default_factory=lambda: datetime.now().isoformat())
@@ -101,14 +107,12 @@ class TeamMember:
     access_level: int = 3
     memory_anchor_id: Optional[str] = None  # Links to THREADCORE memory
     
-    def calculate_overall_health(self) -> float:
-        """Calculate composite health score"""
-        return np.mean([
-            self.psychological_safety_score / 4.0,
-            self.collaboration_index,
-            self.innovation_capacity,
-            self.cultural_alignment
-        ])
+    def calculate_overall_health(self) -> Optional[float]:
+        """Average the four scores, or return None while any of them is unmeasured"""
+        scores = (self.collaboration_index, self.innovation_capacity, self.cultural_alignment)
+        if self.psychological_safety_score is None or None in scores:
+            return None
+        return float(np.mean([self.psychological_safety_score / 4.0, *scores]))
 
 
 @dataclass
@@ -122,8 +126,8 @@ class Department:
     anchor_modules: List[str] = field(default_factory=list)
     kpis: Dict[str, float] = field(default_factory=dict)
     budget_allocated: float = 0.0
-    collaboration_score: float = 0.75
-    innovation_index: float = 0.70
+    collaboration_score: Optional[float] = None
+    innovation_index: Optional[float] = None
     routing_address: str = ""
     authority_token: str = ""
 
@@ -159,9 +163,9 @@ class OnboardingJourney:
     completed_modules: List[str] = field(default_factory=list)
     pending_tasks: List[str] = field(default_factory=list)
     check_in_schedule: List[str] = field(default_factory=list)
-    cultural_immersion_score: float = 0.0
-    technical_readiness_score: float = 0.0
-    social_integration_score: float = 0.0
+    cultural_immersion_score: Optional[float] = None
+    technical_readiness_score: Optional[float] = None
+    social_integration_score: Optional[float] = None
     feedback_sessions: List[Dict] = field(default_factory=list)
 
 
@@ -170,14 +174,25 @@ class CulturalHealthReport:
     """Periodic cultural health assessment"""
     report_id: str
     timestamp: str
-    overall_score: float
+    overall_score: Optional[float]
     layer: TeamLayer
-    metric_scores: Dict[str, float] = field(default_factory=dict)
+    metric_scores: Dict[str, Optional[float]] = field(default_factory=dict)
     strengths: List[str] = field(default_factory=list)
     concerns: List[str] = field(default_factory=list)
     recommendations: List[str] = field(default_factory=list)
     trend_analysis: str = ""
-    intervention_required: bool = False
+    intervention_required: Optional[bool] = None
+
+
+def _below(score: Optional[float], limit: float) -> bool:
+    """Compare a score with a limit; an unmeasured score is below nothing"""
+    return score is not None and score < limit
+
+
+def _group_mean(scores: List[Optional[float]]) -> Optional[float]:
+    """Average measured scores, or return None when too few people were measured"""
+    measured = [score for score in scores if score is not None]
+    return float(np.mean(measured)) if len(measured) >= MINIMUM_GROUP else None
 
 
 # ============================================================================
@@ -313,30 +328,22 @@ class AuroraHRModule:
         """Initialize team member roster across all layers"""
         # Real-world HR team
         hr_roster = [
-            TeamMember("Helena Vu", "HR Director", "Human Resources", TeamLayer.REAL_WORLD,
-                      psychological_safety_score=4.0, collaboration_index=0.95),
-            TeamMember("Tomas Erien", "Organizational Architect", "Human Resources", TeamLayer.REAL_WORLD,
-                      psychological_safety_score=3.8, collaboration_index=0.88),
-            TeamMember("Marla Osei", "Onboarding & Cultural Immersion Specialist", "Human Resources", TeamLayer.REAL_WORLD,
-                      psychological_safety_score=4.0, collaboration_index=0.92),
-            TeamMember("Lior Venn", "Interpersonal Systems Mediator", "Human Resources", TeamLayer.REAL_WORLD,
-                      psychological_safety_score=3.9, collaboration_index=0.90)
+            TeamMember("Helena Vu", "HR Director", "Human Resources", TeamLayer.REAL_WORLD),
+            TeamMember("Tomas Erien", "Organizational Architect", "Human Resources", TeamLayer.REAL_WORLD),
+            TeamMember("Marla Osei", "Onboarding & Cultural Immersion Specialist", "Human Resources", TeamLayer.REAL_WORLD),
+            TeamMember("Lior Venn", "Interpersonal Systems Mediator", "Human Resources", TeamLayer.REAL_WORLD)
         ]
         
         # Executive leadership
         exec_roster = [
-            TeamMember("Alex Thorne", "Project Manager & Systems Architect", "Executive", TeamLayer.REAL_WORLD,
-                      psychological_safety_score=4.0, collaboration_index=0.95, access_level=10)
+            TeamMember("Alex Thorne", "Project Manager & Systems Architect", "Executive", TeamLayer.REAL_WORLD, access_level=10)
         ]
         
         # AI & Cognitive Systems
         ai_roster = [
-            TeamMember("Dr. Amelia Rivers", "AI Systems Specialist", "AI & Cognitive Systems", TeamLayer.REAL_WORLD,
-                      psychological_safety_score=3.7, innovation_capacity=0.92),
-            TeamMember("Prof. Elena Sorensen", "Cognitive Science & Narrative Expert", "AI & Cognitive Systems", TeamLayer.REAL_WORLD,
-                      psychological_safety_score=3.6, innovation_capacity=0.88),
-            TeamMember("Emily Roberts", "LLM-to-Simulation Bridge Developer", "AI & Cognitive Systems", TeamLayer.REAL_WORLD,
-                      psychological_safety_score=3.5, innovation_capacity=0.85)
+            TeamMember("Dr. Amelia Rivers", "AI Systems Specialist", "AI & Cognitive Systems", TeamLayer.REAL_WORLD),
+            TeamMember("Prof. Elena Sorensen", "Cognitive Science & Narrative Expert", "AI & Cognitive Systems", TeamLayer.REAL_WORLD),
+            TeamMember("Emily Roberts", "LLM-to-Simulation Bridge Developer", "AI & Cognitive Systems", TeamLayer.REAL_WORLD)
         ]
         
         # Combine all rosters
@@ -391,13 +398,19 @@ class AuroraHRModule:
                 "collaboration_comfort": member.collaboration_index,
                 "innovation_willingness": member.innovation_capacity,
                 "cultural_fit": member.cultural_alignment,
-                "feedback_receptiveness": 0.8,  # Would be calculated from interactions
-                "voice_confidence": 0.75  # Would be calculated from participation metrics
+                "feedback_receptiveness": None,
+                "voice_confidence": None,
             },
             "trends": self._analyze_safety_trends(member_name),
             "recommendations": self._generate_safety_recommendations(member)
         }
         
+        if assessment["level"] is None:
+            assessment["status"] = UNMEASURED
+            assessment["intervention_required"] = None
+            return assessment
+
+        assessment["status"] = "measured"
         # Check for intervention needs
         if assessment["level"] in [PsychologicalSafetyLevel.AT_RISK, PsychologicalSafetyLevel.CRITICAL]:
             assessment["intervention_required"] = True
@@ -408,8 +421,10 @@ class AuroraHRModule:
         return assessment
     
     
-    def _classify_safety_level(self, score: float) -> PsychologicalSafetyLevel:
-        """Classify psychological safety score into discrete level"""
+    def _classify_safety_level(self, score: Optional[float]) -> Optional[PsychologicalSafetyLevel]:
+        """Classify psychological safety score into discrete level, or None when unmeasured"""
+        if score is None:
+            return None
         if score >= 3.5:
             return PsychologicalSafetyLevel.OPTIMAL
         elif score >= 2.5:
@@ -423,29 +438,23 @@ class AuroraHRModule:
     
     
     def _analyze_safety_trends(self, member_name: str) -> Dict[str, str]:
-        """Analyze psychological safety trends over time"""
-        # In production, this would query historical data
-        return {
-            "30_day": "stable",
-            "90_day": "improving",
-            "trajectory": "positive",
-            "volatility": "low"
-        }
+        """Report trends as unmeasured, since the module keeps no history of scores"""
+        return dict.fromkeys(("30_day", "90_day", "trajectory", "volatility"), UNMEASURED)
     
     
     def _generate_safety_recommendations(self, member: TeamMember) -> List[str]:
         """Generate personalized safety improvement recommendations"""
         recommendations = []
         
-        if member.psychological_safety_score < 2.5:
+        if _below(member.psychological_safety_score, 2.5):
             recommendations.append("Schedule one-on-one with manager to discuss concerns")
             recommendations.append("Consider temporary project reassignment to reduce pressure")
         
-        if member.collaboration_index < 0.6:
+        if _below(member.collaboration_index, 0.6):
             recommendations.append("Facilitate pairing with high-collaboration team members")
             recommendations.append("Assign to cross-functional project to build connections")
         
-        if member.cultural_alignment < 0.7:
+        if _below(member.cultural_alignment, 0.7):
             recommendations.append("Cultural immersion session with Marla Osei recommended")
             recommendations.append("Review Culture Charter with team lead")
         
@@ -453,7 +462,9 @@ class AuroraHRModule:
             recommendations.append("Increase check-in frequency during onboarding")
             recommendations.append("Ensure buddy system is actively engaged")
         
-        return recommendations or ["Continue current support approach - metrics healthy"]
+        if member.calculate_overall_health() is None:
+            recommendations.append("Ask for consented feedback before judging how this person is doing")
+        return recommendations or ["Continue current support approach"]
     
     
     def _determine_escalation_path(self, member: TeamMember) -> List[str]:
@@ -464,7 +475,7 @@ class AuroraHRModule:
             f"HR Director: {self.hr_director}"
         ]
         
-        if member.psychological_safety_score < 1.0:
+        if _below(member.psychological_safety_score, 1.0):
             path.append(f"Executive: {self.config['fallback_contact']}")
         
         return path
@@ -618,15 +629,6 @@ class AuroraHRModule:
         conflict.lessons_learned = resolution_details.get("lessons_learned", "")
         conflict.prevention_recommendations = resolution_details.get("prevention_recommendations", [])
         
-        # Update psychological safety scores for involved parties
-        for party in conflict.parties_involved:
-            if party in self.team_members:
-                # Positive resolution can improve scores
-                self.team_members[party].psychological_safety_score = min(
-                    4.0,
-                    self.team_members[party].psychological_safety_score + 0.1
-                )
-        
         self.logger.info("Conflict %s resolved successfully", conflict_id)
         
         return True
@@ -662,10 +664,7 @@ class AuroraHRModule:
             title=role,
             department=department,
             layer=layer,
-            onboarding_phase=OnboardingPhase.PRE_ARRIVAL,
-            psychological_safety_score=2.5,  # Starting baseline
-            collaboration_index=0.5,
-            cultural_alignment=0.4
+            onboarding_phase=OnboardingPhase.PRE_ARRIVAL
         )
         
         self.team_members[member_name] = new_member
@@ -694,7 +693,7 @@ class AuroraHRModule:
         candidates = [
             name for name, member in self.team_members.items()
             if member.department == department 
-            and member.collaboration_index > 0.8
+            and (member.collaboration_index or 0) > 0.8
             and member.onboarding_phase == OnboardingPhase.MASTERY
         ]
         
@@ -797,10 +796,6 @@ class AuroraHRModule:
             member.onboarding_phase = next_phase
             journey.pending_tasks = self._generate_onboarding_tasks(next_phase)
             
-            # Update scores as they progress
-            member.cultural_alignment = min(1.0, member.cultural_alignment + 0.1)
-            member.collaboration_index = min(1.0, member.collaboration_index + 0.05)
-            
             return {
                 "success": True,
                 "new_phase": next_phase.value,
@@ -841,22 +836,23 @@ class AuroraHRModule:
         if not members:
             raise ValueError("No team members found for assessment")
         
-        # Calculate aggregate metrics
+        collaboration = _group_mean([m.collaboration_index for m in members])
+        safety = _group_mean([m.psychological_safety_score for m in members])
         metric_scores = {
-            CulturalHealthMetric.APPROACHABILITY.value: np.mean([m.collaboration_index for m in members]),
-            CulturalHealthMetric.COLLABORATION.value: np.mean([m.collaboration_index for m in members]),
-            CulturalHealthMetric.TRANSPARENCY.value: 0.82,  # Would be calculated from communication patterns
-            CulturalHealthMetric.RESPECT.value: 0.88,  # Would be calculated from interaction analysis
-            CulturalHealthMetric.SYNERGY.value: np.mean([m.cultural_alignment for m in members]),
-            CulturalHealthMetric.PSYCHOLOGICAL_SAFETY.value: np.mean([m.psychological_safety_score / 4.0 for m in members]),
-            CulturalHealthMetric.INNOVATION_CAPACITY.value: np.mean([m.innovation_capacity for m in members])
+            CulturalHealthMetric.APPROACHABILITY.value: None,
+            CulturalHealthMetric.COLLABORATION.value: collaboration,
+            CulturalHealthMetric.TRANSPARENCY.value: None,
+            CulturalHealthMetric.RESPECT.value: None,
+            CulturalHealthMetric.SYNERGY.value: _group_mean([m.cultural_alignment for m in members]),
+            CulturalHealthMetric.PSYCHOLOGICAL_SAFETY.value: None if safety is None else safety / 4.0,
+            CulturalHealthMetric.INNOVATION_CAPACITY.value: _group_mean([m.innovation_capacity for m in members])
         }
-        
-        overall_score = np.mean(list(metric_scores.values()))
+        measured = {metric: score for metric, score in metric_scores.items() if score is not None}
+        overall_score = float(np.mean(list(measured.values()))) if measured else None
         
         # Identify strengths and concerns
-        strengths = [metric for metric, score in metric_scores.items() if score >= 0.8]
-        concerns = [metric for metric, score in metric_scores.items() if score < 0.6]
+        strengths = [metric for metric, score in measured.items() if score >= 0.8]
+        concerns = [metric for metric, score in measured.items() if score < 0.6]
         
         # Generate recommendations
         recommendations = self._generate_cultural_recommendations(metric_scores, concerns)
@@ -865,7 +861,7 @@ class AuroraHRModule:
         trend_analysis = self._analyze_cultural_trends(layer)
         
         # Determine if intervention needed
-        intervention_required = overall_score < 0.65 or len(concerns) >= 3
+        intervention_required = None if overall_score is None else overall_score < 0.65 or len(concerns) >= 3
         
         report = CulturalHealthReport(
             report_id=report_id,
@@ -882,12 +878,12 @@ class AuroraHRModule:
         
         self.cultural_reports.append(report)
         
-        self.logger.info("Cultural health assessed: %s - Score: %.2f", report_id, overall_score)
+        self.logger.info("Cultural health assessed: %s - Score: %s", report_id, overall_score)
         
         return report
     
     
-    def _generate_cultural_recommendations(self, metric_scores: Dict[str, float], 
+    def _generate_cultural_recommendations(self, metric_scores: Dict[str, Optional[float]],
                                           concerns: List[str]) -> List[str]:
         """Generate actionable cultural improvement recommendations"""
         recommendations = []
@@ -912,8 +908,12 @@ class AuroraHRModule:
             recommendations.append("Reduce fear of failure through experimentation frameworks")
             recommendations.append("Showcase and reward innovative thinking")
         
+        unmeasured = [metric for metric, score in metric_scores.items() if score is None]
+        if unmeasured:
+            recommendations.append(f"Survey the crew, with consent, on: {', '.join(unmeasured)}")
+        
         if not recommendations:
-            recommendations.append("Continue current cultural practices - metrics strong")
+            recommendations.append("Continue current cultural practices")
             recommendations.append("Consider cultural ambassador program to maintain health")
         
         return recommendations
@@ -926,7 +926,7 @@ class AuroraHRModule:
             return "Insufficient historical data for trend analysis"
         
         # Simplified trend analysis
-        recent_scores = [r.overall_score for r in self.cultural_reports[-3:]]
+        recent_scores = [r.overall_score for r in self.cultural_reports[-3:] if r.overall_score is not None]
         
         if len(recent_scores) >= 2:
             if recent_scores[-1] > recent_scores[0] + 0.05:
@@ -1063,17 +1063,18 @@ class AuroraHRModule:
             "total_members": len(members),
             "active_members": sum(1 for m in members if m.active),
             "departments": len(set(m.department for m in members)),
-            "average_tenure_days": 180,  # Would calculate from hire dates
+            "average_tenure_days": None,
             "onboarding_in_progress": sum(1 for m in members if m.onboarding_phase != OnboardingPhase.MASTERY)
         }
         
         # Psychological safety summary
-        safety_scores = [m.psychological_safety_score for m in members]
+        safety_scores = [m.psychological_safety_score for m in members if m.psychological_safety_score is not None]
+        enough = len(safety_scores) >= MINIMUM_GROUP
         report["sections"]["psychological_safety"] = {
-            "average_score": np.mean(safety_scores),
-            "median_score": np.median(safety_scores),
-            "at_risk_count": sum(1 for score in safety_scores if score < 1.5),
-            "optimal_count": sum(1 for score in safety_scores if score >= 3.5)
+            "average_score": float(np.mean(safety_scores)) if enough else None,
+            "median_score": float(np.median(safety_scores)) if enough else None,
+            "at_risk_count": sum(1 for score in safety_scores if score < 1.5) if enough else None,
+            "optimal_count": sum(1 for score in safety_scores if score >= 3.5) if enough else None
         }
         
         # Cultural health
@@ -1090,15 +1091,15 @@ class AuroraHRModule:
             "total_conflicts": len(self.conflicts),
             "active_conflicts": sum(1 for c in self.conflicts if not c.resolved),
             "resolved_conflicts": sum(1 for c in self.conflicts if c.resolved),
-            "average_resolution_time_hours": 18.5,  # Would calculate from actual data
+            "average_resolution_time_hours": self._average_resolution_hours(),
             "critical_conflicts_active": sum(1 for c in self.conflicts if not c.resolved and c.severity == ConflictSeverity.CRITICAL)
         }
         
         # Onboarding progress
         report["sections"]["onboarding"] = {
             "active_journeys": len(self.onboarding_journeys),
-            "completed_this_quarter": 5,  # Would track from historical data
-            "average_completion_rate": 0.87,
+            "completed_this_quarter": None,
+            "average_completion_rate": None,
             "phases_distribution": self._get_onboarding_phase_distribution()
         }
         
@@ -1114,6 +1115,16 @@ class AuroraHRModule:
                 }
         
         return report
+    
+    
+    def _average_resolution_hours(self) -> Optional[float]:
+        """Average how long resolved conflicts took, or None when none has been resolved"""
+        hours = [
+            (datetime.fromisoformat(c.resolution_timestamp) - datetime.fromisoformat(c.timestamp)).total_seconds() / 3600
+            for c in self.conflicts
+            if c.resolution_timestamp
+        ]
+        return float(np.mean(hours)) if hours else None
     
     
     def _get_onboarding_phase_distribution(self) -> Dict[str, int]:
@@ -1169,124 +1180,3 @@ class AuroraHRModule:
             self.conflicts.append(ConflictEvent(**conflict_data))
         
         self.logger.info("HR module state imported from %s", filepath)
-
-
-# ============================================================================
-# EXAMPLE USAGE & TESTING
-# ============================================================================
-
-def main():
-    """Demonstration of Aurora HR Module capabilities"""
-    
-    # Initialize module
-    print("=" * 80)
-    print("Aurora Platform - Advanced HR Module v3.0")
-    print("=" * 80)
-    print()
-    
-    hr_module = AuroraHRModule()
-    
-    # 1. Assess psychological safety for a team member
-    print("\n1. PSYCHOLOGICAL SAFETY ASSESSMENT")
-    print("-" * 80)
-    assessment = hr_module.assess_psychological_safety("Helena Vu")
-    print("Member: %s" % (assessment['member'],))
-    print("Overall Score: %.2f/4.00" % (assessment['overall_score'],))
-    print("Safety Level: %s" % (assessment['level'].name,))
-    print("Intervention Required: %s" % (assessment['intervention_required'],))
-    if assessment['recommendations']:
-        print("Recommendations:")
-        for rec in assessment['recommendations'][:3]:
-            print("  • %s" % (rec,))
-    
-    # 2. Detect and mediate a conflict
-    print("\n\n2. CONFLICT DETECTION & MEDIATION")
-    print("-" * 80)
-    conflict = hr_module.detect_conflict({
-        "explicit_report": True,
-        "reported_severity": 2,
-        "parties": ["Dr. Amelia Rivers", "Emily Roberts"],
-        "category": "technical_disagreement",
-        "description": "Disagreement on LLM integration approach"
-    })
-    
-    if conflict:
-        print("Conflict Detected: %s" % (conflict.conflict_id,))
-        print("Severity: %s" % (conflict.severity.name,))
-        print("Mediator Assigned: %s" % (conflict.mediator_assigned,))
-        
-        mediation = hr_module.initiate_mediation(conflict.conflict_id, automated=True)
-        print("Mediation Approach: %s" % (mediation['approach'],))
-        print("Phases: %s" % (len(mediation['phases']),))
-    
-    # 3. Initiate onboarding for new member
-    print("\n\n3. ONBOARDING ORCHESTRATION")
-    print("-" * 80)
-    journey = hr_module.initiate_onboarding(
-        member_name="Sarah Chen",
-        role="Senior Simulation Engineer",
-        department="Coding & Engineering Division",
-        manager="TBD"
-    )
-    print("Onboarding Journey Created for: %s" % (journey.member_name,))
-    print("Current Phase: %s" % (journey.current_phase.value,))
-    print("Buddy Assigned: %s" % (journey.buddy_assigned,))
-    print("Pending Tasks: %s" % (len(journey.pending_tasks),))
-    print("First 3 Tasks:")
-    for task in journey.pending_tasks[:3]:
-        print("  • %s" % (task,))
-    
-    # 4. Cultural health assessment
-    print("\n\n4. CULTURAL HEALTH ASSESSMENT")
-    print("-" * 80)
-    cultural_report = hr_module.assess_cultural_health(TeamLayer.REAL_WORLD)
-    print("Report ID: %s" % (cultural_report.report_id,))
-    print("Overall Cultural Health Score: %.2f" % (cultural_report.overall_score,))
-    print("Intervention Required: %s" % (cultural_report.intervention_required,))
-    print("\nStrengths (%s):" % (len(cultural_report.strengths),))
-    for strength in cultural_report.strengths[:3]:
-        print("  ✓ %s" % (strength,))
-    if cultural_report.concerns:
-        print("\nConcerns (%s):" % (len(cultural_report.concerns),))
-        for concern in cultural_report.concerns:
-            print("  ⚠ %s" % (concern,))
-    
-    # 5. Generate comprehensive report
-    print("\n\n5. COMPREHENSIVE HR ANALYTICS REPORT")
-    print("-" * 80)
-    report = hr_module.generate_comprehensive_report(TeamLayer.REAL_WORLD)
-    print("Report ID: %s" % (report['report_id'],))
-    print(f"\nTeam Overview:")
-    print("  Total Members: %s" % (report['sections']['team_overview']['total_members'],))
-    print("  Active Members: %s" % (report['sections']['team_overview']['active_members'],))
-    print("  Departments: %s" % (report['sections']['team_overview']['departments'],))
-    print(f"\nPsychological Safety:")
-    print("  Average Score: %.2f" % (report['sections']['psychological_safety']['average_score'],))
-    print("  At Risk: %s" % (report['sections']['psychological_safety']['at_risk_count'],))
-    print("  Optimal: %s" % (report['sections']['psychological_safety']['optimal_count'],))
-    print(f"\nConflict Management:")
-    print("  Total Conflicts: %s" % (report['sections']['conflict_management']['total_conflicts'],))
-    print("  Active: %s" % (report['sections']['conflict_management']['active_conflicts'],))
-    print("  Resolved: %s" % (report['sections']['conflict_management']['resolved_conflicts'],))
-    
-    # 6. Export state
-    print("\n\n6. STATE PERSISTENCE")
-    print("-" * 80)
-    export_path = "/tmp/aurora_hr_state_export.json"
-    hr_module.export_state(export_path)
-    print("HR Module state exported to: %s" % (export_path,))
-    print("Total team members: %s" % (len(hr_module.team_members),))
-    print("Total departments: %s" % (len(hr_module.departments),))
-    print("Cultural reports generated: %s" % (len(hr_module.cultural_reports),))
-    
-    print("\n" + "=" * 80)
-    print("Aurora HR Module Demonstration Complete")
-    print("=" * 80)
-
-
-if __name__ == "__main__":
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    )
-    main()

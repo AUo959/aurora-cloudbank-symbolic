@@ -1,0 +1,97 @@
+{
+  "receipt_id": "ORION_L1__RECEIPT__HR_DEPARTMENT__v1.0__2026-12-27",
+  "canon_status": "run_state",
+  "purpose": "First HR strategy session: the one hiring request from the Pilot that no crew record answers.",
+  "method": "modules/hr/department; replayed by tests/hr/test_orion_hr_department.py",
+  "canonrec_revision": "366d9a4bd3b61fe184a3a8ac3dff507ea1bf43cb",
+  "readings": [
+    {
+      "department": "Security",
+      "role": "Head of Cybersecurity",
+      "source": "The Pilot's 2025-04 request to HR, ChatGPT export conversation 67f4ae25, message 7180555e",
+      "as_of": "2025-04",
+      "new_capability_requirement": true
+    }
+  ],
+  "org_map": {
+    "recorded_people": 46,
+    "divisions": {
+      "AI & Cognitive Systems": 1,
+      "Command & Ethics": 7,
+      "Command & Ethics (Advisor)": 1,
+      "Interface & Aesthetics": 7,
+      "Legacy Core / seed staff": 6,
+      "Legacy Operational seed staff": 2,
+      "Operations": 2,
+      "Operations & Engineering": 1,
+      "Operations & Quality Assurance": 3,
+      "Operations & Security": 1,
+      "Research & Simulation": 1,
+      "Simulation & Cognitive Systems": 5,
+      "Systems & Infrastructure": 8,
+      "Training": 1
+    },
+    "divisions_with_one_person": [
+      "AI & Cognitive Systems",
+      "Command & Ethics (Advisor)",
+      "Operations & Engineering",
+      "Operations & Security",
+      "Research & Simulation",
+      "Training"
+    ],
+    "people_without_a_current_division": [
+      "Varya Lin",
+      "Dr. Amira Sato",
+      "Julian Markov",
+      "Leena Porter",
+      "Jiro Tanaka",
+      "Dr. Ren Feldman",
+      "Raj Patel",
+      "Dr. Elena Vasquez"
+    ],
+    "note": "Counts are canon records. The station's current complement is unknown."
+  },
+  "session": {
+    "session": "hr_strategy_session",
+    "layer": "L1",
+    "status": "recommendation",
+    "decided_by": "Alex Thorne",
+    "role_need_matrix": [
+      {
+        "department": "Security",
+        "role": "Head of Cybersecurity",
+        "recommendation": "assess_crew_first",
+        "person": null,
+        "priority": "low",
+        "reasons": [
+          "new_technical_capability_requirement"
+        ],
+        "unmeasured": [
+          "workload_utilization",
+          "sustained_overtime_hours",
+          "uncovered_shifts",
+          "attrition_or_leave"
+        ],
+        "source": "The Pilot's 2025-04 request to HR, ChatGPT export conversation 67f4ae25, message 7180555e",
+        "as_of": "2025-04",
+        "explanation": "Nobody aboard has been assessed for this role. Look at the crew before opening a post."
+      }
+    ],
+    "transcript": [
+      {
+        "speaker": "Tomas Erien",
+        "text": "We have records for 46 people in 14 divisions. Divisions with one recorded person: AI & Cognitive Systems, Command & Ethics (Advisor), Operations & Engineering, Operations & Security, Research & Simulation, Training. Counts are canon records. The station's current complement is unknown."
+      },
+      {
+        "speaker": "Helena Vu",
+        "text": "I have 1 role readings with evidence to go through. Where do you want to grow?"
+      },
+      {
+        "speaker": "Helena Vu",
+        "text": "That gives us 1 rows. I'll take them to Alex Thorne, who decides."
+      }
+    ],
+    "crew_changed": false,
+    "canon_source": "AUo959/CanonRec@366d9a4bd3b61fe184a3a8ac3dff507ea1bf43cb:canon/L1/station/HUMAN_RESOURCES.md"
+  }
+}

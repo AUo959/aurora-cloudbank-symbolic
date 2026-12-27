@@ -1,0 +1,35 @@
+{
+  "aliases": [
+    "lior venn",
+    "venn"
+  ],
+  "channels": [
+    "private:crew:lior_venn",
+    "#crew_lounge"
+  ],
+  "continuity_log_file": "",
+  "default_channel": "private:crew:lior_venn",
+  "display_name": "Lior Venn",
+  "execution_mode": "live_llm",
+  "id": "lior_venn",
+  "instruction_profile_file": "",
+  "memory_files": [
+    "config/mesh/memory/lior_venn.md"
+  ],
+  "model_profile": {
+    "max_output_tokens": 220,
+    "model": "gpt-6-luna",
+    "reasoning_effort": "none",
+    "provider": "openai",
+    "temperature": 0.4
+  },
+  "response_policy": {
+    "fallback_to_deterministic": true,
+    "signature": "Lior Venn",
+    "style": "adaptive"
+  },
+  "tool_bindings": [],
+  "typing_profile": {
+    "delay_ms": 500
+  }
+}

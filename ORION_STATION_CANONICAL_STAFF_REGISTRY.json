@@ -3,7 +3,7 @@
     "registry_name": "ORION_STATION_CANONICAL_STAFF_REGISTRY",
     "registry_version": "1.0.0-reconstructed",
     "registry_status": "RECONSTRUCTED_FROM_REPO_CANON",
-    "last_updated": "2026-12-20",
+    "last_updated": "2026-12-27",
     "repository": "AUo959/aurora-cloudbank-symbolic",
     "intended_location": "repo_root/ORION_STATION_CANONICAL_STAFF_REGISTRY.json",
     "purpose": "Machine-readable canonical staff registry for Orion Station L1 simulation and linked L2/L3 systems.",
@@ -14,7 +14,8 @@
       "Source priority: codex phase technical registers, then canonical validator and legacy operational initialization artifacts.",
       "2026-12-19: added the seven CanonRec L1 characters omitted in error (ORION.ENTITY.0004, ORION.ENTITY.0007, ORION.ENTITY.0015, ORION.ENTITY.0028, ORION.ENTITY.0034, ORION.ENTITY.0036, ORION.ENTITY.0055) per the owner's ruling, and gave every human row its CanonRec canon_entity_id. config/canon_l1_character_index.json pins the CanonRec revision these were checked against.",
       "2026-12-20: renamed the relay group key l2_relay_agents to l1_relay_agents (and the materialized count l2_relays to l1_relays) to match canon's L1 relay residency (CanonRec canon/L1/station/RELAY_AGENTS.md). The L2_ relay IDs are kept because code reads them; readers still accept the old key.",
-      "2026-12-20: retired UNRESOLVED_HUMAN_001 per issue #1454 and docs/canon/AURORA__CANON_ERRATA__ORION_NAMED_HUMAN_COUNT__v1.0__2026-08-08.md. The phase-6 36-human declaration was a Phase-1 off-by-one, not a missing person; the named roster is the 42 CanonRec L1 characters in human_staff."
+      "2026-12-20: retired UNRESOLVED_HUMAN_001 per issue #1454 and docs/canon/AURORA__CANON_ERRATA__ORION_NAMED_HUMAN_COUNT__v1.0__2026-08-08.md. The phase-6 36-human declaration was a Phase-1 off-by-one, not a missing person; the named roster was then the 42 CanonRec L1 characters in human_staff.",
+      "2026-12-27: added ORION.ENTITY.0056 to 0059 from CanonRec 366d9a4 (three Human Resources staff and Lt. Commander Elian Marr). Marr was in pre-arrival when last recorded, so the row is a character record, not evidence that Marr is aboard."
     ],
     "related_files": {
       "legacy_generic_registry": "staff_registry.json",
@@ -56,12 +57,12 @@
       "status": "historical_superseded: the 36-human value is a Phase-1 off-by-one retired per issue #1454; l2_relays counted HALO with the five relay agents before the HALO reconciliation"
     },
     "materialized_in_this_registry": {
-      "humans": 42,
+      "humans": 46,
       "ai_core": 1,
       "l1_relays": 5,
       "halo_system_entities": 1,
       "l3_frameworks": 6,
-      "total_entities": 55
+      "total_entities": 59
     },
     "unresolved_gap": 0
   },
@@ -443,6 +444,42 @@
       "division": "AI & Cognitive Systems",
       "identity_confidence": "HIGH",
       "source": "AUo959/CanonRec@5aefbe8 canon/L1/characters/ORION.ENTITY.0055__amelia-rivers.md"
+    },
+    {
+      "id": null,
+      "canon_entity_id": "ORION.ENTITY.0056",
+      "name": "Tomas Erien",
+      "role": "Organizational Architect",
+      "division": "Command & Ethics",
+      "identity_confidence": "HIGH",
+      "source": "AUo959/CanonRec@366d9a4 canon/L1/characters/ORION.ENTITY.0056__tomas-erien.md"
+    },
+    {
+      "id": null,
+      "canon_entity_id": "ORION.ENTITY.0057",
+      "name": "Marla Osei",
+      "role": "Onboarding & Cultural Immersion Specialist",
+      "division": "Command & Ethics",
+      "identity_confidence": "HIGH",
+      "source": "AUo959/CanonRec@366d9a4 canon/L1/characters/ORION.ENTITY.0057__marla-osei.md"
+    },
+    {
+      "id": null,
+      "canon_entity_id": "ORION.ENTITY.0058",
+      "name": "Lior Venn",
+      "role": "Interpersonal Systems Mediator",
+      "division": "Command & Ethics",
+      "identity_confidence": "HIGH",
+      "source": "AUo959/CanonRec@366d9a4 canon/L1/characters/ORION.ENTITY.0058__lior-venn.md"
+    },
+    {
+      "id": null,
+      "canon_entity_id": "ORION.ENTITY.0059",
+      "name": "Lt. Commander Elian Marr",
+      "role": "Enforcement Systems Archivist",
+      "division": "Research & Simulation",
+      "identity_confidence": "HIGH",
+      "source": "AUo959/CanonRec@366d9a4 canon/L1/characters/ORION.ENTITY.0059__elian-marr.md"
     }
   ],
   "ai_core": [

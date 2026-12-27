@@ -1,11 +1,16 @@
 """
-Aurora HR Module v3.0 "Helios"
-Production-ready personnel management system with quantum enhancements
+Aurora HR: the Orion Station department and the older v3.0 "Helios" module
+
+modules.hr.department runs the L1 department recorded in CanonRec canon/L1/station/HUMAN_RESOURCES.md.
+Helios keeps its public interface and reports anything nobody has measured as unmeasured.
 
 Symbolic Anchor: HR-HELIOS-V3-20251111
 Quantum Anchor: T9-HR-QUANTUM
 Protocol: Picard_Delta_3
 """
+
+from importlib import import_module
+from typing import Any
 
 from .aurora_hr_module_advanced_v3 import (
     AuroraHRModule,
@@ -19,18 +24,6 @@ from .aurora_hr_module_advanced_v3 import (
     OnboardingJourney,
     CulturalHealthReport
 )
-
-# Quantum enhancements (optional - graceful degradation if dependencies unavailable)
-try:
-    from .quantum_hr_enhancement import (
-        QuantumCharacterProfile,
-        QuantumCharacterDatabase,
-        QuantumTeamDynamics,
-        QuantumHRIntegration
-    )
-    QUANTUM_HR_AVAILABLE = True
-except ImportError:
-    QUANTUM_HR_AVAILABLE = False
 
 __version__ = "3.0.0"
 __quantum_version__ = "1.0.0"
@@ -47,14 +40,24 @@ __all__ = [
     "ConflictEvent",
     "OnboardingJourney",
     "CulturalHealthReport",
-    "QUANTUM_HR_AVAILABLE"
 ]
 
-# Add quantum exports if available
-if QUANTUM_HR_AVAILABLE:
-    __all__.extend([
-        "QuantumCharacterProfile",
-        "QuantumCharacterDatabase",
-        "QuantumTeamDynamics",
-        "QuantumHRIntegration"
-    ])
+_QUANTUM_EXPORTS = {
+    "QuantumCharacterProfile",
+    "QuantumCharacterDatabase",
+    "QuantumTeamDynamics",
+    "QuantumHRIntegration",
+}
+
+
+def __getattr__(name: str) -> Any:
+    """Load the optional quantum extras on first use, since they need the web stack and its secrets."""
+    if name == "QUANTUM_HR_AVAILABLE":
+        try:
+            import_module(".quantum_hr_enhancement", __name__)
+        except ImportError:
+            return False
+        return True
+    if name in _QUANTUM_EXPORTS:
+        return getattr(import_module(".quantum_hr_enhancement", __name__), name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

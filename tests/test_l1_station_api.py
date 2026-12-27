@@ -81,6 +81,6 @@ def test_l1_health_degrades_on_corrupt_state(tmp_path, monkeypatch):
 def test_l1_health_types_its_crew_counts():
     """The old counter follows the typed field and says what replaces it."""
     data = client.get("/api/aurora/health/l1").json()
-    case.assertEqual(data["population"]["identified_human_records"], 42)
+    case.assertEqual(data["population"]["identified_human_records"], 46)
     case.assertEqual(data["current_crew"], data["population"]["current_human_crew_complement"])
     case.assertTrue(any("population.current_human_crew_complement" in w for w in data["warnings"]))

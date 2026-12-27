@@ -209,10 +209,10 @@ personnel counter.
 
 Current safe initialization facts:
 
-- 42 people have a canon character record: 36 fully resolved and 6 whose canon
+- 46 people have a canon character record: 40 fully resolved and 6 whose canon
   record marks their details unconfirmed;
 - the inherited 36-human declaration is retired as the Phase-1 off-by-one found
-  in issue #1454. It is unrelated to today's 36 resolved personas;
+  in issue #1454. It is unrelated to today's count of resolved personas;
 - `81` is rejected as the crew complement. It first appears in one 2025-11-11
   commit with no source, and the chart it cites holds 73 seats;
 - the current human complement is unknown. CanonRec's 2025-11-18 readout says 78,

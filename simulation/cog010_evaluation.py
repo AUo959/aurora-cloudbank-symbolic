@@ -39,7 +39,7 @@ def audit(result, observe):
 
 def run(index=0, watches=1):
     rng = random.Random(int(FREEZE, 16) + index)
-    staff = [Investigator(name, prior) for name, prior in
+    staff = [Investigator(name, dict(prior)) for name, prior in
              zip(("A", "B"), histories(rng))]
     seen, archive, motions = set(), [], []
     adopted = BASE

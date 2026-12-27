@@ -171,6 +171,9 @@ def test_answers_once_with_sources_and_remembers_across_restarts(github, start):
     start(voice).answer_pending(NOW)
     start(voice).answer_pending(NOW)
     case.assertEqual(len(voice.calls), 1)
+    runs = voice.calls[0][0]["newest_gumas_runs"]
+    case.assertEqual(runs["layer"], "L2")
+    case.assertIn("GUMAS.RUN0_AND_CONTROLS", [run["run_id"] for run in runs["records"]])
     case.assertIn("canon/L1/characters/one.md", github.comments[0]["body"])
     case.assertIn("ccccccc", github.comments[0]["body"])
     github.add_comment(1, "Pilot", "And their role?")

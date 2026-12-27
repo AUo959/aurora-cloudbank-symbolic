@@ -1,16 +1,19 @@
 """Tests for Aurora's read-only repository copies."""
 
+import asyncio
 import io
 import json
 import subprocess
 import tarfile
+import threading
 from pathlib import Path, PurePosixPath
 from unittest import TestCase
 
 import httpx
 import pytest
 
-from src.aurora_orchestrator import conversation_voice
+from src.api import aurora_awareness_api as api
+from src.aurora_orchestrator import conversation_voice, repo_shelf
 from src.aurora_orchestrator.conversation_voice import PlanVoice
 from src.aurora_orchestrator.repo_shelf import COMMIT_FILE, MAX_FILE_BYTES, RepoShelf, keep
 
@@ -128,3 +131,63 @@ def test_claude_code_gets_read_only_tools_fenced_to_the_shelf(monkeypatch, tmp_p
     case.assertEqual(seen["command"][seen["command"].index("--tools") + 1], "")
     case.assertNotEqual(seen["cwd"], str(tmp_path))
     case.assertFalse(Path(seen["cwd"]).exists())
+
+
+def test_the_copies_are_refreshed_while_conversation_is_off(tmp_path, monkeypatch):
+    """Observing alone keeps the copies fresh, so new GUMAS run records still arrive."""
+    refreshed = threading.Event()
+    monkeypatch.setattr(RepoShelf, "refresh", lambda self: refreshed.set())
+    monkeypatch.setenv(repo_shelf.SHELF_SETTING, str(tmp_path / "shelf"))
+    monkeypatch.setenv("AURORA_AWARENESS_PATH", str(tmp_path / "journal.json"))
+    monkeypatch.setenv("AURORA_AWARENESS_ENABLED", "true")
+    monkeypatch.delenv("AURORA_CONVERSATION_ENABLED", raising=False)
+
+    async def run():
+        """Start Aurora, wait for a refresh, and stop."""
+        await api.start_awareness()
+        try:
+            return await asyncio.to_thread(refreshed.wait, 10)
+        finally:
+            await api.stop_awareness()
+
+    case.assertTrue(asyncio.run(run()))
+
+
+def test_the_keeper_survives_a_failed_refresh(tmp_path, monkeypatch):
+    """One bad pass does not end refreshing."""
+    again = threading.Event()
+    tries = []
+
+    def refresh(_self):
+        """Fail once, then work."""
+        tries.append(1)
+        if len(tries) == 1:
+            raise OSError("disk")
+        again.set()
+
+    monkeypatch.setattr(RepoShelf, "refresh", refresh)
+    monkeypatch.setattr(repo_shelf, "CHECK_SECONDS", 0)
+
+    async def run():
+        """Keep the copies until the second try."""
+        shelf = RepoShelf(tmp_path)
+        shelf.start()
+        try:
+            return await asyncio.to_thread(again.wait, 10)
+        finally:
+            await shelf.stop()
+
+    case.assertTrue(asyncio.run(run()))
+
+
+def test_no_copy_is_swapped_while_one_is_being_read(tmp_path):
+    """A refresh waits for whoever holds the lock."""
+    seen = []
+    shelf = RepoShelf(tmp_path, ("CanonRec",), github({"a.md": b"new"}, seen), clock=lambda: 0.0)
+    refreshing = threading.Thread(target=shelf.refresh)
+    with shelf.lock:
+        refreshing.start()
+        refreshing.join(0.2)
+        case.assertEqual(seen, [])
+    refreshing.join(10)
+    case.assertEqual(len(seen), 1)

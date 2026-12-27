@@ -1,4 +1,4 @@
-"""Read-only copies of the project's public repositories, for Aurora to look through when answering.
+"""Read-only copies of the project's public repositories, for Aurora to observe and to look through when answering.
 
 Each repository's main branch is downloaded as one archive from GitHub, unauthenticated, and unpacked
 into a folder of its own. Only text-sized files are kept, and files the project never quotes are left out.
@@ -8,10 +8,13 @@ Nothing here can write to GitHub.
 
 from __future__ import annotations
 
+import asyncio
 import fnmatch
 import logging
+import os
 import tarfile
 import tempfile
+import threading
 import time
 from pathlib import Path, PurePosixPath
 from typing import Callable, Dict, List, Optional
@@ -33,6 +36,8 @@ ARCHIVE = "https://codeload.github.com/{owner}/{name}/tar.gz/refs/heads/main"
 REFRESH_SECONDS = 6 * 3600
 TIMEOUT_SECONDS = 300.0
 MAX_FILE_BYTES = 1_000_000
+CHECK_SECONDS = 300.0  # how often the keeper asks whether the copies are due
+SHELF_SETTING = "AURORA_REPO_SHELF"
 COMMIT_FILE = ".snapshot_commit"
 # Archives, media and data dumps are skipped: they are large and Aurora reads text.
 SKIPPED_SUFFIXES = {
@@ -87,9 +92,36 @@ class RepoShelf:
         self._http = http or httpx.Client(timeout=TIMEOUT_SECONDS, follow_redirects=True)
         self._clock = clock
         self._refreshed_at: Optional[float] = None
+        self._task: Optional[asyncio.Task] = None
+        self.lock = threading.RLock()  # hold it while reading, so no copy is swapped mid-answer
 
     def refresh(self) -> None:
         """Replace each copy that is due; a failure keeps the previous copy and is only logged."""
+        with self.lock:
+            self._refresh_if_due()
+
+    async def _keep(self) -> None:
+        """Refresh the copies whenever they are due, whatever else is running."""
+        while True:
+            try:
+                await asyncio.to_thread(self.refresh)
+            except Exception as exc:  # the next check tries again
+                logger.warning("Aurora's repository copies were not refreshed: %s", type(exc).__name__)
+            await asyncio.sleep(CHECK_SECONDS)
+
+    def start(self) -> None:
+        """Keep the copies fresh in the background."""
+        self._task = asyncio.create_task(self._keep())
+
+    async def stop(self) -> None:
+        """Stop refreshing; the copies stay."""
+        task, self._task = self._task, None
+        if task is not None:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    def _refresh_if_due(self) -> None:
+        """Download every copy again once the interval has passed."""
         now = self._clock()
         if self._refreshed_at is not None and now - self._refreshed_at < REFRESH_SECONDS:
             return
@@ -128,3 +160,9 @@ class RepoShelf:
                 commit = marker.read_text(encoding="utf-8").strip()
                 listed.append({"repository": f"{OWNER}/{name}", "folder": name, "commit": commit[:12]})
         return listed
+
+
+def open_shelf() -> Optional[RepoShelf]:
+    """Build the shelf from the environment, or None when no folder is set."""
+    root = os.environ.get(SHELF_SETTING, "").strip()
+    return RepoShelf(Path(root)) if root else None

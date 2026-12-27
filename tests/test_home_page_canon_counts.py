@@ -13,8 +13,8 @@ import re
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-HOME = (PROJECT_ROOT / "index.html").read_text()
-COUNTS = json.loads((PROJECT_ROOT / "ORION_STATION_CANONICAL_STAFF_REGISTRY.json").read_text())[
+HOME = (PROJECT_ROOT / "index.html").read_text(encoding="utf-8")
+COUNTS = json.loads((PROJECT_ROOT / "ORION_STATION_CANONICAL_STAFF_REGISTRY.json").read_text(encoding="utf-8"))[
     "declared_counts"
 ]["materialized_in_this_registry"]
 

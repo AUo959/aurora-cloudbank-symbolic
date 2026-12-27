@@ -135,13 +135,23 @@ def _reference_problems(schema: Mapping[str, Any]) -> List[str]:
     return problems + [f"unresolvable or external reference: {ref}" for ref in _unresolved(schema, refs)]
 
 
+def _is_schema(target: Any) -> bool:
+    """Return True when a reference target is a valid Draft 2020-12 schema."""
+    try:
+        Draft202012Validator.check_schema(target)
+    except SchemaError:
+        return False
+    return True
+
+
 def _unresolved(schema: Mapping[str, Any], refs: List[str]) -> List[str]:
-    """Return the refs that do not resolve against the schema root; retrieval is refused."""
+    """Return the refs that do not resolve to a schema inside the root; retrieval is refused."""
     resolver = Registry(retrieve=_refuse_retrieval).resolver_with_root(DRAFT202012.create_resource(dict(schema)))
     broken = []
     for ref in refs:
         try:
-            resolver.lookup(ref)
+            if not _is_schema(resolver.lookup(ref).contents):
+                broken.append(ref)
         except Unresolvable:
             broken.append(ref)
     return broken

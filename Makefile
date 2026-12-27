@@ -3,7 +3,8 @@
 
 # Environment settings
 PYTHON := python3
-VENV_DIR := .venv
+# setup_environment.sh installs into .venv.local when .venv cannot be repaired, so use that one then.
+VENV_DIR := $(shell if [ ! -f .venv/bin/activate ] && [ -f .venv.local/bin/activate ]; then echo .venv.local; else echo .venv; fi)
 PIP := $(VENV_DIR)/bin/pip
 PYTHON_VENV := $(VENV_DIR)/bin/python
 

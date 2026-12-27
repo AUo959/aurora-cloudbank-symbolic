@@ -125,6 +125,21 @@ def test_broken_local_refs_fail_and_literal_refs_do_not():
     assert check_manifest_schemas(_Tool(input_schema=local).manifest) == []
 
 
+@pytest.mark.parametrize("ref", ["#/title", "#/required", "#/x-bad"])
+def test_a_ref_to_something_that_is_not_a_schema_is_a_finding(ref):
+    """A $ref that resolves to plain data used to pass, then crash the fixture check."""
+    schema = {
+        "type": "object",
+        "title": "Text field",
+        "required": ["text"],
+        "x-bad": {"type": 5},
+        "properties": {"text": {"$ref": ref}},
+    }
+    tool = _Tool(input_schema=schema)
+    assert [f.code for f in check_manifest_schemas(tool.manifest)] == ["OPC-S003"]
+    assert _codes(run_conformance_sync(tool, {"fixtures/a.json": {"input": {"text": "hi"}}})) == ["OPC-S003"]
+
+
 def test_embedded_resources_and_dynamic_refs_are_outside_0_1():
     """$id below the root and $dynamicRef are reported as unsupported, so no negative fixture can absorb them."""
     embedded = {"type": "object", "properties": {"x": {"$id": "child", "$defs": {"t": {}}, "$ref": "#/$defs/t"}}}

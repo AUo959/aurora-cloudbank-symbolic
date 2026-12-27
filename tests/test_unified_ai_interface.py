@@ -876,7 +876,7 @@ class TestAnthropicRequestConstruction:
     @staticmethod
     def _mock_client() -> MagicMock:
         message = MagicMock()
-        message.content = [MagicMock(text="ok")]
+        message.content = [MagicMock(type="text", text="ok")]
         message.usage.input_tokens = 11
         message.usage.output_tokens = 7
         message.stop_reason = "end_turn"
@@ -937,6 +937,28 @@ class TestAnthropicRequestConstruction:
         assert result.tokens_used == 18
         assert result.context_tag == "ctx-1"
         assert result.metadata["stop_reason"] == "end_turn"
+
+    @pytest.mark.asyncio
+    async def test_functions_are_sent_as_tools_and_calls_come_back(self) -> None:
+        """A tool call reaches the caller in the shape the OpenAI path uses, even when no text comes first."""
+        interface = UnifiedAIInterface()
+        interface.anthropic_client = self._mock_client()
+        call = MagicMock(type="tool_use", id="toolu_1", input={"entity_id": "E1"})
+        call.name = "lookup"
+        interface.anthropic_client.messages.create.return_value.content = [call]
+        schema = {"type": "object", "properties": {"entity_id": {"type": "string"}}}
+
+        result = await interface._execute_anthropic(
+            AIRequest(prompt="t", functions=[{"name": "lookup", "description": "Find.", "parameters": schema}]),
+            AIModel.CLAUDE_SONNET_5,
+        )
+
+        kwargs = interface.anthropic_client.messages.create.await_args.kwargs
+        assert kwargs["tools"] == [{"name": "lookup", "description": "Find.", "input_schema": schema}]
+        assert result.content == ""
+        assert result.function_calls == [
+            {"id": "toolu_1", "type": "function", "function": {"name": "lookup", "arguments": '{"entity_id": "E1"}'}}
+        ]
 
     def test_client_timeout_matches_the_sdk_http_layer(self) -> None:
         """The Anthropic client's timeout must be the SDK's own `Timeout` type.

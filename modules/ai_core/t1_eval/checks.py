@@ -5,7 +5,7 @@ import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 _MISSING = object()
-_FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
+_FENCE = re.compile(r"(?:^```[a-zA-Z]*\s*)|(?:\s*```$)")
 
 
 def extract_json(content: str) -> Optional[Dict[str, Any]]:

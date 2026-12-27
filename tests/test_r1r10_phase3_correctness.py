@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import UTC, datetime, timedelta
+from collections import deque
 from pathlib import Path
 
 import pytest
@@ -106,6 +107,17 @@ async def test_p3_5_baseline_is_per_metric_and_uses_recent_samples() -> None:
     assert other["source"] == "configured_default"
     from_context = await engine._get_baseline("x", {"baseline": 5.0, "std_dev": 1.0})
     assert (from_context["mean"], from_context["std"], from_context["source"]) == (5.0, 1.0, "context")
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+@pytest.mark.parametrize("steady,normal,spike", [(50.0, 50.0, 1000.0), (0.0, 0.0, 1.0), (0.1, 0.1, 0.2)])
+async def test_a_change_from_a_constant_baseline_is_an_anomaly(steady, normal, spike) -> None:
+    engine = AnomalyDetectionEngine(config={"anomaly_threshold": 3.0, "min_baseline_samples": 5})
+    engine._samples["steady"] = deque([steady] * 5)
+    assert await engine.detect_anomalies("steady", normal) is None
+    found = await engine.detect_anomalies("steady", spike)
+    assert found is not None and found.metadata["baseline_std"] == 0.0
 
 
 @pytest.mark.unit

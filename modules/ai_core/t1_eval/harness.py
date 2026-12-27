@@ -13,6 +13,7 @@ Nothing here changes routing, the catalog or any default. Results go into a date
 
 import json
 import math
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Literal, Optional
@@ -24,6 +25,10 @@ from modules.ai_core.unified_ai_interface import AIModel, AIRequest, UnifiedAIIn
 
 TASKS_PATH = Path(__file__).with_name("tasks_v0_1.json")
 DEFAULT_MAX_TOKENS_FLOOR = 2048
+# Allowances for the message framing and tool instructions a provider adds and bills. They only guard the
+# spend cap, so they are set well above what is expected.
+MESSAGE_OVERHEAD_TOKENS = 100
+TOOL_OVERHEAD_TOKENS = 1000
 
 # Output prices per 1K tokens. The catalog records only the input price, so output prices
 # live here with their source. None means UNKNOWN: plan reports a lower bound and run refuses
@@ -101,6 +106,13 @@ def estimate_input_tokens(task: EvalTask) -> int:
     return math.ceil(len(text) / 4)
 
 
+def max_input_tokens(task: EvalTask) -> int:
+    """Return a ceiling on billed prompt tokens: one per UTF-8 byte, plus what providers add for messages and tools."""
+    text = task.system_prompt + task.prompt + json.dumps(task.functions or [], ensure_ascii=False)
+    overhead = MESSAGE_OVERHEAD_TOKENS + (TOOL_OVERHEAD_TOKENS if task.functions else 0)
+    return len(text.encode("utf-8")) + overhead
+
+
 def effective_max_tokens(task: EvalTask, floor: int) -> int:
     """Raise small task caps so reasoning models are not cut off mid-thought."""
     return max(task.max_tokens, floor)
@@ -165,7 +177,7 @@ def record_cost(record: Dict[str, Any], output_prices: Dict[str, Optional[float]
 
 def _worst_case_call(task: EvalTask, prices: Dict[str, Optional[float]], floor: int) -> float:
     """Upper bound on one call's cost."""
-    in_cost = estimate_input_tokens(task) / 1000 * prices["input"]
+    in_cost = max_input_tokens(task) / 1000 * prices["input"]
     return in_cost + effective_max_tokens(task, floor) / 1000 * (prices["output"] or 0.0)
 
 
@@ -326,9 +338,17 @@ def read_records(path: Path) -> List[Dict[str, Any]]:
     return [json.loads(line) for line in lines if line.strip()]
 
 
-def write_records(path: Path, records: List[Dict[str, Any]]) -> None:
-    """Write records as JSONL, refusing to overwrite an existing file."""
+def check_responses_target(path: Path) -> None:
+    """Refuse a responses path that cannot be written, before any billed call is made."""
     target = Path(path)
     if target.exists():
         raise FileExistsError(f"{target} exists; responses files are never overwritten")
+    if not (target.parent.is_dir() and os.access(target.parent, os.W_OK)):
+        raise FileNotFoundError(f"{target.parent} is not a writable directory")
+
+
+def write_records(path: Path, records: List[Dict[str, Any]]) -> None:
+    """Write records as JSONL, refusing to overwrite an existing file."""
+    target = Path(path)
+    check_responses_target(target)
     target.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in records), encoding="utf-8")

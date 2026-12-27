@@ -37,6 +37,10 @@ if [[ -f "scripts/setup_environment.sh" ]]; then
     printf '🔧 Running Aurora comprehensive setup...\n'
     if bash scripts/setup_environment.sh; then
         printf '✅ Comprehensive setup completed successfully\n'
+        # Setup installs into .venv.local when .venv cannot be repaired.
+        if [[ ! -x "${VENV_DIR}/bin/python" && -x "${WORKSPACE_DIR}/.venv.local/bin/python" ]]; then
+            VENV_DIR="${WORKSPACE_DIR}/.venv.local"
+        fi
     else
         printf '⚠️ Comprehensive setup failed, running failsafe recovery...\n'
         # Failsafe recovery
@@ -149,8 +153,12 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-if [[ -f "$REPO_ROOT/.venv/bin/activate" ]]; then
-  source "$REPO_ROOT/.venv/bin/activate"
+VENV_DIR="$REPO_ROOT/.venv"
+if [[ ! -f "$VENV_DIR/bin/activate" && -f "$REPO_ROOT/.venv.local/bin/activate" ]]; then
+  VENV_DIR="$REPO_ROOT/.venv.local"
+fi
+if [[ -f "$VENV_DIR/bin/activate" ]]; then
+  source "$VENV_DIR/bin/activate"
   if [[ -f "$REPO_ROOT/.env" ]]; then
     set -a
     source "$REPO_ROOT/.env"

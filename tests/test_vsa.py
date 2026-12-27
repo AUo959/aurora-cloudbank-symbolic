@@ -33,6 +33,16 @@ def test_symbolic_vector_bind_superpose():
     assert similarity(superposed.vector, sv1.vector) > similarity(sv1.vector, sv2.vector)
 
 
+def test_bipolar_superpose_keeps_both_operands():
+    """Ties used to take the left element, so the result was always just the left vector."""
+    left, right = SymbolicVector.from_symbol("alpha"), SymbolicVector.from_symbol("beta")
+    combined = left.superpose(right)
+    base = similarity(left.vector, right.vector)
+    assert similarity(combined.vector, left.vector) > base + 0.2
+    assert similarity(combined.vector, right.vector) > base + 0.2
+    assert combined.vector == right.superpose(left).vector
+
+
 def test_bind_is_self_inverse_for_bipolar():
     """Regression for #623: bind() raised TypeError on list vectors."""
     sv1 = SymbolicVector.from_symbol("alpha", dim=64)

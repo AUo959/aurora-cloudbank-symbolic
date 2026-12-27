@@ -1257,7 +1257,7 @@ def health_check(request: Request):
 
 
 # Read-only dashboard metrics; this endpoint never starts simulations or tasks.
-@app.get("/api/system/metrics", dependencies=[Depends(get_current_active_user)])
+@app.get("/api/system/metrics")
 @limiter.limit("60/minute")
 async def dashboard_metrics(request: Request):
     """Read counters on the same event loop that owns simulation/cache writes.

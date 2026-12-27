@@ -3,8 +3,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests._login import login_headers
-
 
 @pytest.mark.unit
 def test_dashboard_snapshot_reads_counters_and_marks_unknowns(monkeypatch):
@@ -65,7 +63,7 @@ def test_dashboard_contract_is_mounted_on_primary_api(monkeypatch):
         return {"context_tag": "contract-check"}
 
     monkeypatch.setattr(metrics, "collect_dashboard_metrics", snapshot_on_owner_loop)
-    response = TestClient(app).get("/api/system/metrics", headers=login_headers())
+    response = TestClient(app).get("/api/system/metrics")
     assert response.status_code == 200
     assert response.json() == {"context_tag": "contract-check"}
 

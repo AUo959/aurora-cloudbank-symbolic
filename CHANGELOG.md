@@ -46,8 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reading stored or live data needs a login too: about 110 `GET` routes that were open
   now answer 401 without a JWT from `/api/auth/token`. Any role may read, and no CSRF
   token is needed. Still open: health checks and probes, Prometheus metrics,
-  `/api/csrf-token`, fixed descriptions of the API, the `/api/synergy` reads behind the
-  dashboard pages, and playground share links. `tests/test_api_login.py` lists each one.
+  `/api/csrf-token`, fixed descriptions of the API, `/api/system/metrics` and the `/api/synergy`
+  reads behind the dashboard pages, and playground share links. `tests/test_api_login.py` lists each one.
 - Three health routes (`/qgia`, `/simulate`, `/api/drift`) no longer return the text of
   internal errors.
 - `/rd/consent` takes the caller's identity from the login instead of the

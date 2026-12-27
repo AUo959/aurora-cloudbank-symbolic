@@ -551,8 +551,8 @@ async def quantum_simulator_health():
             "cache_active_entries": stats["active_entries"],
             "message": "Quantum simulator operational"
         }
-    except Exception as e:
-        logger.error("Quantum simulator health check failed: %s", e)
+    except Exception:
+        logger.exception("Quantum simulator health check failed")
         return JSONResponse(
             status_code=503,
             content={

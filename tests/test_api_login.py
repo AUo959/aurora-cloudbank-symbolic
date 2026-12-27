@@ -256,7 +256,8 @@ OPEN_READS = {
     "/gumas/severities",
     "/qgia/scenarios/examples",
     "/simulate/backends",
-    # The Synergy Dashboard and the simulation console load these without a sign-in.
+    # The web pages load these without a sign-in: the frontend's front page, the Synergy Dashboard and the console.
+    "/api/system/metrics",
     "/api/synergy/components",
     "/api/synergy/interactions",
     "/api/synergy/metrics",

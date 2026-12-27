@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS terminal_state (
     preferences_json TEXT
 );
 CREATE TABLE IF NOT EXISTS pat_messages (
-    seq {serial},
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
     message_id TEXT NOT NULL UNIQUE,
     request_id TEXT NOT NULL,
     sender_terminal TEXT NOT NULL,
@@ -45,10 +45,10 @@ CREATE TABLE IF NOT EXISTS pat_deliveries (
     PRIMARY KEY (message_id, recipient_terminal)
 );
 CREATE INDEX IF NOT EXISTS idx_pat_deliveries_recipient ON pat_deliveries(recipient_terminal, state);
-{view} pat_traffic AS
+CREATE VIEW IF NOT EXISTS pat_traffic AS
     SELECT d.*, m.seq, m.body_json FROM pat_deliveries d JOIN pat_messages m ON m.message_id = d.message_id;
 CREATE TABLE IF NOT EXISTS pat_controls (
-    control_id {serial},
+    control_id INTEGER PRIMARY KEY AUTOINCREMENT,
     kind TEXT NOT NULL,
     opened_by TEXT NOT NULL,
     reason TEXT NOT NULL,
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS pat_controls (
     closed_at TEXT
 );
 CREATE TABLE IF NOT EXISTS pat_audit (
-    audit_id {serial},
+    audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
     at TEXT NOT NULL,
     actor TEXT NOT NULL,
     action TEXT NOT NULL,

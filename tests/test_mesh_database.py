@@ -18,7 +18,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.aurora]
 needs_postgres = pytest.mark.skipif(
     not os.environ.get("MESH_TEST_DATABASE_URL"), reason="MESH_TEST_DATABASE_URL names no Postgres server"
 )
-SCHEMA = "CREATE TABLE IF NOT EXISTS notes (note_id {serial}, body TEXT NOT NULL UNIQUE)"
+SCHEMA = "CREATE TABLE IF NOT EXISTS notes (note_id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL UNIQUE)"
 
 
 @pytest.fixture(name="database")

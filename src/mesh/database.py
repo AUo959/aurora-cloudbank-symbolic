@@ -39,7 +39,7 @@ class Database(Protocol):
     """The few operations the mesh stores need."""
 
     def create(self, schema: str) -> None:
-        """Create missing tables. `{serial}` and `{view}` stand for the engine's own wording."""
+        """Create missing tables from a schema in SQLite's wording."""
 
     def read(self, sql: str, args: Arguments = ()) -> List[Row]:
         """Return rows."""
@@ -64,9 +64,7 @@ class SqliteDatabase:
     def create(self, schema: str) -> None:
         """Create missing tables."""
         with self._lock, self._connection:
-            self._connection.executescript(
-                schema.format(serial="INTEGER PRIMARY KEY AUTOINCREMENT", view="CREATE VIEW IF NOT EXISTS")
-            )
+            self._connection.executescript(schema)
 
     def read(self, sql: str, args: Arguments = ()) -> List[Row]:
         """Return rows."""
@@ -89,6 +87,13 @@ class SqliteDatabase:
 def postgres_sql(sql: str) -> str:
     """Rewrite SQLite placeholders for Postgres. Mesh SQL has no quoted `?`, `:` or `%`."""
     return re.sub(r":(\w+)", r"%(\1)s", sql.replace("?", "%s"))
+
+
+def postgres_schema(schema: str) -> str:
+    """Put a SQLite schema in Postgres's wording."""
+    return schema.replace(
+        "INTEGER PRIMARY KEY AUTOINCREMENT", "BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY"
+    ).replace("CREATE VIEW IF NOT EXISTS", "CREATE OR REPLACE VIEW")
 
 
 class _PostgresTransaction:
@@ -120,11 +125,8 @@ class PostgresDatabase:
 
     def create(self, schema: str) -> None:
         """Create missing tables."""
-        tables = schema.format(
-            serial="BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY", view="CREATE OR REPLACE VIEW"
-        )
         with self.write() as transaction:
-            transaction.execute(tables)
+            transaction.execute(postgres_schema(schema))
 
     def read(self, sql: str, args: Arguments = ()) -> List[Row]:
         """Return rows."""

@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS events (
-    event_id {serial},
+    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
     message_id TEXT NOT NULL,
     channel_id TEXT NOT NULL,
     agent_id TEXT,

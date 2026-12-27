@@ -253,6 +253,10 @@ class Terminal {
             'Yours still queued': digest.awaiting_others.queued || 0,
         };
         $('health').replaceChildren(...Object.entries(rows).flatMap(([name, value]) => [el('dt', {}, name), el('dd', {}, String(value))]));
+        this.drawControls(health);
+    }
+
+    drawControls(health) {
         if (!this.me.can_control || !this.changed('controls', health.arbitrations.concat(health.cutoff || []))) { return; }
         $('controls').replaceChildren(
             health.cutoff
@@ -299,21 +303,24 @@ class Terminal {
     }
 
     async send(text, extra = {}) {
-        let line = {};
-        if (!text.startsWith('{{')) {
-            line = this.line.kind === 'channel' ? { channel: this.line.id } : { to: this.line.id };
-        }
+        const addressed = text.startsWith('{{');
+        const line = addressed ? {} : this.lineTarget();
         const sent = await this.login.request('/api/pat/messages', 'POST', {
             text, ...line, priority: $('priority').value, request_class: $('requestClass').value,
             via_aurora: $('viaAurora').checked, request_id: crypto.randomUUID?.() || `${Date.now()}`, ...extra,
         });
-        const last = sent.messages.at(-1);
-        if (text.startsWith('{{')) {
-            const only = last.deliveries.length === 1 && last.deliveries[0];
-            this.line = last.channel || !only
-                ? { kind: 'channel', id: last.channel || '#mesh', name: last.channel || 'Whole mesh' }
-                : { kind: 'person', id: only.recipient_terminal, name: only.recipient_name };
-        }
+        if (addressed) { this.line = this.lineOf(sent.messages.at(-1)); }
+    }
+
+    lineTarget() {
+        return this.line.kind === 'channel' ? { channel: this.line.id } : { to: this.line.id };
+    }
+
+    lineOf(message) {
+        if (message.channel) { return { kind: 'channel', id: message.channel, name: message.channel }; }
+        if (message.deliveries.length !== 1) { return this.line; }
+        const [only] = message.deliveries;
+        return { kind: 'person', id: only.recipient_terminal, name: only.recipient_name };
     }
 
     hail(name = this.line.id) {
@@ -324,17 +331,22 @@ class Terminal {
         const [name, ...rest] = text.split(/\s+/);
         const words = rest.join(' ');
         if (PRESENCE[name]) { return this.setPresence(PRESENCE[name]); }
-        if (name === '/mesh' && words) { return this.send(`{{@mesh ::: ${words}}}`); }
-        if (name === '/aurora' && words) { return this.send(`{{@agent.Aurora ::: ${words}}}`); }
-        if (name === '/arbitrate' && words) { return this.send(`{{@mesh ::: Arbitration required: ${words}}}`); }
-        if (name === '/hail' && words) { return this.hail(words); }
         if (name === '/status') { return this.show('attention'); }
-        if (name === '/switch' && words) {
-            const found = this.people.find((item) => item.display_name.toLowerCase().includes(words.toLowerCase()));
-            if (!found) { throw new Error(`Nobody is listed as "${words}".`); }
-            return this.select({ kind: 'person', id: found.terminal_id, name: found.display_name });
-        }
-        throw new Error(`Commands: ${HELP}`);
+        const withWords = new Map([
+            ['/mesh', () => this.send(`{{@mesh ::: ${words}}}`)],
+            ['/aurora', () => this.send(`{{@agent.Aurora ::: ${words}}}`)],
+            ['/arbitrate', () => this.send(`{{@mesh ::: Arbitration required: ${words}}}`)],
+            ['/hail', () => this.hail(words)],
+            ['/switch', () => this.switchTo(words)],
+        ]);
+        if (!words || !withWords.has(name)) { throw new Error(`Commands: ${HELP}`); }
+        return withWords.get(name)();
+    }
+
+    switchTo(words) {
+        const found = this.people.find((item) => item.display_name.toLowerCase().includes(words.toLowerCase()));
+        if (!found) { throw new Error(`Nobody is listed as "${words}".`); }
+        this.select({ kind: 'person', id: found.terminal_id, name: found.display_name });
     }
 
     /* A tone for hails and P1 traffic that arrived since the last refresh. */

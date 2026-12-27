@@ -60,12 +60,7 @@ class MeshLogin {
         if (!this.token) {
             await this.ask();
         }
-        const headers = { Authorization: `Bearer ${this.token}` };
-        if (method !== 'GET') {
-            headers['X-CSRF-Token'] = await this.csrfToken();
-            headers['Content-Type'] = 'application/json';
-        }
-        const response = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
+        const response = await this.send({ path, method, body });
         if (response.status === 401) {
             this.token = '';
             await this.ask();
@@ -73,10 +68,27 @@ class MeshLogin {
         }
         const answer = await response.json().catch(() => ({}));
         if (!response.ok) {
-            const detail = Array.isArray(answer.detail) ? answer.detail.map((item) => item.msg).join('; ') : answer.detail;
-            throw new Error(detail || `The server answered ${response.status}.`);
+            throw new Error(this.explain(answer.detail) || `The server answered ${response.status}.`);
         }
         return answer;
+    }
+
+    explain(detail) {
+        return Array.isArray(detail) ? detail.map((item) => item.msg).join('; ') : detail;
+    }
+
+    /* Send the login only to this server's own API, whatever path was asked for. */
+    async send({ path, method, body }) {
+        const address = new URL(path, location.origin);
+        if (address.origin !== location.origin || !address.pathname.startsWith('/api/')) {
+            throw new Error('That address is not part of this server.');
+        }
+        const headers = { Authorization: `Bearer ${this.token}` };
+        if (method !== 'GET') {
+            headers['X-CSRF-Token'] = await this.csrfToken();
+            headers['Content-Type'] = 'application/json';
+        }
+        return fetch(address, { method, headers, body: body && JSON.stringify(body) });
     }
 }
 

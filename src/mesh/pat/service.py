@@ -137,6 +137,15 @@ class PatService:
         self._refuse_during_cutoff()
         if len(request.text) > MAX_CONTENT:
             raise PatError(f"A message may hold at most {MAX_CONTENT} characters.")
+        plans, line = self._plan(sender, request)
+        results = [self._post(sender, request, *plan) for plan in plans]
+        if line and line.terminal_id != sender.terminal_id:
+            self.store.set_active_line(sender.terminal_id, line.terminal_id)
+        self.release_held()
+        return [self.describe(message_id) for message_id in results]
+
+    def _plan(self, sender: Terminal, request: SendRequest) -> tuple:
+        """Return what each block would post, and the line the terminal ends on."""
         utterances = parse_composer(request.text)
         request_id = request.request_id or uuid.uuid4().hex
         line: Optional[Terminal] = None
@@ -145,11 +154,7 @@ class PatService:
             recipients, channel, line = self._route(sender, request, utterance, line)
             key = request_id if len(utterances) == 1 else f"{request_id}#{index}"
             plans.append((utterance, recipients, channel, key))
-        results = [self._post(sender, request, *plan) for plan in plans]
-        if line and line.terminal_id != sender.terminal_id:
-            self.store.set_active_line(sender.terminal_id, line.terminal_id)
-        self.release_held()
-        return [self.describe(message_id) for message_id in results]
+        return plans, line
 
     def _refuse_during_cutoff(self) -> None:
         cutoff = self.store.active_controls(ControlKind.CUTOFF)
@@ -166,15 +171,17 @@ class PatService:
             channel, named = request.channel, request.to
         if channel:
             return self._channel_recipients(sender, request, channel), channel, line
-        if named:
-            recipients = self.directory.resolve(named)
-            line = recipients[0] if len(recipients) == 1 else line
-        else:
-            recipients = [line or self.active_line(sender)]
+        recipients = self.directory.resolve(named) if named else [line or self.active_line(sender)]
+        if named and len(recipients) == 1:
+            line = recipients[0]
+        return self._excluding(recipients, sender), "", line
+
+    @staticmethod
+    def _excluding(recipients: List[Terminal], sender: Terminal) -> List[Terminal]:
         recipients = [item for item in recipients if item.terminal_id != sender.terminal_id]
         if not recipients:
             raise PatError("A terminal cannot message itself.")
-        return recipients, "", line
+        return recipients
 
     def _channel_recipients(self, sender: Terminal, request: SendRequest, channel: str) -> List[Terminal]:
         if request.kind == MessageKind.HAIL.value:
@@ -254,6 +261,10 @@ class PatService:
             return {}
         if not message.channel:
             return {item.terminal_id: "direct" for item in recipients}
+        return self._channel_pings(message, recipients)
+
+    def _channel_pings(self, message: Message, recipients: List[Terminal]) -> Dict[str, str]:
+        """Ping the people a channel message names, and those whose focus terms it contains."""
         named = self.directory.mentioned(message.content)
         preferences = self.store.preferences()
         lowered = message.content.lower()
@@ -391,10 +402,6 @@ class PatService:
         if not text.strip() or len(text) > MAX_CONTENT:
             raise PatError(f"A reply needs between 1 and {MAX_CONTENT} characters.")
         channel = original["channel"]
-        if channel:
-            recipients = [item for item in self.directory.members(channel) if item.terminal_id != terminal.terminal_id]
-        else:
-            recipients = [self.directory.get(original["sender_terminal"])]
         answer = Message(
             message_id=uuid.uuid4().hex,
             request_id=request_id or uuid.uuid4().hex,
@@ -416,7 +423,7 @@ class PatService:
                 "ping": "reply" if item.terminal_id == original["sender_terminal"] else "",
                 "reason": "accepted",
             }
-            for item in recipients
+            for item in self._reply_recipients(terminal, original)
         ]
         if not self.store.add_message(answer, deliveries):
             return self.describe(self._repeat_of(answer))
@@ -424,6 +431,12 @@ class PatService:
         self.store.audit(terminal.terminal_id, "reply", answer.message_id, parent=message_id, model=auto_generated)
         self.release_held()
         return self.describe(answer.message_id)
+
+    def _reply_recipients(self, terminal: Terminal, original: Dict[str, Any]) -> List[Terminal]:
+        if not original["channel"]:
+            return [self.directory.get(original["sender_terminal"])]
+        members = self.directory.members(original["channel"])
+        return [item for item in members if item.terminal_id != terminal.terminal_id]
 
     # Reading
 

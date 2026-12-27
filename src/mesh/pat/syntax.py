@@ -72,18 +72,23 @@ def _parse_block(block: str) -> Utterance:
     handle = label.strip()[1:].strip()
     if not separator or not handle or not body.strip():
         raise MeshSyntaxError("An addressed block reads {{@agent.Name ::: message}}.")
+    unspaced = not label[-1].isspace() and not body[0].isspace()
+    return _parse_addressed(handle, body.strip(), unspaced)
+
+
+def _parse_addressed(handle: str, body: str, unspaced: bool) -> Utterance:
     if handle.lower() in BROADCAST_HANDLES:
-        return _parse_broadcast(body.strip())
+        return _parse_broadcast(body)
     if handle.startswith("#"):
-        return Utterance(body=body.strip(), channel=handle)
+        return Utterance(body=body, channel=handle)
     if handle.lower().startswith(AGENT_PREFIX):
-        return Utterance(body=body.strip(), target=handle[len(AGENT_PREFIX):])
-    if not label[-1].isspace() and not body[0].isspace():
+        return Utterance(body=body, target=handle[len(AGENT_PREFIX):])
+    if unspaced:
         raise PersonnelAttentionTagError(
             "{{@Name:::message}} without spaces is a Personnel Attention Tag, not a terminal message. "
             "Write {{@Name ::: message}} to send it from this terminal."
         )
-    return Utterance(body=body.strip(), target=handle)
+    return Utterance(body=body, target=handle)
 
 
 def parse_composer(text: str) -> List[Utterance]:

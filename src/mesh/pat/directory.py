@@ -22,14 +22,14 @@ _WORD = re.compile(r"[\w'-]+")
 
 def _station_terminal(profile: PersonalTerminalProfile, manifest: Optional[AgentManifest]) -> Terminal:
     overlay = profile.pat_overlay
-    visibility = overlay.visibility if overlay else ""
+    visibility = getattr(overlay, "visibility", "")
     known = {item.value for item in Availability}
     return Terminal(
         terminal_id=profile.terminal_id,
         display_name=profile.owner_display_name,
         agent_id=profile.mesh_route.owner_agent_id if profile.routable else None,
-        role=overlay.pat_role if overlay else "",
-        thread=overlay.thread if overlay else None,
+        role=getattr(overlay, "pat_role", ""),
+        thread=getattr(overlay, "thread", None),
         channels=tuple(name for name in manifest.channels if name.startswith("#")) if manifest else (),
         default_availability=visibility if visibility in known else Availability.AVAILABLE.value,
     )
@@ -143,7 +143,8 @@ class PatDirectory:
         words = {word.lower() for word in _WORD.findall(text) if word[0].isupper()}
         words |= {word[:-2] for word in words if word.endswith("'s")}
         found = {terminal_id for terminal_id, names in self._mention_names.items() if names & words}
-        for terminal in self.reachable():
-            if " " in terminal.display_name and terminal.display_name in text:
-                found.add(terminal.terminal_id)
-        return found
+        return found | self._named_in_full(text)
+
+    def _named_in_full(self, text: str) -> Set[str]:
+        full_names = [item for item in self.reachable() if " " in item.display_name]
+        return {item.terminal_id for item in full_names if item.display_name in text}

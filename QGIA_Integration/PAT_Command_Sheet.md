@@ -195,8 +195,8 @@ Pending Expiries: AN-005 WEAPONIZED_DIPLOMACY expires 2027-02-28
 
 ```
 Personnel: 551 | Budget: $2.847B | Daily Data: 500 TB | Qubit Equiv: 156
-Sentiment Accuracy: 0.947 | Forecast Accuracy 12mo: 0.847 | Brier Target: < 0.10
-Warning Lead Time: 127 days | Mission Success: 0.93
+Brier Target: < 0.10 | Forecast Accuracy 12mo: not established
+Sentiment Accuracy, Warning Lead Time, Mission Success: not measured
 Ethics Protocol: Picard_Delta_3 | Vector State: QEM-SN1-ACTIVE::BASELINE_V1
 Lockpoint: SN1_LOCKPOINT_20250406T1432Z | EchoChain: LOOPSET_001
 ```

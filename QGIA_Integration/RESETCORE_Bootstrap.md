@@ -130,11 +130,11 @@ Personnel:              551
 Annual Budget:          $2,847,000,000
 Daily Data Volume:      500 TB
 Qubit Equivalent:       156
-Sentiment Accuracy:     0.947
+Sentiment Accuracy:     not measured
 Response Latency:       50 ms
-Forecast Accuracy 12mo: 0.847
-Warning Lead Time:      127 days
-Mission Success Rate:   0.93
+Forecast Accuracy 12mo: not established
+Warning Lead Time:      not measured
+Mission Success Rate:   not measured
 Brier Target:           < 0.10
 ```
 

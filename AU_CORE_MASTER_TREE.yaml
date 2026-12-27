@@ -59,8 +59,8 @@ core_modules:
     total_agents: 551
     total_trust_edges: 7407
     average_degree: 26.9
-    forecast_accuracy_12mo: 0.847
-    warning_lead_time_days: 127
+    forecast_accuracy_12mo: null  # not established; the earlier 0.847 had no scored record
+    warning_lead_time_days: null  # not measured
     divisions:
       GMD: 203
       MAD: 142

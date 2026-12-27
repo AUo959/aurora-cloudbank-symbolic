@@ -24,10 +24,10 @@ This document maps the complete QGIA agent architecture as deployed within the `
 | Annual Budget | $2.847B |
 | Daily Data Processing | 500 TB |
 | OSIQP Qubit-Equivalent | 156 |
-| Forecast Accuracy (12-mo) | 84.7% |
-| Warning Lead Time | 127 days |
-| OSIQP Sentiment Accuracy | 94.7% |
 | OSIQP Latency | <50ms |
+
+These figures describe the simulated institution. No forecast accuracy, warning lead time or sentiment accuracy has
+been measured; forecasts scored so far are in the [Forecast Record](https://github.com/AUo959/qgia-knowledge-spine#forecast-record).
 
 ---
 

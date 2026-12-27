@@ -70,7 +70,7 @@ def _gateway(monkeypatch):
     monkeypatch.setattr(live_agents, "GATEWAY_URL", address)
     monkeypatch.setattr(live_agents, "CREDITS", f"{address}/credits")
     monkeypatch.setenv("OPENAI_API_KEY", "an-openai-key-that-must-not-be-used")
-    monkeypatch.setenv(live_agents.PASS_MODEL_SETTING, MODEL)
+    monkeypatch.setenv(live_agents.CREW_MODEL_SETTING, MODEL)
     yield server
     server.shutdown()
     server.server_close()
@@ -138,7 +138,7 @@ def test_nothing_is_sent_before_vercels_identity_arrives(gateway):
 
 def test_token_pass_is_off_until_its_model_is_set(monkeypatch):
     """With no setting, the mesh behaves as before."""
-    monkeypatch.delenv(live_agents.PASS_MODEL_SETTING, raising=False)
+    monkeypatch.delenv(live_agents.CREW_MODEL_SETTING, raising=False)
     CHECK.assertIs(type(live_agents.open_adapter()), live_agents.OpenAILiveAdapter)
     CHECK.assertEqual(live_agents.open_adapter().provider, "openai")
 

@@ -10,7 +10,7 @@ from src.core.token_pass import CREDITS, GATEWAY_URL, only_token_pass, shared_cr
 
 from .models import AgentManifest
 
-PASS_MODEL_SETTING = "MESH_TOKEN_PASS_MODEL"
+CREW_MODEL_SETTING = "MESH_TOKEN_PASS_MODEL"
 # Vercel puts the server's own identity on each request it hands over, and changes it within the hour.
 IDENTITY_HEADER = "x-vercel-oidc-token"
 
@@ -207,5 +207,5 @@ class TokenPassAdapter(OpenAILiveAdapter):
 
 def open_adapter() -> OpenAILiveAdapter:
     """Choose who speaks for the crew: Token Pass when its model is set, else OpenAI when its key is."""
-    model = os.environ.get(PASS_MODEL_SETTING, "").strip()
+    model = os.environ.get(CREW_MODEL_SETTING, "").strip()
     return TokenPassAdapter(model) if model else OpenAILiveAdapter()

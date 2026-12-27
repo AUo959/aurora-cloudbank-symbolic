@@ -42,9 +42,11 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install what Vercel installs
-        run: pip install --require-hashes --only-binary :all: -r deploy/mesh/requirements.txt
+        run: |
+          pip install --require-hashes --only-binary :all: -r deploy/mesh/requirements.txt
       - name: Install the test tools
-        run: pip install --only-binary :all: -r requirements-test.txt
+        run: |
+          pip install --only-binary :all: -r requirements-test.txt
       - name: Run the mesh tests on Postgres
         run: >-
           python -m pytest -q tests/test_mesh_database.py tests/test_mesh_router_v1.py

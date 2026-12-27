@@ -456,7 +456,8 @@ class MeshRuntime:
     def wait_for_replies(self, seconds: float) -> None:
         """Wait until the agents asked so far have answered, or the time is up."""
         deadline = time.monotonic() + seconds
-        for thread in list(self._replies):
+        # A copy, because each thread removes itself from the set when it ends.
+        for thread in self._replies.copy():
             thread.join(max(0.0, deadline - time.monotonic()))
 
     async def inject_agent_message(

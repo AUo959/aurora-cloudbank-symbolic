@@ -184,6 +184,19 @@ surfaces them; nothing reconciles them automatically. `interpretive_adapters.py`
 `OrchestrationMemory` and learned `Pattern` records already in memory, without opening a store or copying text.
 A pattern with no recorded source memories is reported as missing provenance.
 
+## Memory disputes and arbitration (issue #1527, phase 1)
+
+`memory_dispute.py` adds `MemoryDispute` and `ArbitrationDecision` on top of interpretive records; the
+interpretations in a dispute are `InterpretiveRecord` entries, so there is no second memory model. A dispute
+names a raw-reference memory and the interpretations in conflict (at least two for divergent readings), with
+evidence, policy and consent references; manipulation disputes must carry evidence and identity-boundary
+disputes must cite consent. Decisions are an append-only log: a later decision names the one it follows and needs
+an earlier one that allowed appeal. `preserve_parallel` and `unresolved` are valid outcomes, and preferring or
+superseding a reading keeps the other listed. A score cited only as a score is not a verdict. No decision may
+request deletion, rewriting, reconstruction, investigation, containment, canon promotion or L1 authority, and L2
+doctrine (such as the Thermax precedent) reaches L1 review only through a cited policy. Mapping
+`ThermaxContinuityEvaluator` and Nexus `divergent_truths` into disputes is the next step.
+
 ## Replay and selective inheritance (issue #1378, phase 1)
 
 `replay.py` validates declarations only (schema

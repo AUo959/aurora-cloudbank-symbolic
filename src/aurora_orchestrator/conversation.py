@@ -32,7 +32,7 @@ from src.aurora_orchestrator.conversation_room import (
     quiet,
 )
 from src.aurora_orchestrator.conversation_voice import AnyVoice, VoiceUnavailable, how_you_answer, open_voice
-from src.aurora_orchestrator.gumas_run_reports import for_conversation
+from src.aurora_orchestrator.gumas_run_reports import NEWS_DAYS, for_conversation
 from src.aurora_orchestrator.repo_shelf import RepoShelf
 from src.aurora_orchestrator.repo_watch import RepoWatch
 
@@ -51,6 +51,7 @@ STARTING_DAILY_ANSWERS = 10
 NOTICE_COOLDOWN = timedelta(hours=24)
 RETRY_AFTER = timedelta(hours=1)
 RECENT = timedelta(days=7)
+NOTICE_MEMORY = timedelta(days=NEWS_DAYS + 2)  # outlasts the news, so a closed surprise can't come back
 HISTORY_TURNS = 30
 HISTORY_CHARS = 20000
 OTHER_THREAD_COMMENTS = 12
@@ -232,8 +233,8 @@ class Conversation:
             logger.info("Aurora raised %d concern(s) in their private room", len(new))
 
     def _notices(self, now: datetime) -> tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
-        """Return Aurora's notices that are still open, those raised in the past day, and all of this week's."""
-        notices = [issue for issue in self.room.threads(now - RECENT) if self.room.speaker(issue) == "aurora"]
+        """Return Aurora's notices that are still open, those raised in the past day, and all recent ones."""
+        notices = [issue for issue in self.room.threads(now - NOTICE_MEMORY) if self.room.speaker(issue) == "aurora"]
         still_open = [issue for issue in notices if issue["state"] == "open"]
         today = [issue for issue in notices if now - parse_time(issue["created_at"]) < NOTICE_COOLDOWN]
         return still_open, today, notices

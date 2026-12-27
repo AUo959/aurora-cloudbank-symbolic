@@ -25,9 +25,8 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Literal
 
 from api import env_bootstrap  # noqa: F401
-from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket
 from fastapi.responses import JSONResponse
-from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from src.observability import get_telemetry, get_r2_telemetry
 from src.middleware.body_size import MaxBodySizeMiddleware, _default_max_bytes
@@ -70,8 +69,6 @@ except ImportError:
 # Import centralized security configuration
 from src.middleware.fastapi_security import (
     limiter,
-    security,
-    verify_csrf_token,
     require_csrf_token,
     verify_ws_token,
     validate_ws_tool,
@@ -81,7 +78,8 @@ from src.middleware.fastapi_security import (
 from src.middleware.csrf_middleware import GlobalCsrfMiddleware
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
-from src.security.oauth2 import get_current_active_user, User  # authentication dependency
+from src.security.access import require_admin, require_admin_write, require_write, verify_csrf_header
+from src.security.oauth2 import User
 from src.agents.crew.base_agent import get_all_crew_agents
 
 # Action Guard: fire-and-forget ethics/compliance evaluation on response paths
@@ -1017,13 +1015,6 @@ except Exception as e:
 ga = GeometricAlgebra()
 
 
-# Central CSRF fastapi dependency wrapper so scanner detects protection at decorator level
-def csrf_dependency(token: HTTPAuthorizationCredentials = Depends(security)):
-    """FastAPI dependency enforcing CSRF token validation for state-changing endpoints."""
-    verify_csrf_token(token)
-    return True
-
-
 def parse_multivector(expression: str, blades: dict):
     """Safely parse a multivector expression.
 
@@ -1131,43 +1122,34 @@ class AgentSessionRequest(BaseModel):
         return v
 
 
-# verify_csrf inside
-@app.post("/geometric/vector", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/geometric/vector", dependencies=[Depends(require_write)])
 @limiter.limit("60/minute")  # Computational operation
-def create_vector(req: VectorRequest, request: Request, token: HTTPAuthorizationCredentials = Depends(security)):
-    verify_csrf_token(token)
+def create_vector(req: VectorRequest, request: Request):
     v = ga.blades["e1"] * req.x + ga.blades["e2"] * req.y + ga.blades["e3"] * req.z
 
     return {"vector": str(v)}
 
 
-# verify_csrf inside
-@app.post("/geometric/mult", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/geometric/mult", dependencies=[Depends(require_write)])
 @limiter.limit("60/minute")  # Computational operation
 @validation_handler()
 def geometric_product(
     req: MultivectorRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
-    verify_csrf_token(token)
     a = parse_multivector(req.a, ga.blades)
     b = parse_multivector(req.b, ga.blades)
     result = ga.mult(a, b)
     return {"result": str(result)}
 
 
-# verify_csrf inside
-@app.post("/sonnet4/enable", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/sonnet4/enable", dependencies=[Depends(require_write)])
 @limiter.limit("10/minute")  # State-changing operation
 async def enable_sonnet4(
     req: Sonnet4EnableRequest = None,
-    request: Request = None,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request = None
 ):
     """Enable Claude Sonnet 4 for all clients or specific client"""
-    verify_csrf_token(token)
-
     try:
         if req and req.enable_all:
             results = await enable_sonnet4_globally()
@@ -1451,20 +1433,19 @@ async def get_agent_tools(request: Request):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-# verify_csrf inside
-@app.post("/agent/execute", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/agent/execute", dependencies=[Depends(require_write)])
 @limiter.limit("20/minute")  # AI inference - stricter rate limit per IP
 async def execute_agent_tool(
     req: AgentToolRequest,
     request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    csrf_token: Optional[str] = Header(None, alias="X-CSRF-Token")
 ):
     """
     Execute agent tool with validated parameters and Aurora symbolic anchoring
     Supports all registered tools: symbolic_processing, geometric_algebra, session_management, system_status
     """
     bound_session_id = sanitize_session_id(req.session_id)
-    verify_csrf_token(token, session_id=bound_session_id)
+    verify_csrf_header(csrf_token, session_id=bound_session_id)
 
     try:
         with request_envelope("agent_execute", agent_id="api", store_to_memory=True) as ctx:
@@ -1487,19 +1468,18 @@ async def execute_agent_tool(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-# verify_csrf inside
-@app.post("/agent/session", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/agent/session", dependencies=[Depends(require_write)])
 @limiter.limit("10/minute")  # State-changing operation - session management
 async def manage_agent_session(
     req: AgentSessionRequest,
     request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    csrf_token: Optional[str] = Header(None, alias="X-CSRF-Token")
 ):
     """
     Manage agent session state and context persistence
     Actions: create, update, get, delete
     """
-    verify_csrf_token(token, session_id=sanitize_session_id(req.session_id))
+    verify_csrf_header(csrf_token, session_id=sanitize_session_id(req.session_id))
 
     try:
         result = await chatgpt_agent_integration.execute_tool(
@@ -1676,19 +1656,16 @@ async def get_gemini_agent_tools(request: Request):
         raise HTTPException(status_code=500, detail="Failed to discover Gemini tools")
 
 
-# verify_csrf inside
-@app.post("/agent/gemini/execute", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/agent/gemini/execute", dependencies=[Depends(require_write)])
 @limiter.limit("20/minute")  # AI inference - stricter rate limit per IP
 async def execute_gemini_agent_tool(
     req: AgentToolRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Execute a Gemini agent tool, respecting the Symbolic Sandbox Protocol (SSP).
     A 'dry_run' parameter is used to get an impact report before committing.
     """
-    verify_csrf_token(token)
     if not GEMINI_AGENT_AVAILABLE:
         raise HTTPException(status_code=503, detail="Gemini Agent not available")
 
@@ -1803,13 +1780,11 @@ class HandshakeRequest(BaseModel):
     thread_id: str
 
 
-# verify_csrf inside
-@app.post("/api/thread-bridge/handshake", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/thread-bridge/handshake", dependencies=[Depends(require_write)])
 @limiter.limit("10/minute")
 async def thread_bridge_handshake_endpoint(
     payload: HandshakeRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Initiate handshake sequence with a companion thread
@@ -1817,7 +1792,6 @@ async def thread_bridge_handshake_endpoint(
     Executes the 5-stage handshake: INIT → VERIFY_ANCHOR → LOCK_DRIFT →
     ALIGN_ETHICS → SYNC_COMPLETE
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -1856,20 +1830,17 @@ class ValidateRequest(BaseModel):
     target: str
 
 
-# verify_csrf inside
-@app.post("/api/thread-bridge/validate", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/thread-bridge/validate", dependencies=[Depends(require_write)])
 @limiter.limit("30/minute")
 async def thread_bridge_validate_endpoint(
     payload: ValidateRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Validate continuity between two threads before transfer
 
     Checks anchor alignment, drift levels, and ethics compatibility.
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -1931,13 +1902,11 @@ class TransferRequest(BaseModel):
     context_data: Dict[str, Any]
 
 
-# verify_csrf inside
-@app.post("/api/thread-bridge/transfer", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/thread-bridge/transfer", dependencies=[Depends(require_write)])
 @limiter.limit("10/minute")
 async def thread_bridge_transfer_endpoint(
     payload: TransferRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Transfer context from source thread to target thread
@@ -1945,7 +1914,6 @@ async def thread_bridge_transfer_endpoint(
     Performs full validation, ethics checks, and secure state transfer
     between companion threads.
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2032,13 +2000,11 @@ class RepositoryRegisterRequest(BaseModel):
 # Phase 1: Distributed Node Management (6 endpoints)
 # ------------------------------------------------------------------------
 
-# verify_csrf inside
-@app.post("/api/v2/nodes/register", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/nodes/register", dependencies=[Depends(require_write)])
 @limiter.limit("30/minute")
 async def v2_register_node(
     node_request: NodeRegisterRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Register a new bridge node in the distributed constellation.
@@ -2046,7 +2012,6 @@ async def v2_register_node(
     Requires: hostname, port, region, capacity, version
     Returns: Node metadata with unique node_id
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2082,24 +2047,21 @@ async def v2_register_node(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@app.delete("/api/v2/nodes/{node_id}", dependencies=[Depends(security)])
+@app.delete("/api/v2/nodes/{node_id}")
 @limiter.limit("30/minute")
 async def v2_unregister_node(
     node_id: str,
     request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    current_user: User = Depends(require_write)
 ):
     """
     Unregister a bridge node from the constellation.
 
     Gracefully removes node from registry and load balancing pool.
 
-    SECURITY: CSRF protection via token validation (HIGH-4 remediation)
+    SECURITY: Login, writing role and CSRF token required (HIGH-4 remediation)
     ETHICS: Ethics gate evaluation before node deletion
     """
-    # HIGH-4: Verify CSRF token before node deletion
-    verify_csrf_token(token)
-
     # HIGH-5: Validate node_id parameter to prevent injection
     node_id = validate_identifier(node_id, "node_id")
 
@@ -2112,7 +2074,7 @@ async def v2_unregister_node(
     # Ethics Gate: Evaluate node deletion action
     if ETHICS_GATE_AVAILABLE and ethics_gate:
         try:
-            from src.aurora.ethics import EthicsViolation
+            from src.aurora.ethics import EthicsGateViolation
 
             action = {
                 "type": "delete_node",
@@ -2122,7 +2084,7 @@ async def v2_unregister_node(
             }
 
             context = {
-                "agent_id": "api_user",
+                "agent_id": current_user.username,
                 "route": f"/api/v2/nodes/{node_id}",
                 "source": "api_endpoint",
                 "method": "DELETE"
@@ -2161,7 +2123,10 @@ async def v2_unregister_node(
                 }
             )
 
-        except EthicsViolation as e:
+        except HTTPException:
+            # The refusal above must reach the caller, not the catch-all below
+            raise
+        except EthicsGateViolation as e:
             # Block on ethics violation
             logger.warning(
                 "Ethics violation on node deletion: %s",
@@ -2309,16 +2274,14 @@ async def v2_get_cluster_health(request: Request):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-# verify_csrf inside
-@app.post("/api/v2/consensus/elect", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/consensus/elect", dependencies=[Depends(require_write)])
 @limiter.limit("10/minute")
-async def v2_trigger_election(request: Request, token: HTTPAuthorizationCredentials = Depends(security)):
+async def v2_trigger_election(request: Request):
     """
     Trigger a Raft consensus leader election.
 
     WARNING: Use only for testing or emergency recovery.
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2336,20 +2299,17 @@ async def v2_trigger_election(request: Request, token: HTTPAuthorizationCredenti
 # Phase 2: Cross-Repository Sync (4 endpoints)
 # ------------------------------------------------------------------------
 
-# verify_csrf inside
-@app.post("/api/v2/repos/register", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/repos/register", dependencies=[Depends(require_write)])
 @limiter.limit("20/minute")
 async def v2_register_repository(
     payload: RepositoryRegisterRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Register a Git repository for cross-repo synchronization.
 
     Enables anchor propagation and thread continuity across repos.
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2370,7 +2330,7 @@ async def v2_register_repository(
                 "repo_id": repo_info.repo_id,
                 "repo_path": repo_info.repo_path,
                 "branch": repo_info.branch,
-                "status": repo_info.status.value,
+                "status": repo_info.sync_status.value,
                 "last_sync": repo_info.last_sync.isoformat() if repo_info.last_sync else None
             },
             "context_tag": "v2_repo_registered"
@@ -2379,14 +2339,12 @@ async def v2_register_repository(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-# verify_csrf inside
-@app.post("/api/v2/repos/{repo_id}/sync", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/repos/{repo_id}/sync", dependencies=[Depends(require_write)])
 @limiter.limit("10/minute")
 async def v2_sync_repository(
     repo_id: str,
     direction: str = "bidirectional",
-    request: Request = None,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request = None
 ):
     """
     Synchronize a registered repository.
@@ -2394,7 +2352,6 @@ async def v2_sync_repository(
     Pulls latest changes and pushes local anchors.
     Direction: push, pull, or bidirectional
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2426,22 +2383,19 @@ async def v2_sync_repository(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-# verify_csrf inside
-@app.post("/api/v2/bridges/cross-repo", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/bridges/cross-repo", dependencies=[Depends(require_write)])
 @limiter.limit("10/minute")
 async def v2_create_cross_repo_bridge(
     source_repo: str,
     target_repo: str,
     thread_id: str,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Create a cross-repository bridge for thread continuity.
 
     Initiates 7-stage handshake between repositories.
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2473,20 +2427,17 @@ async def v2_create_cross_repo_bridge(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-# verify_csrf inside
-@app.post("/api/v2/bridges/{bridge_id}/handshake", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/bridges/{bridge_id}/handshake", dependencies=[Depends(require_write)])
 @limiter.limit("10/minute")
 async def v2_execute_cross_repo_handshake(
     bridge_id: str,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Execute 7-stage cross-repository handshake.
 
     Completes thread transfer between repositories with full validation.
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2513,20 +2464,17 @@ async def v2_execute_cross_repo_handshake(
 # Phase 3: Drift Prediction (5 endpoints)
 # ------------------------------------------------------------------------
 
-# verify_csrf inside
-@app.post("/api/v2/drift/predict", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/drift/predict", dependencies=[Depends(require_write)])
 @limiter.limit("30/minute")
 async def v2_predict_drift(
     drift_request: DriftPredictionRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Predict future drift based on current features.
 
     Uses LSTM model with 11-feature input for 24-hour prediction.
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2601,20 +2549,17 @@ async def v2_analyze_patterns(request: Request):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-# verify_csrf inside
-@app.post("/api/v2/drift/observe", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/drift/observe", dependencies=[Depends(require_write)])
 @limiter.limit("60/minute")
 async def v2_record_observation(
     drift: float,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Record a drift observation for pattern analysis.
 
     Adds data point to historical drift tracking.
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2663,22 +2608,19 @@ async def v2_get_prediction_accuracy(request: Request):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-# verify_csrf inside
-@app.post("/api/v2/corrections/apply", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/corrections/apply", dependencies=[Depends(require_write)])
 @limiter.limit("10/minute")
 async def v2_apply_correction(
     thread_id: str,
     predicted_drift: float,
     current_drift: float,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Apply auto-correction actions based on drift prediction.
 
     Evaluates correction strategies and executes if drift exceeds threshold.
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2717,13 +2659,11 @@ async def v2_apply_correction(
 # Phase 4: Layer Management (6 endpoints)
 # ------------------------------------------------------------------------
 
-# verify_csrf inside
-@app.post("/api/v2/layers/bridge", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/layers/bridge", dependencies=[Depends(require_write)])
 @limiter.limit("20/minute")
 async def v2_create_layer_bridge(
     layer_request: LayerBridgeRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Create a multi-layer bridge (L1/L2/L3).
@@ -2732,7 +2672,6 @@ async def v2_create_layer_bridge(
     L2: Repo-to-repo (7 stages, 0.1% max drift)
     L3: Cluster-to-cluster (9 stages, 0.5% max drift, PKI required)
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2779,20 +2718,17 @@ async def v2_create_layer_bridge(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-# verify_csrf inside
-@app.post("/api/v2/layers/{bridge_id}/handshake", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/layers/{bridge_id}/handshake", dependencies=[Depends(require_write)])
 @limiter.limit("10/minute")
 async def v2_execute_layered_handshake(
     bridge_id: str,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Execute layer-specific handshake protocol.
 
     Completes all stages for the bridge's layer with proper validation.
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2815,21 +2751,18 @@ async def v2_execute_layered_handshake(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-# verify_csrf inside
-@app.post("/api/v2/layers/validate", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/layers/validate", dependencies=[Depends(require_write)])
 @limiter.limit("30/minute")
 async def v2_validate_hierarchy(
     thread_id: str,
     strict_mode: bool = False,
-    request: Request = None,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request = None
 ):
     """
     Validate multi-layer hierarchy for a thread.
 
     Checks: layer completion, drift tolerance, PKI (L3), dependencies
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -2944,20 +2877,17 @@ async def v2_get_layer_statistics(request: Request):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-# verify_csrf inside
-@app.post("/api/v2/layers/cascade-validate", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/api/v2/layers/cascade-validate", dependencies=[Depends(require_write)])
 @limiter.limit("20/minute")
 async def v2_cascade_validate(
     thread_id: str,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Perform cascading validation across all layers for a thread.
 
     Validates L1 → L2 → L3 dependencies and cross-layer consistency.
     """
-    verify_csrf_token(token)
     if not THREAD_BRIDGE_V2_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -3084,7 +3014,6 @@ class PatchWeaverRequest(BaseModel):
                     ]
                 },
                 "context": {
-                    "agent_id": "admin_user",
                     "context_tag": "config_update",
                     "reason": "Update production configuration"
                 }
@@ -3093,17 +3022,17 @@ class PatchWeaverRequest(BaseModel):
     )
 
 
-@app.post("/admin/patchweaver/apply", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/admin/patchweaver/apply")
 @limiter.limit("5/minute")  # Strict rate limiting for admin operations
 async def apply_patchweaver_patch(
     req: PatchWeaverRequest,
     request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    current_user: User = Depends(require_admin_write)
 ):
     """
     Apply a state patch with ethics validation and DLP tracking.
 
-    **Admin-only endpoint** - Requires authentication, CSRF token, and strict rate limiting.
+    **Admin-only endpoint** - Requires a login with the admin role and an `X-CSRF-Token` header.
 
     Patch format:
     - `set`: Dictionary of path/value pairs to set (creates nested structures)
@@ -3119,14 +3048,14 @@ async def apply_patchweaver_patch(
     - `modified_paths`: List of paths that were modified
     - `timestamp`: ISO timestamp of operation
 
+    The audit record names the logged-in user; an `agent_id` in `context` is ignored.
+
     Security:
     - All patches validated by ethics gate
     - Full DLP audit trail with anchors (T1/SRB, EOS_SEED_ORION, Picard_Delta_3)
     - CSRF protection required
     - Strict rate limiting (5 requests/minute)
     """
-    verify_csrf_token(token)
-
     if not PATCHWEAVER_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -3134,14 +3063,13 @@ async def apply_patchweaver_patch(
         )
 
     try:
-        # Ensure agent_id is in context for ethics validation
-        if "agent_id" not in req.context:
-            req.context["agent_id"] = "api_user"
+        # The audit trail names the logged-in user, never a name the caller typed
+        context = {**req.context, "agent_id": current_user.username}
 
         # Apply patch via PatchWeaver
         result = _patchweaver.apply_patch(
             patch=req.patch,
-            context=req.context
+            context=context
         )
 
         # Return result as JSON
@@ -3158,17 +3086,16 @@ async def apply_patchweaver_patch(
         )
 
 
-@app.get("/admin/patchweaver/history", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.get("/admin/patchweaver/history", dependencies=[Depends(require_admin)])
 @limiter.limit("10/minute")
 async def get_patchweaver_history(
     request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security),
     limit: Optional[int] = 20
 ):
     """
     Get history of PatchWeaver operations.
 
-    **Admin-only endpoint** - Returns recent patch operations with full DLP metadata.
+    **Admin-only endpoint** - Requires a login with the admin role. Returns recent patch operations with full DLP metadata.
 
     Query parameters:
     - `limit`: Maximum number of operations to return (default: 20)
@@ -3180,8 +3107,6 @@ async def get_patchweaver_history(
     - Hashes before/after
     - Timestamps
     """
-    verify_csrf_token(token)
-
     if not PATCHWEAVER_AVAILABLE:
         raise HTTPException(
             status_code=503,
@@ -3209,11 +3134,10 @@ async def get_patchweaver_history(
         )
 
 
-@app.post("/admin/patchweaver/verify", dependencies=[Depends(security), Depends(verify_csrf_token)])
+@app.post("/admin/patchweaver/verify", dependencies=[Depends(require_admin_write)])
 @limiter.limit("20/minute")
 async def verify_patchweaver_state(
     request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security),
     expected_hash: str = None
 ):
     """
@@ -3229,8 +3153,6 @@ async def verify_patchweaver_state(
     - `current_hash`: Current state hash
     - `expected_hash`: Hash that was checked
     """
-    verify_csrf_token(token)
-
     if not PATCHWEAVER_AVAILABLE:
         raise HTTPException(
             status_code=503,

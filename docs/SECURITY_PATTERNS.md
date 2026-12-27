@@ -7,7 +7,7 @@ This document outlines security patterns and best practices for Aurora CloudBank
 Aurora CloudBank uses a defense-in-depth security approach with multiple layers of protection:
 
 1. **Rate Limiting** - Prevents abuse and DDoS attacks
-2. **CSRF Protection** - HTTPBearer token validation
+2. **Login and CSRF Protection** - Access token plus an `X-CSRF-Token` header
 3. **CORS Configuration** - Controlled cross-origin access
 4. **Secure Comparison** - Timing-attack resistant string comparison
 
@@ -42,24 +42,24 @@ async def my_endpoint():
     ...
 ```
 
-### 2. CSRF Token Protection
+### 2. Routes That Change State
 
-All POST endpoints should validate CSRF tokens using the `security` dependency:
+Depend on `require_write`. It checks the access token (401 without a valid one), the `X-CSRF-Token`
+header and the role (403 without the token, or for an observer), and returns the user:
 
 ```python
 from fastapi import Depends
-from fastapi.security import HTTPAuthorizationCredentials
-from src.middleware.fastapi_security import security
+from src.security.access import require_write
+from src.security.oauth2 import User
 
 @app.post("/api/endpoint")
-async def my_endpoint(token: HTTPAuthorizationCredentials = Depends(security)):
-    # CSRF Token validation
-    if not token or len(token.credentials) < 10:
-        raise HTTPException(status_code=403, detail='Invalid CSRF token')
-    
-    # Your endpoint logic here
+async def my_endpoint(user: User = Depends(require_write)):
     ...
 ```
+
+Use `require_admin_write` when only administrators may call the route, and `require_admin` for
+administrator reads. A CSRF token is not a login: `/api/csrf-token` gives one to any caller. Do not use
+`Depends(verify_csrf_token)`, because FastAPI then expects the token inside the JSON body.
 
 ### 3. CORS Configuration
 
@@ -114,7 +114,7 @@ async def protected_endpoint(user: User = Depends(get_current_active_user)):
 When adding new API endpoints, ensure:
 
 - [ ] Rate limiting is applied if endpoint is resource-intensive
-- [ ] POST/PUT/DELETE endpoints validate CSRF tokens
+- [ ] POST/PUT/DELETE endpoints depend on `require_write` or `require_admin_write`
 - [ ] Sensitive operations use `secure_compare()` for token validation
 - [ ] Authentication is enforced where required
 - [ ] Error messages don't leak sensitive information
@@ -141,8 +141,8 @@ When adding new API endpoints, ensure:
                │
                ▼
 ┌─────────────────────────────────────────────┐
-│      CSRF Token Validation                   │
-│      (HTTPBearer security)                   │
+│      Login, Role and CSRF Token              │
+│      (require_write)                         │
 └──────────────┬──────────────────────────────┘
                │
                ▼
@@ -182,17 +182,14 @@ Test security middleware with existing test patterns:
 import pytest
 from fastapi.testclient import TestClient
 
-def test_csrf_protection():
+def test_login_required():
     client = TestClient(app)
-    # Should fail without token
-    response = client.post("/api/endpoint")
-    assert response.status_code == 403
-    
-    # Should succeed with valid token
-    response = client.post(
-        "/api/endpoint",
-        headers={"Authorization": "Bearer valid_token_123456"}
-    )
+    csrf = {"X-CSRF-Token": generate_csrf_token("test-session")}
+    # A CSRF token alone is not a login
+    assert client.post("/api/endpoint", headers=csrf).status_code == 401
+
+    token = OAuth2Handler.create_access_token({"sub": "tester", "role": "relay_operator"})
+    response = client.post("/api/endpoint", headers={**csrf, "Authorization": f"Bearer {token}"})
     assert response.status_code == 200
 ```
 
@@ -257,16 +254,20 @@ app.add_middleware(
 setup_cors_middleware(app)  # Uses sensible defaults
 ```
 
-### Step 3: No Changes Needed for Endpoints
+### Step 3: Replace the Token Check in Endpoints
 
-Endpoint definitions remain the same:
+**Before:**
 ```python
 @app.post("/api/endpoint")
 async def my_endpoint(token: HTTPAuthorizationCredentials = Depends(security)):
-    # CSRF Token validation
-    if not token or len(token.credentials) < 10:
-        raise HTTPException(status_code=403, detail='Invalid CSRF token')
-    # ... rest of endpoint logic
+    verify_csrf_token(token)
+```
+
+**After:**
+```python
+@app.post("/api/endpoint")
+async def my_endpoint(user: User = Depends(require_write)):
+    ...
 ```
 
 ### Step 4: Remove Duplicate Definitions

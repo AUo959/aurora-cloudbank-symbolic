@@ -103,6 +103,8 @@ class GUMASEthicsClient:
             # Lazy import to avoid circular dependencies
             import httpx
 
+            from src.middleware.fastapi_security import generate_csrf_token
+
             # Construct request payload
             agent_id = context.get("agent_id", "system") if context else "system"
             action_type = action.get("type", "unknown_action")
@@ -120,7 +122,8 @@ class GUMASEthicsClient:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 response = await client.post(
                     f"{self.base_url}/gumas/evaluate",
-                    json=request_payload
+                    json=request_payload,
+                    headers={"X-CSRF-Token": generate_csrf_token("ethics-gate")}
                 )
                 response.raise_for_status()
                 return response.json()

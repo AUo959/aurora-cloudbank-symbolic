@@ -1,13 +1,15 @@
 """
 Thread Transfer Bridge v2 - API Endpoint Testing
 
-Manual testing script for all 21 v2 endpoints.
+Manual testing script for all 21 v2 endpoints. Set AURORA_ACCESS_TOKEN to a token from
+POST /api/auth/token, for a user whose role is above observer.
 
 Thread: T1→BRIDGE_V2→API_TESTING
 DLP: context_tag=bridge_v2_api_manual_test
 Anchor: EOS_SEED_ORION_v2
 """
 import asyncio
+import os
 import httpx
 import pytest
 
@@ -84,7 +86,9 @@ async def main():
         print(f"{Colors.YELLOW}💡 Start server with: python aurora_api.py{Colors.END}")
         return
     
-    async with httpx.AsyncClient(base_url=BASE_URL, timeout=TIMEOUT) as client:
+    headers = {"Authorization": f"Bearer {os.getenv('AURORA_ACCESS_TOKEN', '')}"}
+    async with httpx.AsyncClient(base_url=BASE_URL, timeout=TIMEOUT, headers=headers) as client:
+        client.headers["X-CSRF-Token"] = (await client.get("/api/csrf-token")).json()["csrf_token"]
         results = {"passed": 0, "failed": 0, "skipped": 0}
         
         # ================================================================

@@ -36,6 +36,8 @@ DLP Protocol:
 """
 
 import argparse
+import functools
+import json
 import logging
 import os
 import sys
@@ -61,17 +63,29 @@ from fastapi.staticfiles import StaticFiles
 from modules.data_guardian.log_sanitizer import install_log_sanitizer
 from src.integrations.chatgpt_agent_mode import AURORA_CUSTOM_GPT, auroraCustomGptBridge
 from src.mesh.models import MeshMessageRequest
+from src.mesh.pat.api import LOGIN_RESPONSES, Writer, mount_pat
+from src.mesh.pat.models import PatError
+from src.mesh.pat.service import PatService
+from src.mesh.pat.store import PatStore
 from src.mesh.runtime import MeshRuntime
 from src.mesh.terminals import PersonnelAttentionTagError
 from src.middleware.fastapi_security import (
+    limiter,
     sanitize_session_id,
     security,
     verify_csrf_token,
 )
+from src.security.access import require_write
+from src.security.auth_routes import router as auth_router
+from src.security.oauth2 import User, get_current_active_user, get_current_user
+from src.security.roles import Role
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from starlette.middleware.cors import CORSMiddleware
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+LoggedIn = Annotated[User, Depends(get_current_active_user)]
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 INTERNAL_SERVER_ERROR = "Internal server error"
 
@@ -129,14 +143,28 @@ class _MeshBackedL2Bridge:
         return {"success": True, "agent_id": agent["agent_id"], "status": "disconnected"}
 
 
-l2_bridge = _MeshBackedL2Bridge(PROJECT_ROOT)
+mesh_bridge = _MeshBackedL2Bridge(PROJECT_ROOT)
+l2_bridge = mesh_bridge
 
 
-def _register_mesh_page_routes(
-    mesh_app: FastAPI,
-    project_root: Path,
-    mesh_runtime: MeshRuntime,
-) -> None:
+def _may_see_channel(user: User, channel_id: str) -> bool:
+    """Private lines are for an administrator. Everyone else sees group channels."""
+    return user.role == Role.ADMIN or channel_id.startswith("#")
+
+
+async def _socket_login(message: str) -> User | None:
+    """Return the user a socket's login message proves, or None."""
+    try:
+        payload = json.loads(message)
+        user = await get_current_user(str(payload["login"]))
+    except (json.JSONDecodeError, KeyError, TypeError, HTTPException):
+        return None
+    return None if user.disabled else user
+
+
+def _register_mesh_home_routes(mesh_app: FastAPI, project_root: Path, mesh_runtime: MeshRuntime) -> None:
+    """Add the home page and health check, which the full server defines for itself."""
+
     @mesh_app.get("/", response_class=HTMLResponse)
     async def mesh_dashboard() -> HTMLResponse:
         dashboard_path = project_root / "src" / "dashboard" / "agent_constellation.html"
@@ -145,25 +173,6 @@ def _register_mesh_page_routes(
             content = content.replace("</body>", "<!-- /api/mesh/status --></body>")
         return HTMLResponse(content)
 
-    @mesh_app.get("/chamber", response_class=HTMLResponse)
-    async def collaboration_chamber() -> HTMLResponse:
-        chamber_path = project_root / "src" / "interfaces" / "aurora_collaboration_chamber.html"
-        return HTMLResponse(chamber_path.read_text(encoding="utf-8"))
-
-    @mesh_app.websocket("/ws/mesh")
-    async def mesh_socket(websocket: WebSocket) -> None:
-        await mesh_runtime.websocket_hub.connect(websocket)
-        try:
-            await websocket.send_json({"payload": {"phase": "socket_connected"}})
-            while True:
-                message = await websocket.receive_text()
-                if message == "ping":
-                    await websocket.send_json({"payload": {"phase": "pong"}})
-        except WebSocketDisconnect:
-            await mesh_runtime.websocket_hub.disconnect(websocket)
-
-
-def _register_mesh_runtime_routes(mesh_app: FastAPI, mesh_runtime: MeshRuntime) -> None:
     @mesh_app.get("/health")
     async def mesh_health() -> Dict[str, Any]:
         status = mesh_runtime.get_status()
@@ -173,21 +182,79 @@ def _register_mesh_runtime_routes(mesh_app: FastAPI, mesh_runtime: MeshRuntime) 
             "total_agents": status["total_agents"],
         }
 
+
+def _register_mesh_page_routes(
+    mesh_app: FastAPI,
+    project_root: Path,
+    mesh_runtime: MeshRuntime,
+) -> None:
+    @mesh_app.get("/chamber", response_class=HTMLResponse)
+    async def collaboration_chamber() -> HTMLResponse:
+        chamber_path = project_root / "src" / "interfaces" / "aurora_collaboration_chamber.html"
+        return HTMLResponse(chamber_path.read_text(encoding="utf-8"))
+
+    @mesh_app.websocket("/ws/mesh")
+    async def mesh_socket(websocket: WebSocket) -> None:
+        """Answer pings for anyone, and send events only after {"login": "<access token>"}."""
+        await websocket.accept()
+        try:
+            await websocket.send_json({"payload": {"phase": "socket_connected"}})
+            while True:
+                message = await websocket.receive_text()
+                if message == "ping":
+                    await websocket.send_json({"payload": {"phase": "pong"}})
+                    continue
+                user = await _socket_login(message)
+                if user is None:
+                    await websocket.close(code=1008, reason="Login required")
+                    return
+                mesh_runtime.websocket_hub.add(websocket, functools.partial(_may_see_channel, user))
+                await websocket.send_json({"payload": {"phase": "logged_in"}})
+        except WebSocketDisconnect:
+            logger.debug("Mesh socket closed by the client")
+        finally:
+            await mesh_runtime.websocket_hub.disconnect(websocket)
+
+
+def _register_mesh_runtime_routes(mesh_app: FastAPI, mesh_runtime: MeshRuntime) -> None:
     @mesh_app.get("/api/mesh/status")
     async def mesh_status() -> Dict[str, Any]:
         return mesh_runtime.get_status()
 
-    @mesh_app.post("/api/mesh/messages")
-    async def mesh_send_message(request_data: Dict[str, Any]) -> Dict[str, Any]:
-        return await mesh_runtime.send_message(MeshMessageRequest.from_dict(request_data))
+    @mesh_app.post(
+        "/api/mesh/messages",
+        responses={
+            **LOGIN_RESPONSES,
+            404: {"description": "No agent or channel answers to that name"},
+            422: {"description": "Missing content"},
+            423: {"description": "The emergency cutoff is engaged"},
+        },
+    )
+    async def mesh_send_message(request_data: Dict[str, Any], terminal: Writer) -> Dict[str, Any]:
+        """Send from the logged-in terminal. A sender named in the body is ignored."""
+        if not str(request_data.get("content") or "").strip():
+            raise HTTPException(status_code=422, detail="Missing content")
+        message = MeshMessageRequest.from_dict(request_data)
+        message.sender_id = "pilot" if terminal.is_ground else str(terminal.agent_id)
+        message.sender_name = terminal.display_name
+        try:
+            return await mesh_runtime.send_message(message)
+        except (PatError, PersonnelAttentionTagError):
+            raise
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    @mesh_app.get("/api/mesh/channels/{channel_id}/history")
-    async def mesh_channel_history(channel_id: str, limit: int = 100) -> Dict[str, Any]:
+    @mesh_app.get("/api/mesh/channels/{channel_id}/history", responses=LOGIN_RESPONSES)
+    async def mesh_channel_history(channel_id: str, user: LoggedIn, limit: int = 100) -> Dict[str, Any]:
+        if not _may_see_channel(user, channel_id):
+            raise HTTPException(status_code=403, detail="Private lines are not open to this login")
         return mesh_runtime.get_channel_history(channel_id=channel_id, limit=limit)
 
-    @mesh_app.get("/api/mesh/events")
-    async def mesh_events(after: int = 0, limit: int = 100) -> Dict[str, Any]:
-        return mesh_runtime.get_events_after(after=after, limit=limit)
+    @mesh_app.get("/api/mesh/events", responses=LOGIN_RESPONSES)
+    async def mesh_events(user: LoggedIn, after: int = 0, limit: int = 100) -> Dict[str, Any]:
+        page = mesh_runtime.get_events_after(after=after, limit=limit)
+        events = [event for event in page["events"] if _may_see_channel(user, event["channel_id"])]
+        return {**page, "events": events}
 
 
 def _register_mesh_agent_routes(mesh_app: FastAPI, mesh_runtime: MeshRuntime) -> None:
@@ -218,7 +285,9 @@ def _register_mesh_agent_routes(mesh_app: FastAPI, mesh_runtime: MeshRuntime) ->
 
     @mesh_app.post(
         "/api/mesh/agents/{agent_id}/activate",
+        dependencies=[Depends(require_write)],
         responses={
+            **LOGIN_RESPONSES,
             400: {"description": "Activation phrase missing"},
             404: {"description": "Agent not found"},
             **INTERNAL_ERROR_RESPONSE,
@@ -273,12 +342,23 @@ def _register_mesh_terminal_routes(mesh_app: FastAPI, mesh_runtime: MeshRuntime)
 
 
 def _register_mesh_bridge_routes(mesh_app: FastAPI, mesh_runtime: MeshRuntime) -> None:
-    @mesh_app.post("/api/bridge/gpt/connect/{agent_id}")
+    @mesh_app.post(
+        "/api/bridge/gpt/connect/{agent_id}",
+        dependencies=[Depends(require_write)],
+        responses={
+            **LOGIN_RESPONSES,
+            400: {"description": "Activation phrase missing"},
+            404: {"description": "Agent not found"},
+        },
+    )
     async def mesh_bridge_connect(agent_id: str, request_data: Dict[str, Any]) -> Dict[str, Any]:
         activation_phrase = request_data.get("activationPhrase")
         if not activation_phrase:
             raise HTTPException(status_code=400, detail="Missing activation phrase")
-        agent = mesh_runtime.activate_agent(agent_id)
+        try:
+            agent = mesh_runtime.activate_agent(agent_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=f"Agent '{agent_id}' not found") from exc
         return {"status": "connected", "agent_id": agent["agent_id"]}
 
     @mesh_app.get("/api/bridge/constellation/status")
@@ -291,7 +371,26 @@ def _register_mesh_bridge_routes(mesh_app: FastAPI, mesh_runtime: MeshRuntime) -
         }
 
 
+def _register_mesh_surface(mesh_app: FastAPI, project_root: Path, mesh_runtime: MeshRuntime) -> None:
+    """Add the mesh, its login and the Personal Access Terminals to an app."""
+    mesh_app.state.mesh_runtime = mesh_runtime
+    mesh_app.state.limiter = limiter
+    mesh_app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    mesh_app.include_router(auth_router)
+    _register_mesh_page_routes(mesh_app, project_root, mesh_runtime)
+    _register_mesh_runtime_routes(mesh_app, mesh_runtime)
+    _register_mesh_agent_routes(mesh_app, mesh_runtime)
+    _register_mesh_terminal_routes(mesh_app, mesh_runtime)
+    pat_service = PatService(
+        mesh_runtime,
+        PatStore(mesh_runtime.runtime_root / "pat.db"),
+        mesh_runtime.terminal_dir / "pilot_terminal.v1.json",
+    )
+    mount_pat(mesh_app, pat_service, project_root / "src" / "interfaces")
+
+
 def create_app(project_root: Path | None = None) -> FastAPI:
+    """Build the mesh server alone, on its own project root."""
     project_root = project_root or PROJECT_ROOT
     mesh_runtime = MeshRuntime(project_root)
     mesh_app = FastAPI(
@@ -299,11 +398,8 @@ def create_app(project_root: Path | None = None) -> FastAPI:
         description="Mesh router compatibility surface for Aurora tests",
         version="1.0.0",
     )
-    mesh_app.state.mesh_runtime = mesh_runtime
-    _register_mesh_page_routes(mesh_app, project_root, mesh_runtime)
-    _register_mesh_runtime_routes(mesh_app, mesh_runtime)
-    _register_mesh_agent_routes(mesh_app, mesh_runtime)
-    _register_mesh_terminal_routes(mesh_app, mesh_runtime)
+    _register_mesh_home_routes(mesh_app, project_root, mesh_runtime)
+    _register_mesh_surface(mesh_app, project_root, mesh_runtime)
     _register_mesh_bridge_routes(mesh_app, mesh_runtime)
     return mesh_app
 
@@ -412,6 +508,9 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+# The launcher serves this app, so the mesh, the chamber and the terminals must be on it as well as on create_app().
+_register_mesh_surface(app, PROJECT_ROOT, mesh_bridge.runtime)
 
 # Add CORS middleware
 # SECURITY FIX: Use specific origins instead of wildcard when credentials are enabled
@@ -849,9 +948,9 @@ def main():
     logger.info("API Docs: http://%s:%s/api/docs", args.host, args.port)
     logger.info("Health: http://%s:%s/health", args.host, args.port)
     logger.info("=" * 60)
-    uvicorn.run(
-        "l2_integration_server:app", host=args.host, port=args.port, reload=args.reload, log_level=args.log_level
-    )
+    # Reloading needs an import string. Otherwise pass the app itself, so its databases are opened once.
+    target = "src.servers.l2_integration_server:app" if args.reload else app
+    uvicorn.run(target, host=args.host, port=args.port, reload=args.reload, log_level=args.log_level)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Personal Access Terminals (`/pat` and `/api/pat` on the mesh server): availability,
+  mesh composer syntax, hails, group chat with targeted pings, a prioritised digest,
+  delivery receipts, arbitration stillness, an emergency cutoff, terminal design
+  settings and thread preview. See `docs/modules/pat.md`.
 - OPAL2 `.opaltool` spec 0.2 (issue #1304 Phase 3): publisher identity and
   Ed25519 package signatures, a host trust store with key revocation, a pinned
   dependency lock and CycloneDX SBOM, and a fail-closed activation gate.
@@ -22,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `scripts/mesh-runtime-launch.sh` stopped on an import error, and the app it launches had
+  no `/api/mesh`, `/chamber` or `/ws/mesh` routes. It now starts and serves them.
+- The mesh server's message, activation, history and event routes need a login. The login
+  sets the sender, private lines are visible to administrators only, and the chamber page
+  no longer inserts message text as HTML.
 - The state-changing routes under `/geometric`, `/agent`, `/api/thread-bridge` and
   `/api/v2`, plus `/sonnet4/enable`, now need a login with a role above observer
   and an `X-CSRF-Token` header. `/admin/patchweaver` needs the admin role, and its

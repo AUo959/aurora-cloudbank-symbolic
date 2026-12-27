@@ -1,0 +1,17 @@
+{
+  "schema_version": "pilot_terminal.v1",
+  "source_posture": "design_overlay_not_canon_promotion",
+  "terminal_id": "pat_pilot_001",
+  "terminal_namespace": "ground.pilot.term",
+  "owner_display_name": "Pilot",
+  "role_ref": "ORION.ROLE.PILOT",
+  "segment": "ground",
+  "channels": ["#crew_lounge"],
+  "aliases": ["PAT-PILOT-001", "Pilot", "Captain"],
+  "legacy_aliases": ["Captain"],
+  "authority_note": "Earth-side interface role. It holds no station command seat, and an alias or sender label grants nothing.",
+  "source_pointers": [
+    "CanonRec:canon/L1/station/PILOT_ROLE_DEFINITION.md",
+    "simulation/ORION_STATION_ENHANCEMENT_PROPOSAL.md"
+  ]
+}

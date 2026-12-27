@@ -83,7 +83,9 @@ def test_reconciled_mesh_qgia_pat_and_consent_contracts() -> None:
     pat = entries["pat_terminal_overlay"]
     assert pat["status"] == "active-standalone"
     assert "/api/mesh/terminals" in pat["mount_path"]
-    assert "Read-only Personal Access Terminal" in pat["notes"]
+    assert "/api/pat" in pat["mount_path"]
+    assert "the login decides which terminal speaks" in pat["notes"]
+    assert "not simulation containment" in pat["notes"]
 
     rd_notes = entries["rd_pipeline"]["notes"]
     assert "implemented at /rd/consent" in rd_notes

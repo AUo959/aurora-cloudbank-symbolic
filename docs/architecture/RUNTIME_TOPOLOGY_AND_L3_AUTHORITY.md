@@ -82,6 +82,12 @@ The implemented Python mesh runtime V1 surface currently confirmed by
 - `GET /ws/mesh` by native WebSocket
 - `GET /chamber`
 - `GET /`
+- `/api/pat/*` and `GET /pat` for [Personal Access Terminals](../modules/pat.md)
+
+Until 2026-12-27 only `create_app()` carried these routes, while the launcher
+served a different app without them, and the launcher itself stopped on an import
+error. Both apps now share one mesh runtime. Message, event, history and
+activation routes need a login, and `/ws/mesh` sends events only after one.
 
 The `/api/mesh/agents` routes are canonical runtime authority. They are
 implemented by `create_app()` in `src/servers/l2_integration_server.py`, were

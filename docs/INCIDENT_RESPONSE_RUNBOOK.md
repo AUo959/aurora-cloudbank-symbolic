@@ -92,14 +92,25 @@ approver, command used, and resulting receipt in the incident log.
 
 [`05_PAT_CommandSheet.md`](../QGIA_Integration/05_PAT_CommandSheet.md) is a QGIA
 operator reference, not a command transport. The current sheet does not define
-an executable emergency-cutoff command. Separately, the Personal Access
-Terminal mesh overlay is read-only and does not implement emergency cutoff,
-audio hailing, or group chat. Do not report a PAT cutoff as successful.
+an executable emergency-cutoff command.
 
-When a cutoff is required, declare the PAT path unavailable, use the contact
-methods and P0 isolation/rollback procedures in this runbook, and record the
-missing capability as an incident follow-up. Preserve the distinction between
-the QGIA PAT sheet, Personal Access Terminals, and Personnel Attention Tags.
+Separately, the mesh server (`src/servers/l2_integration_server.py`) has an
+emergency cutoff for Personal Access Terminals. It needs an administrator login:
+
+1. Open `/pat` and press **Emergency cutoff**, or send
+   `POST /api/pat/control/cutoff` with `{"reason": "..."}`.
+2. Confirm it took effect: `GET /api/pat/health` shows a non-null `cutoff`, and a
+   send on `/api/pat/messages` or `/api/mesh/messages` answers 423.
+3. To resume, press **Release cutoff** or send
+   `POST /api/pat/control/cutoff/release` with a reason. Messages queued before
+   the cutoff are then delivered.
+
+The cutoff stops mesh messages on that one server and survives a restart. It does
+not stop the main API, other services, or a simulation, and it is not L3
+containment. If the check in step 2 fails, treat the PAT path as unavailable and
+use the contact methods and P0 isolation/rollback procedures in this runbook.
+Preserve the distinction between the QGIA PAT sheet, Personal Access Terminals,
+and Personnel Attention Tags.
 
 ### GUMAS violation routing
 

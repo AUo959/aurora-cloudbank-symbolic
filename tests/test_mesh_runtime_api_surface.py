@@ -18,6 +18,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.servers.l2_integration_server import create_app  # noqa: E402
+from tests._mesh_login import pilot_headers  # noqa: E402
 
 try:
     from fastapi.testclient import TestClient
@@ -61,7 +62,7 @@ def test_mesh_runtime_api_surface(tmp_path: Path) -> None:
     checks = unittest.TestCase()
 
     project_root = copy_mesh_project(tmp_path)
-    client = TestClient(create_app(project_root))
+    client = TestClient(create_app(project_root), headers=pilot_headers())
 
     chamber_html = client.get("/chamber")
     checks.assertEqual(chamber_html.status_code, 200)
@@ -120,7 +121,7 @@ def test_mesh_runtime_api_message_routing(tmp_path: Path) -> None:
     checks = unittest.TestCase()
 
     project_root = copy_mesh_project(tmp_path)
-    client = TestClient(create_app(project_root))
+    client = TestClient(create_app(project_root), headers=pilot_headers())
 
     send = client.post(
         "/api/mesh/messages",

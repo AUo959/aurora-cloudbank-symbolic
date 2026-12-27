@@ -34,4 +34,6 @@ load_env_file "$REPO_ROOT/.env"
 load_env_file "$REPO_ROOT/.env.mesh"
 export PYTHONUNBUFFERED=1
 
-exec "$PYTHON_BIN" "$SERVER_SCRIPT" --host 127.0.0.1 --port 8000
+# Run as a module: the server imports the repository's packages, which a bare script path cannot find.
+cd "$REPO_ROOT"
+exec "$PYTHON_BIN" -m src.servers.l2_integration_server --host 127.0.0.1 --port "${MESH_PORT:-8000}"

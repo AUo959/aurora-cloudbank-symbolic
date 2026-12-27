@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Personal Access Terminal</title>
+    <link rel="stylesheet" href="/assets/pat.css">
+</head>
+<body data-theme="slate" data-layout="console">
+    <div id="alarm" class="alarm" role="alert" hidden></div>
+
+    <header class="bar">
+        <div class="who">
+            <h1 id="owner">Personal Access Terminal</h1>
+            <p id="ownerMeta">Not logged in</p>
+        </div>
+        <fieldset class="presence" id="presence">
+            <legend class="sr">Availability</legend>
+            <label><input type="radio" name="availability" value="Available"><span>Available</span></label>
+            <label><input type="radio" name="availability" value="DND"><span>Do not disturb</span></label>
+            <label><input type="radio" name="availability" value="Invisible"><span>Invisible</span></label>
+        </fieldset>
+        <div class="bar-actions">
+            <button type="button" class="quiet" id="openDesign">Design</button>
+            <button type="button" class="quiet" id="signOut">Log out</button>
+        </div>
+    </header>
+
+    <nav class="tabs" aria-label="Terminal sections">
+        <button type="button" data-tab="lines">Lines</button>
+        <button type="button" data-tab="talk" aria-current="true">Talk</button>
+        <button type="button" data-tab="attention">Attention<span id="tabCount"></span></button>
+    </nav>
+
+    <main class="deck" data-show="talk">
+        <section class="lines" data-panel="lines" aria-label="Lines">
+            <h2>Channels</h2>
+            <div id="channels" class="list"></div>
+            <h2>People</h2>
+            <input id="filter" type="search" placeholder="Find a person" aria-label="Find a person">
+            <div id="people" class="list"></div>
+        </section>
+
+        <section class="talk" data-panel="talk" aria-label="Conversation">
+            <div class="talk-head">
+                <div>
+                    <h2 id="lineName">Aurora</h2>
+                    <p id="lineMeta"></p>
+                </div>
+                <button type="button" class="quiet" id="hail">Hail</button>
+            </div>
+            <ol id="feed" class="feed" aria-live="polite" aria-label="Messages"></ol>
+            <form id="composer" class="composer">
+                <output id="notice"></output>
+                <label class="sr" for="text">Message</label>
+                <textarea id="text" rows="3" maxlength="4000" placeholder="Write a message, or {{@mesh ::: message}} for everyone. /help lists commands."></textarea>
+                <div class="composer-row">
+                    <label>Priority
+                        <select id="priority">
+                            <option value="P2">P2 operational</option>
+                            <option value="P1">P1 emergency</option>
+                            <option value="P3">P3 status</option>
+                        </select>
+                    </label>
+                    <label>Asking for
+                        <select id="requestClass">
+                            <option value="question">An answer</option>
+                            <option value="relay">A message passed on</option>
+                            <option value="strategic_direction">Strategic direction</option>
+                            <option value="development_request">Development work</option>
+                        </select>
+                    </label>
+                    <label class="check"><input type="checkbox" id="viaAurora"> Relay through Aurora</label>
+                    <button type="submit">Send</button>
+                </div>
+            </form>
+        </section>
+
+        <aside class="attention" data-panel="attention" aria-label="Attention">
+            <h2>Now</h2>
+            <div id="now" class="cards"></div>
+            <h2>Waiting on you</h2>
+            <div id="needsReply" class="cards"></div>
+            <h2>For your information</h2>
+            <div id="ambient" class="cards"></div>
+            <h2>Recent threads</h2>
+            <div id="threads" class="list"></div>
+            <h2>Mesh</h2>
+            <dl id="health"></dl>
+            <div id="controls" class="controls"></div>
+        </aside>
+    </main>
+
+    <dialog id="login" aria-labelledby="loginTitle">
+        <form id="loginForm">
+            <h2 id="loginTitle">Log in to your terminal</h2>
+            <label>Username <input name="username" autocomplete="username" required></label>
+            <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+            <p data-error role="alert"></p>
+            <button type="submit">Log in</button>
+        </form>
+    </dialog>
+
+    <dialog id="design" aria-labelledby="designTitle">
+        <form id="designForm">
+            <h2 id="designTitle">Design your terminal</h2>
+            <label>Theme
+                <select name="theme">
+                    <option value="slate">Slate</option>
+                    <option value="celestial">Celestial</option>
+                    <option value="aurora">Aurora</option>
+                    <option value="paper">Paper</option>
+                </select>
+            </label>
+            <label>Layout
+                <select name="layout">
+                    <option value="console">Console, three columns</option>
+                    <option value="focus">Focus, conversation only</option>
+                    <option value="wide">Wide, attention first</option>
+                </select>
+            </label>
+            <label>Text size <input name="text_scale" type="range" min="0.9" max="1.6" step="0.1"></label>
+            <label>Hail tone
+                <select name="hail_tone">
+                    <option value="chirp">Chirp</option>
+                    <option value="low">Low</option>
+                    <option value="silent">Silent</option>
+                </select>
+            </label>
+            <label class="check"><input name="high_contrast" type="checkbox"> High contrast</label>
+            <label class="check"><input name="reduced_motion" type="checkbox"> Reduce motion</label>
+            <label>Signature <input name="signature" maxlength="80"></label>
+            <label>Ping me in group chat about <input name="focus_terms" placeholder="docking, power, medical"></label>
+            <p data-error role="alert"></p>
+            <div class="composer-row">
+                <button type="submit">Save</button>
+                <button type="button" class="quiet" id="closeDesign">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="reason" aria-labelledby="reasonTitle">
+        <form id="reasonForm">
+            <h2 id="reasonTitle">Reason</h2>
+            <label>Reason, kept on record <input name="reason" minlength="3" maxlength="400" required></label>
+            <div class="composer-row">
+                <button type="submit">Confirm</button>
+                <button type="button" class="quiet" id="closeReason">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="/assets/mesh-login.js"></script>
+    <script src="/assets/pat.js"></script>
+</body>
+</html>

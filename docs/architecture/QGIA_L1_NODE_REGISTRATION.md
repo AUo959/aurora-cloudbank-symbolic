@@ -1,6 +1,6 @@
 # QGIA L1 Node Registration
 
-**Document Version:** 1.0.0  
+**Document Version:** 1.0.1  
 **Classification:** CANONICAL — NETWORK ARCHITECTURE  
 **Registered:** 2026-03-12  
 **Authority:** Aurora-GUMAS Continuity Project / Picard_Delta_3 Charter  
@@ -80,12 +80,17 @@ QGIA operates its own suite of quantum-inspired analytical frameworks. These are
 
 | System | Function | Accuracy |
 |---|---|---|
-| **OSIQP v4.2.1** | Multi-source sentiment and signal processing | 94.7% at <50ms latency |
-| **QSFE** (Quantum Superposition Forecasting Engine) | Models simultaneous futures with quantum amplitude weighting | 84.7% 12-month forecast accuracy |
+| **OSIQP v4.2.1** | Multi-source sentiment and signal processing | 94.7% at <50ms latency (source UNKNOWN, unverified) |
+| **QSFE** (Quantum Superposition Forecasting Engine) | Models simultaneous futures with quantum amplitude weighting | UNKNOWN (no scored record) |
 | **EDM** (Entanglement Dynamics Mapper) | Tracks cascade effects across alliance networks | Operational |
 | **ABCP** (Adaptive Bayesian Conflict Predictor) | Real-time probability distribution updates | Operational |
 | **RPRN** (Recursive Pattern Recognition) | Meta-pattern identification across 20+ dimensional feature spaces | Operational |
-| **TCA** (Temporal Convergence Analyzer) | Crisis phase transition prediction | 127-day average warning lead time |
+| **TCA** (Temporal Convergence Analyzer) | Crisis phase transition prediction | 127-day average warning lead time (source UNKNOWN, unverified) |
+
+> **Performance figures.** Version 1.0.0 gave QSFE an 84.7% 12-month forecast accuracy. No source or scored
+> record supports that figure, and CanonRec holds no QGIA entity record, so its value is UNKNOWN. QGIA's scored
+> forecasts are listed in the
+> [qgia-knowledge-spine Forecast Record](https://github.com/AUo959/qgia-knowledge-spine#forecast-record).
 
 ---
 
@@ -260,4 +265,5 @@ QGIA_NODE = {
 
 ## ✅ Version History
 
+- **v1.0.1** (2026-12-27): QSFE accuracy changed from 84.7% to UNKNOWN; OSIQP accuracy and TCA lead time marked source UNKNOWN. No institutional fact, protocol or liaison changed.
 - **v1.0.0** (2026-03-12): Initial registration. QGIA formally enrolled as L1-B peer node. Inter-node exchange protocol v1.0 defined. Liaison relationships established. Full L3 governance confirmed. Authored under QGIA OPERATIONAL ENVIRONMENT v3.0 / OSIQP v4.2.1 framework authority.

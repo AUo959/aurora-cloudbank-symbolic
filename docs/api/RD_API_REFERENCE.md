@@ -18,7 +18,7 @@ The R&D Productization Pipeline API provides endpoints for managing research-to-
 
 ## Authentication & Rate Limiting
 
-- **Authentication:** Bearer token via `Authorization` header (mocked in test environments)
+- **Authentication:** JWT from `/api/auth/token` as the bearer token, for all state-changing operations and individual consent data
 - **CSRF Protection:** Required for all state-changing operations (POST/PUT/DELETE)
 - **Rate Limits:**
   - GET endpoints: 60-120 requests/minute
@@ -91,12 +91,10 @@ Before using coherence metrics, review the [Ethics Framework](../../modules/hr/E
 - Systems function gracefully with partial data; withdrawal does not affect
   job security or advancement
 
-**Requester identity (interim):** the platform has no user-authentication
-layer yet, so `/rd/consent` endpoints identify callers via
-`X-Aurora-Requester` / `X-Aurora-Requester-Role` headers. This is an
-explicitly documented assertion contract to be replaced when platform authn
-lands; consent enforcement, CSRF on mutations, and ledger auditing apply
-regardless.
+**Requester identity:** `/rd/consent` endpoints take the caller's identity from
+their login. `X-Aurora-Requester-Role` says in which capacity they ask (`crew`,
+`project_lead` or `hr`); `hr` needs an administrator login. The old
+`X-Aurora-Requester` header is ignored.
 
 **Consent endpoints:**
 

@@ -104,6 +104,9 @@ class GUMASEthicsClient:
             import httpx
 
             from src.middleware.fastapi_security import generate_csrf_token
+            from src.security.oauth2 import OAuth2Handler
+
+            access_token = OAuth2Handler.create_access_token({"sub": "ethics-gate", "role": "relay_operator"})
 
             # Construct request payload
             agent_id = context.get("agent_id", "system") if context else "system"
@@ -123,7 +126,10 @@ class GUMASEthicsClient:
                 response = await client.post(
                     f"{self.base_url}/gumas/evaluate",
                     json=request_payload,
-                    headers={"X-CSRF-Token": generate_csrf_token("ethics-gate")}
+                    headers={
+                        "Authorization": f"Bearer {access_token}",
+                        "X-CSRF-Token": generate_csrf_token("ethics-gate"),
+                    },
                 )
                 response.raise_for_status()
                 return response.json()

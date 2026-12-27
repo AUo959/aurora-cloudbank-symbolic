@@ -13,7 +13,8 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
-from src.middleware.fastapi_security import require_csrf_token, verify_ws_token
+from src.middleware.fastapi_security import verify_ws_token
+from src.security.access import require_write
 
 from src.sensors.crew_load import CognitiveLoadMonitor, MicrobiomeProxySensor
 
@@ -127,7 +128,7 @@ def get_monitoring_engine() -> MonitoringEngine:
 
 # Create API router
 router = APIRouter(prefix="/sentinel", tags=["monitoring", "resilience"])
-SENTINEL_MUTATION_DEPENDENCIES = [Depends(require_csrf_token)]
+SENTINEL_MUTATION_DEPENDENCIES = [Depends(require_write)]
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -232,7 +233,7 @@ async def get_metric_history(
     return [MetricResponse(**metric.to_dict()) for metric in history]
 
 
-@router.post("/metrics/collect")
+@router.post("/metrics/collect", dependencies=[Depends(require_write)])
 async def trigger_collection():
     """
     Manually trigger metric collection.

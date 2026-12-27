@@ -14,6 +14,7 @@ Comprehensive tests for Aurora's subroutine system including:
 
 import pytest
 from datetime import datetime, timedelta, UTC
+from tests._login import login_headers
 from uuid import uuid4
 from src.subroutines.reality_sim_monitor import RealitySimMonitor, RealityCheckResult
 from src.subroutines.aurora_vision_alignment import (
@@ -526,7 +527,8 @@ class TestSubroutineAPI:
         """Test searching subroutines"""
         response = client.post(
             "/subroutines/search",
-            json={"query": "reality"}
+            json={"query": "reality"},
+            headers=login_headers(),
         )
         
         assert response.status_code == 200

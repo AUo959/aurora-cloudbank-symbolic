@@ -14,17 +14,16 @@ install_slowapi_stub()
 
 from api import r2_telemetry_routes  # noqa: E402
 from src.aurora.relays import api_routes as relay_api_routes  # noqa: E402
-from src.middleware.fastapi_security import generate_csrf_token  # noqa: E402
+from tests._login import login_headers  # noqa: E402
 from src.monitoring import dashboard_api  # noqa: E402
 
 
 def _auth_header() -> dict[str, str]:
-    token = generate_csrf_token("test-session")
-    return {"Authorization": f"Bearer {token}"}
+    return login_headers()
 
 
 class SensitiveRouterAuthTests(unittest.TestCase):
-    """Sensitive telemetry, monitoring, and relay routes require CSRF bearer auth."""
+    """Sensitive telemetry, monitoring, and relay routes require a login."""
 
     def test_r2_telemetry_routes_reject_missing_token(self) -> None:
         app = FastAPI()

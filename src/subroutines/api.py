@@ -19,6 +19,8 @@ import logging
 import os
 import time
 
+from src.security.oauth2 import get_current_active_user
+
 from src.subroutines.registry import (
     get_subroutine_registry,
     Subroutine,
@@ -298,7 +300,7 @@ async def get_subroutine(subroutine_id: str) -> Dict[str, Any]:
         )
 
 
-@router.post("/search")
+@router.post("/search", dependencies=[Depends(get_current_active_user)])
 async def search_subroutines(request: SubroutineSearchRequest) -> Dict[str, Any]:
     """
     Search subroutines by query, category, status, or tags.

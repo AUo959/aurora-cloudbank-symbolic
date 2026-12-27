@@ -14,12 +14,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from src.monitoring.drift_detector import DriftDetector, DriftLevel
 from src.middleware.error_helpers import http_error
+from src.security.access import require_write
 
 logger = logging.getLogger(__name__)
 
@@ -277,7 +278,8 @@ async def get_baselines() -> Dict[str, Any]:
 @router.post(
     "/baseline",
     summary="Establish new baseline",
-    description="Establish a new baseline for an agent/metric combination"
+    description="Establish a new baseline for an agent/metric combination",
+    dependencies=[Depends(require_write)],
 )
 async def establish_baseline(request: EstablishBaselineRequest) -> Dict[str, Any]:
     """

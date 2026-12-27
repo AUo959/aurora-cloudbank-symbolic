@@ -6,16 +6,13 @@ Validates that inquiry-first patterns are properly implemented.
 from fastapi.testclient import TestClient
 
 from api.aurora_api import app
-from src.middleware.fastapi_security import generate_csrf_token
+from tests._login import login_headers
 
 client = TestClient(app)
 
 
 def _auth_headers() -> dict:
-    # GlobalCsrfMiddleware checks X-CSRF-Token on unsafe methods; the
-    # require_csrf_token route dependency reads the bearer credentials.
-    token = generate_csrf_token("ethics-test-session")
-    return {"Authorization": f"Bearer {token}", "X-CSRF-Token": token}
+    return login_headers()
 
 
 def test_full_coherence_has_ethics_context():

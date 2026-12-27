@@ -36,7 +36,6 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Request, Depends
-from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
 # Bind the bridge to the controller already created by the application module.
@@ -47,11 +46,8 @@ from src.aurora.continuity import get_active_halo_pas_controller
 from src.bridges.l1_relay_bridge import l1_relay_bridge as l2_bridge
 
 # Import security utilities
-from src.middleware.fastapi_security import (
-    limiter,
-    security,
-    verify_csrf_token,
-)
+from src.middleware.fastapi_security import limiter
+from src.security.access import require_login
 
 _process_halo_controller = get_active_halo_pas_controller()
 if _process_halo_controller is not None:
@@ -333,13 +329,13 @@ async def get_constellation_status(request: Request):
 
 @router.post(
     "/activate",
-    response_model=ActivationResponse
+    response_model=ActivationResponse,
+    dependencies=[Depends(require_login)],
 )
 @limiter.limit("10/minute")
 async def activate_agent(
     req: ActivationRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Activate a relay agent or an operational system participant.
@@ -352,8 +348,6 @@ async def activate_agent(
     Anchors: EOS_SEED_ORION, Picard_Delta_3
     Protocol: ZIPWIZ handshake with ethics audit
     """
-    verify_csrf_token(token)
-
     try:
         result = await l2_bridge.activate_agent(
             agent_id=req.agent_id,
@@ -427,13 +421,13 @@ async def get_agent_status(agent_id: str, request: Request):
 
 @router.post(
     "/relay",
-    response_model=MessageRelayResponse
+    response_model=MessageRelayResponse,
+    dependencies=[Depends(require_login)],
 )
 @limiter.limit("30/minute")
 async def relay_message(
     req: MessageRelayRequest,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Relay message between agents or broadcast to mesh.
@@ -447,8 +441,6 @@ async def relay_message(
     Anchors: EOS_SEED_ORION, Picard_Delta_3
     Protocol: Inter-agent relay with heartbeat update
     """
-    verify_csrf_token(token)
-
     try:
         result = await l2_bridge.relay_message(
             from_agent=req.from_agent,
@@ -482,13 +474,13 @@ async def relay_message(
 
 @router.post(
     "/disconnect/{agent_id}",
-    response_model=DisconnectResponse
+    response_model=DisconnectResponse,
+    dependencies=[Depends(require_login)],
 )
 @limiter.limit("10/minute")
 async def disconnect_agent(
     agent_id: str,
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Disconnect a relay agent or stop an operational system.
@@ -499,8 +491,6 @@ async def disconnect_agent(
     DLP: l2_agent_disconnect
     Anchors: EOS_SEED_ORION, Picard_Delta_3
     """
-    verify_csrf_token(token)
-
     try:
         result = await l2_bridge.disconnect_agent(agent_id)
 
@@ -528,11 +518,10 @@ async def disconnect_agent(
         )
 
 
-@router.get("/activation-phrases")
+@router.get("/activation-phrases", dependencies=[Depends(require_login)])
 @limiter.limit("30/minute")
 async def get_activation_phrases(
-    request: Request,
-    token: HTTPAuthorizationCredentials = Depends(security)
+    request: Request
 ):
     """
     Get activation phrases for relay agents and operational systems (dev/testing).
@@ -545,7 +534,6 @@ async def get_activation_phrases(
     DLP: l2_activation_phrases
     Anchors: EOS_SEED_ORION, Picard_Delta_3
     """
-    verify_csrf_token(token)
     try:
         return {
             "activation_phrases": l2_bridge.activation_phrases,

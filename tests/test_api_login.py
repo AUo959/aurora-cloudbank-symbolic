@@ -1,4 +1,4 @@
-"""State-changing routes defined in api/aurora_api.py need a real login."""
+"""State-changing API routes need a real login."""
 
 import subprocess
 from datetime import timedelta
@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from api import aurora_api
 from src.aurora.ethics import EthicsVerdict
 from src.middleware.fastapi_security import generate_csrf_token
-from src.security.oauth2 import OAuth2Handler
+from src.security.oauth2 import OAuth2Handler, get_current_user
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
 
@@ -167,3 +167,37 @@ def test_registering_a_repository_answers_with_its_status(api, tmp_path):
     response = api.post("/api/v2/repos/register", json=body, headers=_headers())
     assert response.status_code == 200, response.text
     assert response.json()["repository"]["status"] == "synced"
+
+
+OPEN_ON_PURPOSE = {
+    ("POST", "/api/auth/token"),  # the login itself
+    ("POST", "/api/auth/refresh"),  # renews a login with a refresh token
+    ("POST", "/subroutines/register"),  # these three check their own API key
+    ("POST", "/subroutines/execute"),
+    ("PUT", "/subroutines/status/{subroutine_id}"),
+}
+
+
+def _all_routes():
+    """List every HTTP route, including those of included routers."""
+    for route in aurora_api.app.routes:
+        nested = getattr(route, "effective_route_contexts", None)
+        yield from nested() if nested else [route]
+
+
+def _depends_on_a_login(dependant):
+    return dependant.call is get_current_user or any(map(_depends_on_a_login, dependant.dependencies))
+
+
+def test_every_state_changing_route_in_the_app_needs_a_login():
+    """A new route that takes POST, PUT, PATCH or DELETE needs a login or a reason in the list above."""
+    unsafe = {"POST", "PUT", "PATCH", "DELETE"}
+    found = [
+        (method, route.path, route.dependant)
+        for route in _all_routes()
+        if getattr(route, "dependant", None)
+        for method in unsafe & set(getattr(route, "methods", None) or ())
+    ]
+    assert len(found) > 100
+    without = {(method, path) for method, path, dependant in found if not _depends_on_a_login(dependant)}
+    assert without <= OPEN_ON_PURPOSE

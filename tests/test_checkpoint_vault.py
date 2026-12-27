@@ -8,15 +8,14 @@ import os
 
 import pytest
 from fastapi.testclient import TestClient
+from tests._login import login_headers
 
 os.environ.setdefault("CSRF_SECRET_KEY", "test-csrf-secret-for-checkpoint-vault")
 
 
 def _auth_headers() -> dict[str, str]:
-    from src.middleware.fastapi_security import generate_csrf_token
+    return login_headers()
 
-    token = generate_csrf_token("checkpoint-vault-test-session")
-    return {"Authorization": f"Bearer {token}", "X-CSRF-Token": token}
 
 # ---------------------------------------------------------------------------
 # Fixtures

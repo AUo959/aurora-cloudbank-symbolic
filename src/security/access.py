@@ -2,12 +2,14 @@
 
 from typing import Optional
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials
 
 from src.middleware.fastapi_security import verify_csrf_token
 from src.security.oauth2 import User, get_current_active_user
 from src.security.roles import Role
+
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 def verify_csrf_header(csrf_token: Optional[str], session_id: Optional[str] = None) -> None:
@@ -26,6 +28,17 @@ def require_write(
     if current_user.role == Role.OBSERVER:
         raise HTTPException(status_code=403, detail="Observers have read-only access")
     return current_user
+
+
+def require_login(
+    request: Request,
+    csrf_token: Optional[str] = Header(None, alias="X-CSRF-Token"),
+    current_user: User = Depends(get_current_active_user),
+) -> User:
+    """Require a JWT to read, and everything require_write asks for otherwise (for whole routers)."""
+    if request.method in SAFE_METHODS:
+        return current_user
+    return require_write(csrf_token, current_user)
 
 
 def require_admin(current_user: User = Depends(get_current_active_user)) -> User:

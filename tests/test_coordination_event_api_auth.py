@@ -12,12 +12,11 @@ os.environ.setdefault("WS_AUTH_SECRET", "test-ws-secret-for-coordination-api")
 
 from src.coordination import event_api  # noqa: E402
 from src.coordination.event_registry import EventCoordinationRegistry  # noqa: E402
-from src.middleware.fastapi_security import generate_csrf_token  # noqa: E402
+from tests._login import login_headers  # noqa: E402
 
 
 def _auth_header() -> dict[str, str]:
-    token = generate_csrf_token("coordination-test-session")
-    return {"Authorization": f"Bearer {token}"}
+    return login_headers()
 
 
 def _event_payload(source_agent_id: str = "agent-a") -> dict:

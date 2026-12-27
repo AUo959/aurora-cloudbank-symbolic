@@ -7,10 +7,6 @@ caching, and API endpoints.
 Anchor: T1-QSS-TEST
 """
 
-import hashlib
-import hmac
-import os
-import time
 import unittest
 from datetime import datetime, timedelta, timezone
 
@@ -43,19 +39,11 @@ from modules.quantum_simulator import (  # noqa: E402
 )
 from modules.quantum_simulator import api as quantum_simulator_api  # noqa: E402
 from modules.quantum_simulator.api import router as quantum_simulator_router  # noqa: E402
+from tests._login import login_headers  # noqa: E402
 
 
 def _auth_header():
-    session_id = "test-session"
-    timestamp = str(int(time.time()))
-    message = f"{session_id}.{timestamp}"
-    signature = hmac.new(
-        os.environ["CSRF_SECRET_KEY"].encode(),
-        message.encode(),
-        hashlib.sha256,
-    ).hexdigest()
-    token = f"{session_id}.{timestamp}.{signature}"
-    return {"Authorization": f"Bearer {token}"}
+    return login_headers()
 
 
 def _simulation_payload(name="API Test Simulation"):

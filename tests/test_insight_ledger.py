@@ -28,12 +28,11 @@ from modules.insight_ledger.crypto_signatures import (  # noqa: E402
 )
 from modules.insight_ledger.ledger_core import InsightLedger  # noqa: E402
 from modules.insight_ledger.schemas import AuditQuery, InsightRecord, InsightType  # noqa: E402
-from src.middleware.fastapi_security import generate_csrf_token  # noqa: E402
+from tests._login import login_headers  # noqa: E402
 
 
 def _auth_header():
-    token = generate_csrf_token("test-session")
-    return {"Authorization": f"Bearer {token}"}
+    return login_headers()
 
 # ============================================================================
 # Fixtures

@@ -6,6 +6,7 @@ Anchors: T1:TEST_QGIA, SRB:L1_QGIA
 
 import pytest
 from fastapi.testclient import TestClient
+from tests._login import login_headers
 
 import os
 
@@ -13,10 +14,7 @@ os.environ.setdefault("CSRF_SECRET_KEY", "test-csrf-secret-for-qgia-api")
 
 
 def _auth_headers() -> dict[str, str]:
-    from src.middleware.fastapi_security import generate_csrf_token
-
-    token = generate_csrf_token("qgia-api-test-session")
-    return {"Authorization": f"Bearer {token}", "X-CSRF-Token": token}
+    return login_headers()
 
 
 # ---------------------------------------------------------------------------

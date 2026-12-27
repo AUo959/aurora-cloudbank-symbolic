@@ -2,26 +2,14 @@
 Integration tests for telemetry activation in FastAPI application
 """
 
-import hashlib
-import hmac
-import os
-import time
-
 import pytest
 from fastapi.testclient import TestClient
 
+from tests._login import login_headers
+
 
 def _auth_header():
-    session_id = "test-session"
-    timestamp = str(int(time.time()))
-    message = f"{session_id}.{timestamp}"
-    signature = hmac.new(
-        os.environ["CSRF_SECRET_KEY"].encode(),
-        message.encode(),
-        hashlib.sha256,
-    ).hexdigest()
-    token = f"{session_id}.{timestamp}.{signature}"
-    return {"Authorization": f"Bearer {token}"}
+    return login_headers()
 
 
 @pytest.mark.integration

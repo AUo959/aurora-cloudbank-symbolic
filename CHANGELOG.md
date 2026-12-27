@@ -36,6 +36,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and an `X-CSRF-Token` header. `/admin/patchweaver` needs the admin role, and its
   audit record names the logged-in user. The routes previously read the CSRF token
   from the JSON body, so calls made as documented failed with 422.
+- The other state-changing API routes now need a login too, and so do reads of
+  monitoring, relay, R2 telemetry, memory export and insight-ledger data and of
+  individual consent records. Many of them accepted a CSRF token, which anyone
+  can fetch, as the bearer token. Clients must send a JWT from `/api/auth/token`,
+  so a server without configured users accepts no state changes. Still open:
+  `/api/auth/token`, `/api/auth/refresh`, and the three `/subroutines` routes that
+  check their own API key.
+- `/rd/consent` takes the caller's identity from the login instead of the
+  `X-Aurora-Requester` header, and the `hr` role needs an administrator login.
+- Removed a second, unreachable definition of `/api/chat/rag`.
 - Removing a bridge node returned 500 because of a wrong import, and a refusal by
   the ethics gate would have been logged and then ignored. Both are fixed.
 - `/api/v2/repos/register` returned 500 after registering a repository.

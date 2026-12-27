@@ -15,7 +15,7 @@ os.environ.setdefault("CSRF_SECRET_KEY", "test-csrf-secret-for-playground-auth")
 os.environ.setdefault("WS_AUTH_SECRET", "test-ws-secret-for-playground-auth")
 install_slowapi_stub()
 
-from src.middleware.fastapi_security import generate_csrf_token  # noqa: E402
+from tests._login import login_headers  # noqa: E402
 from src.playground import api as playground_api  # noqa: E402
 from src.playground.limiter import get_rate_limiter  # noqa: E402
 from src.playground.models import ExecutionStatusResponse  # noqa: E402
@@ -53,8 +53,7 @@ def client_fixture():
 
 
 def _auth_header(session_id="owner-session"):
-    token = generate_csrf_token(session_id)
-    return {"Authorization": f"Bearer {token}"}
+    return login_headers(session_id)
 
 
 def _session_payload():

@@ -8,8 +8,10 @@ Anchor: T1-EDG-002-API
 
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel, Field
+
+from src.security.oauth2 import get_current_active_user
 
 from .detection_rules import PIIDetector, PIIType
 from .redaction import RedactionEngine, RedactionStrategy
@@ -153,7 +155,8 @@ router = APIRouter(prefix="/data", tags=["Data Guardian"])
     "/scan",
     response_model=ScanResponse,
     summary="Scan data for PII",
-    description="Scan provided data structure for personally identifiable information (PII)"
+    description="Scan provided data structure for personally identifiable information (PII)",
+    dependencies=[Depends(get_current_active_user)],
 )
 async def scan_data(request: ScanRequest = Body(...)):
     """
@@ -230,7 +233,8 @@ async def scan_data(request: ScanRequest = Body(...)):
     "/redact",
     response_model=RedactResponse,
     summary="Redact PII from data",
-    description="Detect and redact PII from provided data using specified strategy"
+    description="Detect and redact PII from provided data using specified strategy",
+    dependencies=[Depends(get_current_active_user)],
 )
 async def redact_data(request: RedactRequest = Body(...)):
     """

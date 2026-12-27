@@ -17,10 +17,10 @@ from fastapi import (
     status,
 )
 from fastapi.responses import Response
-from fastapi.security import HTTPAuthorizationCredentials
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
-from src.middleware.fastapi_security import security, verify_csrf_token
+from src.security.access import require_login
+from src.security.oauth2 import User, get_current_active_user, get_current_user
 
 from .executor import ExecutionQueue
 from .limiter import get_rate_limiter
@@ -47,14 +47,9 @@ async def _broadcast(session_id: str, payload: Dict[str, Any]):
     await store.publish_event(session_id, payload)
 
 
-def _session_id_from_token(token: HTTPAuthorizationCredentials) -> str:
-    verify_csrf_token(token)
-    return token.credentials.split(".", 1)[0]
-
-
-def require_playground_auth(token: HTTPAuthorizationCredentials = Depends(security)) -> str:
-    """Require a valid CSRF bearer token and return its bound session id."""
-    return _session_id_from_token(token)
+def require_playground_auth(user: User = Depends(require_login)) -> str:
+    """Require a login and return the username that owns the session."""
+    return user.username
 
 
 def _require_session_owner(session_id: str, auth_session_id: str) -> Dict[str, Any]:
@@ -66,18 +61,15 @@ def _require_session_owner(session_id: str, auth_session_id: str) -> Dict[str, A
     return session
 
 
-def _require_websocket_auth(websocket: WebSocket) -> str:
-    auth_header = websocket.headers.get("authorization")
-    if not auth_header or not auth_header.lower().startswith("bearer "):
+async def _require_websocket_auth(websocket: WebSocket) -> str:
+    scheme, _, credentials = (websocket.headers.get("authorization") or "").partition(" ")
+    if scheme.lower() != "bearer":
         raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION, reason="Missing bearer token")
-
-    scheme, credentials = auth_header.split(" ", 1)
     try:
-        return _session_id_from_token(
-            HTTPAuthorizationCredentials(scheme=scheme, credentials=credentials.strip())
-        )
+        user = await get_current_active_user(await get_current_user(credentials.strip()))
     except HTTPException as exc:
         raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION, reason=str(exc.detail)) from exc
+    return user.username
 
 
 @router.post("/session", response_model=SessionCreateResponse)
@@ -190,7 +182,7 @@ async def healthcheck() -> PlaygroundHealth:
 
 @router.websocket("/ws/{session_id}")
 async def websocket_endpoint(websocket: WebSocket, session_id: str):
-    auth_session_id = _require_websocket_auth(websocket)
+    auth_session_id = await _require_websocket_auth(websocket)
     session = store.get_session(session_id)
     if not session or session.get("owner") != auth_session_id:
         raise WebSocketException(code=status.WS_1008_POLICY_VIOLATION, reason="Session access denied")

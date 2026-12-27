@@ -10,7 +10,9 @@ import logging
 import time
 
 from modules.aumemmanager import HierarchicalMemoryManager, MemoryType
-from src.middleware.fastapi_security import limiter, require_csrf_token
+from src.middleware.fastapi_security import limiter
+from src.security.access import require_login
+from src.security.oauth2 import get_current_active_user
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +21,7 @@ memory_manager = HierarchicalMemoryManager(max_active_memories=1000)
 
 # Create router for AuMemManager endpoints
 router = APIRouter(prefix="/memory", tags=["AuMemManager"])
-SENSITIVE_MEMORY_DEPENDENCIES = (Depends(require_csrf_token),)
+SENSITIVE_MEMORY_DEPENDENCIES = (Depends(require_login),)
 
 # Pydantic models for API requests/responses
 
@@ -129,7 +131,7 @@ async def create_memory(payload: MemoryCreateRequest, request: Request):
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.post("/retrieve", response_model=List[MemoryResponse])
+@router.post("/retrieve", response_model=List[MemoryResponse], dependencies=[Depends(get_current_active_user)])
 async def retrieve_memories(request: MemoryRetrievalRequest):
     """Retrieve memories using attention-based scoring"""
     try:

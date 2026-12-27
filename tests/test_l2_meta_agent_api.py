@@ -23,35 +23,13 @@ from api.aurora_api import HALO_PAS_CONTROLLER, app
 # Import the bridge for direct testing
 from src.bridges.l2_meta_agent_bridge import l2_bridge
 
-# Import security dependencies for mocking
-from src.middleware.fastapi_security import generate_csrf_token, security
+from tests._login import login_headers
 
 
 @pytest.fixture
 def api_client():
-    """Create test client with security dependency overridden and CSRF patched."""
-    from unittest.mock import patch
-
-    def override_security():
-        """Mock security dependency - return mock credentials."""
-        class MockCredentials:
-            credentials = "test-token"
-        return MockCredentials()
-
-    # Apply dependency overrides
-    app.dependency_overrides[security] = override_security
-
-    # Patch verify_csrf_token to bypass CSRF validation. Target follows the
-    # implementation: handlers live in src.api.l1_relay_api since the L1
-    # relay rename (src.api.l2_meta_agent_api is now a re-export shim).
-    with patch("src.api.l1_relay_api.verify_csrf_token"):
-        # Create client with overrides
-        client = TestClient(app)
-        client.headers.update({"X-CSRF-Token": generate_csrf_token("test-session")})
-        yield client
-
-    # Clean up overrides
-    app.dependency_overrides.clear()
+    """Create a test client that is logged in."""
+    return TestClient(app, headers=login_headers())
 
 
 @pytest.fixture(autouse=True)
@@ -155,8 +133,7 @@ class TestL2MetaAgentAPI:
     def test_activation_phrases(self, api_client):
         """Test activation phrases endpoint"""
         response = api_client.get(
-            "/api/l2-agents/activation-phrases",
-            headers={"Authorization": "Bearer test-token"}
+            "/api/l2-agents/activation-phrases"
         )
         assert response.status_code == 200
 
@@ -193,8 +170,7 @@ class TestL2MetaAgentAPI:
             json={
                 "agent_id": "ARCHY",
                 "activation_phrase": "ORION_ARCHY_RELAY_ACTIVATE//"
-            },
-            headers={"Authorization": "Bearer test-token"}
+            }
         )
         assert response.status_code == 200
 
@@ -220,8 +196,7 @@ class TestL2MetaAgentAPI:
             json={
                 "agent_id": "ARCHY",
                 "activation_phrase": "INVALID_PHRASE"
-            },
-            headers={"Authorization": "Bearer test-token"}
+            }
         )
         assert response.status_code == 200
 
@@ -237,8 +212,7 @@ class TestL2MetaAgentAPI:
             json={
                 "agent_id": "UNKNOWN_AGENT",
                 "activation_phrase": "ORION_UNKNOWN_RELAY_ACTIVATE//"
-            },
-            headers={"Authorization": "Bearer test-token"}
+            }
         )
         assert response.status_code == 200
 
@@ -255,8 +229,7 @@ class TestL2MetaAgentAPI:
                 json={
                     "agent_id": "HALO",
                     "activation_phrase": "ORION_HALO_RELAY_ACTIVATE//",
-                },
-                headers={"Authorization": "Bearer test-token"},
+                }
             )
 
             assert response.status_code == 200
@@ -269,8 +242,7 @@ class TestL2MetaAgentAPI:
             assert data["continuity"]["status"] == "running"
         finally:
             stop_response = api_client.post(
-                "/api/l2-agents/disconnect/HALO",
-                headers={"Authorization": "Bearer test-token"},
+                "/api/l2-agents/disconnect/HALO"
             )
             assert stop_response.status_code == 200
             assert stop_response.json()["status"] == "stopped"
@@ -284,8 +256,7 @@ class TestL2MetaAgentAPI:
             json={
                 "agent_id": "ARCHY",
                 "activation_phrase": "ORION_ARCHY_RELAY_ACTIVATE//"
-            },
-            headers={"Authorization": "Bearer test-token"}
+            }
         )
 
         # Relay message
@@ -296,8 +267,7 @@ class TestL2MetaAgentAPI:
                 "to_agent": "Aurora",
                 "message": "Test message from ARCHY",
                 "message_type": "direct"
-            },
-            headers={"Authorization": "Bearer test-token"}
+            }
         )
         assert response.status_code == 200
 
@@ -317,8 +287,7 @@ class TestL2MetaAgentAPI:
                 "to_agent": "Aurora",
                 "message": "Test message",
                 "message_type": "direct"
-            },
-            headers={"Authorization": "Bearer test-token"}
+            }
         )
         assert response.status_code == 200
 
@@ -335,14 +304,12 @@ class TestL2MetaAgentAPI:
             json={
                 "agent_id": "LIORA",
                 "activation_phrase": "ORION_LIORA_RELAY_ACTIVATE//"
-            },
-            headers={"Authorization": "Bearer test-token"}
+            }
         )
 
         # Now disconnect
         response = api_client.post(
-            "/api/l2-agents/disconnect/LIORA",
-            headers={"Authorization": "Bearer test-token"}
+            "/api/l2-agents/disconnect/LIORA"
         )
         assert response.status_code == 200
 
@@ -355,8 +322,7 @@ class TestL2MetaAgentAPI:
     async def test_disconnect_unknown_agent(self, api_client):
         """Test disconnection of unknown agent returns error"""
         response = api_client.post(
-            "/api/l2-agents/disconnect/UNKNOWN",
-            headers={"Authorization": "Bearer test-token"}
+            "/api/l2-agents/disconnect/UNKNOWN"
         )
         assert response.status_code == 404
 
@@ -375,8 +341,7 @@ class TestL2MetaAgentAPI:
     def test_handshake_sequence_complete(self, api_client):
         """Test handshake sequence contains all required steps"""
         response = api_client.get(
-            "/api/l2-agents/activation-phrases",
-            headers={"Authorization": "Bearer test-token"}
+            "/api/l2-agents/activation-phrases"
         )
         data = response.json()
 

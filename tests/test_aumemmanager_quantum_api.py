@@ -16,12 +16,11 @@ os.environ.setdefault("WS_AUTH_SECRET", "test-ws-secret-for-aumemmanager-quantum
 install_slowapi_stub()
 
 from modules.aumemmanager.api_integration import router as aumem_router  # noqa: E402
-from src.middleware.fastapi_security import generate_csrf_token  # noqa: E402
+from tests._login import login_headers  # noqa: E402
 
 
 def _auth_header():
-    token = generate_csrf_token("test-session")
-    return {"Authorization": f"Bearer {token}"}
+    return login_headers()
 
 
 def _quantum_payload(vector_id):

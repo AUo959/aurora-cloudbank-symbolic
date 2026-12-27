@@ -31,8 +31,8 @@ def _amount(value: Any) -> float:
         return 0.0
 
 
-def _covers(credits: Mapping[str, Any], shared: bool) -> bool:
-    token_pass = credits.get("token_pass")
+def _covers(balance: Mapping[str, Any], shared: bool) -> bool:
+    token_pass = balance.get("token_pass")
     if not isinstance(token_pass, dict):
         return False
     remaining, window = _amount(token_pass.get("remaining")), token_pass.get("window")
@@ -45,14 +45,14 @@ def _covers(credits: Mapping[str, Any], shared: bool) -> bool:
     )
 
 
-def pass_credit_left(credits: Mapping[str, Any]) -> bool:
+def pass_credit_left(balance: Mapping[str, Any]) -> bool:
     """Say whether Token Pass credit, in this 5-hour window too, covers another answer."""
-    return _covers(credits, shared=False)
+    return _covers(balance, shared=False)
 
 
-def shared_credit_left(credits: Mapping[str, Any]) -> bool:
+def shared_credit_left(balance: Mapping[str, Any]) -> bool:
     """Say whether the crew may use the credit that also backs up Aurora's own voice.
 
     They stop at half of each 5-hour window, and leave a full window's worth, a fifth of the month, untouched.
     """
-    return _covers(credits, shared=True)
+    return _covers(balance, shared=True)

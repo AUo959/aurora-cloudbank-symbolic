@@ -10,7 +10,7 @@ from src.core.token_pass import CREDITS, GATEWAY_URL, only_token_pass, shared_cr
 
 from .models import AgentManifest
 
-TOKEN_PASS_VARIABLE = "MESH_TOKEN_PASS_MODEL"
+PASS_MODEL_SETTING = "MESH_TOKEN_PASS_MODEL"
 # Vercel puts the server's own identity on each request it hands over, and changes it within the hour.
 IDENTITY_HEADER = "x-vercel-oidc-token"
 
@@ -196,8 +196,8 @@ class TokenPassAdapter(OpenAILiveAdapter):
 
     def _connect(self) -> Any:
         client = self._new_client(api_key=self.api_key, base_url=GATEWAY_URL, max_retries=0)
-        credits = client.get(CREDITS, cast_to=object)
-        if not shared_credit_left(credits if isinstance(credits, dict) else {}):
+        balance = client.get(CREDITS, cast_to=object)
+        if not shared_credit_left(balance if isinstance(balance, dict) else {}):
             raise LiveAdapterUnavailable("The crew's share of the Token Pass credit is used up for now")
         return client
 
@@ -207,5 +207,5 @@ class TokenPassAdapter(OpenAILiveAdapter):
 
 def open_adapter() -> OpenAILiveAdapter:
     """Choose who speaks for the crew: Token Pass when its model is set, else OpenAI when its key is."""
-    model = os.environ.get(TOKEN_PASS_VARIABLE, "").strip()
+    model = os.environ.get(PASS_MODEL_SETTING, "").strip()
     return TokenPassAdapter(model) if model else OpenAILiveAdapter()

@@ -39,6 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removing a bridge node returned 500 because of a wrong import, and a refusal by
   the ethics gate would have been logged and then ignored. Both are fixed.
 - `/api/v2/repos/register` returned 500 after registering a repository.
+- The knowledge index job opens a pull request when the QGIA repositories change,
+  instead of failing on every real update.
+- The weekly station state refresh also moves `deploy/aurora-home/canon.pin` to the
+  CanonRec commit in ORIONCORE's registry, so the two no longer drift apart.
+- Removed the Project Board CI Sync workflow. It ran on every check completion and
+  never updated a board.
 - Log messages can no longer be split into forged lines by a caller's input. The
   existing filter sat on the root logger, where Python does not apply it to
   records from module loggers; every record in the API process is now sanitized.

@@ -5,6 +5,10 @@ on:
   repository_dispatch:
     types: [qgia.knowledge.updated]
 
+  # A weekly run picks up an update that arrived while a proposal was still open.
+  schedule:
+    - cron: '30 12 * * 1'  # Mondays 12:30 UTC
+
   # Also allow manual trigger for testing
   workflow_dispatch:
     inputs:
@@ -14,7 +18,9 @@ on:
         default: "all"
 
 permissions:
+  actions: write  # Explicitly dispatch checks for GITHUB_TOKEN-created PRs.
   contents: write
+  pull-requests: write
 
 concurrency:
   group: constellation-knowledge-aggregator-main
@@ -23,6 +29,7 @@ concurrency:
 jobs:
   aggregate:
     name: Aggregate Knowledge Indexes
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -56,26 +63,54 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Reuse an open proposal and request its checks
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/publish_queue_pr.py --kind knowledge-index
+
       - name: Run aggregator
+        if: steps.pending.outputs.pending != 'true'
         run: python scripts/aggregate-knowledge-indexes.py
 
-      # This step used to commit and push directly to main. That could never
-      # succeed: main requires the `CI Check` status, a direct push from the
-      # bot never produces it, and protection rejected every attempt
-      # (98 failures, 0 successes, GH006 "Protected branch update failed").
-      # The run did the work and then discarded it. See #1566 and #1558.
-      #
-      # It is a drift gate instead: the aggregation still runs on every
-      # dispatch, and a difference against the committed index fails the run
-      # with the diff, rather than being silently thrown away.
-      - name: Check aggregated index is current
+      # main requires `CI Check`, so a direct push from the bot is always refused
+      # (#1558, #1566). Failing the run on any difference, which replaced that push,
+      # made every real update look like a broken job. Propose the update instead.
+      - name: Open the pull request
+        if: steps.pending.outputs.pending != 'true'
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- knowledge-indexes/; then
+          git add knowledge-indexes/aggregated-knowledge-index.json \
+            knowledge-indexes/corpus-knowledge-index.json \
+            knowledge-indexes/spine-knowledge-index.json
+          if git diff --cached --quiet; then
             echo "::notice::Aggregated knowledge index is current."
             exit 0
           fi
-          echo "::error::knowledge-indexes/ is out of date. Regenerate and commit:"
-          echo "    python scripts/aggregate-knowledge-indexes.py"
-          echo ""
-          git --no-pager diff --stat -- knowledge-indexes/
-          exit 1
+          branch="knowledge-index/refresh-$(date -u +%Y%m%d-%H%M)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -m "chore(knowledge): refresh the aggregated index"
+          git push -u origin "$branch"
+          {
+            echo "The QGIA knowledge repositories changed. This is the output of"
+            echo "\`scripts/aggregate-knowledge-indexes.py\`. Nothing merges it automatically."
+            echo
+            echo '```'
+            git --no-pager diff --stat HEAD~1 HEAD
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          url=$(gh pr create --base main --head "$branch" \
+            --title "chore(knowledge): refresh the aggregated index" \
+            --body-file "$RUNNER_TEMP/body.md")
+          echo "opened=true" >> "$GITHUB_OUTPUT"
+          gh pr edit "$url" --add-assignee "$GITHUB_REPOSITORY_OWNER" || true
+
+      - name: Request checks for the new proposal
+        if: steps.open.outputs.opened == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/publish_queue_pr.py --kind knowledge-index

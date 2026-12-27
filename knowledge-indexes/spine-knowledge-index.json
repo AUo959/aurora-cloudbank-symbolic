@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "source_repo": "qgia-knowledge-spine",
-  "generated_at": "2026-09-02T05:06:55.827646+00:00",
+  "generated_at": "2026-12-26T10:15:51.888870+00:00",
   "documents": [
     {
       "id": "qgia-spine:01_forecasting_methodologies",
@@ -100,6 +100,35 @@
         "versioning"
       ],
       "summary": "This template defines a four-scenario Dirichlet structure for 12-month Iran regime trajectory forecasting. It is designed to be used as an initializable prior within ABCP and QSFE, updatable as new OSINT or SIGINT evidence arrives."
+    },
+    {
+      "id": "qgia-spine:qgia-runtime-one-pager",
+      "title": "QGIA RUNTIME ONE-PAGER",
+      "domain": "method",
+      "path": "methods/qgia-runtime-one-pager.md",
+      "checksum": "4712bae35a51e0a8",
+      "word_count": 1945,
+      "last_modified": "2026-12-23T01:35:13Z",
+      "tags": [
+        "1-identity-initialization",
+        "2-pre-response-checklist-run-before-every-output",
+        "3-standard-deliverable-template",
+        "executive-summary",
+        "scenario-rankings",
+        "external-factor-assessment",
+        "time-phased-recommendations",
+        "confidence-validation",
+        "watchcon-status",
+        "4-mandatory-axiom-overrides-permanent",
+        "5-active-axiom-library-content-agnostic-logic",
+        "6-mathematical-toolkit",
+        "7-mandatory-structured-analytic-techniques-sats",
+        "8-common-bias-traps--mitigations",
+        "9-framework-activation-logic",
+        "10-operational-constants",
+        "11-runtime-invocation-instructions"
+      ],
+      "summary": "**Classification:** PROPRIETARY | Version: 4.2.1 | Date: June 19, 2026"
     },
     {
       "id": "qgia-spine:actor-card-schema",

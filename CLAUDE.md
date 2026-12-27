@@ -76,7 +76,7 @@ In the Aurora constellation it is the platform hub, `CONSTELLATION-PRIME` (`.aur
 - 395 `test_*.py` files
 - 839 Markdown files
 - 38 top-level packages under `modules/`
-- 49 GitHub Actions workflows
+- 50 GitHub Actions workflows
 - 281 API routes in `docs/api/API_CATALOG.json` (generated 2026-07-15)
 
 Recompute rather than trust these: `git ls-files '*.py' | wc -l`, `ls .github/workflows | wc -l`.
@@ -107,7 +107,7 @@ aurora-cloudbank-symbolic/
 ├── static/                 # Web dashboards and assets
 ├── monitoring/             # Prometheus/Grafana configs
 ├── tools/                  # Development tools (quicksave, PR evaluation, etc.)
-├── .github/workflows/      # CI/CD pipelines (49 workflows)
+├── .github/workflows/      # CI/CD pipelines (50 workflows)
 └── config/                 # Configuration files
 ```
 
@@ -385,7 +385,7 @@ Use conventional commits:
 
 ### CI/CD Pipeline
 
-Aurora uses **49 GitHub Actions workflows** (`ls .github/workflows`):
+Aurora uses **50 GitHub Actions workflows** (`ls .github/workflows`):
 
 **Key Workflows**:
 - **`aurora-ci-minimal.yml`**: Core CI (syntax check, style check, tests)

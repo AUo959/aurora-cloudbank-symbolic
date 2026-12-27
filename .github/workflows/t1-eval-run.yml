@@ -1,0 +1,106 @@
+---
+name: T1 eval run (paid, manual)
+# Runs the T1 model eval harness (modules/ai_core/t1_eval, ORIONCORE #90) once
+# against the live OpenAI API. Every run is billed, so this workflow only runs
+# when someone starts it by hand, and it refuses a cap above $5, which is the
+# owner's approved limit (Travis, 2026-12-27). Raising the limit means editing
+# MAX_ALLOWED_USD below in a reviewed PR.
+#
+# Needs the repository secret OPENAI_API_KEY. The harness stops before any call
+# that could push the worst-case spend past the cap, and it never falls back to
+# another model. Nothing here changes routing, the catalog or a default.
+on:
+  workflow_dispatch:
+    inputs:
+      max_usd:
+        description: "Spend cap in USD (at most 5)"
+        required: true
+        default: "5"
+      models:
+        description: "Space-separated catalog model ids"
+        required: true
+        default: "gpt-6.1-sol gpt-6-astra"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t1-eval-run
+  cancel-in-progress: false
+
+env:
+  MAX_ALLOWED_USD: "5"
+
+jobs:
+  run:
+    name: "T1 eval (billed)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Check the cap and the key
+        env:
+          REQUESTED_USD: ${{ inputs.max_usd }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          try:
+              requested = float(os.environ["REQUESTED_USD"])
+          except ValueError:
+              sys.exit("max_usd is not a number")
+          if not 0 < requested <= float(os.environ["MAX_ALLOWED_USD"]):
+              sys.exit(f"max_usd {requested} is outside (0, {os.environ['MAX_ALLOWED_USD']}]")
+          if not os.environ.get("OPENAI_API_KEY"):
+              sys.exit("The OPENAI_API_KEY repository secret is not set")
+          print(f"Cap accepted: ${requested:.2f}")
+          PY
+
+      - name: Install dependencies (hash-checked)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --require-hashes --only-binary=:all: \
+            -r requirements-ci-hashed.txt
+
+      - name: Plan (offline)
+        env:
+          MODELS: ${{ inputs.models }}
+        run: |
+          mkdir -p t1-eval
+          args=(); for m in $MODELS; do args+=(--model "$m"); done
+          python -m modules.ai_core.t1_eval plan "${args[@]}" | tee t1-eval/plan.json
+
+      - name: Run (billed)
+        env:
+          MODELS: ${{ inputs.models }}
+          REQUESTED_USD: ${{ inputs.max_usd }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          args=(); for m in $MODELS; do args+=(--model "$m"); done
+          python -m modules.ai_core.t1_eval run "${args[@]}" --allow-spend \
+            --max-usd "$REQUESTED_USD" --responses t1-eval/responses.jsonl \
+            | tee t1-eval/run.json
+
+      - name: Score (offline)
+        if: always()
+        run: |
+          if [ -f t1-eval/responses.jsonl ]; then
+            python -m modules.ai_core.t1_eval score --responses t1-eval/responses.jsonl \
+              | tee t1-eval/score.json
+          fi
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: t1-eval-${{ github.run_id }}
+          path: t1-eval/
+          retention-days: 90

@@ -18,9 +18,10 @@ from l1_operator_cargo import (  # noqa: E402
     EVEN_SPLIT,
     LIFE_SUPPORT_FIRST,
     CargoOperatorSimulation,
+    CargoPlan,
     share_hold,
 )
-from l1_operator_model import baseline_scenario, load_operator_model  # noqa: E402
+from l1_operator_model import StationFood, SupplyLine, baseline_scenario, load_operator_model  # noqa: E402
 from l1_operator_runtime import OperatorRehearsal  # noqa: E402
 from l1_runtime import OrionL1Runtime  # noqa: E402
 from l1_runtime_support import GovernanceError  # noqa: E402
@@ -62,6 +63,18 @@ def test_every_kilogram_loaded_is_accounted_for():
     consumed = drawn - held
     daily = scenario.food.daily_draw_kg(78) + plan.water.daily_draw_kg(78)
     assert 0 < consumed <= daily * scenario.days
+
+
+def test_a_slow_freight_load_does_not_stop_a_fast_line_from_resupplying():
+    lines = (
+        SupplyLine("freight", 1000, transit_days=(100, 100)),
+        SupplyLine("courier", 1, transit_days=(1, 1)),
+    )
+    food = StationFood(store_kg=1000.0, opening_kg=1000.0, kg_per_person_day=1.0)
+    scenario = replace(baseline_scenario(MODEL, days=90), initial_complement=1, food=food, lines=lines, load_kg=5000.0)
+    water = StationFood(store_kg=10.0, opening_kg=10.0, kg_per_person_day=1.0)
+    run = CargoOperatorSimulation(scenario, CargoPlan(water=water, spares_kg_per_day=0.0))
+    assert run.run()["water_short_days"] == 0
 
 
 @pytest.mark.parametrize(

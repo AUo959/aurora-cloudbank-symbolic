@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from itertools import islice
 from pathlib import Path
@@ -108,10 +109,19 @@ class FundedBuild(PricedBuild):
         """Collect this month's money, then hire no more people than it can pay."""
         self._collect()
         growth = 1 + assumption(self.model, "staff_growth_per_year") / MONTHS_PER_YEAR
-        ready = self.on_pad_t // self.rates.cargo_per_launch() * self.launch_price
-        affordable = max(0.0, self.balance() - ready) / self.staff_price
+        affordable = max(0.0, self.balance() - self._committed()) / self.staff_price
         self.ground_staff = max(self._opening(), min(self.ground_staff, affordable / growth))
         super()._employ()
+
+    def _committed(self) -> float:
+        """Return what the loads now ready and the yard's payroll will cost this month."""
+        cargo = self.rates.cargo_per_launch()
+        flights = self.on_pad_t // cargo
+        supplies = self.supplies_due_t + self._supplies_needed()
+        if supplies:
+            flights = max(flights, math.ceil(supplies / cargo))
+        yard = self.yard_price if self.launches or flights else 0.0
+        return flights * self.launch_price + yard
 
     def _collect(self) -> None:
         """Take in the month's contributions, and close if too few sponsors have paid for too long."""
@@ -136,8 +146,8 @@ class FundedBuild(PricedBuild):
         return super()._monthly_need_t() * self._pace()
 
     def _load_ready(self, cargo: float) -> bool:
-        """Launch only what the account can still pay for in this month."""
-        due = self.launches * self.launch_price - self.spent["launches"]
+        """Launch only what the account can still pay for in this month, after the yard's payroll."""
+        due = self.yard_price + self.launches * self.launch_price - self.spent["launches"]
         return self.balance() - due >= self.launch_price and super()._load_ready(cargo)
 
 

@@ -22,6 +22,8 @@ from l1_builder_model import MASS_SPLITS, MONTHS_PER_YEAR, BuildScenario, carrie
 EVIDENCE_PATH = Path(__file__).resolve().parents[1] / "config" / "l1_architect_window.json"
 UNLIMITED_LAUNCHES = 100_000
 UNLIMITED_BUILDERS = 100_000
+# A latest date is an extreme. With three seeds it moved a year by luck; with these it stays put.
+LATEST_DATE_SEEDS = tuple(range(1, 21))
 
 
 class DesignedBuild(BuilderSimulation):
@@ -41,14 +43,16 @@ def load_evidence(path: Path = EVIDENCE_PATH) -> Dict[str, Any]:
     return evidence
 
 
-def lead_times(model: Dict[str, Any], teams: Sequence[Tuple[int, int]]) -> List[Dict[str, Any]]:
+def lead_times(
+    model: Dict[str, Any], teams: Sequence[Tuple[int, int]], seeds: Sequence[int] = SEEDS
+) -> List[Dict[str, Any]]:
     """Return how long before the first crew each team opens and finishes designing the core."""
     rows = []
     for builders, launches in teams:
         opened, designed = [], []
         for labor in LABOR_MULTIPLES:
             for split in MASS_SPLITS:
-                for seed in SEEDS:
+                for seed in seeds:
                     hours = carrier_hours_per_tonne(model) * labor
                     build = DesignedBuild(
                         model, BuildScenario(launches, hours, mass_split=split, seed=seed, builders=builders)
@@ -114,7 +118,7 @@ def build_receipt() -> Dict[str, Any]:
     """Return the complete deterministic record."""
     model, history, evidence = load_builder_model(), load_history(), load_evidence()
     ordinary = lead_times(model, TEAMS)
-    free = lead_times(without_launch_limits(model), [(UNLIMITED_BUILDERS, UNLIMITED_LAUNCHES)])
+    free = lead_times(without_launch_limits(model), [(UNLIMITED_BUILDERS, UNLIMITED_LAUNCHES)], LATEST_DATE_SEEDS)
     settled = {
         record: {"ordinary_launches": last_year(ordinary, crewed), "secret_lift": last_year(free, crewed)}
         for record, crewed in crewed_by(model, history).items()

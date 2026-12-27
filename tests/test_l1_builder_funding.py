@@ -67,6 +67,41 @@ def test_the_institution_spends_only_what_it_receives(model):
     assert build.balance() >= 0
 
 
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("one_agency_and_three_others", 1, "contract"),
+        ("four_agencies", 10, "contract"),
+        ("twenty_laboratory_members", 1, "today"),
+    ],
+)
+def test_the_account_is_never_overdrawn_in_any_month(model, case):
+    name, labor, price = case
+    prices = funding.load_funding()
+    members = [
+        prices["sponsors"][kind]["value"] for kind, count in prices["consortia"][name].items() for _ in range(count)
+    ]
+    build = funding.FundedBuild(
+        model,
+        funding.scenario(model, labor),
+        HOUR,
+        prices["prices"]["dollars_per_launch"]["value"][price],
+        sponsors=members,
+        withdrawals=funding.WITHDRAWALS,
+    )
+    balances = []
+    assemble = build._assemble
+
+    def watched_assemble():
+        balances.append(build.balance())
+        assemble()
+
+    build._assemble = watched_assemble
+    build.run()
+    assert build.launches > 0
+    assert min(balances) >= -1
+
+
 def test_the_institution_closes_when_its_sponsors_stay_away(model):
     build = funded(model, [40e9])
     build = funding.FundedBuild(model, build.scenario, HOUR, LAUNCH, sponsors=[40e9])

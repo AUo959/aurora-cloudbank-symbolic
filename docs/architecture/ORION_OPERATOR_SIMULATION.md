@@ -118,7 +118,7 @@ run uses 78 throughout. The water and passenger tests run both.
 ## Sharing each launch
 
 Food, water and spare parts now compete for the same hold. The operator orders what the station will need when the ship
-arrives, counting cargo already on its way. Food and water load first and spare parts take what is left. Each case ran
+arrives, counting cargo that will be there by then. Food and water load first and spare parts take what is left. Each case ran
 on three seeds over 1,080 days, with 78 people and a second line every 28 days unless the table says otherwise. Spares
 demand is Codex's 450 t per 360 days.
 

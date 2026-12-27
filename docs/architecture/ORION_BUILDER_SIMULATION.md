@@ -50,8 +50,8 @@ values. Each case ran on three seeds.
 
 | Launches a year | Years to full mass | Peak ground staff at 1, 10 and 100 times carrier labor |
 | ---: | ---: | --- |
-| 60 | 69 to 78 | 1,700 / 17,000 / 173,000 |
-| 120 | 34 to 44 | 2,200 / 22,000 / 222,000 |
+| 60 | 69 to 79 | 1,700 / 17,000 / 173,000 |
+| 120 | 34 to 46 | 2,200 / 22,000 / 222,000 |
 | 240 | 19 to 30 | 3,200 / 32,000 / 319,000 |
 | 480 | 16 to 25 | 3,600 / 36,000 / 358,000 |
 
@@ -102,12 +102,12 @@ simulates the founding.
 
 | Delegates founding one station | Body takes the station's name | Commonest single outcome |
 | ---: | ---: | ---: |
-| None | 0% | 27% to 30% |
-| Half | 41% to 43% | 16% to 20% |
-| All | 86% | 24% to 33% |
+| None | 0% | 27% to 34% |
+| Half | 41% to 44% | 16% to 18% |
+| All | 85% to 86% | 25% to 33% |
 
 **No name is derived.** A name would count at 90% of foundings, and no case comes near it. The word for the kind of body is
-the least certain part: "Consortium" never passes 12%, and the word changes during the build in 10% to 44% of runs.
+the least certain part: "Consortium" never passes 12%, and the word changes during the build in 10% to 45% of runs.
 
 **The method was checked on the real cases.** Predicting each from the others gets 19 of 21 right on whether the body took
 its facility's name, and only 5 of 21 right on the word for the kind of body.
@@ -132,9 +132,9 @@ The v2.6 station dossier says Orion "descends directly from Project Reflex (2038
 **Taken as written, the dates conflict.** [A later section](#one-station-two-ways-of-dating-it) reconciles them. Two
 groups of records keep different clocks:
 
-| Clock | Project Reflex | Station described | Years between | Room for a 16 to 78 year build? |
+| Clock | Project Reflex | Station described | Years between | Room for a 16 to 79 year build? |
 | --- | ---: | ---: | ---: | --- |
-| The dossier's own date, Earth Synclock 2147.312 | 2038 | 2147 | 109 | Yes, with 31 to 93 years spare |
+| The dossier's own date, Earth Synclock 2147.312 | 2038 | 2147 | 109 | Yes, with 30 to 93 years spare |
 | Fleet records and the technical readout | 2038 | 2025 | -13 | No |
 
 The dossier agrees with itself. The lineage fails only when its 2038 is set beside the 2023 to 2025 dates of the fleet
@@ -145,9 +145,9 @@ Three histories were run on the dossier's clock, 3,000 runs each:
 
 | History | Named after Orion | Named after Reflex | Neither |
 | --- | ---: | ---: | ---: |
-| Founded for Reflex, then builds Orion | 3% to 11% | 76% to 84% | 13% to 14% |
-| A new body founded for Orion | 86% to 88% | 0% | 12% to 14% |
-| A body founded for the whole nine-node chain | 3% to 11% | 0% | 89% to 97% |
+| Founded for Reflex, then builds Orion | 3% to 9% | 79% to 84% | 11% to 14% |
+| A new body founded for Orion | 86% to 87% | 0% | 13% to 14% |
+| A body founded for the whole nine-node chain | 3% to 12% | 0% | 88% to 97% |
 
 - **No history settles a name.** The commonest full outcome never passes 31%.
 - **A name containing "Orion" is likely in only one of the three.** If the body is older than Orion, or wider than it, its
@@ -155,7 +155,7 @@ Three histories were run on the dossier's clock, 3,000 runs each:
 - **Canon leans toward wider work without proving it.** It calls Orion Node 7 of 9 in an orbital chain. No source says who
   built the other nodes, or whether they are crewed sites.
 
-Only one of the six real renamings followed a new facility's name, so the 3% to 11% rests on a single case. Reproduce with
+Only one of the six real renamings followed a new facility's name, so the 3% to 12% rests on a single case. Reproduce with
 `python simulation/l1_builder_lineage.py`. The result is recorded in
 `simulation/receipts/ORION_L1__RECEIPT__BUILDER_LINEAGE__v1.0__2026-12-24.json`.
 
@@ -225,13 +225,13 @@ The records name four firms that equip the 2020s station, and none is recorded a
 kind of body could have built it and stayed hidden. It runs the same builds and gives each person who knows a small
 yearly chance of exposing the work, using published rates.
 
-**The launches are harder to hide than the people.** Every ordinary build needs about 3,200 to 3,800 launches. That is 43% to 51%
+**The launches are harder to hide than the people.** Every ordinary build needs about 3,200 to 3,800 launches. That is 44% to 52%
 of the 7,431 orbital launch attempts on public record since 1957. The busiest year on record had 329.
 
 | Labor per tonne | Most people at once | Odds of secrecy, everyone knows | One in ten knows | One in a hundred knows |
 | --- | --- | --- | --- | --- |
 | Like an aircraft carrier | 2,100 to 18,800 | 77% to 86% | 97% to 98% | over 99% |
-| 10 times that | 17,700 to 159,000 | 20% to 31% | 85% to 88% | 98% to 99% |
+| 10 times that | 17,700 to 159,000 | 20% to 30% | 85% to 88% | 98% to 99% |
 | 100 times that | 173,000 to 1.6 million | 1% or less | 22% to 34% | 86% to 88% |
 
 These use the lowest published leak rate. At the highest one, no build keeps better than even odds unless one person in a
@@ -260,7 +260,7 @@ CVN 78 cost for each hour of labor, materials included.
 | Labor per tonne | Launches at $18.5 million (SpaceX's target) | At $90 million (a reported contract) | At $270 million (Falcon 9 rates) |
 | --- | --- | --- | --- |
 | Like an aircraft carrier | $77 billion | $309 billion | $895 billion |
-| 10 times that | $192 billion | $424 billion | $1.0 trillion |
+| 10 times that | $192 billion | $425 billion | $1.0 trillion |
 | 100 times that | $1.4 trillion | $1.6 trillion | $2.2 trillion |
 
 **The price of a launch decides most of it**, except at 100 times carrier labor, where ground work costs more.
@@ -303,7 +303,8 @@ cannot say when she drew it. It can say the last moment the drawing could still 
 What follows, `INFERRED_FROM_CANON`, taking the record dates as written:
 
 - **She drew it by about 2021 at the latest.** Even with unlimited launches, the core has to be designed about four years
-  before anyone can live aboard. Slower builds push the date back further, and nothing sets an earliest year.
+  before anyone can live aboard. That lead comes from 20 seeds, because
+  three seeds can miss the quickest build and shift the date by a year. Slower builds push the date back further, and nothing sets an earliest year.
 - **She drew it for the prototype, not the later station.** The sketch exists 55 years before the first platforms of 2081
   and decades before the GCSI was founded, so the GCSI cannot have commissioned it.
 - **The records agree with each other.** The design comes at least four years before her first crew record in July 2025,

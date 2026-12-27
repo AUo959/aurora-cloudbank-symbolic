@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- In the Orion supply simulation, cargo that arrives late no longer cancels an order the station needs sooner. The
+  builder simulation carries unmet supplies over and never overdraws its account. The recorded results were rerun and
+  every main finding holds. The study of when Varya Lin drew the core now uses 20 seeds for its latest date.
 - Combining two bipolar symbolic vectors keeps both. It used to return the first one unchanged.
 - The anomaly detector reports a change from a baseline that never varied.
 - OPAL2 conformance reports a `$ref` that points at something other than a schema.

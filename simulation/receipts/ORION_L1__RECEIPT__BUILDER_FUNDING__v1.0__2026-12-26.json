@@ -11,7 +11,7 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        21.8,
+        21.7,
         22.2
       ],
       "years_from_first_launch_to_full_mass": [
@@ -45,12 +45,12 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        68.9,
-        71.5
+        69.2,
+        71.7
       ],
       "years_from_first_launch_to_full_mass": [
-        63.2,
-        65.8
+        63.4,
+        65.9
       ]
     },
     {
@@ -62,8 +62,8 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        25.7,
-        26.1
+        25.6,
+        26.2
       ],
       "years_from_first_launch_to_full_mass": [
         15.9,
@@ -79,8 +79,8 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        36.2,
-        36.4
+        35.8,
+        36.7
       ],
       "years_from_first_launch_to_full_mass": [
         26.2,
@@ -96,12 +96,12 @@
       "runs": 3,
       "whole_by_the_dossier_date": false,
       "years": [
-        78.9,
-        80.3
+        79.0,
+        81.1
       ],
       "years_from_first_launch_to_full_mass": [
-        69.2,
-        70.1
+        69.3,
+        70.9
       ]
     },
     {
@@ -113,12 +113,12 @@
       "runs": 3,
       "whole_by_the_dossier_date": false,
       "years": [
-        97.3,
-        100.0
+        97.9,
+        101.2
       ],
       "years_from_first_launch_to_full_mass": [
         83.2,
-        86.3
+        86.5
       ]
     },
     {
@@ -130,12 +130,12 @@
       "runs": 3,
       "whole_by_the_dossier_date": false,
       "years": [
-        111.2,
-        114.7
+        111.0,
+        114.8
       ],
       "years_from_first_launch_to_full_mass": [
-        97.5,
-        101.0
+        97.3,
+        101.2
       ]
     },
     {
@@ -158,7 +158,7 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        21.8,
+        21.7,
         22.2
       ],
       "years_from_first_launch_to_full_mass": [
@@ -175,12 +175,12 @@
       "runs": 3,
       "whole_by_the_dossier_date": false,
       "years": [
-        73.6,
-        77.6
+        76.0,
+        77.9
       ],
       "years_from_first_launch_to_full_mass": [
-        67.8,
-        71.8
+        70.2,
+        72.1
       ]
     },
     {
@@ -203,11 +203,11 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        46.7,
-        51.2
+        46.6,
+        51.8
       ],
       "years_from_first_launch_to_full_mass": [
-        37.0,
+        36.9,
         41.6
       ]
     },
@@ -220,12 +220,12 @@
       "runs": 3,
       "whole_by_the_dossier_date": false,
       "years": [
-        99.3,
-        103.8
+        100.2,
+        107.2
       ],
       "years_from_first_launch_to_full_mass": [
-        89.7,
-        94.2
+        90.6,
+        97.5
       ]
     },
     {
@@ -281,11 +281,11 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        59.5,
+        59.7,
         61.5
       ],
       "years_from_first_launch_to_full_mass": [
-        53.8,
+        53.9,
         55.8
       ]
     },
@@ -314,18 +314,18 @@
     {
       "billions_a_year_when_all_pay": 1.63,
       "consortium": "four_without_an_agency",
-      "finished": 2,
+      "finished": 1,
       "labor_multiple": 10,
       "launch_price": "target",
       "runs": 3,
       "whole_by_the_dossier_date": false,
       "years": [
-        147.5,
-        150.0
+        148.3,
+        148.3
       ],
       "years_from_first_launch_to_full_mass": [
-        137.8,
-        140.3
+        137.7,
+        137.7
       ]
     },
     {
@@ -392,7 +392,7 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        21.8,
+        21.7,
         22.2
       ],
       "years_from_first_launch_to_full_mass": [
@@ -409,12 +409,12 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        67.4,
-        69.2
+        67.8,
+        68.9
       ],
       "years_from_first_launch_to_full_mass": [
-        61.7,
-        62.9
+        62.1,
+        63.2
       ]
     },
     {
@@ -437,11 +437,11 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        42.2,
-        42.9
+        42.3,
+        43.1
       ],
       "years_from_first_launch_to_full_mass": [
-        32.6,
+        32.7,
         33.2
       ]
     },
@@ -454,12 +454,12 @@
       "runs": 3,
       "whole_by_the_dossier_date": false,
       "years": [
-        91.7,
-        92.3
+        92.3,
+        93.3
       ],
       "years_from_first_launch_to_full_mass": [
-        82.0,
-        82.7
+        82.2,
+        83.2
       ]
     },
     {
@@ -515,7 +515,7 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        21.8,
+        21.7,
         22.2
       ],
       "years_from_first_launch_to_full_mass": [
@@ -532,7 +532,7 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        21.8,
+        21.7,
         22.2
       ],
       "years_from_first_launch_to_full_mass": [
@@ -549,12 +549,12 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        30.2,
-        30.6
+        30.4,
+        30.8
       ],
       "years_from_first_launch_to_full_mass": [
         24.5,
-        24.8
+        24.9
       ]
     },
     {
@@ -566,8 +566,8 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        25.7,
-        26.1
+        25.6,
+        26.2
       ],
       "years_from_first_launch_to_full_mass": [
         15.9,
@@ -583,8 +583,8 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        25.7,
-        26.1
+        25.6,
+        26.2
       ],
       "years_from_first_launch_to_full_mass": [
         15.9,
@@ -601,7 +601,7 @@
       "whole_by_the_dossier_date": true,
       "years": [
         37.3,
-        38.3
+        38.8
       ],
       "years_from_first_launch_to_full_mass": [
         27.7,
@@ -622,7 +622,7 @@
       ],
       "years_from_first_launch_to_full_mass": [
         36.4,
-        37.2
+        37.1
       ]
     },
     {
@@ -634,7 +634,7 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        56.5,
+        56.4,
         57.3
       ],
       "years_from_first_launch_to_full_mass": [
@@ -651,140 +651,140 @@
       "runs": 3,
       "whole_by_the_dossier_date": true,
       "years": [
-        72.4,
-        73.3
+        72.8,
+        73.4
       ],
       "years_from_first_launch_to_full_mass": [
         58.8,
-        59.7
+        59.8
       ]
     }
   ],
   "costs": [
     {
-      "average_billions_a_year": 3.5,
-      "average_share_of_world_civil_space": 0.06,
+      "average_billions_a_year": 3.4,
+      "average_share_of_world_civil_space": 0.05,
       "billions": {
         "ground": 13.1,
         "launches": 60.2,
-        "yard": 3.2
+        "yard": 3.3
       },
       "labor_multiple": 1,
       "launch_price": "target",
       "peak_billions_a_year": 5.4,
-      "total_billions": 76.5,
-      "years": 21.8
+      "total_billions": 76.7,
+      "years": 22.2
     },
     {
-      "average_billions_a_year": 14.2,
+      "average_billions_a_year": 13.9,
       "average_share_of_world_civil_space": 0.22,
       "billions": {
         "ground": 13.1,
-        "launches": 292.8,
-        "yard": 3.2
+        "launches": 292.9,
+        "yard": 3.3
       },
       "labor_multiple": 1,
       "launch_price": "contract",
       "peak_billions_a_year": 22.5,
-      "total_billions": 309.1,
-      "years": 21.8
+      "total_billions": 309.4,
+      "years": 22.2
     },
     {
-      "average_billions_a_year": 41.1,
-      "average_share_of_world_civil_space": 0.65,
+      "average_billions_a_year": 40.2,
+      "average_share_of_world_civil_space": 0.63,
       "billions": {
         "ground": 13.1,
-        "launches": 878.3,
-        "yard": 3.2
+        "launches": 878.9,
+        "yard": 3.3
       },
       "labor_multiple": 1,
       "launch_price": "today",
       "peak_billions_a_year": 65.7,
-      "total_billions": 894.6,
-      "years": 21.8
+      "total_billions": 895.3,
+      "years": 22.2
     },
     {
-      "average_billions_a_year": 7.5,
+      "average_billions_a_year": 7.3,
       "average_share_of_world_civil_space": 0.12,
       "billions": {
-        "ground": 128.3,
+        "ground": 128.4,
         "launches": 60.2,
-        "yard": 3.2
+        "yard": 3.3
       },
       "labor_multiple": 10,
       "launch_price": "target",
       "peak_billions_a_year": 14.7,
-      "total_billions": 191.8,
-      "years": 25.7
+      "total_billions": 192.0,
+      "years": 26.2
     },
     {
-      "average_billions_a_year": 16.5,
-      "average_share_of_world_civil_space": 0.26,
+      "average_billions_a_year": 16.2,
+      "average_share_of_world_civil_space": 0.25,
       "billions": {
-        "ground": 128.3,
-        "launches": 292.8,
-        "yard": 3.2
+        "ground": 128.4,
+        "launches": 292.9,
+        "yard": 3.3
       },
       "labor_multiple": 10,
       "launch_price": "contract",
       "peak_billions_a_year": 29.2,
-      "total_billions": 424.4,
-      "years": 25.7
+      "total_billions": 424.7,
+      "years": 26.2
     },
     {
-      "average_billions_a_year": 39.3,
-      "average_share_of_world_civil_space": 0.62,
+      "average_billions_a_year": 38.6,
+      "average_share_of_world_civil_space": 0.61,
       "billions": {
-        "ground": 128.3,
-        "launches": 878.3,
-        "yard": 3.2
+        "ground": 128.4,
+        "launches": 878.9,
+        "yard": 3.3
       },
       "labor_multiple": 10,
       "launch_price": "today",
       "peak_billions_a_year": 72.4,
-      "total_billions": 1009.9,
-      "years": 25.7
+      "total_billions": 1010.6,
+      "years": 26.2
     },
     {
       "average_billions_a_year": 42.2,
       "average_share_of_world_civil_space": 0.66,
       "billions": {
-        "ground": 1286.5,
-        "launches": 60.3,
+        "ground": 1287.1,
+        "launches": 60.7,
         "yard": 3.6
       },
       "labor_multiple": 100,
       "launch_price": "target",
       "peak_billions_a_year": 123.2,
-      "total_billions": 1350.5,
+      "total_billions": 1351.4,
       "years": 32.0
     },
     {
-      "average_billions_a_year": 49.5,
+      "average_billions_a_year": 49.6,
       "average_share_of_world_civil_space": 0.78,
       "billions": {
-        "ground": 1286.5,
-        "launches": 293.6,
+        "ground": 1287.1,
+        "launches": 295.4,
         "yard": 3.6
       },
       "labor_multiple": 100,
       "launch_price": "contract",
       "peak_billions_a_year": 132.3,
-      "total_billions": 1583.7,
+      "total_billions": 1586.1,
       "years": 32.0
     },
     {
-      "average_billions_a_year": 67.8,
-      "average_share_of_world_civil_space": 1.06,
+      "average_billions_a_year": 68.0,
+      "average_share_of_world_civil_space": 1.07,
       "billions": {
-        "ground": 1286.5,
-        "launches": 880.7,
+        "ground": 1287.1,
+        "launches": 886.1,
         "yard": 3.6
       },
       "labor_multiple": 100,
       "launch_price": "today",
       "peak_billions_a_year": 155.3,
-      "total_billions": 2170.9,
+      "total_billions": 2176.8,
       "years": 32.0
     }
   ],
@@ -806,40 +806,40 @@
     {
       "billions_a_year": [
         7.8,
-        161.9
+        158.3
       ],
-      "builds_in_time": 8,
+      "builds_in_time": 6,
       "builds_tested": 24,
       "launch_price": "target",
       "share_of_world_civil_space": [
         0.12,
-        2.54
+        2.49
       ]
     },
     {
       "billions_a_year": [
         29.3,
-        190.9
+        180.2
       ],
-      "builds_in_time": 8,
+      "builds_in_time": 6,
       "builds_tested": 24,
       "launch_price": "contract",
       "share_of_world_civil_space": [
         0.46,
-        3.0
+        2.83
       ]
     },
     {
       "billions_a_year": [
-        83.5,
-        263.9
+        83.6,
+        235.2
       ],
-      "builds_in_time": 8,
+      "builds_in_time": 6,
       "builds_tested": 24,
       "launch_price": "today",
       "share_of_world_civil_space": [
         1.31,
-        4.14
+        3.69
       ]
     }
   ],

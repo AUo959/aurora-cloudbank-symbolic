@@ -176,6 +176,24 @@ def _is_unusual(found: Mapping[str, Any], runs: int) -> bool:
     return not found["usual_from"] <= found["value"] <= found["usual_to"]
 
 
+def _check_pair(record: Mapping[str, Any], expectation: Mapping[str, Any]) -> None:
+    _require(expectation["run_id"] == record["run_id"], "the expectation belongs to another run")
+    _require(expectation["result_sha256"] == result_sha256(record), "the expectation was made for an earlier result")
+    _require(
+        set(record["what_happened"]["measured"]) == set(expectation["results"]), "the expectation covers other measures"
+    )
+
+
+def _stands_out(
+    measured: Mapping[str, Any], results: Mapping[str, Sequence[Any]], distances: Mapping[str, Sequence[float]]
+) -> list[dict[str, Any]]:
+    """Name the measures behind a surprise: the most extreme one, then others that are unusual themselves."""
+    departures = [Departure(name, measured[name], column[0]) for name, column in distances.items()]
+    ranked = sorted(departures, key=lambda departure: (-departure.distance, departure.measure))[:STANDS_OUT]
+    first, *rest = [_describe(departure, results[departure.measure]) for departure in ranked]
+    return [first, *(found for found in rest if _is_unusual(found, len(results[found["measure"]])))]
+
+
 def compare(record: Mapping[str, Any], expectation: Mapping[str, Any]) -> dict[str, Any]:
     """Rank a finished run among the same setup on other seeds.
 
@@ -183,24 +201,15 @@ def compare(record: Mapping[str, Any], expectation: Mapping[str, Any]) -> dict[s
     are scored alike, so the chance that luck alone calls a run surprising stays at or below the bar
     however many things were measured.
     """
-    _require(expectation["run_id"] == record["run_id"], "the expectation belongs to another run")
-    _require(expectation["result_sha256"] == result_sha256(record), "the expectation was made for an earlier result")
+    _check_pair(record, expectation)
     measured, results = record["what_happened"]["measured"], expectation["results"]
-    _require(set(measured) == set(results), "the expectation covers other measures")
     distances = {name: _distances([measured[name], *results[name]]) for name in measured}
     scores = [max(column) for column in zip(*distances.values())]
-    as_unusual = sum(score >= scores[0] or abs(score - scores[0]) < 1e-9 for score in scores)
+    as_unusual = sum(score >= scores[0] - 1e-9 for score in scores)
     surprising = as_unusual / len(scores) <= SURPRISING
-    ranked = sorted(
-        (Departure(name, measured[name], column[0]) for name, column in distances.items()),
-        key=lambda departure: (-departure.distance, departure.measure),
-    )
-    found = [_describe(departure, results[departure.measure]) for departure in ranked[:STANDS_OUT]]
     return {
         "surprising": surprising,
         "runs_at_least_this_unusual": as_unusual,
         "runs_compared": len(scores),  # the recorded run and the others
-        # The first one carries the verdict; the rest are named only when they are unusual themselves.
-        "stands_out": found[:1] + [item for item in found[1:] if _is_unusual(item, len(scores) - 1)]
-        if surprising else [],
+        "stands_out": _stands_out(measured, results, distances) if surprising else [],
     }

@@ -1,0 +1,12 @@
+bcrypt
+cryptography
+fastapi
+openai
+prometheus-client
+psycopg[binary]
+psycopg-pool
+pydantic
+pyjwt
+python-multipart
+slowapi
+uvicorn[standard]

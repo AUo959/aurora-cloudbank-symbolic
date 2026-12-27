@@ -18,6 +18,8 @@ An administrator login uses the Pilot's terminal. Any other login needs a bindin
 export AURORA_PAT_BINDINGS='{"olivia": "l1_olivia_nguyen_terminal"}'
 ```
 
+To host it on Vercel, see [deploy/mesh](../../deploy/mesh/README.md).
+
 Live answers need `OPENAI_API_KEY`. Without it a message is recorded as received, with no answer.
 
 ## Addressing
@@ -71,7 +73,8 @@ No message, request class, alias or sender label grants authority to act.
 
 ## Limits
 
-- One server process with SQLite storage (`runtime/mesh/pat.db`). It is not safe for several workers.
+- Without `MESH_DATABASE_URL`, one server process with SQLite storage (`runtime/mesh/pat.db`), which is not safe for
+  several workers. With it, the record is in Postgres and any number of servers may share it.
 - The page refreshes every three seconds.
 - Hailing plays a tone. There is no voice.
 - Location services from the 2025 designs are not built, because no location source exists.

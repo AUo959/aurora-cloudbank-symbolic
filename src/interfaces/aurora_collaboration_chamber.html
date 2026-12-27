@@ -338,7 +338,16 @@
                 await this.loadStatus();
                 this.applyQuerySelection();
                 await this.reloadHistory();
-                this.connectSocket();
+                if (this.status.live_socket) {
+                    this.connectSocket();
+                } else {
+                    this.pollHistory();
+                }
+            }
+
+            pollHistory() {
+                this.socketStatus.textContent = 'checking every 3 seconds';
+                setInterval(() => { if (!document.hidden) { void this.reloadHistory(); } }, 3000);
             }
 
             async loadStatus() {

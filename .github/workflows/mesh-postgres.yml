@@ -1,0 +1,52 @@
+name: Mesh on Postgres
+
+on:
+  pull_request:
+    paths:
+      - 'config/mesh/**'
+      - 'deploy/mesh/**'
+      - 'src/interfaces/**'
+      - 'src/mesh/**'
+      - 'src/security/**'
+      - 'src/servers/mesh_server.py'
+      - 'tests/conftest.py'
+      - 'tests/test_mesh*.py'
+      - 'tests/test_pat_*.py'
+      - '.github/workflows/mesh-postgres.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  mesh-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      MESH_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      JWT_SECRET_KEY: test-only-jwt-value-for-the-mesh-suite
+      CSRF_SECRET_KEY: test-only-csrf-value-for-the-mesh-suite
+      WS_AUTH_SECRET: test-only-socket-value-for-the-mesh-suite
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install what Vercel installs
+        run: pip install --require-hashes --only-binary :all: -r deploy/mesh/requirements.txt
+      - name: Install the test tools
+        run: pip install --only-binary :all: -r requirements-test.txt
+      - name: Run the mesh tests on Postgres
+        run: >-
+          python -m pytest -q tests/test_mesh_database.py tests/test_mesh_router_v1.py
+          tests/test_mesh_runtime_api_surface.py tests/test_mesh_runtime_surface.py
+          tests/test_pat_api.py tests/test_pat_service.py

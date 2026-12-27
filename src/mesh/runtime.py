@@ -5,11 +5,11 @@ from __future__ import annotations
 import asyncio
 import json
 import threading
-import time
 import uuid
+from concurrent.futures import Future
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
 try:
     from fastapi import WebSocket
@@ -20,6 +20,7 @@ from .database import Database, hosted_url, open_database
 from .live_agents import LiveAdapterUnavailable, open_adapter
 from .manifests import build_alias_index, ensure_seed_memory_files, load_manifests, normalize_lookup
 from .models import AgentManifest, MeshEvent, MeshMessageRequest
+from .replies import PendingReplies
 from .terminals import PersonalTerminalProfile, TerminalDirectory, load_terminal_directory
 
 
@@ -273,7 +274,7 @@ class MeshRuntime:
         self.store = MeshStore(
             self.runtime_root / "mesh.db", None if self.hosted else self.runtime_root / "transcripts"
         )
-        self._replies: Set[threading.Thread] = set()
+        self.replies = PendingReplies()
         self.websocket_hub = WebSocketHub()
         self.live_adapter = open_adapter()
         self.manifests: Dict[str, AgentManifest] = {}
@@ -444,23 +445,16 @@ class MeshRuntime:
         manifest: AgentManifest,
     ) -> None:
         """Run target processing outside the request event loop."""
+        reply: Future = Future()
 
         def runner() -> None:
             try:
                 asyncio.run(self._process_target(message_id, channel_id, request, manifest))
             finally:
-                self._replies.discard(threading.current_thread())
+                reply.set_result(None)
 
-        thread = threading.Thread(target=runner, daemon=True)
-        self._replies.add(thread)
-        thread.start()
-
-    def wait_for_replies(self, seconds: float) -> None:
-        """Wait until the agents asked so far have answered, or the time is up."""
-        deadline = time.monotonic() + seconds
-        # A copy, because each thread removes itself from the set when it ends.
-        for thread in self._replies.copy():
-            thread.join(max(0.0, deadline - time.monotonic()))
+        self.replies.add(reply)
+        threading.Thread(target=runner, daemon=True).start()
 
     async def inject_agent_message(
         self,

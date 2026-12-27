@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from src.core.token_pass import pass_credit_left, shared_credit_left
 from src.mesh import live_agents
+from src.mesh.replies import PendingReplies
 from src.servers.mesh_server import _finish_replies_before_answering
 
 CHECK = unittest.TestCase()
@@ -146,7 +147,7 @@ def test_token_pass_is_off_until_its_model_is_set(monkeypatch):
 def test_the_server_hands_over_each_new_identity(gateway):
     """Vercel changes the identity, so the newest request's is used, and a request without one keeps the last."""
     adapter = live_agents.open_adapter()
-    waits = SimpleNamespace(live_adapter=adapter, wait_for_replies=lambda _seconds: None)
+    waits = SimpleNamespace(live_adapter=adapter, replies=PendingReplies())
     app = FastAPI()
     _finish_replies_before_answering(app, waits, waits)
     client = TestClient(app)

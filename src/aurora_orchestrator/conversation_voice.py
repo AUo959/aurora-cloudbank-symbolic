@@ -23,14 +23,10 @@ import httpx
 
 from src.aurora_orchestrator.conversation_room import platform_identity
 from src.aurora_orchestrator.repo_shelf import COMMIT_FILE
+from src.core.token_pass import CREDITS, only_token_pass, pass_credit_left
 
 GATEWAY = "https://ai-gateway.vercel.sh/v1/messages"
-CREDITS = "https://ai-gateway.vercel.sh/v1/credits"
 BACKUP_SETTING = "AURORA_CONVERSATION_BACKUP_MODEL"
-# Token Pass credit, in USD, that must be left before the backup answers, so one answer can't spill past it
-PASS_FLOOR = 0.25
-# Vercel's name for the provider that Token Pass credit pays for
-BACKUP_PROVIDER = "token-pass"
 MAX_ANSWER_TOKENS = 4000
 TIMEOUT_SECONDS = 120.0
 PLAN_SETTING = "CLAUDE_CODE_OAUTH_TOKEN"
@@ -101,17 +97,17 @@ class Voice:
 
     def __init__(
         self, model: str, identity: Callable[[], str] = platform_identity, http: Optional[httpx.Client] = None,
-        note: str = "", only: str = "",
+        note: str = "", routing: Optional[Dict[str, Any]] = None,
     ) -> None:
         """Speak with *model*; *identity* supplies the bearer token; *note* is added to the instructions.
 
-        *only* names the one provider that may answer; without it the gateway picks, and may switch when one fails.
+        *routing* limits who may answer; without it the gateway picks, and may switch when one fails.
         """
         self.model = model
         self._identity = identity
         self._http = http or httpx.Client(timeout=TIMEOUT_SECONDS)
         self._note = note
-        self._routing = {"providerOptions": {"gateway": {"only": [only]}}} if only else {}
+        self._routing = routing or {}
 
     def answer(self, context: Dict[str, Any], messages: List[Dict[str, str]]) -> str:
         """Return Aurora's reply to the last message."""
@@ -235,25 +231,6 @@ class PlanVoice:
         return text
 
 
-def _amount(value: Any) -> float:
-    """Read a USD amount from the gateway, treating anything unreadable as nothing left."""
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return 0.0
-
-
-def pass_credit_left(credits: Dict[str, Any]) -> bool:
-    """Say whether Token Pass credit, in this 5-hour window too, covers another answer."""
-    token_pass = credits.get("token_pass")
-    if not isinstance(token_pass, dict) or _amount(token_pass.get("remaining")) < PASS_FLOOR:
-        return False
-    window = token_pass.get("window")
-    if isinstance(window, dict) and _amount(window.get("limit")) - _amount(window.get("used")) < PASS_FLOOR:
-        return False
-    return True
-
-
 class PassOnlyVoice:
     """A gateway voice that answers only while the team's Token Pass credit lasts.
 
@@ -268,7 +245,7 @@ class PassOnlyVoice:
         self.model = model
         self._identity = identity
         self._http = http or httpx.Client(timeout=TIMEOUT_SECONDS)
-        self._voice = Voice(model, identity, self._http, note=BACKUP_NOTE, only=BACKUP_PROVIDER)
+        self._voice = Voice(model, identity, self._http, note=BACKUP_NOTE, routing=only_token_pass())
 
     def answer(self, context: Dict[str, Any], messages: List[Dict[str, str]]) -> str:
         """Return Aurora's reply, or refuse when the pass credit is used up or can't be read."""

@@ -288,6 +288,7 @@ def _finish_replies_before_answering(app: FastAPI, mesh_runtime: MeshRuntime, pa
 
     @app.middleware("http")
     async def finish_replies(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        mesh_runtime.live_adapter.note_request(request.headers)
         response = await call_next(request)
         if request.method != "GET":
             await run_in_threadpool(wait_for_replies)

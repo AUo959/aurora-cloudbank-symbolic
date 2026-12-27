@@ -17,7 +17,7 @@ except ImportError:  # pragma: no cover - runtime still works without FastAPI in
     WebSocket = Any  # type: ignore[misc,assignment]
 
 from .database import Database, hosted_url, open_database
-from .live_agents import LiveAdapterUnavailable, OpenAILiveAdapter
+from .live_agents import LiveAdapterUnavailable, open_adapter
 from .manifests import build_alias_index, ensure_seed_memory_files, load_manifests, normalize_lookup
 from .models import AgentManifest, MeshEvent, MeshMessageRequest
 from .terminals import PersonalTerminalProfile, TerminalDirectory, load_terminal_directory
@@ -275,7 +275,7 @@ class MeshRuntime:
         )
         self._replies: Set[threading.Thread] = set()
         self.websocket_hub = WebSocketHub()
-        self.live_adapter = OpenAILiveAdapter()
+        self.live_adapter = open_adapter()
         self.manifests: Dict[str, AgentManifest] = {}
         self.alias_index: Dict[str, str] = {}
         self.terminal_directory = TerminalDirectory([])
@@ -343,7 +343,7 @@ class MeshRuntime:
             "orion_core": ORION_CORE,
             "live_socket": not self.hosted,
             "live_adapter": {
-                "provider": "openai",
+                "provider": self.live_adapter.provider,
                 "available": self.live_adapter.available(),
             },
         }
@@ -562,7 +562,7 @@ class MeshRuntime:
         if manifest.execution_mode == "live_llm":
             try:
                 reply = await self.live_adapter.generate_reply(manifest, content, memory_text, recent_events)
-                return reply, "live_llm", "OpenAI live adapter completed successfully"
+                return reply, "live_llm", self.live_adapter.completed()
             except LiveAdapterUnavailable as exc:
                 if not manifest.response_policy.fallback_to_deterministic:
                     raise

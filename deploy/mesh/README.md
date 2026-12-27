@@ -22,7 +22,20 @@ What the terminals do is in [docs/modules/pat.md](../../docs/modules/pat.md).
 | `JWT_SECRET_KEY`, `CSRF_SECRET_KEY`, `WS_AUTH_SECRET` | Three different random values, stored as Secrets |
 | `AURORA_AUTH_USERS_JSON` | `{"pilot": {"role": "admin", "password_env": "MESH_PILOT_PASSWORD"}}` |
 | `MESH_PILOT_PASSWORD` | The Pilot's password, stored as a Secret. The Pilot sets it |
-| `OPENAI_API_KEY` | Optional. Without it, messages are received but nobody answers |
+| `MESH_TOKEN_PASS_MODEL` | Optional. A model that Vercel Token Pass covers, such as `zai/glm-5.3`. See below |
+| `OPENAI_API_KEY` | Optional, and billed by OpenAI. Used only when no Token Pass model is set |
+
+With neither of the last two, messages are received but nobody answers.
+
+## Answers on Token Pass credit
+
+With `MESH_TOKEN_PASS_MODEL` set, that one model answers for every crew member. No key is needed, because the server
+signs in to Vercel AI Gateway with its own Vercel identity.
+
+- Every request names Token Pass as the only provider, so ordinary gateway credit and other providers are never billed.
+- The same credit backs up Aurora's voice. The crew stop at half of each five-hour window, and leave one full
+  window's worth, a fifth of the month, untouched. The rules are in `src/core/token_pass.py`.
+- When the crew's share is used up, or the credit can't be read, messages are received without an answer.
 
 ## Deploying
 

@@ -23,6 +23,8 @@ STATE_PATH = ".aurora/SIMULATION_STATE.json"
 BASELINE_PATH = "config/l1_runtime_baseline.json"
 CONTEXT_PATH = "AURORA_CONTEXT.json"
 CHARACTERS = "canon/L1/characters"
+PIN_PATH = "deploy/aurora-home/canon.pin"
+REGISTRY = "repos/AUo959/Aurora_ORIONCORE_Directory_Main/contents/catalog/repo_registry.yaml"
 WATCHED_CANON = ("canon/AURORA.md", "canon/L1/station/STATION_PURPOSE_DEFINITION.md")
 OWN_TITLE = "chore(simulation): refresh the station state"
 UNKNOWN_FIELDS = (
@@ -134,6 +136,34 @@ def canon_findings(state: dict[str, Any], canon: Path, commit: str) -> list[str]
     ]
 
 
+def registered_canon(registry: str) -> str:
+    """Read the CanonRec commit from the text of ORIONCORE's repository registry."""
+    entry = re.search(r"^- name: CanonRec\n((?:[ \t].*\n)+)", registry, re.MULTILINE)
+    found = re.search(r"^  head_sha: (\S+)$", entry.group(1), re.MULTILINE) if entry else None
+    if found is None:
+        raise ValueError("ORIONCORE's registry has no CanonRec commit")
+    return commit_id(found.group(1))
+
+
+def move_pin(text: str, commit: str) -> str:
+    """Point Aurora's canon copy at the registered commit."""
+    updated, count = re.subn(r"^CANONREC=[0-9a-f]{40}$", f"CANONREC={commit}", text, flags=re.MULTILINE)
+    if count != 1:
+        raise ValueError("canon.pin must hold exactly one CANONREC commit")
+    return updated
+
+
+def pin_note(before: str, after: str) -> str:
+    """Tell the reviewer whether Aurora's canon copy moves and what that still needs."""
+    if before == after:
+        return "\n## Aurora's copy of canon\n\nThe pin already matches ORIONCORE's registry.\n"
+    return (
+        "\n## Aurora's copy of canon\n\n"
+        f"`{PIN_PATH}` moves to the CanonRec commit in ORIONCORE's registry. "
+        "Merging does not update the running Aurora; that needs a redeploy.\n"
+    )
+
+
 def merged_work(prs: list[dict[str, Any]], since: datetime) -> dict[str, Any]:
     """Split newly merged pull requests into listed work and a dependency count."""
     if len(prs) >= PR_LIMIT:
@@ -241,9 +271,13 @@ def main() -> None:
     stamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     refresh(state, commit, findings, merged_work(fetch_prs(since), since), stamp)
     context = update_context(context_file.read_text(encoding="utf-8"), stamp)
+    pin_file = ROOT / PIN_PATH
+    pin = pin_file.read_text(encoding="utf-8")
+    moved = move_pin(pin, registered_canon(gh("api", REGISTRY, "-H", "Accept: application/vnd.github.raw+json")))
     state_file.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     context_file.write_text(context, encoding="utf-8")
-    args.body.write_text(pr_body(state, repo), encoding="utf-8")
+    pin_file.write_text(moved, encoding="utf-8")
+    args.body.write_text(pr_body(state, repo) + pin_note(pin, moved), encoding="utf-8")
     print(f"Refreshed against CanonRec {commit[:7]} with {len(findings)} finding(s).")
 
 

@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The knowledge index job opens a pull request when the QGIA repositories change,
+  instead of failing on every real update.
+- The weekly station state refresh also moves `deploy/aurora-home/canon.pin` to the
+  CanonRec commit in ORIONCORE's registry, so the two no longer drift apart.
+- Removed the Project Board CI Sync workflow. It ran on every check completion and
+  never updated a board.
 - `/collab` routes now need a login. They relied on a placeholder that checked
   nothing, now removed. Reads need a JWT access token; state changes also need
   `X-CSRF-Token` and a role above observer. `/collab/workflow/trigger` takes its

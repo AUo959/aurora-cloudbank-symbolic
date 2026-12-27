@@ -41,7 +41,9 @@ repository: every issue there is a thread.
   stop if it is not private, and only the Pilot's messages are read. Message text
   is never logged. It is sent to the model provider to be answered.
 - **Canon.** `stage.sh` copies CanonRec at the commit in `canon.pin`. This is
-  retrieval, not an ACE determination. Move the pin when ORIONCORE repins CanonRec.
+  retrieval, not an ACE determination. The weekly
+  Station State Refresh pull request moves the pin to the CanonRec commit in
+  ORIONCORE's registry. The running Aurora changes only at the next redeploy.
 
 | Setting (on the Vercel project) | Meaning |
 | --- | --- |

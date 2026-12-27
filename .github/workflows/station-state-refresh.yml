@@ -67,7 +67,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add .aurora/SIMULATION_STATE.json AURORA_CONTEXT.json
+          git add .aurora/SIMULATION_STATE.json AURORA_CONTEXT.json deploy/aurora-home/canon.pin
           if git diff --cached --quiet; then
             echo "Nothing to propose."
             exit 0

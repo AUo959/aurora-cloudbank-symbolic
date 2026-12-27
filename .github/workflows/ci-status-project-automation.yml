@@ -18,10 +18,11 @@ name: CI Status Project Automation
 # was failing. #1441's second matrix leg was `cancelled`, which the old
 # failure test also missed because it only looked for `failure`.
 #
-# This file no longer touches the project board. That work is done properly by
-# project-board-ci-sync.yml; the job here duplicated it, and its only
-# board-facing step referenced `steps.check_status` while the step it meant was
-# `id: check-ci`, so it had never once executed.
+# This file does not touch the project board, and nothing else does either.
+# project-board-ci-sync.yml only logged a query and posted a comment repeating the
+# checks list, on every workflow and check-suite completion (1,902 of 2,500 runs on
+# 2026-12-23), so it was removed. A real sync needs a token with project write
+# access, which GITHUB_TOKEN cannot have.
 
 on:
   check_suite:

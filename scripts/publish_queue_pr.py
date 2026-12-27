@@ -33,13 +33,22 @@ POLICIES = {
     ),
     "station-state": (
         r"station-state/refresh-\d{8}-\d{4}",
-        {".aurora/SIMULATION_STATE.json", "AURORA_CONTEXT.json"},
+        {".aurora/SIMULATION_STATE.json", "AURORA_CONTEXT.json", "deploy/aurora-home/canon.pin"},
+    ),
+    "knowledge-index": (
+        r"knowledge-index/refresh-\d{8}-\d{4}",
+        {
+            "knowledge-indexes/aggregated-knowledge-index.json",
+            "knowledge-indexes/corpus-knowledge-index.json",
+            "knowledge-indexes/spine-knowledge-index.json",
+        },
     ),
 }
 WORKFLOWS = ("aurora-ci-minimal.yml", "queue-validation.yml")
 # Kinds whose proposals are mechanical bookkeeping with no review decision in them.
 # Ingestion (Aurora rerank happens on review) and station-state (owner-approved
-# refresh) keep waiting for a human merge.
+# refresh) keep waiting for a human merge, and so does knowledge-index (its content
+# comes from other repositories).
 AUTO_MERGE_KINDS = frozenset({"escalation"})
 
 

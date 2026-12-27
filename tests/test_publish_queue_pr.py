@@ -274,7 +274,7 @@ def test_escalation_proposal_queues_native_auto_merge_at_its_head(monkeypatch):
     assert calls == [("pr", "merge", "1626", "--repo", REPO, "--auto", "--squash", "--match-head-commit", SHA)]
 
 
-@pytest.mark.parametrize("kind", ["ingestion", "station-state"])
+@pytest.mark.parametrize("kind", ["ingestion", "station-state", "knowledge-index"])
 def test_reviewed_kinds_never_auto_merge(monkeypatch, kind):
     monkeypatch.setattr(publisher, "gh", lambda *args: pytest.fail("reviewed proposal must not auto-merge"))
     publisher.queue_auto_merge(REPO, proposal(), kind)
@@ -284,3 +284,16 @@ def test_already_queued_auto_merge_is_not_requested_again(monkeypatch):
     monkeypatch.setattr(publisher, "gh", lambda *args: pytest.fail("duplicate auto-merge request"))
     queued = dict(proposal(kind="escalation"), auto_merge={"merge_method": "squash"})
     publisher.queue_auto_merge(REPO, queued, "escalation")
+
+
+def test_knowledge_index_proposal_covers_only_the_three_indexes():
+    names = ("aggregated", "corpus", "spine")
+    files = [{"filename": f"knowledge-indexes/{n}-knowledge-index.json", "status": "modified"} for n in names]
+    publisher.validate_files(files, "knowledge-index")
+    with pytest.raises(ValueError, match="scope"):
+        publisher.validate_files(files + [{"filename": "knowledge-indexes/README.md", "status": "modified"}],
+                                 "knowledge-index")
+    pr = proposal()
+    pr["head"]["ref"] = "knowledge-index/refresh-20261228-1230"
+    assert publisher.select_pending([pr], "knowledge-index", REPO) is pr
+    assert publisher.select_pending([pr], "station-state", REPO) is None

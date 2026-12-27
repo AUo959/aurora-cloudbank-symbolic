@@ -168,9 +168,49 @@ def test_recent_review_proposes_nothing(tmp_path, monkeypatch):
     case.assertFalse((tmp_path / "b").exists())
 
 
-def test_proposal_scope_is_limited_to_the_two_files():
+REGISTRY = """repos:
+- name: aurora-cloudbank-symbolic-main
+  head_sha: {other}
+- name: CanonRec
+  path: GUMAS_SIM_2.5/CanonRec
+  head_sha: {commit}
+  notes: head_sha moves with each repin
+- name: DuelSim_v2.0
+  head_sha: {other}
+"""
+
+
+def test_canon_pin_follows_the_registry():
+    """Only the CanonRec entry decides the pin, and the ORIONCORE line is kept."""
+    registry = REGISTRY.format(commit=COMMIT, other="c" * 40)
+    case.assertEqual(refresher.registered_canon(registry), COMMIT)
+    pin = f"# note\nCANONREC={'a' * 40}\nORIONCORE={'d' * 40}\n"
+    moved = refresher.move_pin(pin, COMMIT)
+    case.assertEqual(moved, f"# note\nCANONREC={COMMIT}\nORIONCORE={'d' * 40}\n")
+    case.assertIn("redeploy", refresher.pin_note(pin, moved))
+    case.assertIn("already matches", refresher.pin_note(moved, moved))
+
+
+def test_unreadable_registry_or_pin_is_refused():
+    """A missing entry, a placeholder commit or a malformed pin stops the refresh."""
+    with pytest.raises(ValueError, match="no CanonRec"):
+        refresher.registered_canon("repos:\n- name: Other\n  head_sha: x\n")
+    with pytest.raises(ValueError, match="full commit"):
+        refresher.registered_canon(REGISTRY.format(commit="~pending~", other="c" * 40))
+    with pytest.raises(ValueError, match="exactly one"):
+        refresher.move_pin("ORIONCORE=x\n", COMMIT)
+
+
+def test_committed_pin_can_be_moved():
+    """The real canon.pin has the shape the refresh expects."""
+    pin = (refresher.ROOT / refresher.PIN_PATH).read_text(encoding="utf-8")
+    case.assertIn(f"CANONREC={COMMIT}\n", refresher.move_pin(pin, COMMIT))
+
+
+def test_proposal_scope_is_limited_to_the_expected_files():
     """The publisher rejects a station state proposal that touches anything else."""
-    files = [{"filename": refresher.STATE_PATH, "status": "modified"}]
+    names = (refresher.STATE_PATH, refresher.CONTEXT_PATH, refresher.PIN_PATH)
+    files = [{"filename": name, "status": "modified"} for name in names]
     publisher.validate_files(files, "station-state")
     with pytest.raises(ValueError, match="scope"):
         publisher.validate_files(files + [{"filename": "src/x.py", "status": "modified"}], "station-state")

@@ -68,12 +68,12 @@ Kubernetes runs do not need a canonical receipt.
 | Constellation contracts and integration | `constellation-ci`, `constellation-integration` |
 | Build, publish and collaboration | `k8s-deploy`, `aurora-release`, `aurora_agent_runner`, `deploy-pages`, `symbolic-bundle`, `collab-sync`, `cross-repo-capsule-exchange`, `synergy_dashboard` |
 | Constellation events and scheduled services | `constellation-event-publisher`, `constellation-event-router`, `constellation-health-audit`, `constellation-knowledge-aggregator` |
-| Queue, PR and project-board automation | `auto-assign-and-review`, `auto-labeler`, `auto-merge-admin`, `ci-status-project-automation`, `pr-selective-integration`, `pr_evaluation`, `project-board-ci-sync`, `queue-decision-escalation`, `queue-issue-ingestion`, `sonarcloud-issue-reporter`, `stale-and-blocked-report` |
+| Queue, PR and project-board automation | `auto-assign-and-review`, `auto-labeler`, `auto-merge-admin`, `ci-status-project-automation`, `pr-selective-integration`, `pr_evaluation`, `queue-decision-escalation`, `queue-issue-ingestion`, `sonarcloud-issue-reporter`, `stale-and-blocked-report` |
 | State maintenance and manual administration | `simulation-state-freshness`, `admin-quick-push` |
 
 Names omit the `.yml` extension. Retired: `branch-protection` (three echo-only
-jobs), `codacy` and `codacy-analysis` (disabled jobs), and `code-quality`
-(receipt-only duplicate). External Codacy app checks and configuration remain.
+jobs), `codacy` and `codacy-analysis` (disabled jobs), `code-quality`
+(receipt-only duplicate), and `project-board-ci-sync` (placeholder board updates). External Codacy app checks and configuration remain.
 
 ## Required checks and consumer audit
 

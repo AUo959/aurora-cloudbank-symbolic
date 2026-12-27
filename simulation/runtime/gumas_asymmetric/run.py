@@ -25,6 +25,7 @@ def run_to_termination(inputs: AsymmetricInputs, *, max_macrosteps: int = MAX_MA
     ledger: list[str] = []
     final: Mapping[str, Any] | None = None
     weapon_events = 0
+    flagship_lost_at: dict[str, int | None] = {}
     while True:
         if len(ledger) >= max_macrosteps:
             raise AsymmetricScenarioError(f"run exceeded {max_macrosteps} macrosteps without a terminal outcome")
@@ -32,6 +33,7 @@ def run_to_termination(inputs: AsymmetricInputs, *, max_macrosteps: int = MAX_MA
         ledger.append(str(result["ledger_entry"]["ledger_entry_sha256"]))
         weapon_events += len((result.get("phase6_receipt") or {}).get("weapon_attempts") or [])
         state, checkpoint, final = result["committed_state"], result["checkpoint"], result
+        _note_flagship_losses(flagship_lost_at, result["phase8_resolution_state"])
         if not result["can_continue"]:
             break
     if final is None:
@@ -43,7 +45,16 @@ def run_to_termination(inputs: AsymmetricInputs, *, max_macrosteps: int = MAX_MA
         "ledger_head_sha256": ledger[-1],
         "ledger_chain_sha256": hashlib.sha256("\n".join(ledger).encode("ascii")).hexdigest(),
         "weapon_attempts": weapon_events,
+        "final_resolution": final["phase8_resolution_state"],
+        "flagship_lost_at_ms": dict(sorted(flagship_lost_at.items())),
     }
+
+
+def _note_flagship_losses(lost_at: dict[str, int | None], resolution: Mapping[str, Any]) -> None:
+    """Keep the battle time at which each side's flagship first left action, or None while it has not."""
+    for side, shock in resolution["shock_by_side"].items():
+        if lost_at.get(side) is None:
+            lost_at[side] = int(resolution["elapsed_ms"]) if shock["command_node_lost"] else None
 
 
 def side_summary(final_state: Mapping[str, Any]) -> dict[str, dict[str, Any]]:

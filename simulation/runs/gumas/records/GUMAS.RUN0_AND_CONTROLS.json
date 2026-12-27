@@ -1,0 +1,51 @@
+{
+  "canon_promotion": false,
+  "canon_status": "non_canon_simulation_instance",
+  "checks_passed": true,
+  "evidence": [
+    {
+      "path": "simulation/runs/gumas/GUMAS__EVIDENCE__RUN0_AND_CONTROLS__v1.0__2026-11-28.json",
+      "repository": "AUo959/aurora-cloudbank-symbolic",
+      "sha256": "ee9b2f636a563a9c4c39f7146cf5b5bc2c1d0b5d5304f7b30234e34d893ea985"
+    }
+  ],
+  "finished_on": "2026-11-28",
+  "grade": "evidence",
+  "kind": "battle",
+  "layer": "L2",
+  "limits": [
+    "One battle with one seed. It shows how this battle ended, not what would change the result."
+  ],
+  "replay": {
+    "clean": true,
+    "command": "python simulation/runtime/gumas_battle_controls/controls_cli.py execute --canonrec-root <CanonRec> --authority <authority file> --as-of 2026-11-28 --verify simulation/runs/gumas/GUMAS__EVIDENCE__RUN0_AND_CONTROLS__v1.0__2026-11-28.json",
+    "commit": "SAME_AS_RECORD",
+    "expect": {
+      "evidence_sha256": "bc8629884adb6035c4a4362e366ccc9ccfce5a5371cc8841b3fd6eecc59f15b6",
+      "final_state_sha256": "624915879bd61a0d37627fdc8b99b53d4854c335b09decf58f84b6eb9efcf962"
+    },
+    "inputs": {
+      "authority_id": "AUTH-20261128-gumas-battle-runtime-run0-controls",
+      "canonrec_commit": "dc629a566b2f42fa1c652140b9eef72a4fb0d58a"
+    },
+    "repository": "AUo959/aurora-cloudbank-symbolic"
+  },
+  "run_id": "GUMAS.RUN0_AND_CONTROLS",
+  "schema": "aurora.gumas_run_record.v1",
+  "title": "Run 0, the first full battle, with its replay and substitution controls",
+  "what_decided_it": {
+    "basis": "engine_rule",
+    "measured": {},
+    "summary": "The rebel side broke and routed. The sealed evidence keeps the ending but not the pressures behind it."
+  },
+  "what_happened": {
+    "measured": {
+      "controls_passed": 3,
+      "controls_total": 3,
+      "ended_by": "rout",
+      "macrosteps": 311,
+      "victor": "loyalist"
+    },
+    "summary": "The loyalist side won by rout after 51.8 min of battle time. 3 of 3 controls passed."
+  }
+}

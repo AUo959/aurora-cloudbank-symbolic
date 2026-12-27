@@ -25,6 +25,14 @@ PLAIN = {
         "gumas_runs",
         "Route it through ACE; L2 output is not canon by itself.",
     ),
+    "L2.gumas_record_unreadable": (
+        "I can't read the record of a finished GUMAS run",
+        "gumas_run_records",
+        "Fix the record, or I won't know what that run found.",
+    ),
+    "L2.gumas_record_checks_failed": (
+        "a recorded GUMAS run failed its own checks", "gumas_run_records", "Review that run before relying on it."
+    ),
     "L3.critical_drift": ("critical drift was detected", "drift", "Review the drift alerts before relying on results."),
     "L3.ethics_blocks": ("an action was blocked on ethics grounds", "ethics", "Review what was blocked and why."),
     "platform.request_errors": ("requests are failing more than usual", "requests", "Look at the recent errors."),

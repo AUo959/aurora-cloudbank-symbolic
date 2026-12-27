@@ -32,6 +32,7 @@ from src.aurora_orchestrator.conversation_room import (
     quiet,
 )
 from src.aurora_orchestrator.conversation_voice import AnyVoice, VoiceUnavailable, how_you_answer, open_voice
+from src.aurora_orchestrator.gumas_run_reports import for_conversation
 from src.aurora_orchestrator.repo_shelf import RepoShelf
 from src.aurora_orchestrator.repo_watch import RepoWatch
 
@@ -209,6 +210,7 @@ class Conversation:
             "canon_excerpts": describe(excerpts),
             "current_reading": self.journal.last,
             "memory": {**self.journal.summary(), "recent_changes": noticing.changes(self.journal.recent(200))[-20:]},
+            "newest_gumas_runs": {"layer": "L2", "records": for_conversation(self.journal.data["runs_noticed"])},
             "said_in_other_threads": self._elsewhere(number, recent),
             "how_you_answer": how_you_answer(self.voice),
             "repositories_you_can_read": self.shelf.contents() if self.shelf is not None else [],

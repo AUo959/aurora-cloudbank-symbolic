@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
+from src.aurora_orchestrator.gumas_run_reports import read_run_records
 from src.aurora_orchestrator.repo_watch import find_repository_attention, read_repositories
 from src.core.time_utils import utc_iso, utc_now
 
@@ -148,7 +149,7 @@ def read_ethics() -> Reading:
 
 SOURCES: Dict[str, Dict[str, Callable[[], Reading]]] = {
     "L1": {"station": read_station},
-    "L2": {"gumas_runs": read_gumas_runs},
+    "L2": {"gumas_runs": read_gumas_runs, "gumas_run_records": read_run_records},
     "L3": {"drift": read_drift, "ethics": read_ethics},
 }
 PLATFORM_SOURCES: Dict[str, Callable[[], Reading]] = {"requests": read_requests, "memory": read_memory}
@@ -187,6 +188,12 @@ def _is(reading: Reading, key: str, value: Any) -> Optional[bool]:
     return None if measured is None else measured == value
 
 
+def _any(reading: Reading, key: str) -> Optional[bool]:
+    """Say whether a reading lists anything under ``key``, or None when it was not measured."""
+    measured = (reading or {}).get(key)
+    return None if measured is None else bool(measured)
+
+
 def _above(reading: Reading, key: str, limit: float) -> Optional[bool]:
     """Compare a value with its limit, or return None when it was not measured."""
     value = (reading or {}).get(key)
@@ -201,11 +208,14 @@ def find_attention(readings: Dict[str, Any], previous: Iterable[str] = ()) -> Li
     """
     layers, platform = readings["layers"], readings.get("platform", {})
     station, gumas, requests = layers["L1"]["station"], layers["L2"]["gumas_runs"], platform.get("requests")
+    records = layers["L2"].get("gumas_run_records")
     checks = {
         "L1.station_state_unreadable": None if station is None else station["state_file"] != "loaded",
         "L1.station_state_stale": _above(station, "state_age_days", STATION_STATE_STALE_DAYS),
         "L2.gumas_controls_failed": _is(gumas, "controls_passed", False),
         "L2.gumas_run_promoted_to_canon": _is(gumas, "canon_promotion", True),
+        "L2.gumas_record_unreadable": _any(records, "unreadable"),
+        "L2.gumas_record_checks_failed": _any(records, "checks_failed"),
         "L3.critical_drift": _above(layers["L3"]["drift"], "critical_24h", 0),
         "L3.ethics_blocks": _above(layers["L3"]["ethics"], "blocked_24h", 0),
         "platform.request_errors": _above(requests, "error_rate", ERROR_RATE_LIMIT),

@@ -24,5 +24,7 @@ new ones. A run without a record stays unknown to Aurora. Records are L2 results
   `python simulation/runtime/gumas_battle_controls/controls_cli.py record <evidence file>`. A test fails until you do.
 - **A study in ORIONCORE:** keep `run_record.json` in the study's `reports/analysis/gumas_*` folder.
 
+To let Aurora tell whether a result was surprising, add an [expectation](../expectations/README.md).
+
 A record reaches Aurora once it is on `main`. The contract is `simulation/runtime/gumas_run_record.py`. Training data
 does not belong in a record.

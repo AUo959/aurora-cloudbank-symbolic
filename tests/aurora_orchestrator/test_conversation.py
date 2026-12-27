@@ -725,3 +725,19 @@ def test_a_stored_token_is_used_instead_of_vercel_connect(tmp_path, library, mon
     case.assertNotIn("pat-secret", repr(token))
     with pytest.raises(ValueError):
         StoredToken("  ")
+
+
+def test_a_surprise_is_told_once_and_left_for_the_pilot_to_close(github, start):
+    """A surprising run is news: it neither clears by itself nor comes back after the Pilot closes it."""
+    concern = "L2.gumas_surprise:battle-1"
+    surprised = [observation(m, concern) for m in range(3)]
+    start(None, surprised).speak_up(NOW)
+    start(None, [observation(m) for m in range(3)]).speak_up(NOW + timedelta(hours=1))
+    case.assertEqual([issue["state"] for issue in github.issues], ["open"])
+    github.issues[0]["state"] = "closed"
+    start(None, surprised).speak_up(NOW + timedelta(days=3))
+    case.assertEqual(len(github.issues), 1)
+    start(None, [observation(m, concern, "L2.gumas_surprise:battle-2") for m in range(3)]).speak_up(
+        NOW + timedelta(days=3)
+    )
+    case.assertEqual(noticing.concerns_in(github.issues[-1]["body"]), ["L2.gumas_surprise:battle-2"])

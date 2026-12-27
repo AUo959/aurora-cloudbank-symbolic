@@ -5,6 +5,7 @@ import os
 
 import pytest
 
+from simulation.runtime import gumas_run_expectation as expectation
 from simulation.runtime.gumas_run_record import RECORDS_DIR
 from src.aurora_orchestrator import gumas_run_reports as reports
 from src.aurora_orchestrator import live_readings, noticing
@@ -21,6 +22,7 @@ BATTLE = "aurora-cloudbank-symbolic/simulation/runs/gumas/records/battle.json"
 def home_fixture(tmp_path, monkeypatch):
     """Give Aurora an empty built-in folder and an empty shelf."""
     monkeypatch.setattr(reports, "RECORDS_DIR", tmp_path / "built_in")
+    monkeypatch.setattr(reports.expectation, "EXPECTATIONS_DIR", tmp_path / "expectations")
     monkeypatch.setenv(reports.SHELF_SETTING, str(tmp_path / "shelf"))
     return tmp_path
 
@@ -61,7 +63,7 @@ def test_a_broken_record_is_named_and_raised(home):
     readings = _readings(reading)
     assert live_readings.find_attention(readings) == ["L2.gumas_record_unreadable"]
     what, evidence, _ = noticing.describe("L2.gumas_record_unreadable", readings)
-    assert "can't read the record" in what
+    assert "can't use a file" in what
     assert STUDY in evidence
 
 
@@ -136,3 +138,66 @@ def test_conversation_gets_whole_records_with_their_place(home):
     assert run["source"] == BATTLE
     assert run["first_noticed"] == "2026-12-27T10:00:00+00:00"
     assert run["replay"] == EXAMPLE["replay"]
+
+
+TODAY = utc_now().date().isoformat()
+MADE_BY = {"repository": "r", "commit": "a" * 40, "clean": True, "command": "c"}
+BATTLE_EXPECTED = "aurora-cloudbank-symbolic/simulation/runs/gumas/expectations/battle-1.json"
+
+
+def _expect(home, steps, place=f"shelf/{BATTLE_EXPECTED}", run_id="battle-1", **measured):
+    """Leave a run that took *steps*, and an expectation in which others took 300 to 338."""
+    happened = {"summary": "It ended.", "measured": {"victor": "loyalist", "macrosteps": steps, **measured}}
+    path = _put(home, f"shelf/{BATTLE}", run_id=run_id, finished_on=TODAY, what_happened=happened)
+    others = {seed: {"victor": "loyalist", "macrosteps": 299 + seed} for seed in range(1, 40)}
+    expected = expectation.build(
+        json.loads(path.read_text(encoding="utf-8")) if not measured else
+        {"run_id": run_id, "what_happened": {"measured": {"victor": "loyalist", "macrosteps": steps}}},
+        77, others, made_on=TODAY, made_by=MADE_BY,
+    )
+    target = home / place
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(expectation.dumps(expected), encoding="utf-8")
+
+
+def test_a_surprising_result_is_raised_with_its_evidence(home):
+    _expect(home, 900)
+    reading = reports.read_run_records()
+    assert reading["compared_with_expectation"] == 1
+    readings = _readings(reading)
+    concern = "L2.gumas_surprise:battle-1"
+    assert live_readings.find_attention(readings) == [concern]
+    title, body = noticing.write_notice([concern], [{**readings, "timestamp": "now", "attention": [concern]}])
+    assert title == "I noticed a surprising GUMAS result"
+    assert "macrosteps was 900, where the middle 90% of the others lay between 301 and 337" in body
+    assert "1 of 40 runs are at least this unusual" in body
+    assert EXAMPLE["what_decided_it"]["summary"] in body
+    assert "It may be luck" in body
+    assert noticing.concerns_in(noticing.marks_for([concern])) == [concern]
+
+
+def test_an_expected_result_is_not_raised_and_an_unmeasured_one_is_not_called_expected(home):
+    _expect(home, 320)
+    assert live_readings.find_attention(_readings(reports.read_run_records())) == []
+    assert reports.for_conversation({})[0]["compared_with_other_seeds"]["surprising"] is False
+    (home / f"shelf/{BATTLE_EXPECTED}").unlink()
+    assert reports.read_run_records()["compared_with_expectation"] == 0
+    assert reports.for_conversation({})[0]["compared_with_other_seeds"] == "not measured"
+
+
+def test_an_expectation_for_an_earlier_result_is_not_used(home):
+    _expect(home, 900, rebel_ships_out=3)  # the record was corrected after the expectation was made
+    reading = reports.read_run_records()
+    assert reading["surprising"] == {}
+    assert reading["unreadable"] == ["battle-1: the expectation was made for an earlier result"]
+
+
+def test_a_surprise_stays_open_only_while_it_cannot_be_read():
+    concern = "L2.gumas_surprise:battle-1"
+    assert live_readings.find_attention(_readings(None), [concern]) == [concern]
+    assert live_readings.find_attention(_readings({"surprising": {}}), [concern]) == []
+
+
+def test_a_study_is_compared_with_the_expectation_in_its_folder(home):
+    _expect(home, 900, place="shelf/Aurora_ORIONCORE_Directory_Main/reports/analysis/gumas_x/run_expectation.json")
+    assert list(reports.read_run_records()["surprising"]) == ["battle-1"]

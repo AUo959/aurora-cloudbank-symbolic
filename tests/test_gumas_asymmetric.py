@@ -172,3 +172,16 @@ def test_paths_outside_repository_are_refused(tmp_path):
     assert output_dir(tmp_path) == tmp_path.resolve()
     with pytest.raises(UnsafePathError):
         output_dir("/etc/gumas_out")
+
+
+@pytest.mark.integration
+@needs_canonrec
+def test_another_seed_changes_nothing_but_the_seed():
+    scenario = load_scenario(SCENARIO)
+    frozen = resolve_asymmetric_inputs(CANONREC_ROOT, scenario)
+    other = resolve_asymmetric_inputs(CANONREC_ROOT, scenario, seed_u64=7)
+    assert other.run_context["seed_u64"] == 7
+    assert other.initial_state["vessels"] == frozen.initial_state["vessels"]
+    assert other.t0["t0_sha256"] != frozen.t0["t0_sha256"]
+    other.baseline["determinism"]["seed_u64"] = frozen.baseline["determinism"]["seed_u64"]
+    assert other.baseline == frozen.baseline

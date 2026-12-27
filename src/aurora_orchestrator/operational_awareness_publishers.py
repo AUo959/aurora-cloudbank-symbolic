@@ -7,7 +7,6 @@ source evidence and an operator-bound, dedicated publisher directory.
 from __future__ import annotations
 
 import fcntl
-import hashlib
 import json
 import os
 import stat
@@ -19,7 +18,7 @@ from typing import Any
 
 from .operational_awareness import (
     CHANNELS, MAX_BYTES, SCHEMA, _number, _time, _token, _REVISION, _unique_object,
-    _validate_identity, _validate_measurements,
+    _validate_identity, _validate_measurements, receipt_content_digest,
 )
 
 FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
@@ -49,10 +48,6 @@ def _canonical(data: Any) -> bytes:
     return json.dumps(data, sort_keys=True, separators=(",", ":")).encode()
 
 
-def _digest(data: Any) -> str:
-    return hashlib.sha256(_canonical(data)).hexdigest()
-
-
 def receipt(stamp: SourceStamp, measurements: dict[str, int], *, lifecycle: str,
             coverage: str, published_at: datetime) -> dict:
     """Make a stable, scoped receipt without granting authority."""
@@ -62,7 +57,7 @@ def receipt(stamp: SourceStamp, measurements: dict[str, int], *, lifecycle: str,
         "sequence": stamp.sequence, "observed_at": _iso(stamp.observed_at),
         "lifecycle": lifecycle, "coverage": coverage, "measurements": dict(measurements),
     }
-    data["receipt_id"] = _digest(data)
+    data["receipt_id"] = receipt_content_digest(data)
     data["published_at"] = _iso(published_at)
     _validate(data)
     return data
@@ -84,8 +79,7 @@ def _validate(data: dict) -> None:
     observed, published = _time(data["observed_at"]), _time(data["published_at"])
     if observed > published:
         raise ValueError("Publication precedes source observation")
-    core = {key: value for key, value in data.items() if key not in {"receipt_id", "published_at"}}
-    if _digest(core) != data["receipt_id"]:
+    if receipt_content_digest(data) != data["receipt_id"]:
         raise ValueError("Receipt digest does not bind the source envelope")
     if len(_canonical(data)) > MAX_BYTES:
         raise ValueError("Receipt too large")

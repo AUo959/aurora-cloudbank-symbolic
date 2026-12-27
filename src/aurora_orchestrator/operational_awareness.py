@@ -6,6 +6,7 @@ No source is discovered, created, repaired, executed or queried by this reader.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -145,10 +146,23 @@ def _validate_measurements(data: dict[str, Any], layer: str, name: str) -> None:
         raise ValueError("invalid modeled tick")
 
 
+def receipt_content_digest(data: dict[str, Any]) -> str:
+    """Stable SHA-256 of source content, excluding publication metadata and its ID.
+
+    This is a consistency check, not an authentication signature. The publisher
+    and reader must use the same canonical encoding.
+    """
+    core = {key: value for key, value in data.items() if key not in {"receipt_id", "published_at"}}
+    encoded = json.dumps(core, sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def _receipt(directory: Path, layer: str, name: str, scope: str, now: datetime) -> dict[str, Any]:
     data = _load(directory / f"{layer}.{name}.json")
     _validate_identity(data, layer, name, scope)
     _validate_measurements(data, layer, name)
+    if receipt_content_digest(data) != data["receipt_id"]:
+        raise ValueError("receipt content digest mismatch")
     observed, published = _time(data["observed_at"]), _time(data["published_at"])
     if observed > published or published > now:
         raise ValueError("inconsistent timestamp")

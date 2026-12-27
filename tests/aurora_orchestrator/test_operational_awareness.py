@@ -1,4 +1,5 @@
 """Observe-only cross-layer receipt tests; no model, run or deployment started."""
+import hashlib
 import json
 import os
 import tempfile
@@ -35,7 +36,6 @@ class OperationalAwarenessTest(unittest.TestCase):
             "channel": channel,
             "scope_id": self.bindings[f"{layer}.{channel}"],
             "source_revision": "b" * 40,
-            "receipt_id": "c" * 64,
             "sequence": 1,
             "observed_at": (NOW - timedelta(seconds=age)).isoformat(),
             "published_at": NOW.isoformat(),
@@ -44,6 +44,10 @@ class OperationalAwarenessTest(unittest.TestCase):
             "measurements": {name: 0 for name in oa.CHANNELS[layer][channel]},
         }
         value.update(changes)
+        # Independent fixture calculation: do not use the implementation under test.
+        core = {key: val for key, val in value.items() if key not in {"receipt_id", "published_at"}}
+        value.setdefault("receipt_id", hashlib.sha256(
+            json.dumps(core, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
         self.write(f"{layer}.{channel}.json", value)
         return value
 
@@ -126,6 +130,49 @@ class OperationalAwarenessTest(unittest.TestCase):
         self.assertTrue(oa.attention_checks(self.observations())["L3.operational_axiomera_findings"])
         self.receipt("L3", "axiomera", coverage="partial", measurements={"blocked": 0})
         self.assertIsNone(oa.attention_checks(self.observations())["L3.operational_axiomera_findings"])
+
+    def test_reader_rejects_structurally_valid_changed_source_content(self):
+        changed_fields = (
+            {"measurements": {name: 2 for name in oa.CHANNELS["L1"]["station_runtime"]}},
+            {"source_revision": "d" * 40},
+            {"observed_at": (NOW - timedelta(seconds=1)).isoformat()},
+            {"sequence": 2},
+            {"lifecycle": "paused"},
+            {"coverage": "partial"},
+            {"modeled_tick": 15},
+            {"receipt_id": "f" * 40},
+        )
+        for change in changed_fields:
+            with self.subTest(change=change):
+                record = self.receipt("L1", "station_runtime", modeled_tick=14)
+                record.update(change)
+                self.write("L1.station_runtime.json", record)
+                reading = self.observations()["layers"]["L1"]["station_runtime"]
+                self.assertEqual(reading["binding_status"], "invalid_receipt")
+                self.assertNotIn("measurements", reading)
+
+    def test_publication_time_is_transport_metadata_not_source_freshness(self):
+        record = self.receipt("L1", "station_runtime", age=121)
+        record["published_at"] = (NOW - timedelta(seconds=1)).isoformat()
+        self.write("L1.station_runtime.json", record)
+        reading = self.observations()["layers"]["L1"]["station_runtime"]
+        self.assertEqual(reading["binding_status"], "receipt_read")
+        self.assertEqual(reading["freshness"], "stale")
+
+    def test_changed_l3_receipt_cannot_clear_previous_finding(self):
+        record = self.receipt("L3", "axiomera",
+                              measurements={"evaluations": 2, "blocked": 1, "unresolved": 0})
+        concern = "L3.operational_axiomera_findings"
+        context = {"layers": {"L1": {"station": None}, "L2": {"gumas_runs": None},
+                              "L3": {"drift": None, "ethics": None}}}
+        before = live_readings.find_attention({**context, "operational_awareness": self.observations()})
+        self.assertIn(concern, before)
+        record["measurements"]["blocked"] = 0
+        self.write("L3.axiomera.json", record)
+        after = self.observations()
+        self.assertIsNone(oa.attention_checks(after)[concern])
+        self.assertIn(concern, live_readings.find_attention(
+            {**context, "operational_awareness": after}, before))
 
     def test_invalid_binding_does_not_silently_default_to_unbound(self):
         self.write("bindings.json", {"L3.unknown": "scope"})

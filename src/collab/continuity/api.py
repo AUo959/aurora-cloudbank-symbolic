@@ -97,7 +97,7 @@ def require_write(
         raise HTTPException(status_code=403, detail="Missing CSRF token")
     verify_csrf_token(HTTPAuthorizationCredentials(scheme="Bearer", credentials=csrf_token))
     if current_user.role == Role.OBSERVER:
-        raise HTTPException(status_code=403, detail="Observers cannot change continuity records")
+        raise HTTPException(status_code=403, detail="Observers have read-only access")
     return current_user
 
 

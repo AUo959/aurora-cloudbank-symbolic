@@ -23,7 +23,6 @@ from src.middleware.fastapi_security import (
     limiter,           # Rate limiter instance
     setup_cors_middleware,  # CORS configuration helper
     verify_csrf_token, # Token validation function
-    require_auth,      # Authentication decorator
     secure_compare,    # Timing-safe comparison
 )
 ```
@@ -97,16 +96,16 @@ if secure_compare(provided_token, expected_token):
     ...
 ```
 
-### 5. Authentication Decorator
+### 5. User Login
 
-Use `require_auth()` decorator for endpoints requiring authentication:
+Depend on `get_current_active_user` for endpoints that need a login. It checks the JWT access
+token and answers 401 without a valid one. Tokens come from `POST /api/auth/token`:
 
 ```python
-from src.middleware.fastapi_security import require_auth
+from src.security.oauth2 import User, get_current_active_user
 
 @app.get("/api/protected")
-@require_auth(roles=["admin"])
-async def protected_endpoint():
+async def protected_endpoint(user: User = Depends(get_current_active_user)):
     ...
 ```
 

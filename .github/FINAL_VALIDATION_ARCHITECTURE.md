@@ -38,7 +38,7 @@ from aurora_api import app  # ← CANNOT MOVE without updating
 # aurora_api.py imports
 from modules.symbolic_core.geometric_algebra import GeometricAlgebra
 from src.integrations.chatgpt_agent_mode import chatgpt_agent_integration
-from src.middleware.fastapi_security import limiter, require_auth
+from src.middleware.fastapi_security import limiter
 # ← All paths depend on current structure
 ```
 

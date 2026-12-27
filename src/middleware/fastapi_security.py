@@ -2,7 +2,8 @@
 FastAPI Security Middleware Module
 
 Centralized security configuration for Aurora CloudBank Symbolic API.
-Provides rate limiting, CSRF protection, CORS middleware, and authentication utilities.
+Provides rate limiting, CSRF protection, and CORS middleware.
+User login lives in src.security.oauth2 (get_current_active_user).
 
 Usage:
     from src.middleware.fastapi_security import security, limiter, setup_cors_middleware
@@ -14,8 +15,7 @@ Design follows defense-in-depth principles with:
 - Secure comparison utilities for timing-attack resistance
 """
 
-from functools import wraps
-from typing import Optional, List
+from typing import Optional
 import hmac
 import hashlib
 import os
@@ -481,28 +481,8 @@ def setup_cors_middleware(app, allow_origins=None, allow_credentials=True,
 
 
 # ================================
-# Authentication Utilities
+# Comparison Utilities
 # ================================
-
-def require_auth(roles: Optional[List[str]] = None):
-    """
-    Decorator for requiring authentication with optional role check.
-    Placeholder for actual authentication logic.
-
-    Args:
-        roles: Optional list of required roles
-
-    Returns:
-        Decorator function
-    """
-    def decorator(func):
-        @wraps(func)
-        async def wrapper(*args, **kwargs):
-            # Add actual auth logic here
-            return await func(*args, **kwargs)
-        return wrapper
-    return decorator
-
 
 def secure_compare(a: str, b: str) -> bool:
     """

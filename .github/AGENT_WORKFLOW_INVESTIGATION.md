@@ -171,14 +171,13 @@ export = tracker.create_export(
 # src/middleware/fastapi_security.py
 from src.middleware.fastapi_security import (
     limiter,         # Rate limiting
-    require_auth,    # Authentication
     secure_compare,  # Timing-safe comparison
     security         # HTTPBearer scheme
 )
 
 # All endpoints use dual-definition pattern:
 @router.post("/endpoint")
-async def endpoint_with_security(token: HTTPAuthorizationCredentials = Depends(require_auth)):
+async def endpoint_with_security(user: User = Depends(get_current_active_user)):  # src.security.oauth2
     return await endpoint_implementation()
 
 async def endpoint_implementation():

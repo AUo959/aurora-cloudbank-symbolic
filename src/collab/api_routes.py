@@ -4,6 +4,9 @@ Cross-Repository Collaboration API Routes
 Provides FastAPI endpoints for multi-repo capsule exchange, context synchronization,
 workflow triggering, and agent status management.
 
+Every route needs a login (a JWT access token). Routes that change state also need
+a CSRF token in X-CSRF-Token and a role above observer.
+
 Thread: T1→COLLAB→API
 DLP: context_tag=collab_api_routes
 Anchor: EOS_SEED_ORION
@@ -15,7 +18,6 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Depends, status
-from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 
 from src.collab.capsule_schema import (
@@ -23,13 +25,14 @@ from src.collab.capsule_schema import (
     LinkedRepository,
     create_shared_anchor
 )
+from src.collab.continuity.api import require_write
 from src.collab.drift_monitor import (
     get_drift_monitor,
     DriftEventType,
     DriftLevel
 )
 from src.core.native_dlp_export import NativeDLPTracker
-from src.middleware.fastapi_security import require_auth, require_csrf_token
+from src.security.oauth2 import User, get_current_active_user
 
 logger = logging.getLogger(__name__)
 
@@ -137,7 +140,7 @@ class AgentSyncResponse(BaseModel):
 @router.post("/context/export", response_model=ExportResponse)
 async def export_context(
     request: ExportRequest,
-    token: HTTPAuthorizationCredentials = Depends(require_auth)
+    _user: User = Depends(require_write),
 ) -> ExportResponse:
     """
     Export signed capsule context for external repository.
@@ -228,7 +231,7 @@ async def export_context(
 @router.post("/context/import", response_model=ImportResponse)
 async def import_context(
     request: ImportRequest,
-    token: HTTPAuthorizationCredentials = Depends(require_auth)
+    _user: User = Depends(require_write),
 ) -> ImportResponse:
     """
     Import and validate capsule from external repository.
@@ -322,7 +325,7 @@ async def import_context(
 @router.post(
     "/workflow/trigger",
     response_model=WorkflowTriggerResponse,
-    dependencies=[Depends(require_csrf_token)],
+    dependencies=[Depends(require_write)],
 )
 async def trigger_workflow(
     request: WorkflowTriggerRequest,
@@ -360,7 +363,7 @@ async def trigger_workflow(
 @router.post("/invite", response_model=InviteResponse)
 async def repo_linking_invite(
     request: InviteRequest,
-    token: HTTPAuthorizationCredentials = Depends(require_auth)
+    _user: User = Depends(require_write),
 ) -> InviteResponse:
     """
     Initiate repository linking invitation.
@@ -415,7 +418,7 @@ async def repo_linking_invite(
 @router.post("/agents/sync", response_model=AgentSyncResponse)
 async def sync_agent_status(
     request: AgentSyncRequest,
-    token: HTTPAuthorizationCredentials = Depends(require_auth)
+    _user: User = Depends(require_write),
 ) -> AgentSyncResponse:
     """
     Synchronize agent status across repositories.
@@ -472,7 +475,7 @@ async def sync_agent_status(
 
 @router.get("/status")
 async def get_collab_status(
-    token: HTTPAuthorizationCredentials = Depends(require_auth)
+    _user: User = Depends(get_current_active_user),
 ) -> Dict[str, Any]:
     """
     Get current cross-repo collaboration system status.
@@ -493,7 +496,7 @@ async def get_collab_status(
 
 @router.get("/drift/statistics")
 async def get_drift_statistics(
-    token: HTTPAuthorizationCredentials = Depends(require_auth)
+    _user: User = Depends(get_current_active_user),
 ) -> Dict[str, Any]:
     """
     Get detailed drift statistics and trends.
@@ -524,7 +527,7 @@ async def get_drift_events(
     level: Optional[str] = None,
     event_type: Optional[str] = None,
     limit: int = 50,
-    token: HTTPAuthorizationCredentials = Depends(require_auth)
+    _user: User = Depends(get_current_active_user),
 ) -> Dict[str, Any]:
     """
     Get drift events with optional filtering.
@@ -578,7 +581,7 @@ async def get_drift_events(
 async def compute_capsule_diff(
     before: Dict[str, Any],
     after: Dict[str, Any],
-    token: HTTPAuthorizationCredentials = Depends(require_auth)
+    _user: User = Depends(get_current_active_user),
 ) -> Dict[str, Any]:
     """
     Compute difference between capsule states before/after an operation.

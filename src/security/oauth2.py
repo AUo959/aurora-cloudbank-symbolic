@@ -219,7 +219,8 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> User:
         username: str = payload.get("sub")
         role_str: str = payload.get("role")
 
-        if username is None:
+        # A refresh token outlives an access token and must only buy a new one.
+        if username is None or payload.get("type") != "access":
             raise credentials_exception
 
         token_data = TokenData(username=username, role=role_str, exp=payload.get("exp"))

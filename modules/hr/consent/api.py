@@ -11,8 +11,7 @@ Mounted under the existing ``/rd`` router (modules/hr/rd_api.py), giving:
 
 Requester identity — documented interim contract:
 
-The platform has no user-authentication layer yet
-(src/middleware/fastapi_security.require_auth is an explicit placeholder),
+These routes do not use the platform login (src.security.oauth2) yet,
 so requester identity is asserted via headers:
 
     X-Aurora-Requester:      requester id (2-64 chars)
@@ -20,7 +19,7 @@ so requester identity is asserted via headers:
 
 This bounds identity strength at the platform's current level — it does NOT
 make identity claims cryptographically trustworthy, and must be replaced
-with a real authn dependency when one exists. What IS enforced regardless:
+with that login dependency. What IS enforced regardless:
 no request without an explicit asserted human requester can create consent
 (automated layers cannot fabricate grants), every mutation requires CSRF,
 and every allow/deny decision lands in the insight_ledger hash chain.

@@ -36,8 +36,9 @@ TOOL_OVERHEAD_TOKENS = 1000
 OUTPUT_PRICE_PER_1K: Dict[str, Optional[float]] = {
     "gpt-6.1-sol": 0.010,  # $10 / 1M, short-context Standard; ORIONCORE #90 comment 2026-10-04
     "gpt-6-astra": 0.050,  # $50 / 1M, short-context Standard; ORIONCORE #90 body 2026-09-26
-    "claude-opus-5": None,  # UNKNOWN: not recorded in any repo source
-    "claude-sonnet-5": None,  # UNKNOWN: not recorded in any repo source
+    # Read 2026-12-28 at https://platform.claude.com/docs/en/about-claude/pricing
+    "claude-opus-5": 0.025,  # $25 / 1M
+    "claude-sonnet-5": 0.010,  # $10 / 1M
 }
 
 Category = Literal["canon_drift", "invariant_adherence", "structured_output", "tool_call"]

@@ -8,7 +8,7 @@ import pytest
 from modules.ai_core.t1_eval import harness
 from modules.ai_core.t1_eval.__main__ import main
 from modules.ai_core.t1_eval.checks import extract_json, run_checks
-from modules.ai_core.unified_ai_interface import AIModel
+from modules.ai_core.unified_ai_interface import AIModel, UnifiedAIInterface
 
 pytestmark = [pytest.mark.unit, pytest.mark.ai]
 
@@ -111,9 +111,17 @@ def test_checks_cover_each_type():
     assert [r["passed"] for r in bad] == [False, False, False, False]
 
 
+def test_every_routable_model_has_an_output_price(task_set):
+    """The shipped price table lets every routable catalog model be planned and capped."""
+    models = [m for m, caps in UnifiedAIInterface.CAPABILITIES.items() if caps.routable]
+    rows = harness.plan(task_set, models)["models"]
+    assert [r["model"] for r in rows if not r["output_price_known"]] == []
+
+
 def test_plan_marks_unknown_output_price(task_set):
     """Plan gives a worst case only where the output price is known."""
-    result = harness.plan(task_set, [AIModel.GPT_6_1_SOL, AIModel.CLAUDE_SONNET_5])
+    prices = {**PRICES, "claude-sonnet-5": None}
+    result = harness.plan(task_set, [AIModel.GPT_6_1_SOL, AIModel.CLAUDE_SONNET_5], output_prices=prices)
     sol, sonnet = result["models"]
     assert sol["worst_case_usd"] > sol["input_usd"] > 0
     assert sonnet["output_price_known"] is False
@@ -147,7 +155,9 @@ async def test_run_refuses_without_spend_approval(task_set):
     with pytest.raises(ValueError, match="max_usd"):
         await harness.run(task_set, [AIModel.GPT_6_1_SOL], fake, allow_spend=True)
     with pytest.raises(ValueError, match="UNKNOWN"):
-        await harness.run(task_set, [AIModel.CLAUDE_SONNET_5], fake, allow_spend=True, max_usd=1.0)
+        await harness.run(
+            task_set, [AIModel.CLAUDE_SONNET_5], fake, allow_spend=True, max_usd=1.0, output_prices={}
+        )
     assert fake.requests == []
 
 
@@ -185,6 +195,32 @@ def test_cli_run_checks_the_destination_before_any_call(tmp_path, monkeypatch, t
     monkeypatch.setattr(harness, "run", lambda *_args, **_kwargs: pytest.fail("a billed run was started"))
     with pytest.raises((FileExistsError, FileNotFoundError)):
         main(["run", "--allow-spend", "--max-usd", "1", "--responses", str(tmp_path / target)])
+
+
+def test_cli_run_refuses_a_missing_provider_key(tmp_path, monkeypatch):
+    """A run that could only fail authentication stops before it writes a file of false failures."""
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(harness, "run", lambda *_args, **_kwargs: pytest.fail("a billed run was started"))
+    target = tmp_path / "responses.jsonl"
+    with pytest.raises(SystemExit, match="ANTHROPIC_API_KEY"):
+        main(["run", "--model", "claude-opus-5", "--allow-spend", "--max-usd", "1", "--responses", str(target)])
+    assert not target.exists()
+
+
+def test_cli_run_gives_claude_the_key_from_the_environment(tmp_path, monkeypatch):
+    """The interface does not read the Anthropic key itself, so the CLI must pass it on."""
+    seen = {}
+
+    async def fake_run(_task_set, _models, interface, **_kwargs):
+        seen.update(interface.config)
+        return {"records": [], "spent_usd": 0.0, "stopped_at_cap": False}
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-value")
+    monkeypatch.setattr(harness, "run", fake_run)
+    target = tmp_path / "responses.jsonl"
+    argv = ["run", "--model", "claude-opus-5", "--allow-spend", "--max-usd", "1", "--responses", str(target)]
+    assert main(argv) == 0
+    assert seen["anthropic_api_key"] == "test-value"
 
 
 def test_the_spend_guard_counts_dense_text_as_one_token_per_byte(task_set):

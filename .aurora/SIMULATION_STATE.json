@@ -3,7 +3,7 @@
   "title": "Aurora CloudBank Orion Station - Canonical Simulation State",
   "description": "Complete quantum-symbolic station infrastructure with dark matter memory architecture. Simulation IS the system.",
   "version": "2.0.0-QUANTUM-CANONICAL",
-  "last_updated": "2026-12-21T12:11:09Z",
+  "last_updated": "2026-12-28T12:11:10Z",
   "simulation": {
     "name": "Aurora CloudBank Orion Station Operations",
     "status": "UNKNOWN",
@@ -310,7 +310,7 @@
     "designation": "ORH-07"
   },
   "command_structure": {
-    "source": "CanonRec canon/L1/characters at 2309e99",
+    "source": "CanonRec canon/L1/characters at 4b9631c",
     "authority_note": "Commander Thorne commands the station under Aurora's arbitration (CanonRec canon/AURORA.md).",
     "station_commander": {
       "name": "Commander Alex Thorne",
@@ -1066,9 +1066,9 @@
     }
   ],
   "state_review": {
-    "reviewed_at": "2026-12-21T12:11:09Z",
+    "reviewed_at": "2026-12-28T12:11:10Z",
     "standing": "Historical project state. Not L1 genesis authority (config/l1_runtime_baseline.json). CanonRec wins on any conflict.",
-    "canonrec_commit": "2309e99a6aaada07069cc2d6c72e86e75f417944",
+    "canonrec_commit": "4b9631cb93f4081e0bf201fddf204e01b9a98624",
     "unknown_means": "null or UNKNOWN: no current source was found. It does not mean zero, absent or failed.",
     "corrections": [
       {
@@ -1149,285 +1149,370 @@
     "definitions_reconciled_commit": "8e850e0f7a1ce10f1837a3fce97dbcdb14cfce36",
     "open_canon_findings": [],
     "merged_since_last_review": {
-      "since": "2026-12-12T16:21:42Z",
+      "since": "2026-12-21T12:11:09Z",
       "pull_requests": [
         {
-          "number": 1624,
-          "title": "fix(playground): refuse execution without isolated sandbox",
-          "merged": "2026-12-12"
+          "number": 1869,
+          "title": "security(ethics): gate recovered-protocol names in runtime directories (#1361)",
+          "merged": "2026-12-22"
         },
         {
-          "number": 1796,
-          "title": "fix(vsa): make bind() and superpose() work (#623)",
-          "merged": "2026-12-12"
+          "number": 1870,
+          "title": "fix(subroutines): close the R1-R10 Phase 3 correctness findings",
+          "merged": "2026-12-22"
         },
         {
-          "number": 1797,
-          "title": "fix(setup): repair or replace an unusable .venv (#465)",
-          "merged": "2026-12-13"
+          "number": 1871,
+          "title": "feat(aurora-home): sign in to the room with a repo-only GitHub token",
+          "merged": "2026-12-22"
         },
         {
-          "number": 1798,
-          "title": "docs(modules): resolve inventory B7, unwired modules audit",
-          "merged": "2026-12-13"
+          "number": 1873,
+          "title": "docs(ethics): custody retrieval worklist for the recovered protocols (#1233)",
+          "merged": "2026-12-22"
         },
         {
-          "number": 1800,
-          "title": "feat(continuity): identity, alias registry and ledger-backed asset dispositions (#1368 phases 0-2)",
-          "merged": "2026-12-13"
+          "number": 1872,
+          "title": "security: Gate-001A revision 2 retest of recovered-protocol wiring (#1361)",
+          "merged": "2026-12-22"
         },
         {
-          "number": 1799,
-          "title": "feat(aurora): let Aurora talk with the Pilot and speak up, switched off",
-          "merged": "2026-12-13"
+          "number": 1874,
+          "title": "docs(aurora-home): a fine-grained room token comes from the repository owner's account",
+          "merged": "2026-12-22"
         },
         {
-          "number": 1803,
-          "title": "feat(continuity): package manifest schema, validator and read-only CLI (#1374 phase 1)",
-          "merged": "2026-12-13"
+          "number": 1875,
+          "title": "feat(rivercycle): Phase 1 passive diagnostics (#1467)",
+          "merged": "2026-12-22"
         },
         {
-          "number": 1801,
-          "title": "feat(aurora): keep Aurora's observations apart by layer and read GUMAS runs as L2",
-          "merged": "2026-12-13"
+          "number": 1876,
+          "title": "feat(rivercycle): passive pressure and feedback state, Narrative River projection (#1528)",
+          "merged": "2026-12-22"
         },
         {
-          "number": 1804,
-          "title": "feat(continuity): capsule v2.1 continuity block and authenticated API (#1368 phase 3)",
-          "merged": "2026-12-13"
+          "number": 1877,
+          "title": "docs(rivercycle): native learner foundation is the Aurora State Model; read-only ASM evaluation record (#1468)",
+          "merged": "2026-12-22"
         },
         {
-          "number": 1776,
-          "title": "docs: recover Aurora plug-in handoff map",
-          "merged": "2026-12-13"
+          "number": 1878,
+          "title": "docs(gumas): canon-grounded pressure and recovery dynamics spec and fixtures (#1469)",
+          "merged": "2026-12-22"
         },
         {
-          "number": 1805,
-          "title": "feat(continuity): checkpoints, staged restore, approved mutation, rollback (#1374 phases 2-5)",
-          "merged": "2026-12-13"
+          "number": 1859,
+          "title": "feat(ai_core): T1 model eval harness, offline plan and score (ORIONCORE #90)",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1806,
-          "title": "feat(continuity): checkpoint and restore HTTP routes, persisted journal (#1374 phase 6)",
-          "merged": "2026-12-13"
+          "number": 1861,
+          "title": "fix(ai_core): build OpenAI clients with openai.Timeout on openai 3.x",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1754,
-          "title": "aurora(queue): record gate escalation surfacing",
-          "merged": "2026-12-13"
+          "number": 1849,
+          "title": "feat(continuity): LOCKMEM checkpoint requests and stored command receipts (#1373 phase 4)",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1809,
-          "title": "fix(queue): auto-merge weekly gate-escalation bumps when green",
-          "merged": "2026-12-13"
+          "number": 1879,
+          "title": "feat(continuity): EXPORTTHREAD export requests under a re-evaluated copy decision (#1373 phase 5)",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1808,
-          "title": "feat(aurora): let Aurora answer through the Pilot's own Claude plan",
-          "merged": "2026-12-14"
+          "number": 1880,
+          "title": "feat(continuity): T1 exports a thread capsule through the EXPORTTHREAD gate (#1373)",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1807,
-          "title": "fix(ci): clear the failing SonarCloud gate and collaboration job on main",
-          "merged": "2026-12-14"
+          "number": 1881,
+          "title": "feat(continuity): package a recorded export request (#1373)",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1816,
-          "title": "feat(aurora): start Aurora's answer cap at 10 a day, to be reviewed against usage",
-          "merged": "2026-12-19"
+          "number": 1884,
+          "title": "Potential fix for code scanning alert no. 914: Clear-text logging of sensitive information",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1817,
-          "title": "fix(aurora): log Claude Code's own error when an answer fails, never the token",
-          "merged": "2026-12-19"
+          "number": 1882,
+          "title": "feat(simulation): simulate the Earth-side operator of Orion Station",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1810,
-          "title": "aurora(queue): record gate escalation surfacing",
-          "merged": "2026-12-19"
+          "number": 1886,
+          "title": "feat(continuity): capture the checkpoint a LOCKMEM request asked for (#1373)",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1818,
-          "title": "fix: Vercel home page 404, flaky SRB smoke test, weekly report pile-up",
-          "merged": "2026-12-19"
+          "number": 1885,
+          "title": "Add CodeQL analysis for GitHub Actions",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1819,
-          "title": "feat(continuity): canonical entity record schema and read-only reconciliation (#1370 phase 1)",
-          "merged": "2026-12-19"
+          "number": 1888,
+          "title": "fix(aurora-home): keep an hour between failed answer retries",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1824,
-          "title": "feat(continuity): trust/consent policy mapping (#1380) and sourced interpretive memory (#1371), phase 1",
-          "merged": "2026-12-19"
+          "number": 1893,
+          "title": "feat(l1): share launch capacity and run the operator with the station",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1825,
-          "title": "feat(continuity): replay and selective-inheritance declaration validators (#1378 phase 1)",
-          "merged": "2026-12-19"
+          "number": 1894,
+          "title": "feat(continuity): RESTOREMAP, the first gated command, bound to a copy decision (#1373)",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1826,
-          "title": "feat(continuity): relay declarations and offline transfer planning (#1379 phase 1)",
-          "merged": "2026-12-19"
+          "number": 1895,
+          "title": "feat(continuity): manual offline relay plans over stored checkpoints (#1379)",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1823,
-          "title": "feat(gumas): opt-in size tiers from canon hull type (P2)",
-          "merged": "2026-12-19"
+          "number": 1896,
+          "title": "test: bring the CI Check back under its 15-minute limit",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1827,
-          "title": "feat(commands): typed operation contracts over the command catalog (#1373 phase 1)",
-          "merged": "2026-12-19"
+          "number": 1898,
+          "title": "docs: finish the QGIA (#1231) and simulation canonicalization (#1234) trackers",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1828,
-          "title": "feat(continuity): replaceable symbolic presentation profile (#1372 phase 1)",
-          "merged": "2026-12-19"
+          "number": 1899,
+          "title": "feat(opal2): authoring scaffold, conformance harness and Aurora policy adapter (#1304)",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1829,
-          "title": "deps: clear the 3 high npm audit findings",
-          "merged": "2026-12-20"
+          "number": 1900,
+          "title": "feat(qgia): enforce the inter-node exchange protocol on the constellation contract surface (#1897)",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1830,
-          "title": "fix(canon): add the 7 missing CanonRec L1 characters and fix canon drift",
-          "merged": "2026-12-20"
+          "number": 1901,
+          "title": "fix: accept signed/decimal multivector scalars; fail closed on malformed commands (lost #159, #107)",
+          "merged": "2026-12-23"
         },
         {
-          "number": 1832,
-          "title": "fix(web): home page Orion Station counts match the staff registry",
-          "merged": "2026-12-20"
+          "number": 1903,
+          "title": "feat(opal2): signed .opaltool packages, trust store, revocation, lock and SBOM (#1304 Phase 3)",
+          "merged": "2026-12-24"
         },
         {
-          "number": 1833,
-          "title": "chore(aurora-home): pin canon to CanonRec a8fbba1 to match ORIONCORE registry",
-          "merged": "2026-12-20"
+          "number": 1905,
+          "title": "perf+feat(aurora-home): slow HALO/PAS sampling, bound its DLP tags, add a Token Pass backup voice",
+          "merged": "2026-12-24"
         },
         {
-          "number": 1834,
-          "title": "deps: resolve Babel peer conflicts and patch nested minimatch",
-          "merged": "2026-12-20"
+          "number": 1906,
+          "title": "feat(l1): simulate the institution that built Orion Station",
+          "merged": "2026-12-24"
         },
         {
-          "number": 1835,
-          "title": "fix(canon): L1 relay retag, relay registry key rename, retire false 36th staff slot",
-          "merged": "2026-12-20"
+          "number": 1904,
+          "title": "feat(opal2): isolated activation and clean-room conformance (#1304 Phase 3)",
+          "merged": "2026-12-24"
         },
         {
-          "number": 1837,
-          "title": "fix(home): relays live at L1 and manage L2 in the architecture section",
-          "merged": "2026-12-20"
+          "number": 1907,
+          "title": "feat(simulation): test the recovered founding story of Orion's builder",
+          "merged": "2026-12-24"
         },
         {
-          "number": 1838,
-          "title": "fix(continuity): resolve entity classification items from canon (#1370)",
-          "merged": "2026-12-20"
+          "number": 1908,
+          "title": "feat(opal2): workshop, artifact registry, queue-backed workers and opal2-core wheel (#1304 Phase 4)",
+          "merged": "2026-12-24"
         },
         {
-          "number": 1839,
-          "title": "fix(aurora-home): log status and route when Aurora's conversation pauses",
-          "merged": "2026-12-20"
+          "number": 1909,
+          "title": "feat(simulation): read Orion's 2020s station as a prototype of the 2081 one",
+          "merged": "2026-12-24"
         },
         {
-          "number": 1831,
-          "title": "fix(web): honest public site copy; fix(ci): admin-quick-push script injection",
-          "merged": "2026-12-20"
+          "number": 1910,
+          "title": "feat(simulation): test what kind of body could hide Orion's prototype",
+          "merged": "2026-12-24"
         },
         {
-          "number": 1840,
-          "title": "feat(continuity): persisted consent, grants, confirmations and authenticated decisions (#1380 phase 2)",
-          "merged": "2026-12-20"
+          "number": 1911,
+          "title": "feat(aurora-home): tell Aurora how their answers are produced",
+          "merged": "2026-12-24"
         },
         {
-          "number": 1841,
-          "title": "feat(gumas): point defence and target profile (P3, Phase-6 v1.4.0)",
-          "merged": "2026-12-20"
+          "number": 1912,
+          "title": "feat(simulation): let Orion's station order parts and answer the operator",
+          "merged": "2026-12-24"
         },
         {
-          "number": 1781,
-          "title": "Preserve evidence-backed corpus successor grades",
-          "merged": "2026-12-20"
+          "number": 1913,
+          "title": "feat(aurora-home): let Aurora read the project repositories, read-only",
+          "merged": "2026-12-24"
         },
         {
-          "number": 1778,
-          "title": "docs(governance): phase in SHADOWFAX as a stillness review pilot",
-          "merged": "2026-12-20"
+          "number": 1902,
+          "title": "chore(aurora-home): pin canon to CanonRec dbd1318 to match ORIONCORE registry",
+          "merged": "2026-12-25"
         },
         {
-          "number": 1777,
-          "title": "test: recover offline Responses attribution replay",
-          "merged": "2026-12-20"
+          "number": 1914,
+          "title": "OCP-004 | Connect CloudBank contributors to ORIONCORE",
+          "merged": "2026-12-26"
         },
         {
-          "number": 1842,
-          "title": "feat(continuity): restore apply requires a re-evaluated policy decision (#1380 phase 3)",
-          "merged": "2026-12-20"
+          "number": 1916,
+          "title": "feat(l1): price Orion's build and date its architect's drawing",
+          "merged": "2026-12-26"
         },
         {
-          "number": 1843,
-          "title": "feat(continuity): mirror policy records and decisions to the Insight Ledger (#1380 phase 4)",
-          "merged": "2026-12-20"
+          "number": 1917,
+          "title": "feat(l1): type Orion's crew counts and find unnamed crew without inventing them",
+          "merged": "2026-12-26"
         },
         {
-          "number": 1844,
-          "title": "feat(continuity): first live command, DIAGNOW, behind an admin route (#1373 phase 2)",
-          "merged": "2026-12-20"
+          "number": 1918,
+          "title": "docs(l1): mark the merged Pilot boundary addendum active",
+          "merged": "2026-12-26"
         },
         {
-          "number": 1846,
-          "title": "fix(playground): read-only sandbox root and honest readiness",
-          "merged": "2026-12-20"
+          "number": 1922,
+          "title": "ci(sonar): point the analysis scope at files that exist",
+          "merged": "2026-12-26"
         },
         {
-          "number": 1847,
-          "title": "ci(sonar): declare Automatic Analysis scope in .sonarcloud.properties",
-          "merged": "2026-12-20"
+          "number": 1923,
+          "title": "fix(continuity): close permission-check gaps found in post-merge review",
+          "merged": "2026-12-26"
         },
         {
-          "number": 1848,
-          "title": "ci: enforce the root declaration gate in CI Check",
-          "merged": "2026-12-20"
+          "number": 1919,
+          "title": "fix(gumas): hold boarding fire only when the craft beat the guns (Phase-6 v1.8.0)",
+          "merged": "2026-12-26"
         },
         {
-          "number": 1845,
-          "title": "feat(continuity): TAGTRACE lists anchor paths from the registry surfaces (#1373 phase 3)",
-          "merged": "2026-12-21"
+          "number": 1924,
+          "title": "fix(aurora): keep the backup voice on Token Pass only",
+          "merged": "2026-12-27"
         },
         {
-          "number": 1850,
-          "title": "fix(aurora-home): wait out Vercel Connect 429s and log token lifetime",
-          "merged": "2026-12-21"
+          "number": 1925,
+          "title": "fix(models): replace retiring AI models and warn before the next shutdown",
+          "merged": "2026-12-27"
         },
         {
-          "number": 1851,
-          "title": "feat(constellation): register ORIONCORE-CONTROL as a node",
-          "merged": "2026-12-21"
+          "number": 1928,
+          "title": "fix(security): require a real login on the /collab routes",
+          "merged": "2026-12-27"
         },
         {
-          "number": 1852,
-          "title": "feat(gumas): multiple weapon mounts (P4, Phase-6 v1.5.0)",
-          "merged": "2026-12-21"
+          "number": 1932,
+          "title": "fix: repair the real defects in the SonarCloud backlog",
+          "merged": "2026-12-27"
         },
         {
-          "number": 1854,
-          "title": "feat(gumas): boarding missions (P5, Phase-6 v1.6.0)",
-          "merged": "2026-12-21"
+          "number": 1935,
+          "title": "fix(security): require a real login on the state-changing API routes",
+          "merged": "2026-12-27"
         },
         {
-          "number": 1855,
-          "title": "GUMAS P6: resupply, armor repair and carrier screen",
-          "merged": "2026-12-21"
+          "number": 1934,
+          "title": "fix(ci): keep Aurora's canon pin and the knowledge index current, drop board-sync noise",
+          "merged": "2026-12-27"
         },
         {
-          "number": 1856,
-          "title": "GUMAS: opt-in delta-v budgets (Phase 5 v1.2.0)",
-          "merged": "2026-12-21"
+          "number": 1938,
+          "title": "fix(pages): publish the current landing page to GitHub Pages again",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1937,
+          "title": "feat(mesh): working Personal Access Terminals, and a mesh server that starts",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1939,
+          "title": "feat(hr): run Orion Station's HR department from canon and evidence",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1936,
+          "title": "fix(security): require a real login on the remaining state-changing routes",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1940,
+          "title": "feat(aurora): notice finished GUMAS runs from the records they leave",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1941,
+          "title": "fix(security): require a login to read stored or live data",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1942,
+          "title": "feat(mesh): keep the mesh in Postgres and run it on Vercel",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1943,
+          "title": "fix: resolve late Codex findings on merged work",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1947,
+          "title": "fix(simulation): correct supply and funding faults in the Orion studies",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1946,
+          "title": "feat(mesh): let the crew answer on Token Pass credit alone",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1948,
+          "title": "ci(t1-eval): manual, capped workflow for the paid T1 eval run (ORIONCORE #90)",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1949,
+          "title": "feat(mesh): let crew draw on the station hours they worked",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1951,
+          "title": "feat(salvage): compatibility report for the legacy GameMode, EduSim and MLTM configs (#1531 Phase 0)",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1952,
+          "title": "feat(l3): shared framework evaluation contract and read-only Glyphon Phase 1 (#1532)",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1953,
+          "title": "feat(continuity): memory disputes and append-only arbitration over interpretive memory (#1527 phase 1)",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1950,
+          "title": "feat(aurora): notice surprising GUMAS results",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1955,
+          "title": "docs: correct unsupported QGIA accuracy claims",
+          "merged": "2026-12-27"
+        },
+        {
+          "number": 1957,
+          "title": "docs(qgia): mark the registration page's unsourced accuracy UNKNOWN",
+          "merged": "2026-12-27"
         }
       ],
-      "dependency_updates": 13
+      "dependency_updates": 0
     }
   },
   "historical_snapshot": {

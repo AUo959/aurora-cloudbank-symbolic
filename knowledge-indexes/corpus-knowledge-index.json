@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "source_repo": "qgia-knowledge-library",
-  "generated_at": "2026-09-02T05:06:55.700274+00:00",
+  "generated_at": "2026-12-27T22:40:59.976094+00:00",
   "documents": [
     {
       "id": "qgia-library:01-01-core-ir-theories",
@@ -109,9 +109,9 @@
       "title": "Intelligence Cycle Methods",
       "domain": "analytical-frameworks",
       "path": "02-analytical-frameworks/02-01-intelligence-cycle-methods.md",
-      "checksum": "5b4e4c9db039eb1f",
-      "word_count": 1837,
-      "last_modified": "2026-02-16T01:14:14-05:00",
+      "checksum": "f28bb1d19f55afd4",
+      "word_count": 1848,
+      "last_modified": "2026-12-27T22:40:47Z",
       "tags": [
         "Purpose",
         "1. INTELLIGENCE CYCLE OVERVIEW",
@@ -161,9 +161,9 @@
       "title": "Forecasting Methodologies Framework",
       "domain": "analytical-frameworks",
       "path": "02-analytical-frameworks/02-03-forecasting-methodologies.md",
-      "checksum": "35e144335b23c184",
-      "word_count": 3586,
-      "last_modified": "2026-02-16T13:40:04-05:00",
+      "checksum": "9d3c379d1da03625",
+      "word_count": 3599,
+      "last_modified": "2026-12-27T22:40:47Z",
       "tags": [
         "Executive Overview",
         "I. Superforecasting Framework",
@@ -405,9 +405,9 @@
       "title": "QGIA GLOBAL MONITORING REPORT \u2014 June 14, 2026",
       "domain": "regional-expertise",
       "path": "regions/QGIA_Global_Monitoring_Report_2026-06-14.md",
-      "checksum": "882f83f51e74ac12",
-      "word_count": 3063,
-      "last_modified": "2026-06-14T18:33:59-04:00",
+      "checksum": "df9f4d4e61ff06f4",
+      "word_count": 3084,
+      "last_modified": "2026-12-27T22:40:47Z",
       "tags": [
         "EXECUTIVE SUMMARY",
         "THEATER I: IRAN / MIDDLE EAST",

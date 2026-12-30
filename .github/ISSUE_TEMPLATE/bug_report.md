@@ -7,6 +7,8 @@ assignees: ''
 
 ---
 
+**Security and privacy:** Report suspected vulnerabilities privately using [SECURITY.md](https://github.com/AUo959/aurora-cloudbank-symbolic/blob/main/SECURITY.md). Redact secrets and personal data from public reports.
+
 **Describe the bug**
 A clear and concise description of what the bug is.
 

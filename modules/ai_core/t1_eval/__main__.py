@@ -3,12 +3,15 @@
 import argparse
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 from typing import List, Optional
 
 from modules.ai_core.t1_eval import harness
-from modules.ai_core.unified_ai_interface import AIModel, UnifiedAIInterface
+from modules.ai_core.unified_ai_interface import AIModel, AIProvider, UnifiedAIInterface
+
+KEY_VARS = {AIProvider.ANTHROPIC: "ANTHROPIC_API_KEY", AIProvider.OPENAI: "OPENAI_API_KEY"}
 
 
 def _models(names: Optional[List[str]]) -> List[AIModel]:
@@ -16,6 +19,20 @@ def _models(names: Optional[List[str]]) -> List[AIModel]:
     if names:
         return [AIModel(name) for name in names]
     return [m for m, caps in UnifiedAIInterface.CAPABILITIES.items() if caps.routable]
+
+
+def _live_interface(models: List[AIModel]) -> UnifiedAIInterface:
+    """Build the interface with keys from the environment, refusing a model whose provider key is missing."""
+    needed = {KEY_VARS[UnifiedAIInterface.CAPABILITIES[model].provider] for model in models}
+    missing = sorted(name for name in needed if not os.environ.get(name))
+    if missing:
+        raise SystemExit(f"run needs {', '.join(missing)}; without it every call would be scored as a failure")
+    return UnifiedAIInterface(
+        {
+            "anthropic_api_key": os.environ.get("ANTHROPIC_API_KEY", ""),
+            "openai_api_key": os.environ.get("OPENAI_API_KEY"),
+        }
+    )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -45,11 +62,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         if not args.responses:
             raise SystemExit("run needs --responses")
         harness.check_responses_target(args.responses)
+        models = _models(args.models)
         result = asyncio.run(
             harness.run(
                 task_set,
-                _models(args.models),
-                UnifiedAIInterface(),
+                models,
+                _live_interface(models),
                 allow_spend=args.allow_spend,
                 max_usd=args.max_usd,
                 floor=args.floor,

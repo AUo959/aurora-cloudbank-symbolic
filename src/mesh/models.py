@@ -43,6 +43,13 @@ class ResponsePolicy:
         return asdict(self)
 
 
+def _declared_tool_names(value: Any) -> List[str]:
+    """Retain declaration metadata without interpreting it as permission."""
+    if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
+        raise ValueError("tool_bindings must be a list of nonempty names")
+    return list(value)
+
+
 @dataclass
 class AgentManifest:
     """Authoritative configuration for a routable agent."""
@@ -57,6 +64,10 @@ class AgentManifest:
     typing_profile: TypingProfile = field(default_factory=TypingProfile)
     response_policy: ResponsePolicy = field(default_factory=ResponsePolicy)
     memory_files: List[str] = field(default_factory=list)
+    # Declarative metadata only. These fields neither bind nor authorize tools.
+    instruction_profile_file: str = ""
+    continuity_log_file: str = ""
+    tool_bindings: List[str] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, payload: Dict[str, Any]) -> "AgentManifest":
@@ -71,6 +82,9 @@ class AgentManifest:
             typing_profile=TypingProfile.from_dict(payload.get("typing_profile")),
             response_policy=ResponsePolicy.from_dict(payload.get("response_policy")),
             memory_files=list(payload.get("memory_files", [])),
+            instruction_profile_file=str(payload.get("instruction_profile_file") or ""),
+            continuity_log_file=str(payload.get("continuity_log_file") or ""),
+            tool_bindings=_declared_tool_names(payload.get("tool_bindings", [])),
         )
 
     def to_dict(self) -> Dict[str, Any]:

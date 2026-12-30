@@ -269,7 +269,7 @@ async def main():
     logger.info("Quantum-Symbolic Bridge: OPERATIONAL")
     logger.info("Entanglement Protocols: FUNCTIONAL") 
     logger.info("Multi-Agent Integration: COMPLETE")
-    logger.info("Fidelity Stress Test: {stress_results["success_rate']:.1%} success")
+    logger.info(f"Fidelity Stress Test: {stress_results['success_rate']:.1%} success")
     logger.info("Phase 3 Manifest: EXPORTED")
     
     print(f"\n🚀 Ready for Phase 3 Full Development!")

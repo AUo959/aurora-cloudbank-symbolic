@@ -358,7 +358,7 @@ For full documentation, see: docs/SENIOR_OFFICER_REVIEW_PROTOCOL.md
         valid_codes = set(SeniorOfficerReview.OFFICERS.keys())
         invalid = [code for code in officer_codes if code not in valid_codes]
         if invalid:
-            logger.error("Invalid officer codes: {", '.join(invalid)}")
+            logger.error("Invalid officer codes")
             print(f"   Valid codes: {', '.join(valid_codes)}")
             return 1
 

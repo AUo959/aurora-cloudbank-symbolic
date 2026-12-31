@@ -12,6 +12,7 @@ SIMULATION_PATH = str(SIMULATION_DIR)
 if SIMULATION_PATH not in sys.path:
     sys.path.insert(0, SIMULATION_PATH)
 
+from l1_research_records import SUBJECT, append_research_record, is_research_record  # noqa: E402
 from l1_runtime import (  # noqa: E402
     GovernanceError,
     GovernanceReceipt,
@@ -1084,3 +1085,35 @@ def test_run_persistence_rejects_repository_paths():
             seed=12,
             run_root=Path(__file__).resolve().parents[1] / ".aurora" / "runs",
         )
+
+@pytest.mark.unit
+def test_research_records_do_not_displace_watch_evidence(tmp_path: Path):
+    runtime = OrionL1Runtime()
+    state = runtime.init_run(cloudbank_revision=CLOUDBANK_SHA, seed=1337, run_root=tmp_path)
+    runtime.advance(elapsed_minutes=6)
+    before = runtime._commander_context({}).station_records
+    assert before
+
+    previous = None
+    for index in range(9):
+        event_id = f"question-{index}"
+        event = {
+            "schema_version": 1, "layer": "L1", "source_layer": "L1",
+            "station_run_id": state.manifest.run_id, "event_id": event_id,
+            "previous": previous, "kind": "question", "actor": "fixture",
+            "recorded_at": "2026-12-28T00:00:00+00:00", "source_ref": "watch:fixture",
+            "data": {
+                "observation": "Several clocks disagree", "source_ref": "watch:fixture",
+                "alternatives": ["clock drift"], "next_action": "Compare clocks",
+            },
+        }
+        record = append_research_record(state, event, confidence=0.5)
+        assert record.subject == f"{SUBJECT}:{event_id}"
+        previous = event_id
+
+    assert runtime._commander_context({}).station_records == before
+    runtime.send_communication("Cmdr Thorne, please report station operations and status.", target="CMD_001")
+    runtime.advance(elapsed_minutes=1)
+    knowledge = state.character_knowledge["CMD_001"]
+    assert any(item.epistemic_class == "station_record" for item in knowledge)
+    assert not any(is_research_record(item) for item in knowledge)

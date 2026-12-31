@@ -52,12 +52,12 @@ class ResearchRecordTests(unittest.TestCase):
         self.add("q", "question", dict(observation="Clock disagreement", source_ref="obs:1",
                                      alternatives=["Clock mismatch", "Measurement effect"], next_action="Verify"))
 
-    def plan(self, eid="p", **overrides):
+    def plan(self, eid="p", actor="fixture-a", **overrides):
         self.add(eid, "plan", dict(question_id="q", supersedes=None, investigator="fixture-a",
                                   contributors=[], objective="Compare clocks", controls=["shared event"],
                                   sampling_and_analysis="paired observations", budget_ref="budget:fixture",
                                   authority_ref="authority:fixture", review_refs=[], stop_rules=["invalid clock"],
-                                  mode="exploratory") | overrides)
+                                  mode="exploratory") | overrides, actor)
 
     def start(self, eid="r", actor="fixture-a", **overrides):
         self.add(eid, "run_started", dict(plan_id="p", environment_ref="env:fixture",
@@ -121,10 +121,48 @@ class ResearchRecordTests(unittest.TestCase):
         self.plan(mode="confirmatory")
         with self.assertRaisesRegex(ValueError, "review pending"):
             self.start()
+        review = {"plan_id": "p", "review_refs": ["review:fixture"]}
+        with self.assertRaisesRegex(ValueError, "independent"):
+            self.add("review", "plan_review", review)
+        self.add("review", "plan_review", review, "reviewer")
+        self.start()
         self.plan("p2", supersedes="p", mode="confirmatory", review_refs=["review:fixture"])
-        self.start(plan_id="p2")
+        with self.assertRaisesRegex(ValueError, "review pending"):
+            self.start("r2", plan_id="p2")
+        with self.assertRaisesRegex(ValueError, "stale plan"):
+            self.add("late-review", "plan_review", review, "reviewer")
+        self.add("review2", "plan_review", review | {"plan_id": "p2"}, "reviewer")
+        self.restart()
+        self.start("r2", plan_id="p2")
         with self.assertRaisesRegex(ValueError, "stale plan"):
             self.plan("p3", supersedes="p")
+
+    def test_plan_revision_cannot_bypass_custody(self):
+        self.question()
+        self.plan()
+        with self.assertRaisesRegex(ValueError, "custodian"):
+            self.plan("p2", "stranger", supersedes="p", investigator="stranger")
+        self.start()
+        self.end()
+        self.handoff()
+        with self.assertRaisesRegex(ValueError, "custodian"):
+            self.plan("p2", supersedes="p")
+        self.plan("p2", "fixture-b", supersedes="p", investigator="fixture-b")
+        self.assertEqual(self.restart().custodian["p2"], "fixture-b")
+
+    def test_replication_vocabulary_and_layer_qualified_evidence(self):
+        self.question()
+        self.plan()
+        with self.assertRaisesRegex(ValueError, "layer-qualified"):
+            self.start(input_refs=["L2:gumas"])
+        self.start(input_refs=["L2:gumas:run-1"])
+        self.end()
+        with self.assertRaisesRegex(ValueError, "replication class"):
+            self.finding(replication_class="independently replicated 9x")
+        self.finding()
+        history = self.restart()
+        self.assertEqual(history.events["r"]["data"]["input_refs"], ["L2:gumas:run-1"])
+        self.assertEqual(history.events["r"]["source_layer"], "L1")
 
     def test_failed_run_not_provisional(self):
         self.question()

@@ -55,6 +55,7 @@ from l1_fleet import (
     validate_fleet_identity_projection,
 )
 from l1_population import CoverageReport, cover_requirement
+from l1_research_records import is_research_record
 from l1_staffing import (
     PersonnelRecord,
     StaffingDecision,
@@ -724,11 +725,12 @@ class OrionL1Runtime:
 
     def _commander_context(self, inbound: Dict[str, Any]) -> CharacterContext:
         state = self._require_state()
+        watch_records = [record for record in state.station_records if not is_research_record(record)]
         return CharacterContext(
             run_id=state.manifest.run_id,
             tick=state.manifest.tick,
             inbound=copy.deepcopy(inbound),
-            station_records=tuple(asdict(item) for item in state.station_records[-8:]),
+            station_records=tuple(asdict(item) for item in watch_records[-8:]),
             character_knowledge=tuple(
                 asdict(item)
                 for item in state.character_knowledge.get("CMD_001", [])[-8:]

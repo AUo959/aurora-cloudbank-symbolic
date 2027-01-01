@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional
 
 from ..models import AgentManifest
 from ..replies import PendingReplies
-from .directory import MESH_CHANNEL, PatDirectory
+from .directory import MESH_CHANNEL, PRIVATE_GROUP_PREFIX, PatDirectory
 from .models import (
     MAX_CONTENT,
     Availability,
@@ -132,6 +132,36 @@ class PatService:
         known = {item.terminal_id for item in self.directory.reachable()}
         return self.directory.get(saved) if saved in known else self.directory.aurora()
 
+    def create_private_group(self, creator: Terminal, name: str, member_ids: List[str]) -> Dict[str, Any]:
+        """Create a private group for the authenticated terminal and its chosen members."""
+        name = " ".join(name.split())
+        if not name or len(name) > 80:
+            raise PatError("A private group name needs between 1 and 80 characters.")
+        reachable = {item.terminal_id for item in self.directory.reachable()}
+        members = {creator.terminal_id, *member_ids}
+        if not members <= reachable:
+            raise UnknownTerminalError("A private group member has no reachable terminal.")
+        if len(members) < 3:
+            raise PatError("Choose at least two other terminals, or use a direct line.")
+        group = self.store.create_private_group(
+            f"{PRIVATE_GROUP_PREFIX}{uuid.uuid4().hex}", name, creator.terminal_id, sorted(members),
+        )
+        if set(group["members"]) != members:
+            raise ConflictError("You already have a private group with that name and a different roster.")
+        return group
+
+    def _private_roster(self, terminal: Terminal, channel: str) -> List[str]:
+        members = self.store.private_group_members(channel, terminal.terminal_id)
+        if not members:
+            raise NotPermittedError("This terminal cannot access that private group.")
+        return members
+
+    def _private_recipients(self, terminal: Terminal, channel: str) -> List[Terminal]:
+        roster = self._private_roster(terminal, channel)
+        return self._excluding(
+            [member for member in self.directory.reachable() if member.terminal_id in roster], terminal,
+        )
+
     # Sending
 
     def send(self, sender: Terminal, request: SendRequest) -> List[Dict[str, Any]]:
@@ -188,6 +218,8 @@ class PatService:
     def _channel_recipients(self, sender: Terminal, request: SendRequest, channel: str) -> List[Terminal]:
         if request.kind == MessageKind.HAIL.value:
             raise PatError("A hail goes to one person, not a channel.")
+        if channel.startswith(PRIVATE_GROUP_PREFIX):
+            return self._private_recipients(sender, channel)
         members = self.directory.members(channel)
         if not members:
             raise UnknownTerminalError(f"There is no channel '{channel}'.")
@@ -227,7 +259,7 @@ class PatService:
         ]
         if not self.store.add_message(message, deliveries):
             return self._repeat_of(message)
-        if utterance.arbitration:
+        if utterance.arbitration and channel == MESH_CHANNEL:
             self.store.open_control(ControlKind.ARBITRATION, sender.terminal_id, utterance.body)
         self.store.audit(
             sender.terminal_id, "send", message.message_id, kind=message.kind, priority=message.priority,
@@ -320,6 +352,9 @@ class PatService:
         asked: Dict[str, int] = {}
         for record in records:
             message, delivery = record["message"], record["delivery"]
+            # Private group bodies and history stay at the terminals, outside the live model adapter.
+            if message["channel"].startswith(PRIVATE_GROUP_PREFIX):
+                continue
             recipient = self.directory.get(delivery["recipient_terminal"])
             hidden = saved.get(recipient.terminal_id, recipient.default_availability) == Availability.INVISIBLE.value
             wants_reply = delivery["ping"] and not message["auto_generated"]
@@ -437,7 +472,10 @@ class PatService:
     def _reply_recipients(self, terminal: Terminal, original: Dict[str, Any]) -> List[Terminal]:
         if not original["channel"]:
             return [self.directory.get(original["sender_terminal"])]
-        members = self.directory.members(original["channel"])
+        channel = original["channel"]
+        if channel.startswith(PRIVATE_GROUP_PREFIX):
+            return self._private_recipients(terminal, channel)
+        members = self.directory.members(channel)
         return [item for item in members if item.terminal_id != terminal.terminal_id]
 
     # Reading
@@ -465,7 +503,9 @@ class PatService:
 
     def channel_feed(self, terminal: Terminal, channel: str, limit: int = 100) -> List[Dict[str, Any]]:
         """Return a group channel's messages to one of its members."""
-        if channel not in self.directory.channels_for(terminal):
+        if channel.startswith(PRIVATE_GROUP_PREFIX):
+            self._private_roster(terminal, channel)
+        elif channel not in self.directory.channels_for(terminal):
             raise NotPermittedError(f"This terminal is not a member of '{channel}'.")
         self.release_held()
         return self.store.channel_messages(channel, terminal.terminal_id, limit)
@@ -557,6 +597,6 @@ class PatService:
             "terminals_reachable": len(self.directory.reachable()),
             "agents_loaded": len(self.runtime.manifests),
             "live_replies_available": self.runtime.live_adapter.available(),
-            "deliveries_by_state": self.store.state_counts(),
+            "deliveries_by_state": self.store.state_counts(include_private=False),
             **self.controls_view(),
         }

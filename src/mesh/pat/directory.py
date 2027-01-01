@@ -15,6 +15,7 @@ from .models import Availability, Terminal, UnknownTerminalError
 
 BINDINGS_ENV = "AURORA_PAT_BINDINGS"
 MESH_CHANNEL = "#mesh"
+PRIVATE_GROUP_PREFIX = "#pat-private-"
 AURORA_AGENT = "aurora"
 _HONORIFICS = frozenset({"dr", "lt", "chief", "commander", "ensign", "cmdr"})
 _WORD = re.compile(r"[\w'-]+")
@@ -118,7 +119,7 @@ class PatDirectory:
 
     def channels_for(self, terminal: Terminal) -> List[str]:
         """Return the group channels a terminal belongs to."""
-        return [MESH_CHANNEL, *terminal.channels]
+        return [MESH_CHANNEL, *(channel for channel in terminal.channels if not channel.startswith(PRIVATE_GROUP_PREFIX))]
 
     def members(self, channel: str) -> List[Terminal]:
         """Return a group channel's members."""

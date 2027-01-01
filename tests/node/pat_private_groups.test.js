@@ -88,7 +88,7 @@ test('a late private feed never draws on the public line', async () => {
     assert.deepEqual(feeds, [['public']]);
 });
 
-test('a restored private reply draft still submits against its original message', async () => {
+test('opening a different private reply preserves and submits the restored original draft', async () => {
     const { pat, composer } = terminal();
     pat.drawFeed = pat.refresh = () => {};
     const reply = { message_id: 'original-message' };
@@ -101,8 +101,14 @@ test('a restored private reply draft still submits against its original message'
 
     pat.select(publicLine);
     assert.equal(pat.pending, null);
-    pat.select(privateLine);
+    const notices = [];
+    pat.notify = (message) => notices.push(message);
+    pat.open({
+        message_id: 'different-message', channel: privateLine.id, sender_label: 'Archy', content: 'Next watch',
+    });
+    assert.match(notices.at(-1), /send or clear the existing draft/i);
     assert.equal(pat.pending, reply);
+    assert.equal(composer.value, 'Private answer');
     pat.submit();
     await submission;
 

@@ -301,6 +301,10 @@ class Terminal {
         this.select(message.channel
             ? this.channelLine(message.channel)
             : { kind: 'person', id: message.sender_terminal, name: message.sender_label });
+        if ($('text').value && this.pending?.message_id !== message.message_id) {
+            this.notify('Send or clear the existing draft before replying to a different message.');
+            return;
+        }
         this.pending = message;
         this.notify(`Replying to ${message.sender_label}: ${message.content.slice(0, 80)}`);
     }

@@ -15,6 +15,10 @@ class Terminal {
     drawn = {};
     hailed = new Set();
     pending = null;
+    drafts = new Map();
+    sending = false;
+    refreshCount = 0;
+    appliedRefresh = 0;
 
     constructor() {
         this.login = new MeshLogin($('loginForm'));
@@ -30,6 +34,9 @@ class Terminal {
         $('filter').addEventListener('input', () => this.drawLines());
         $('hail').addEventListener('click', () => this.attempt(() => this.hail()));
         $('signOut').addEventListener('click', () => this.login.signOut());
+        $('openGroup').addEventListener('click', () => this.openGroup());
+        $('closeGroup').addEventListener('click', () => $('privateGroup').close());
+        $('groupForm').addEventListener('submit', (event) => { event.preventDefault(); void this.createGroup(); });
         $('openDesign').addEventListener('click', () => this.openDesign());
         $('closeDesign').addEventListener('click', () => $('design').close());
         $('designForm').addEventListener('submit', (event) => { event.preventDefault(); void this.saveDesign(); });
@@ -84,6 +91,7 @@ class Terminal {
 
     async refresh() {
         const line = this.line;
+        const refresh = ++this.refreshCount;
         const talk = line.kind === 'channel'
             ? `/api/pat/channel?name=${encodeURIComponent(line.id)}`
             : `/api/pat/conversation?other=${encodeURIComponent(line.id)}`;
@@ -92,16 +100,20 @@ class Terminal {
                 '/api/pat/me', '/api/pat/directory', '/api/pat/digest', '/api/pat/health',
                 '/api/pat/memory-preview', '/api/pat/outbox', talk,
             ].map((path) => this.login.request(path)));
+            if (line !== this.line || refresh < this.appliedRefresh) { return; }
+            this.appliedRefresh = refresh;
             this.me = me;
             this.people = directory.terminals;
             this.drawHeader();
             this.drawLines();
-            if (line === this.line) { this.drawFeed(feed.messages, sent.items); }
+            this.drawFeed(feed.messages, sent.items);
             this.drawDigest(digest);
             this.drawThreads(preview);
             this.drawHealth(health, digest);
         } catch (error) {
-            this.notify(`Not refreshed: ${error.message}`);
+            if (line === this.line && refresh >= this.appliedRefresh) {
+                this.notify(`Not refreshed: ${error.message}`);
+            }
         }
     }
 
@@ -119,9 +131,26 @@ class Terminal {
             : arbitrations.map((item) => `Arbitration open: ${item.reason}. Only P1 traffic and lines to Aurora are moving.`).join(' ');
     }
 
+    lineKey(line) { return `${line.kind}:${line.id}`; }
+
     select(line) {
+        const before = this.lineKey(this.line);
+        const after = this.lineKey(line);
+        if (before !== after) {
+            const composer = $('text');
+            if (composer.value || this.pending) {
+                this.drafts.set(before, { text: composer.value, pending: this.pending });
+            } else {
+                this.drafts.delete(before);
+            }
+            const saved = this.drafts.get(after);
+            composer.value = saved?.text || '';
+            this.pending = saved?.pending || null;
+            this.drafts.delete(after);
+        }
         this.line = line;
-        this.pending = null;
+        this.drawFeed([], []);
+        this.drawLines();
         this.notify('');
         this.show('talk');
         void this.refresh();
@@ -129,17 +158,59 @@ class Terminal {
     }
 
     drawLines() {
+        if (!this.me || !this.line) { return; }
         const wanted = $('filter').value.trim().toLowerCase();
         const people = this.people.filter((item) => item.terminal_id !== this.me.terminal_id
             && `${item.display_name} ${item.role}`.toLowerCase().includes(wanted));
-        if (!this.changed('lines', [this.line, people, this.me.channels])) { return; }
-        $('channels').replaceChildren(...this.me.channels.map((name) => this.lineButton(
-            { kind: 'channel', id: name, name: channelName(name) }, '',
-        )));
+        const { channels, private_groups: groups } = this.me;
+        if (!this.changed('lines', [this.line, people, channels, groups])) { return; }
+        $('channels').replaceChildren(
+            ...channels.map((name) => this.lineButton(this.channelLine(name), '')),
+            ...groups.map((group) => this.lineButton(this.channelLine(group.channel), 'Private group')),
+        );
         $('people').replaceChildren(...people.map((item) => this.lineButton(
             { kind: 'person', id: item.terminal_id, name: item.display_name }, item.availability,
         )));
         if (!people.length) { $('people').append(el('p', { class: 'empty' }, 'Nobody matches that name.')); }
+    }
+
+    channelLine(channel) {
+        const group = this.me.private_groups.find((item) => item.channel === channel);
+        return { kind: 'channel', id: channel, name: group?.name || channelName(channel) };
+    }
+
+    openGroup() {
+        if (!this.me) { return; }
+        const form = $('groupForm');
+        form.reset();
+        form.querySelector('[data-error]').textContent = '';
+        form.elements.members.replaceChildren(...this.people
+            .filter((item) => item.terminal_id !== this.me.terminal_id)
+            .map((item) => el('option', { value: item.terminal_id }, item.display_name)));
+        $('privateGroup').showModal();
+    }
+
+    async createGroup() {
+        const form = $('groupForm');
+        const error = form.querySelector('[data-error]');
+        const members = Array.from(form.elements.members.selectedOptions, (option) => option.value);
+        const submit = form.querySelector('button[type="submit"]');
+        error.textContent = '';
+        submit.disabled = true;
+        try {
+            const group = await this.login.request('/api/pat/private-groups', 'POST', {
+                name: form.elements.groupName.value, members,
+            });
+            $('privateGroup').close();
+            if (!this.me.private_groups.some((item) => item.channel === group.channel)) {
+                this.me.private_groups.push(group);
+            }
+            this.select(this.channelLine(group.channel));
+        } catch (failure) {
+            error.textContent = failure.message;
+        } finally {
+            submit.disabled = false;
+        }
     }
 
     lineButton(line, note) {
@@ -153,7 +224,10 @@ class Terminal {
         const { line } = this;
         $('lineName').textContent = line.name;
         const person = this.people.find((item) => item.terminal_id === line.id);
-        $('lineMeta').textContent = line.kind === 'channel' ? 'Group channel. People are pinged when you name them.'
+        const group = this.me.private_groups.find((item) => item.channel === line.id);
+        const roster = group?.members.map((id) => this.people.find((item) => item.terminal_id === id)?.display_name || id);
+        $('lineMeta').textContent = group ? `Private group · ${roster.join(', ')}`
+            : line.kind === 'channel' ? 'Group channel. People are pinged when you name them.'
             : [person?.role?.startsWith('ORION.') ? '' : person?.role, person?.availability].filter(Boolean).join(' · ');
         $('hail').hidden = line.kind === 'channel';
         const mine = sent.filter((item) => (line.kind === 'channel'
@@ -213,7 +287,7 @@ class Terminal {
         $(id).replaceChildren(...records.map(({ message, delivery }) => el('article', { class: 'card' },
             el('strong', {}, message.sender_label),
             message.priority === 'P1' ? el('span', { class: 'urgent' }, ' P1 emergency') : null,
-            el('span', { class: 'soft' }, ` ${message.channel || (message.kind === 'hail' ? 'hail' : 'direct')}${delivery.state === 'deferred' ? ', deferred' : ''}`),
+            el('span', { class: 'soft' }, ` ${(message.channel ? this.channelLine(message.channel).name : (message.kind === 'hail' ? 'hail' : 'direct'))}${delivery.state === 'deferred' ? ', deferred' : ''}`),
             el('p', {}, message.content),
             el('div', { class: 'actions' },
                 el('button', { type: 'button', class: 'quiet', onclick: () => this.open(message) }, 'Reply'),
@@ -225,8 +299,12 @@ class Terminal {
 
     open(message) {
         this.select(message.channel
-            ? { kind: 'channel', id: message.channel, name: channelName(message.channel) }
+            ? this.channelLine(message.channel)
             : { kind: 'person', id: message.sender_terminal, name: message.sender_label });
+        if ($('text').value && this.pending?.message_id !== message.message_id) {
+            this.notify('Send or clear the existing draft before replying to a different message.');
+            return;
+        }
         this.pending = message;
         this.notify(`Replying to ${message.sender_label}: ${message.content.slice(0, 80)}`);
     }
@@ -289,29 +367,46 @@ class Terminal {
     }
 
     submit() {
-        const text = $('text').value.trim();
-        if (!text) { return; }
+        const composer = $('text');
+        const draft = composer.value;
+        const text = draft.trim();
+        if (!text || !this.line || this.sending) { return; }
+        const line = this.line;
+        const key = this.lineKey(line);
+        const pending = this.pending;
+        this.sending = true;
         void this.attempt(async () => {
-            if (text.startsWith('/')) {
-                await this.command(text);
-            } else if (this.pending && !text.startsWith('{{')) {
-                await this.login.request(`/api/pat/messages/${this.pending.message_id}/reply`, 'POST', { text });
-            } else {
-                await this.send(text);
+            try {
+                let selected;
+                if (text.startsWith('/')) {
+                    selected = await this.command(text);
+                } else if (pending && !text.startsWith('{{')) {
+                    await this.login.request(`/api/pat/messages/${pending.message_id}/reply`, 'POST', { text });
+                } else {
+                    selected = await this.send(text);
+                }
+                if (this.lineKey(this.line) === key && composer.value === draft && this.pending === pending) {
+                    composer.value = '';
+                    this.pending = null;
+                }
+                const saved = this.drafts.get(key);
+                if (saved?.text === draft && saved.pending === pending) { this.drafts.delete(key); }
+                if (selected && line === this.line && !composer.value) { this.select(selected); }
+            } finally {
+                this.sending = false;
             }
-            this.pending = null;
-            $('text').value = '';
         });
     }
 
     async send(text, extra = {}) {
         const addressed = text.startsWith('{{');
-        const line = addressed ? {} : this.lineTarget();
+        const privateGroup = this.me.private_groups.some((item) => item.channel === this.line.id);
+        const line = addressed && !privateGroup ? {} : this.lineTarget();
         const sent = await this.login.request('/api/pat/messages', 'POST', {
             text, ...line, priority: $('priority').value, request_class: $('requestClass').value,
             via_aurora: $('viaAurora').checked, request_id: crypto.randomUUID?.() || `${Date.now()}`, ...extra,
         });
-        if (addressed) { this.line = this.lineOf(sent.messages.at(-1)); }
+        return addressed ? this.lineOf(sent.messages.at(-1)) : undefined;
     }
 
     lineTarget() {
@@ -319,7 +414,7 @@ class Terminal {
     }
 
     lineOf(message) {
-        if (message.channel) { return { kind: 'channel', id: message.channel, name: channelName(message.channel) }; }
+        if (message.channel) { return this.channelLine(message.channel); }
         if (message.deliveries.length !== 1) { return this.line; }
         const [only] = message.deliveries;
         return { kind: 'person', id: only.recipient_terminal, name: only.recipient_name };

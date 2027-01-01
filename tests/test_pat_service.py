@@ -357,6 +357,34 @@ def test_private_lines_stay_private(pat):
     CHECK.assertNotIn("Between us", str(pat.store.audit_records()))
 
 
+
+def test_private_groups_survive_restart_and_deliver_only_to_terminals(pat, model, tmp_path):
+    pilot, archy, oppy = pat.directory.pilot, person(pat, "Archy"), person(pat, "Oppy")
+    group = pat.create_private_group(pilot, "Watch", [archy.terminal_id, oppy.terminal_id])
+    channel = group["channel"]
+    pat.set_availability(oppy, Availability.DND)
+    text = "Arbitration required: Archy, watch discussion"
+    message = send(pat, pilot, "{{" + text + "}}", channel=channel, request_id="private-watch")
+    CHECK.assertIn("mention", [item["ping"] for item in message["deliveries"]])
+    CHECK.assertEqual(state_of(pat, message, "Archy"), "delivered")
+    CHECK.assertEqual(state_of(pat, message, "Oppy"), "queued")
+    CHECK.assertEqual(pat.controls_view()["arbitrations"], [])
+    CHECK.assertFalse(model.calls)
+    with pytest.raises(ConflictError):
+        send(pat, pilot, text, channel="#mesh", request_id="private-watch")
+    CHECK.assertFalse(model.calls)
+
+    again = build(tmp_path)
+    try:
+        CHECK.assertEqual(again.store.private_groups_for(oppy.terminal_id), [group])
+        CHECK.assertEqual(again.channel_feed(oppy, channel), [])
+        again.set_availability(oppy, Availability.AVAILABLE)
+        CHECK.assertEqual(again.channel_feed(oppy, channel)[0]["content"], message["content"])
+        CHECK.assertEqual(again.channel_feed(archy, "#mesh"), [])
+    finally:
+        again.store.close()
+
+
 def test_logins_map_to_terminals(tmp_path):
     """An administrator is the Pilot, others need a binding, and a bad binding stops the server."""
     service = build(tmp_path, {"AURORA_PAT_BINDINGS": '{"olivia": "l1_olivia_nguyen_terminal"}'})

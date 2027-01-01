@@ -17,6 +17,19 @@ CREATE TABLE IF NOT EXISTS terminal_state (
     active_line TEXT,
     preferences_json TEXT
 );
+CREATE TABLE IF NOT EXISTS pat_private_groups (
+    channel TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    creator_terminal TEXT NOT NULL,
+    UNIQUE (creator_terminal, name)
+);
+CREATE TABLE IF NOT EXISTS pat_private_group_members (
+    channel TEXT NOT NULL REFERENCES pat_private_groups(channel),
+    terminal_id TEXT NOT NULL,
+    PRIMARY KEY (channel, terminal_id)
+);
+CREATE INDEX IF NOT EXISTS idx_pat_private_groups_terminal
+    ON pat_private_group_members(terminal_id, channel);
 CREATE TABLE IF NOT EXISTS pat_messages (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     message_id TEXT NOT NULL UNIQUE,
@@ -163,6 +176,61 @@ class PatStore:
     def _upsert_state(self, sql: str, args: tuple) -> None:
         with self._db.write() as transaction:
             transaction.execute(sql, args)
+
+    # Private groups
+
+    def create_private_group(
+        self, channel: str, name: str, creator: str, members: List[str]
+    ) -> Dict[str, Any]:
+        """Create a fixed roster atomically, or return the creator's existing group with that name."""
+        with self._db.write() as transaction:
+            created = transaction.execute(
+                "INSERT INTO pat_private_groups (channel, name, creator_terminal) VALUES (?, ?, ?) "
+                "ON CONFLICT (creator_terminal, name) DO NOTHING",
+                (channel, name, creator),
+            ).rowcount
+            if created:
+                for terminal_id in members:
+                    transaction.execute(
+                        "INSERT INTO pat_private_group_members (channel, terminal_id) VALUES (?, ?)",
+                        (channel, terminal_id),
+                    )
+            rows = _rows_in(transaction)
+            [group] = rows(
+                "SELECT channel, name FROM pat_private_groups WHERE creator_terminal = ? AND name = ?",
+                (creator, name),
+            )
+            roster = rows(
+                "SELECT terminal_id FROM pat_private_group_members WHERE channel = ? ORDER BY terminal_id",
+                (group["channel"],),
+            )
+        return {**group, "members": [item["terminal_id"] for item in roster]}
+
+    def private_groups_for(self, terminal_id: str) -> List[Dict[str, Any]]:
+        """List private groups only for a member, with their rosters."""
+        rows = self._all(
+            "SELECT g.channel, g.name, roster.terminal_id FROM pat_private_group_members own "
+            "JOIN pat_private_groups g ON g.channel = own.channel "
+            "JOIN pat_private_group_members roster ON roster.channel = g.channel "
+            "WHERE own.terminal_id = ? ORDER BY g.name, g.channel, roster.terminal_id",
+            (terminal_id,),
+        )
+        groups: Dict[str, Dict[str, Any]] = {}
+        for row in rows:
+            channel = row["channel"]
+            group = groups.setdefault(channel, {"channel": channel, "name": row["name"], "members": []})
+            group["members"].append(row["terminal_id"])
+        return list(groups.values())
+
+    def private_group_members(self, channel: str, terminal_id: str) -> List[str]:
+        """Return the fixed roster only to a member of this channel."""
+        rows = self._all(
+            "SELECT roster.terminal_id FROM pat_private_group_members own "
+            "JOIN pat_private_group_members roster ON roster.channel = own.channel "
+            "WHERE own.channel = ? AND own.terminal_id = ? ORDER BY roster.terminal_id",
+            (channel, terminal_id),
+        )
+        return [row["terminal_id"] for row in rows]
 
     # Messages and deliveries
 
@@ -316,13 +384,14 @@ class PatStore:
         )
         return [row["other"] for row in rows]
 
-    def state_counts(self, sender: str = "", recipient: str = "") -> Dict[str, int]:
+    def state_counts(self, sender: str = "", recipient: str = "", *, include_private: bool = True) -> Dict[str, int]:
         """Count deliveries by state, for one sender, one recipient, or the whole mesh."""
         rows = self._all(
             "SELECT d.state, COUNT(*) AS total FROM pat_deliveries d JOIN pat_messages m "
             "ON m.message_id = d.message_id WHERE (? = '' OR m.sender_terminal = ?) "
-            "AND (? = '' OR d.recipient_terminal = ?) GROUP BY d.state",
-            (sender, sender, recipient, recipient),
+            "AND (? = '' OR d.recipient_terminal = ?) "
+            "AND (? OR NOT EXISTS (SELECT 1 FROM pat_private_groups g WHERE g.channel = m.channel)) GROUP BY d.state",
+            (sender, sender, recipient, recipient, include_private),
         )
         return {row["state"]: row["total"] for row in rows}
 
@@ -363,7 +432,14 @@ class PatStore:
                 (utcnow(), actor, action, object_id, json.dumps(detail, sort_keys=True)),
             )
 
-    def audit_records(self, limit: int = 100) -> List[Dict[str, Any]]:
+    def audit_records(self, limit: int = 100, *, terminal_id: str = "") -> List[Dict[str, Any]]:
         """Return the newest audit records first."""
-        rows = self._all("SELECT * FROM pat_audit ORDER BY audit_id DESC LIMIT ?", (limit,))
+        rows = self._all(
+            "SELECT a.* FROM pat_audit a WHERE NOT EXISTS ("
+            "SELECT 1 FROM pat_messages m JOIN pat_private_groups g ON g.channel = m.channel "
+            "WHERE m.message_id = a.object_id AND NOT EXISTS ("
+            "SELECT 1 FROM pat_private_group_members own WHERE own.channel = g.channel AND own.terminal_id = ?"
+            ")) ORDER BY a.audit_id DESC LIMIT ?",
+            (terminal_id, limit),
+        )
         return [{**row, "detail": json.loads(row["detail_json"])} for row in rows]

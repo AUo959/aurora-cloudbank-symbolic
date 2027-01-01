@@ -55,6 +55,15 @@ class ComposerBody(BaseModel):
     via_aurora: bool = False
 
 
+class PrivateGroupBody(BaseModel):
+    """A named group and its initial terminal roster."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=80)
+    members: List[str] = Field(min_length=2, max_length=100)
+
+
 class ReplyBody(BaseModel):
     """An answer to one message."""
 
@@ -126,6 +135,7 @@ def my_terminal(
         "segment": terminal.segment,
         "role": terminal.role,
         "channels": service.directory.channels_for(terminal),
+        "private_groups": service.store.private_groups_for(terminal.terminal_id),
         "availability": service.availability(terminal),
         "active_line": {"terminal_id": line.terminal_id, "display_name": line.display_name},
         "preferences": service.preferences(terminal).model_dump(),
@@ -150,6 +160,12 @@ def change_availability(body: AvailabilityBody, service: Service, terminal: Writ
 def change_preferences(body: TerminalPreferences, service: Service, terminal: Writer) -> Dict[str, Any]:
     """Save the owner's terminal design."""
     return service.set_preferences(terminal, body).model_dump()
+
+
+@router.post("/private-groups")
+def create_private_group(body: PrivateGroupBody, service: Service, terminal: Writer) -> Dict[str, Any]:
+    """Create a private group with a fixed roster that includes the caller."""
+    return service.create_private_group(terminal, body.name, body.members)
 
 
 @router.post("/messages")
@@ -240,9 +256,10 @@ def resolve_arbitration(control_id: int, body: ReasonBody, service: Service, adm
 
 
 @router.get("/audit")
-def audit(service: Service, _admin: Admin, limit: Limit = 100) -> Dict[str, Any]:
-    """Return who did what. Message text is not part of the audit."""
-    return {"records": service.store.audit_records(limit)}
+def audit(service: Service, admin: Admin, limit: Limit = 100) -> Dict[str, Any]:
+    """Return audit metadata, with private group records visible only to participating admins."""
+    terminal = service.directory.for_login(admin.username, is_admin=True)
+    return {"records": service.store.audit_records(limit, terminal_id=terminal.terminal_id if terminal else "")}
 
 
 def _page(path: Path, media_type: str) -> Callable[[], FileResponse]:

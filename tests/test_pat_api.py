@@ -16,7 +16,12 @@ pytestmark = [pytest.mark.api, pytest.mark.security]
 
 @pytest.fixture(name="app")
 def _app(tmp_path, monkeypatch):
-    monkeypatch.setenv("AURORA_PAT_BINDINGS", json.dumps({"olivia": "l1_olivia_nguyen_terminal"}))
+    bindings = {
+        "olivia": "l1_olivia_nguyen_terminal",
+        "archy": "l2_archy_terminal",
+        "oppy": "l2_oppy_terminal",
+    }
+    monkeypatch.setenv("AURORA_PAT_BINDINGS", json.dumps(bindings))
     return server.create_app(copy_mesh_project(tmp_path))
 
 
@@ -177,3 +182,57 @@ def test_pages_never_build_markup_from_messages():
         source = (folder / name).read_text(encoding="utf-8")
         for sink in ("innerHTML", "insertAdjacentHTML", "document.write", "onclick="):
             CHECK.assertNotIn(sink, source, name)
+
+
+def test_private_group_is_member_scoped_even_for_an_uninvited_admin(app, pilot, crew):
+    archy = TestClient(app, headers=login_headers("archy", "relay_operator"))
+    oppy = TestClient(app, headers=login_headers("oppy", "relay_operator"))
+    roster = {"name": "Night Watch", "members": ["l2_archy_terminal", "l2_oppy_terminal"]}
+    created = crew.post("/api/pat/private-groups", json=roster)
+    CHECK.assertEqual(created.status_code, 200, created.text)
+    group = created.json()
+    channel = group["channel"]
+    CHECK.assertEqual(crew.post("/api/pat/private-groups", json=roster).json(), group)
+    CHECK.assertEqual(archy.get("/api/pat/me").json()["private_groups"], [group])
+    CHECK.assertEqual(pilot.get("/api/pat/me").json()["private_groups"], [])
+    CHECK.assertNotIn(channel, pilot.get("/api/pat/directory").text)
+
+    message = {"text": "Night Watch passage", "channel": channel, "request_id": "watch-01"}
+    sent = crew.post("/api/pat/messages", json=message)
+    CHECK.assertEqual(sent.status_code, 200, sent.text)
+    [record] = sent.json()["messages"]
+    message_id = record["message_id"]
+    CHECK.assertEqual(crew.post("/api/pat/messages", json=message).json(), sent.json())
+    CHECK.assertEqual({item["recipient_terminal"] for item in record["deliveries"]}, set(roster["members"]))
+    CHECK.assertEqual(pilot.get("/api/pat/channel", params={"name": channel}).status_code, 403)
+    CHECK.assertEqual(pilot.post("/api/pat/messages", json=message).status_code, 403)
+    for action in ("acknowledge", "defer", "reply"):
+        body = {"defer": {"reason": "later"}, "reply": {"text": "outside the group"}}.get(action)
+        CHECK.assertEqual(pilot.post(f"/api/pat/messages/{message_id}/{action}", json=body).status_code, 404)
+    for route in ("inbox", "outbox", "digest", "memory-preview", "audit"):
+        CHECK.assertNotIn(message_id, pilot.get(f"/api/pat/{route}").text)
+        CHECK.assertNotIn(channel, pilot.get(f"/api/pat/{route}").text)
+    CHECK.assertEqual(pilot.get("/api/pat/health").json()["deliveries_by_state"], {})
+    CHECK.assertEqual(archy.get("/api/pat/channel", params={"name": channel}).json()["messages"][0]["content"],
+                      message["text"])
+
+    response = archy.post(f"/api/pat/messages/{message_id}/reply", json={"text": "Watch acknowledged"})
+    CHECK.assertEqual(response.status_code, 200, response.text)
+    CHECK.assertEqual(response.json()["channel"], channel)
+    CHECK.assertEqual(oppy.get("/api/pat/inbox").json()["items"][0]["message"]["content"], "Watch acknowledged")
+    CHECK.assertEqual(pilot.get("/api/pat/inbox").json()["items"], [])
+    CHECK.assertEqual(pilot.get("/api/mesh/events").json()["events"], [])
+
+
+def test_private_group_creation_rejects_unreachable_and_changed_rosters(pilot):
+    create = "/api/pat/private-groups"
+    CHECK.assertEqual(pilot.post(create, json={"name": "Watch", "members": ["missing", "l2_archy_terminal"]}).status_code,
+                      404)
+    CHECK.assertEqual(
+        pilot.post(create, json={"name": "Watch", "members": ["l2_archy_terminal", "l2_archy_terminal"]}).status_code,
+        422,
+    )
+    initial = {"name": "Watch", "members": ["l2_archy_terminal", "l2_oppy_terminal"]}
+    CHECK.assertEqual(pilot.post(create, json=initial).status_code, 200)
+    rotated = {"name": "Watch", "members": ["l2_archy_terminal", "l1_olivia_nguyen_terminal"]}
+    CHECK.assertEqual(pilot.post(create, json=rotated).status_code, 409)

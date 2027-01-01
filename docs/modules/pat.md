@@ -45,6 +45,23 @@ Beliefs recorded in L1 research runs are not included: those runs use scripted i
 
 A single composer may hold several blocks. All of them are checked before any is sent.
 
+## Private groups
+
+Open **New private group** on the PAT page, name the group, and choose at least two other reachable terminals.
+The group appears in **Channels** for its members. Select it to send and reply on that line. The creator is
+included, and the roster is fixed after creation. Use a new group when the roster needs to change.
+
+API clients can send `{"name": "Night watch", "members": ["l2_archy_terminal", "l2_oppy_terminal"]}` to
+`POST /api/pat/private-groups`
+with their usual login and CSRF headers. Repeating creation with the same creator, name and roster returns
+the existing group. `GET /api/pat/me` lists the caller's groups. Use a group's returned `channel` for
+`POST /api/pat/messages` or the `name` query parameter on `GET /api/pat/channel`.
+
+Delivery, mentions and replies stay within the roster. Private group messages use the usual delivery holds
+and receipts. They stay out of the live model adapter, the older mesh channel history, and shared health
+counts. PAT audit records contain metadata only, and an administrator sees the group's records only if their
+terminal is a member.
+
 ## Delivery states
 
 Each recipient has their own state, and each state is a separate fact:

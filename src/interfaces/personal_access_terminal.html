@@ -36,6 +36,7 @@
         <section class="lines" data-panel="lines" aria-label="Lines">
             <h2>Channels</h2>
             <div id="channels" class="list"></div>
+            <button type="button" class="quiet" id="openGroup">New private group</button>
             <h2>People</h2>
             <input id="filter" type="search" placeholder="Find a person" aria-label="Find a person">
             <div id="people" class="list"></div>
@@ -135,6 +136,21 @@
             <div class="composer-row">
                 <button type="submit">Save</button>
                 <button type="button" class="quiet" id="closeDesign">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="privateGroup" aria-labelledby="groupTitle">
+        <form id="groupForm">
+            <h2 id="groupTitle">New private group</h2>
+            <label>Name <input name="groupName" maxlength="80" required></label>
+            <label>Choose at least two other terminals
+                <select name="members" multiple size="6" required></select>
+            </label>
+            <p data-error role="alert"></p>
+            <div class="composer-row">
+                <button type="submit">Create group</button>
+                <button type="button" class="quiet" id="closeGroup">Cancel</button>
             </div>
         </form>
     </dialog>

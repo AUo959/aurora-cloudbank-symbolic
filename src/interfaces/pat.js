@@ -138,12 +138,17 @@ class Terminal {
         const after = this.lineKey(line);
         if (before !== after) {
             const composer = $('text');
-            if (composer.value) { this.drafts.set(before, composer.value); }
-            else { this.drafts.delete(before); }
-            composer.value = this.drafts.get(after) || '';
+            if (composer.value || this.pending) {
+                this.drafts.set(before, { text: composer.value, pending: this.pending });
+            } else {
+                this.drafts.delete(before);
+            }
+            const saved = this.drafts.get(after);
+            composer.value = saved?.text || '';
+            this.pending = saved?.pending || null;
+            this.drafts.delete(after);
         }
         this.line = line;
-        this.pending = null;
         this.drawFeed([], []);
         this.drawLines();
         this.notify('');
@@ -376,11 +381,12 @@ class Terminal {
                 } else {
                     selected = await this.send(text);
                 }
-                if (this.lineKey(this.line) === key && composer.value === draft) {
+                if (this.lineKey(this.line) === key && composer.value === draft && this.pending === pending) {
                     composer.value = '';
-                    if (this.pending === pending) { this.pending = null; }
+                    this.pending = null;
                 }
-                if (this.drafts.get(key) === draft) { this.drafts.delete(key); }
+                const saved = this.drafts.get(key);
+                if (saved?.text === draft && saved.pending === pending) { this.drafts.delete(key); }
                 if (selected && line === this.line && !composer.value) { this.select(selected); }
             } finally {
                 this.sending = false;

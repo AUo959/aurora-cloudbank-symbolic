@@ -87,3 +87,30 @@ test('a late private feed never draws on the public line', async () => {
 
     assert.deepEqual(feeds, [['public']]);
 });
+
+test('a restored private reply draft still submits against its original message', async () => {
+    const { pat, composer } = terminal();
+    pat.drawFeed = pat.refresh = () => {};
+    const reply = { message_id: 'original-message' };
+    const requests = [];
+    pat.login.request = async (path, method, body) => { requests.push([path, method, body.text]); };
+    let submission;
+    pat.attempt = (work) => { submission = work(); };
+    pat.pending = reply;
+    composer.value = 'Private answer';
+
+    pat.select(publicLine);
+    assert.equal(pat.pending, null);
+    pat.select(privateLine);
+    assert.equal(pat.pending, reply);
+    pat.submit();
+    await submission;
+
+    assert.deepEqual(requests, [['/api/pat/messages/original-message/reply', 'POST', 'Private answer']]);
+    assert.equal(composer.value, '');
+    assert.equal(pat.pending, null);
+    pat.select(publicLine);
+    pat.select(privateLine);
+    assert.equal(composer.value, '');
+    assert.equal(pat.pending, null);
+});

@@ -363,13 +363,15 @@ def test_private_groups_survive_restart_and_deliver_only_to_terminals(pat, model
     group = pat.create_private_group(pilot, "Watch", [archy.terminal_id, oppy.terminal_id])
     channel = group["channel"]
     pat.set_availability(oppy, Availability.DND)
-    message = send(pat, pilot, "{{Arbitration required: watch discussion}}", channel=channel, request_id="private-watch")
+    text = "Arbitration required: Archy, watch discussion"
+    message = send(pat, pilot, "{{" + text + "}}", channel=channel, request_id="private-watch")
+    CHECK.assertIn("mention", [item["ping"] for item in message["deliveries"]])
     CHECK.assertEqual(state_of(pat, message, "Archy"), "delivered")
     CHECK.assertEqual(state_of(pat, message, "Oppy"), "queued")
     CHECK.assertEqual(pat.controls_view()["arbitrations"], [])
     CHECK.assertFalse(model.calls)
     with pytest.raises(ConflictError):
-        send(pat, pilot, "Arbitration required: watch discussion", channel="#mesh", request_id="private-watch")
+        send(pat, pilot, text, channel="#mesh", request_id="private-watch")
     CHECK.assertFalse(model.calls)
 
     again = build(tmp_path)

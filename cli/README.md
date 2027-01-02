@@ -1,6 +1,5 @@
 # Aurora CLI
 
-[![PyPI version](https://badge.fury.io/py/aurora-cli.svg)](https://pypi.org/project/aurora-cli/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -18,8 +17,10 @@ Unified command-line interface for [Aurora CloudBank Symbolic](https://github.co
 ## Installation
 
 ```bash
-pip install aurora-cli
+pip install "aurora-cli @ git+https://github.com/AUo959/aurora-cloudbank-symbolic@main#subdirectory=cli"
 ```
+
+Aurora CLI is not on PyPI. The `aurora-cli` and `aurora-sdk` packages there are unrelated projects.
 
 **Requirements:** Python 3.11 or higher
 
@@ -484,7 +485,7 @@ black --check src/aurora_cli
 
 ## Dependencies
 
-- aurora-sdk >= 0.1.0
+- aurora-sdk, from `sdk/python` in this repository
 - typer[all] >= 0.9.0
 - rich >= 13.0.0
 - pyyaml >= 6.0

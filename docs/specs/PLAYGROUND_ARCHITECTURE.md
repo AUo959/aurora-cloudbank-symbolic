@@ -677,8 +677,9 @@ async def execute_code(request: Request, exec_request: ExecutionRequest):
 # Dockerfile.python
 FROM python:3.11-slim
 
-# Install aurora-sdk
-RUN pip install --no-cache-dir aurora-sdk==0.1.0
+# Install aurora-sdk from this repository (the PyPI package of that name is unrelated)
+RUN apt-get update && apt-get install -y --no-install-recommends git
+RUN pip install --no-cache-dir "aurora-sdk @ git+https://github.com/AUo959/aurora-cloudbank-symbolic@main#subdirectory=sdk/python"
 
 # Create non-root user
 RUN useradd -m -u 1000 sandbox

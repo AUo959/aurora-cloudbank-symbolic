@@ -28,7 +28,9 @@ classifiers = [
 ]
 
 dependencies = [
-    "aurora-sdk>=0.1.0",
+    # Our SDK lives in this repository and is not on PyPI. The "aurora-sdk"
+    # published there is an unrelated project, so never use a version range.
+    "aurora-sdk @ git+https://github.com/AUo959/aurora-cloudbank-symbolic@main#subdirectory=sdk/python",
     # Ceiling per the selective-bounding policy: typer is one of the three
     # dependencies #1417 identifies as having a breaking-major history.
     "typer[all]>=0.29.3,<1.0.0",
@@ -54,6 +56,9 @@ Homepage = "https://github.com/AUo959/aurora-cloudbank-symbolic"
 Documentation = "https://developers.aurora.dev"
 Repository = "https://github.com/AUo959/aurora-cloudbank-symbolic"
 
+[tool.hatch.metadata]
+allow-direct-references = true
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/aurora_cli"]
 
@@ -76,6 +81,6 @@ target-version = "py311"
 line-length = 100
 target-version = ["py311"]
 
-# aurora-sdk is not published; build it from this repository.
+# uv builds aurora-sdk from this checkout instead of fetching it from GitHub.
 [tool.uv.sources]
 aurora-sdk = { path = "../sdk/python" }

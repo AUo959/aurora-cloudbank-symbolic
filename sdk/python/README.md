@@ -1,6 +1,5 @@
 # Aurora Python SDK
 
-[![PyPI version](https://badge.fury.io/py/aurora-sdk.svg)](https://pypi.org/project/aurora-sdk/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -18,8 +17,10 @@ The official Python SDK for [Aurora CloudBank Symbolic](https://github.com/AUo95
 ## Installation
 
 ```bash
-pip install aurora-sdk
+pip install "aurora-sdk @ git+https://github.com/AUo959/aurora-cloudbank-symbolic@main#subdirectory=sdk/python"
 ```
+
+This SDK is not on PyPI. The `aurora-sdk` package there is an unrelated project.
 
 **Requirements:** Python 3.11 or higher
 
@@ -363,7 +364,6 @@ This project is licensed under the MIT License - see the [LICENSE](../../LICENSE
 - **Homepage:** https://aurora.dev
 - **Documentation:** https://developers.aurora.dev
 - **GitHub:** https://github.com/AUo959/aurora-cloudbank-symbolic
-- **PyPI:** https://pypi.org/project/aurora-sdk/
 - **Playground:** https://playground.aurora.dev
 
 ---

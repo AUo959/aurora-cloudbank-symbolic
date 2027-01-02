@@ -92,10 +92,23 @@ old filenames as historical evidence.
 
 ## Remaining consolidation and rollback
 
-The roadmap remains open: specialized validation and legacy build/publish owners
-still need review before claiming roughly eight core lanes. Keep unique security,
-platform, dependency-resolution, frontend and deployment coverage. Check PR and
-resulting main runs and synchronize root pins and receipts.
+### Specialized and legacy workflow audit
+
+Reviewed the workflow definitions and tracked consumers at CloudBank `1ab2a957` on 2027-01-01.
+
+| Workflows | Observed responsibility and disposition |
+| --- | --- |
+| `cross-platform-paths`, `dependency-validation`, `model-catalog-validation`, `mesh-postgres` | Keep the OS path matrix, dependency resolver checks, scheduled provider catalog comparison, and live PostgreSQL verification. Each exercises a distinct environment or external contract. |
+| `catastrophe-prevention`, `safety_commit`, `queue-validation` | Keep the repository deletion and critical-file checks, PR deletion guard, and queue schema and drift validation. The two deletion guards are candidates for a joint review of thresholds, triggers, and check consumers. |
+| `k8s-deploy`, `aurora-release`, `deploy-pages` | Keep the container and deployment path, tag-based releases, and Pages artifact publication. They publish different outputs. |
+| `cross-repo-capsule-exchange`, `synergy_dashboard` | Keep separate from canonical Python CI. These workflows export and test capsules or produce a dashboard artifact. |
+| `aurora_agent_runner`, `symbolic-bundle`, `collab-sync` | These definitions still trigger, but their relevant steps are placeholders. The agent runbook links to `aurora_agent_runner` and the two R2 action readmes link to `collab-sync`. Retire them in a follow-up after updating those consumers and checking live rulesets and external integrations. |
+
+The legacy Phase 2 optimizer no longer generates the retired echo-only branch
+protection workflow or its unused settings file. Maintained quality and bot
+documentation now points to the active CI and external reporting owners.
+The audit is complete for this inventory. Consolidating active lanes or retiring
+placeholder workflows requires separate changes and verification of their consumers.
 
 For receipt timeouts, inspect canonical CI for the same event and head, rerun it
 if needed, then rerun the consumer. Never accept stale proof. Reverting this

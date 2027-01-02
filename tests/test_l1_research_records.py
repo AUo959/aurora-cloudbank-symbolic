@@ -108,6 +108,21 @@ class ResearchRecordTests(unittest.TestCase):
         self.assertEqual(history.events["d"]["actor"], "fixture-c")
         self.assertEqual(history.pending_runs(), [])
 
+    def test_handoff_cannot_transfer_a_pending_retry(self):
+        self.question()
+        self.plan()
+        self.start()
+        self.end()
+        self.start("r2", retry_of="e")
+        with self.assertRaisesRegex(ValueError, "terminal receipts"):
+            self.handoff()
+        history = self.restart()
+        self.assertEqual(history.custodian["p"], "fixture-a")
+        self.assertEqual(history.pending_runs(), ["r2"])
+        self.end("e2", run_id="r2", result="interrupted")
+        self.handoff(checkpoint_id="e2", acknowledged_checkpoint="e2")
+        self.assertEqual(self.restart().custodian["p"], "fixture-b")
+
     def test_interruption_survives_without_invented_completion(self):
         self.question()
         self.plan()

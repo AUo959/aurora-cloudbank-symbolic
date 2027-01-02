@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import sys
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
@@ -1117,3 +1117,27 @@ def test_research_records_do_not_displace_watch_evidence(tmp_path: Path):
     knowledge = state.character_knowledge["CMD_001"]
     assert any(item.epistemic_class == "station_record" for item in knowledge)
     assert not any(is_research_record(item) for item in knowledge)
+
+
+
+def test_commander_context_stops_after_eight_watch_records(tmp_path, monkeypatch):
+    runtime = OrionL1Runtime()
+    state = runtime.init_run(cloudbank_revision=CLOUDBANK_SHA, seed=1337, run_root=tmp_path)
+    runtime.advance(elapsed_minutes=6)
+    template = state.station_records[-1]
+    watch = [
+        replace(template, record_id=f"watch-{index}", subject="watch")
+        for index in range(30)
+    ]
+    research = replace(template, record_id="research:late", subject=f"{SUBJECT}:late")
+    state.station_records[:] = [*watch, research]
+    inspected = []
+
+    def classify(record):
+        inspected.append(record.record_id)
+        return is_research_record(record)
+
+    monkeypatch.setattr("l1_runtime.is_research_record", classify)
+    context = runtime._commander_context({})
+    assert context.station_records == tuple(asdict(record) for record in watch[-8:])
+    assert inspected == [research.record_id, *(record.record_id for record in reversed(watch[-8:]))]

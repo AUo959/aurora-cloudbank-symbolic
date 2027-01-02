@@ -242,6 +242,9 @@ class ResearchHistory:
         _require(data["acknowledged_by"] == data["recipient"]
                  and data["acknowledged_checkpoint"] == data["checkpoint_id"],
                  "handoff acknowledgment mismatch")
+        _require(not any(self.events[run]["data"]["plan_id"] == plan
+                         for run in self.pending_runs()),
+                 "handoff requires terminal receipts for all runs of this plan")
         self.custodian[plan] = data["recipient"]
 
     def _apply_plan_review(self, _eid: str, actor: str, data: dict) -> None:

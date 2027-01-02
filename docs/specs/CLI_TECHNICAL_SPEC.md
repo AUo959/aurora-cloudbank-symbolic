@@ -707,11 +707,13 @@ Test against live API (local dev server).
 
 ## 12. Distribution
 
-### 12.1 PyPI Package
+### 12.1 Python Package
 
 ```bash
-pip install aurora-cli
+pip install "aurora-cli @ git+https://github.com/AUo959/aurora-cloudbank-symbolic@main#subdirectory=cli"
 ```
+
+The `aurora-cli` and `aurora-sdk` packages on PyPI are unrelated projects.
 
 ### 12.2 Standalone Binary
 
@@ -735,7 +737,7 @@ aurora-windows-x64.exe
 ```toml
 [project]
 dependencies = [
-    "aurora-sdk>=0.1.0",      # Aurora SDK
+    "aurora-sdk @ git+https://github.com/AUo959/aurora-cloudbank-symbolic@main#subdirectory=sdk/python",
     "typer>=0.9.0",           # CLI framework
     "rich>=13.0.0",           # Rich output
     "pyyaml>=6.0",            # YAML config

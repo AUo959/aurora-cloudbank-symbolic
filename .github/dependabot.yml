@@ -105,6 +105,9 @@ updates:
     commit-message:
       prefix: "deps"
     labels: ["dependencies", "python"]
+    ignore:
+      # Our SDK is not on PyPI; the package of this name there is unrelated.
+      - dependency-name: "aurora-sdk"
     groups:
       cli-python:
         patterns: ["*"]

@@ -103,6 +103,10 @@ def _validate_data(kind: str, data: dict) -> None:
             _require(_text(value), f"empty {field}")
         elif isinstance(value, list):
             _require(all(_text(ref) for ref in value), f"invalid reference or text list: {field}")
+    _validate_evidence_refs(data)
+
+
+def _validate_evidence_refs(data: dict) -> None:
     for field in {"input_refs", "output_refs", "evidence_refs", "contrary_evidence"} & data.keys():
         for ref in data[field]:
             if ref in {"L2", "L3"} or ref.startswith(("L2:", "L3:")):

@@ -13,7 +13,7 @@ An authorized caller constructs an event with an opaque stable ID, previous rese
 ## Lifecycle and record links
 
 | Record | Explicit links and purpose |
-|---|---|
+| --- | --- |
 | Question | Observation/source, author, competing explanations, next action. Initial disposition unresolved. |
 | Plan | Question ID and predecessor plan ID, investigator, contributors, exploratory or confirmatory mode, objective, controls, sampling/analysis, budget, authority reference and stop rules. The legacy `review_refs` field carries no review credit. Version is immutable event ID. |
 | Plan review | Exact current plan event ID and references to the review receipts verified by the caller. The reviewer must be independent of the plan investigator, custodian and contributors. |
@@ -29,7 +29,7 @@ Only the current custodian of the preceding plan can file its replacement. The p
 ### ORI-R02 authority mapping
 
 | ORI-R02 field | ORI-R03 record field |
-|---|---|
+| --- | --- |
 | Study identity | Question event ID |
 | Study revision | Plan event ID |
 | Review receipts | `plan_review.review_refs`, scoped by `plan_review.plan_id` |

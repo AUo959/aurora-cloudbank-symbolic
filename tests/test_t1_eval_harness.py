@@ -14,6 +14,8 @@ pytestmark = [pytest.mark.unit, pytest.mark.ai]
 
 PRICES = {"gpt-6.1-sol": 0.010, "gpt-6-astra": 0.050, "claude-opus-5": 0.025, "claude-sonnet-5": 0.010}
 
+CANDIDATES = [AIModel.CLAUDE_OPUS_5_6, AIModel.CLAUDE_SONNET_5_6, AIModel.GPT_6_2_SOL, AIModel.GPT_6_3_ASTRA]
+
 
 @pytest.fixture
 def task_set():
@@ -44,8 +46,9 @@ class FakeInterface:
     """Stands in for UnifiedAIInterface and records each request."""
 
     def __init__(self):
-        """Start with no requests."""
+        """Start with no requests and the shipped catalog."""
         self.requests = []
+        self.CAPABILITIES = UnifiedAIInterface.CAPABILITIES
 
     async def execute_request(self, request, task_type="general"):
         """Return a fixed JSON reply on the requested model."""
@@ -111,9 +114,10 @@ def test_checks_cover_each_type():
     assert [r["passed"] for r in bad] == [False, False, False, False]
 
 
-def test_every_routable_model_has_an_output_price(task_set):
-    """The shipped price table lets every routable catalog model be planned and capped."""
-    models = [m for m, caps in UnifiedAIInterface.CAPABILITIES.items() if caps.routable]
+def test_every_available_model_has_an_output_price(task_set):
+    """The shipped price table lets every model the providers offer be planned and capped."""
+    models = [m for m, caps in UnifiedAIInterface.CAPABILITIES.items() if caps.available]
+    assert set(CANDIDATES) <= set(models)
     rows = harness.plan(task_set, models)["models"]
     assert [r["model"] for r in rows if not r["output_price_known"]] == []
 
@@ -207,20 +211,45 @@ def test_cli_run_refuses_a_missing_provider_key(tmp_path, monkeypatch):
     assert not target.exists()
 
 
-def test_cli_run_gives_claude_the_key_from_the_environment(tmp_path, monkeypatch):
-    """The interface does not read the Anthropic key itself, so the CLI must pass it on."""
-    seen = {}
+def test_cli_run_enables_a_candidate_only_on_its_own_interface(tmp_path, monkeypatch):
+    """A candidate that is not routed can be scored without changing what live traffic may use."""
+    seen = []
 
-    async def fake_run(_task_set, _models, interface, **_kwargs):
-        seen.update(interface.config)
+    async def fake_run(_task_set, models, interface, **kwargs):
+        seen.append((interface.CAPABILITIES[models[0]].routable, kwargs["effort"]))
         return {"records": [], "spent_usd": 0.0, "stopped_at_cap": False}
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-value")
     monkeypatch.setattr(harness, "run", fake_run)
     target = tmp_path / "responses.jsonl"
-    argv = ["run", "--model", "claude-opus-5", "--allow-spend", "--max-usd", "1", "--responses", str(target)]
-    assert main(argv) == 0
-    assert seen["anthropic_api_key"] == "test-value"
+    argv = ["run", "--model", "claude-opus-5-6", "--allow-spend", "--max-usd", "1", "--responses", str(target)]
+    assert main([*argv, "--effort", "high"]) == 0
+    assert seen == [(True, "high")]
+    assert not UnifiedAIInterface.CAPABILITIES[AIModel.CLAUDE_OPUS_5_6].routable
+
+
+async def test_run_refuses_an_interface_that_would_answer_with_another_model(task_set):
+    """Model selection skips a gated model, so a run must not start until it is enabled."""
+    fake = FakeInterface()
+    with pytest.raises(ValueError, match="claude-opus-5-6"):
+        await harness.run(task_set, [AIModel.CLAUDE_OPUS_5_6], fake, allow_spend=True, max_usd=1.0)
+    with pytest.raises(ValueError, match="not available"):
+        await harness.run(
+            task_set, [AIModel.GPT_4O], fake, allow_spend=True, max_usd=1.0, output_prices={"gpt-4o": 0.01}
+        )
+    assert fake.requests == []
+
+
+async def test_run_sends_and_records_the_same_effort_for_every_model(task_set):
+    """Scores are only comparable when each record says how hard the model was asked to think."""
+    fake = FakeInterface()
+    models = [AIModel.CLAUDE_OPUS_5, AIModel.GPT_6_1_SOL]
+    result = await harness.run(task_set, models, fake, allow_spend=True, max_usd=5.0)
+    assert {r.reasoning_effort for r in fake.requests} == {"medium"}
+    assert {(r["model"], r["reasoning_effort"]) for r in result["records"]} == {
+        ("claude-opus-5", "medium"),
+        ("gpt-6.1-sol", "medium"),
+    }
 
 
 def test_the_spend_guard_counts_dense_text_as_one_token_per_byte(task_set):

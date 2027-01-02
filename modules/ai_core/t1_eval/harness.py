@@ -5,7 +5,8 @@ available catalog models before any default routing changes. This module has thr
 
 * ``plan``  -- offline. Estimates tokens and worst-case cost per model. No network.
 * ``run``   -- live and billed. Refuses unless ``allow_spend`` is set and every model has a
-  known output price, and stops before a call could push spend past ``max_usd``.
+  known output price, and stops before a call could push spend past ``max_usd``. Every model
+  gets the same named reasoning effort; the word does not mean equal thinking across providers.
 * ``score`` -- offline. Scores a recorded responses file with deterministic checks.
 
 Nothing here changes routing, the catalog or any default. Results go into a dated receipt.
@@ -29,6 +30,7 @@ DEFAULT_MAX_TOKENS_FLOOR = 2048
 # spend cap, so they are set well above what is expected.
 MESSAGE_OVERHEAD_TOKENS = 100
 TOOL_OVERHEAD_TOKENS = 1000
+DEFAULT_EFFORT = "medium"  # What the interface already sends GPT; accepted by every catalog model.
 
 # Output prices per 1K tokens. The catalog records only the input price, so output prices
 # live here with their source. None means UNKNOWN: plan reports a lower bound and run refuses
@@ -36,7 +38,12 @@ TOOL_OVERHEAD_TOKENS = 1000
 OUTPUT_PRICE_PER_1K: Dict[str, Optional[float]] = {
     "gpt-6.1-sol": 0.010,  # $10 / 1M, short-context Standard; ORIONCORE #90 comment 2026-10-04
     "gpt-6-astra": 0.050,  # $50 / 1M, short-context Standard; ORIONCORE #90 body 2026-09-26
-    # Read 2026-12-28 at https://platform.claude.com/docs/en/about-claude/pricing
+    # Read 2027-01-02 at https://developers.openai.com/api/docs/pricing, short-context Standard
+    "gpt-6.2-sol": 0.010,  # $10 / 1M
+    "gpt-6.3-astra": 0.040,  # $40 / 1M
+    # Read 2027-01-02 at https://platform.claude.com/docs/en/about-claude/pricing
+    "claude-opus-5-6": 0.020,  # $20 / 1M
+    "claude-sonnet-5-6": 0.010,  # $10 / 1M
     "claude-opus-5": 0.025,  # $25 / 1M
     "claude-sonnet-5": 0.010,  # $10 / 1M
 }
@@ -150,12 +157,13 @@ def plan(
     return {"task_set": task_set.version, "tasks": len(task_set.tasks), "max_tokens_floor": floor, "models": rows}
 
 
-def _record(task: EvalTask, model: AIModel, response: Any) -> Dict[str, Any]:
+def _record(task: EvalTask, model: AIModel, response: Any, effort: str) -> Dict[str, Any]:
     """Build one responses-file record from a provider response."""
     meta = getattr(response, "metadata", {}) or {}
     return {
         "task_id": task.id,
         "model": model.value,
+        "reasoning_effort": effort,
         "model_used": getattr(response.model_used, "value", str(response.model_used)),
         "success": bool(response.success),
         "error": response.error,
@@ -183,13 +191,20 @@ def _worst_case_call(task: EvalTask, prices: Dict[str, Optional[float]], floor: 
 
 
 def _check_models_runnable(models: List[AIModel], prices_table: Dict) -> None:
-    """Refuse models with an UNKNOWN output price or that the catalog does not route."""
+    """Refuse models with an UNKNOWN output price or that the provider does not offer."""
     unknown = [m.value for m in models if prices_table.get(m.value) is None]
     if unknown:
         raise ValueError(f"Output price UNKNOWN for {unknown}; supply output_prices before a live run")
-    blocked = [m.value for m in models if not UnifiedAIInterface.CAPABILITIES[m].routable]
+    blocked = [m.value for m in models if not UnifiedAIInterface.CAPABILITIES[m].available]
     if blocked:
-        raise ValueError(f"Models not routable in the catalog: {blocked}")
+        raise ValueError(f"Models not available from the provider: {blocked}")
+
+
+def _check_interface_routes(interface: UnifiedAIInterface, models: List[AIModel]) -> None:
+    """Refuse an interface that would quietly answer with a different, billed model."""
+    gated = [m.value for m in models if not interface.CAPABILITIES[m].routable]
+    if gated:
+        raise ValueError(f"Enable {gated} on the run's own interface first")
 
 
 def _check_run_allowed(models: List[AIModel], allow_spend: bool, max_usd: float, prices_table: Dict) -> None:
@@ -209,11 +224,13 @@ async def run(
     allow_spend: bool = False,
     max_usd: float = 0.0,
     floor: int = DEFAULT_MAX_TOKENS_FLOOR,
+    effort: str = DEFAULT_EFFORT,
     output_prices: Optional[Dict[str, Optional[float]]] = None,
 ) -> Dict[str, Any]:
     """Call each model on each task once, with no fallback, stopping before the spend cap."""
     prices_table = output_prices if output_prices is not None else OUTPUT_PRICE_PER_1K
     _check_run_allowed(models, allow_spend, max_usd, prices_table)
+    _check_interface_routes(interface, models)
     records: List[Dict[str, Any]] = []
     spent = 0.0
     for model in models:
@@ -228,9 +245,11 @@ async def run(
                 model_preference=model,
                 fallback_chain=[model],  # a failed call must not be retried on another model
                 functions=task.functions,
+                reasoning_effort=effort,
                 context_tag=f"t1_eval_{task_set.version}_{task.id}",
             )
-            record = _record(task, model, await interface.execute_request(request, task.task_type))
+            response = await interface.execute_request(request, task.task_type)
+            record = _record(task, model, response, effort)
             spent += record_cost(record, prices_table) or 0.0
             records.append(record)
     return {"records": records, "spent_usd": round(spent, 6), "stopped_at_cap": False}

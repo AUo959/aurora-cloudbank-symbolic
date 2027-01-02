@@ -12,7 +12,8 @@ from modules.ai_core.claude_integration_hub import ClaudeIntegrationHub
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('model', [AIModel.GPT_6_1_SOL, AIModel.GPT_6_ASTRA])
+@pytest.mark.parametrize('model', [
+    AIModel.GPT_6_1_SOL, AIModel.GPT_6_ASTRA, AIModel.GPT_6_2_SOL, AIModel.GPT_6_3_ASTRA])
 async def test_responses_wire_contract(model):
     requests = []
 
@@ -33,6 +34,7 @@ async def test_responses_wire_contract(model):
 
     interface = UnifiedAIInterface()
     interface._budget = None
+    interface.enable_model(model)
     async with openai.AsyncOpenAI(
         api_key='test-not-a-credential', max_retries=0,
         http_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)),
@@ -88,6 +90,39 @@ def test_openai_client_uses_environment_when_no_explicit_config(monkeypatch):
         assert factory.call_args.kwargs['api_key'] == 'test-environment-value'
         UnifiedAIInterface({'openai_api_key': 'test-explicit-value'})
         assert factory.call_args.kwargs['api_key'] == 'test-explicit-value'
+
+
+def test_anthropic_client_uses_environment_when_no_explicit_config(monkeypatch):
+    monkeypatch.setenv('ANTHROPIC_API_KEY', 'test-environment-value')
+    with patch('anthropic.AsyncAnthropic') as factory:
+        UnifiedAIInterface()
+        assert factory.call_args.kwargs['api_key'] == 'test-environment-value'
+        UnifiedAIInterface({'anthropic_api_key': 'test-explicit-value'})
+        assert factory.call_args.kwargs['api_key'] == 'test-explicit-value'
+
+
+@pytest.mark.asyncio
+async def test_current_versions_are_listed_but_not_routed():
+    interface = UnifiedAIInterface()
+    for model in (AIModel.CLAUDE_OPUS_5_6, AIModel.CLAUDE_SONNET_5_6, AIModel.GPT_6_2_SOL, AIModel.GPT_6_3_ASTRA):
+        assert interface.CAPABILITIES[model].available and not interface.CAPABILITIES[model].enabled
+        assert all(model not in chain for chain in interface.FALLBACK_CHAINS.values())
+        selected = await interface.select_optimal_model(AIRequest(prompt='test', model_preference=model))
+        assert selected is AIModel.GPT_6_1_SOL
+
+
+@pytest.mark.asyncio
+async def test_openai_effort_defaults_to_medium_and_refuses_unknown_values():
+    from types import SimpleNamespace
+    interface = UnifiedAIInterface()
+    interface.openai_client = AsyncMock()
+    create = interface.openai_client.responses.create
+    create.return_value = SimpleNamespace(id='r', status='completed', output=[], output_text='', usage=None)
+    await interface._execute_openai(AIRequest(prompt='test'), AIModel.GPT_6_1_SOL)
+    assert create.await_args.kwargs['reasoning'] == {'effort': 'medium'}
+    with pytest.raises(ValueError, match='effort'):
+        await interface._execute_openai(AIRequest(prompt='test', reasoning_effort='none'), AIModel.GPT_6_2_SOL)
+    assert create.await_count == 1
 
 
 @pytest.mark.asyncio

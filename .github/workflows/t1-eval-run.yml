@@ -1,14 +1,16 @@
 ---
 name: T1 eval run (paid, manual)
 # Runs the T1 model eval harness (modules/ai_core/t1_eval, ORIONCORE #90) once
-# against the live OpenAI API. Every run is billed, so this workflow only runs
-# when someone starts it by hand, and it refuses a cap above $5, which is the
-# owner's approved limit (Travis, 2026-12-27). Raising the limit means editing
-# MAX_ALLOWED_USD below in a reviewed PR.
+# against the live OpenAI and Anthropic APIs. Every run is billed, so this
+# workflow only runs when someone starts it by hand, and it refuses a cap above
+# $5, which is the owner's approved limit (Travis, 2026-12-27). Raising the
+# limit means editing MAX_ALLOWED_USD below in a reviewed PR.
 #
-# Needs the repository secret OPENAI_API_KEY. The harness stops before any call
-# that could push the worst-case spend past the cap, and it never falls back to
-# another model. Nothing here changes routing, the catalog or a default.
+# Needs the repository secret of each provider it calls: OPENAI_API_KEY, and
+# ANTHROPIC_KEY (or ANTHROPIC_API_KEY) for Claude. The harness refuses a run
+# whose key is missing, stops before any call that could push the worst-case
+# spend past the cap, and never falls back to another model. Nothing here
+# changes routing, the catalog or a default.
 on:
   workflow_dispatch:
     inputs:
@@ -19,7 +21,7 @@ on:
       models:
         description: "Space-separated catalog model ids"
         required: true
-        default: "gpt-6.1-sol gpt-6-astra"
+        default: "claude-opus-5-6 claude-sonnet-5-6 gpt-6.2-sol gpt-6.3-astra"
 
 permissions:
   contents: read
@@ -46,10 +48,9 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Check the cap and the key
+      - name: Check the cap
         env:
           REQUESTED_USD: ${{ inputs.max_usd }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           python - <<'PY'
           import os, sys
@@ -59,8 +60,6 @@ jobs:
               sys.exit("max_usd is not a number")
           if not 0 < requested <= float(os.environ["MAX_ALLOWED_USD"]):
               sys.exit(f"max_usd {requested} is outside (0, {os.environ['MAX_ALLOWED_USD']}]")
-          if not os.environ.get("OPENAI_API_KEY"):
-              sys.exit("The OPENAI_API_KEY repository secret is not set")
           print(f"Cap accepted: ${requested:.2f}")
           PY
 
@@ -83,6 +82,7 @@ jobs:
           MODELS: ${{ inputs.models }}
           REQUESTED_USD: ${{ inputs.max_usd }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.ANTHROPIC_KEY }}
         run: |
           args=(); for m in $MODELS; do args+=(--model "$m"); done
           python -m modules.ai_core.t1_eval run "${args[@]}" --allow-spend \

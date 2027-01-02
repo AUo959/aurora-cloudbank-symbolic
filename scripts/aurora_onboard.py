@@ -110,7 +110,7 @@ class AuroraOnboarding:
         self._add_check(
             "simulation_state",
             "pass",
-            f"Readable JSON; last_updated={self.state.get('last_updated', 'not recorded')}",
+            f"Readable historical snapshot (provenance only), last_updated={self.state.get('last_updated', 'not recorded')}",
             ".aurora/SIMULATION_STATE.json",
         )
         self._add_check(
@@ -346,7 +346,7 @@ class AuroraOnboarding:
             "ethics": self.ethics,
             "memory_seed": self.seed,
             "elapsed_seconds": round(elapsed, 3),
-            "next_steps": ["CANON_INDEX.md", ".aurora/SIMULATION_STATE.json", "docs/architecture/"],
+            "next_steps": ["CANON_INDEX.md", ".aurora/SIMULATION_INIT_PROTOCOL.md", "config/l1_runtime_baseline.json"],
         }
 
     def print_completion(self, elapsed: float) -> None:
@@ -360,7 +360,7 @@ class AuroraOnboarding:
         self._print("✅ Onboarding complete. You are now a verified Orion Station crew member.")
         if self.status() == "partial":
             self._print("Non-fatal warnings were recorded; review them before implementation work.")
-        self._print("Next: CANON_INDEX.md | .aurora/SIMULATION_STATE.json | docs/architecture/")
+        self._print("Next: CANON_INDEX.md | .aurora/SIMULATION_INIT_PROTOCOL.md | config/l1_runtime_baseline.json")
 
 
 def build_parser() -> argparse.ArgumentParser:

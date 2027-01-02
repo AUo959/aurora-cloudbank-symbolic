@@ -6818,7 +6818,7 @@
           "L1 Station"
         ],
         "summary": "Get L1 Health",
-        "description": "Return L1 Station layer health derived from the canonical state.",
+        "description": "Report historical snapshot availability and the unbound runtime.",
         "operationId": "get_l1_health_api_aurora_health_l1_get",
         "responses": {
           "200": {
@@ -6840,7 +6840,7 @@
           "L1 Station"
         ],
         "summary": "Get Simulation State",
-        "description": "Return the current canonical simulation state (read-only).",
+        "description": "Return the historical project snapshot (read-only).",
         "operationId": "get_simulation_state_api_aurora_simulation_state_get",
         "responses": {
           "200": {
@@ -6853,7 +6853,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
       }
     },
     "/api/l1-relay-agents/health": {
@@ -14981,6 +14986,26 @@
       },
       "L1HealthResponse": {
         "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": ".aurora/SIMULATION_STATE.json"
+          },
+          "source_authority": {
+            "type": "string",
+            "title": "Source Authority",
+            "default": "historical_project_state"
+          },
+          "genesis_authority": {
+            "type": "boolean",
+            "title": "Genesis Authority",
+            "default": false
+          },
+          "runtime_availability": {
+            "type": "string",
+            "title": "Runtime Availability",
+            "default": "unbound"
+          },
           "layer": {
             "type": "string",
             "title": "Layer",
@@ -14989,7 +15014,7 @@
           "status": {
             "type": "string",
             "title": "Status",
-            "description": "operational when the state file loads, else degraded"
+            "description": "historical when the snapshot loads, else degraded"
           },
           "state_file": {
             "type": "string",
@@ -15029,6 +15054,19 @@
             ],
             "title": "Station Operational Status"
           },
+          "population": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population",
+            "description": "Historical snapshot counts, with terms defined in config/l1_population_model.json"
+          },
           "current_crew": {
             "anyOf": [
               {
@@ -15038,7 +15076,16 @@
                 "type": "null"
               }
             ],
-            "title": "Current Crew"
+            "title": "Current Crew",
+            "description": "Use the historical population.current_human_crew_complement field",
+            "deprecated": true
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
           },
           "crew_capacity": {
             "anyOf": [
@@ -15072,7 +15119,7 @@
           "timestamp"
         ],
         "title": "L1HealthResponse",
-        "description": "L1 Station layer health summary."
+        "description": "Availability of the historical station snapshot."
       },
       "LayerBridgeRequest": {
         "properties": {
@@ -17550,6 +17597,26 @@
       },
       "SimulationStateResponse": {
         "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": ".aurora/SIMULATION_STATE.json"
+          },
+          "source_authority": {
+            "type": "string",
+            "title": "Source Authority",
+            "default": "historical_project_state"
+          },
+          "genesis_authority": {
+            "type": "boolean",
+            "title": "Genesis Authority",
+            "default": false
+          },
+          "runtime_availability": {
+            "type": "string",
+            "title": "Runtime Availability",
+            "default": "unbound"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -17577,7 +17644,7 @@
           "state_file"
         ],
         "title": "SimulationStateResponse",
-        "description": "Wrapper around the canonical simulation state."
+        "description": "Wrapper around the historical project snapshot."
       },
       "SimulationStatus": {
         "properties": {

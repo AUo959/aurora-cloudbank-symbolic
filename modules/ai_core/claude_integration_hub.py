@@ -165,7 +165,7 @@ class ClaudeIntegrationHub:
             dlp_tracking=self.claude_config.dlp_tracking,
             safety_level=self.claude_config.safety_level,
             functions=kwargs.get("functions"),
-            reasoning_effort=kwargs.get("reasoning_effort", "medium"),
+            reasoning_effort=kwargs.get("reasoning_effort"),
         )
 
         try:

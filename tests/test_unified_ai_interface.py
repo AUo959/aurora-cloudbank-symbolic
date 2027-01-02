@@ -205,7 +205,8 @@ class TestUnifiedAIInterface:
             assert interface.CAPABILITIES[model].available is True, (
                 f"{model.value} is verified live and must be selectable"
             )
-            assert interface.CAPABILITIES[model].routable is True
+            is_candidate = model in (AIModel.CLAUDE_OPUS_5_6, AIModel.CLAUDE_SONNET_5_6)
+            assert interface.CAPABILITIES[model].routable is not is_candidate
 
         assert AIModel.CLAUDE_OPUS_5.value == "claude-opus-5"
         assert AIModel.CLAUDE_SONNET_5.value == "claude-sonnet-5"
@@ -920,6 +921,31 @@ class TestAnthropicRequestConstruction:
         assert kwargs["max_tokens"] == 256
         assert kwargs["system"] == "be brief"
         assert kwargs["messages"] == [{"role": "user", "content": "hello"}]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("effort,expected", [(None, None), ("low", {"effort": "low"})])
+    async def test_effort_is_sent_only_when_the_caller_names_one(self, effort, expected) -> None:
+        """An unset effort leaves Claude at the model's own default, as before."""
+        interface = UnifiedAIInterface()
+        interface.anthropic_client = self._mock_client()
+
+        await interface._execute_anthropic(AIRequest(prompt="t", reasoning_effort=effort), AIModel.CLAUDE_OPUS_5_6)
+
+        kwargs = interface.anthropic_client.messages.create.await_args.kwargs
+        assert kwargs.get("output_config") == expected
+
+    @pytest.mark.asyncio
+    async def test_refusal_is_not_reported_as_success(self) -> None:
+        """A safety refusal is an HTTP 200, so only stop_reason shows it."""
+        interface = UnifiedAIInterface()
+        interface.anthropic_client = self._mock_client()
+        interface.anthropic_client.messages.create.return_value.stop_reason = "refusal"
+
+        result = await interface._execute_anthropic(AIRequest(prompt="t"), AIModel.CLAUDE_OPUS_5_6)
+
+        assert result.success is False
+        assert "refusal" in result.error
+        assert result.tokens_used == 18
 
     @pytest.mark.asyncio
     async def test_response_is_mapped_from_the_real_body(self) -> None:

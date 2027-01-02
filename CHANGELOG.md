@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Claude Opus 5.6, Claude Sonnet 5.6, GPT-6.2 Sol and GPT-6.3 Astra are in the model catalog as
+  comparison candidates. Routing is off, so live traffic is unchanged. The T1 eval can score them,
+  and sends every model the same named reasoning effort. See
+  `docs/MODEL_CATALOG_VERIFICATION_2027-01-02.md`.
+- The AI interface reads `ANTHROPIC_API_KEY` from the environment, passes a requested reasoning
+  effort to Claude, and reports a Claude refusal as a failure instead of an empty success.
 - The mesh server can keep its record in Postgres (`MESH_DATABASE_URL`) and run on Vercel as its
   own private project. See `deploy/mesh/README.md`.
 - Crew on the hosted mesh can answer on Vercel Token Pass credit alone (`MESH_TOKEN_PASS_MODEL`, off by

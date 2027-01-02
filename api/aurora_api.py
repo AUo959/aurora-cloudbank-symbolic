@@ -3226,7 +3226,7 @@ try:
         model_config = ConfigDict(extra="forbid")
         prompt: str = Field(..., min_length=1, max_length=32_000)
         model_preference: Optional[AIModel] = None
-        reasoning_effort: str = Field("medium", pattern=r"^(low|medium|high|xhigh|max)$")
+        reasoning_effort: Optional[str] = Field(None, pattern=r"^(low|medium|high|xhigh|max)$")
         task_type: str = Field("general", pattern=r"^[a-z_]{1,40}$")
         max_tokens: int = Field(1024, ge=1, le=8192)
         context_tag: str = Field(
@@ -3276,6 +3276,7 @@ try:
                     "model": model.value,
                     "provider": caps.provider.value,
                     "available": caps.available,
+                    "routable": caps.routable,
                     "context_window": caps.context_window,
                     "max_output_tokens": caps.max_output_tokens,
                     "reasoning_strength": caps.reasoning_strength,

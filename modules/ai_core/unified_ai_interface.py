@@ -40,8 +40,8 @@ class AIProvider(Enum):
 class AIModel(Enum):
     """Supported AI models with version tracking.
 
-    Catalog reconciliation: 2026-12-26 (published provider documentation).
-    Sources and lifecycle notes: docs/MODEL_CATALOG_VERIFICATION_2026-12-26.md.
+    Catalog reconciliation: 2027-01-02 (published provider documentation).
+    Sources and lifecycle notes: docs/MODEL_CATALOG_VERIFICATION_2027-01-02.md.
 
     Identifiers tagged "UNVERIFIED placeholder" below are aspirational and are
     NOT confirmed against the provider's live catalog. They are gated by
@@ -62,11 +62,15 @@ class AIModel(Enum):
     written.
     """
 
-    # Claude family — published catalog checked on 2026-12-26
+    # Claude family — published catalog checked on 2027-01-02
+    CLAUDE_OPUS_5_6 = "claude-opus-5-6"  # Current Opus; comparison candidate (enabled=False)
+    CLAUDE_SONNET_5_6 = "claude-sonnet-5-6"  # Current Sonnet; comparison candidate (enabled=False)
     CLAUDE_OPUS_5 = "claude-opus-5"  # Published catalog: active legacy model
     CLAUDE_SONNET_5 = "claude-sonnet-5"  # Published catalog: active legacy model
 
-    # GPT family — current direct OpenAI models
+    # GPT family — direct OpenAI models
+    GPT_6_3_ASTRA = "gpt-6.3-astra"  # Current Astra; comparison candidate (enabled=False)
+    GPT_6_2_SOL = "gpt-6.2-sol"  # Current Sol; comparison candidate (enabled=False)
     GPT_6_1_SOL = "gpt-6.1-sol"  # Published catalog: 2026-12-20
     GPT_6_ASTRA = "gpt-6-astra"  # Published catalog: 2026-12-19
     GPT_4 = "gpt-4"  # Shut down 2026-10-23; available=False
@@ -74,6 +78,16 @@ class AIModel(Enum):
     GPT_4O = "gpt-4o"  # Legacy identifier; disabled after migration
     GPT_5 = "gpt-5"  # UNVERIFIED placeholder (available=False)
     GPT_5_CODEX = "gpt-5-codex"  # UNVERIFIED placeholder (available=False)
+
+
+# OpenAI models that take a reasoning effort, and the effort sent when the caller names none.
+OPENAI_REASONING_MODELS = frozenset(
+    {AIModel.GPT_6_1_SOL, AIModel.GPT_6_ASTRA, AIModel.GPT_6_2_SOL, AIModel.GPT_6_3_ASTRA}
+)
+OPENAI_DEFAULT_EFFORT = "medium"
+REASONING_EFFORTS = frozenset({"low", "medium", "high", "xhigh", "max"})
+# Chosen only when a caller names them, never as a last resort.
+OPT_IN_MODELS = frozenset({AIModel.GPT_6_ASTRA, AIModel.GPT_6_3_ASTRA})
 
 
 @dataclass
@@ -140,7 +154,8 @@ class AIRequest:
     safety_level: str = "high"
     stream: bool = False
     user_id: str = "anonymous"
-    reasoning_effort: str = "medium"
+    # None keeps each provider path's default: medium for GPT, the model's own for Claude.
+    reasoning_effort: Optional[str] = None
 
 
 @dataclass
@@ -175,6 +190,13 @@ def _anthropic_calls(blocks: List[Any]) -> List[Dict[str, Any]]:
     ]
 
 
+def _check_effort(effort: str) -> str:
+    """Return a supported reasoning effort, or refuse it before a request is billed."""
+    if effort not in REASONING_EFFORTS:
+        raise ValueError("Unsupported reasoning effort")
+    return effort
+
+
 class UnifiedAIInterface:
     """
     Unified interface for multi-model AI interactions
@@ -204,7 +226,7 @@ class UnifiedAIInterface:
             mathematical_strength=10,
             cost_per_1k_tokens=0.005,  # $5 / 1M input tokens
             latency_avg_ms=1200,
-            verified_on="2026-12-26",
+            verified_on="2027-01-02",
             verified_source="pricing-docs",
         ),
         AIModel.CLAUDE_SONNET_5: ModelCapabilities(
@@ -220,7 +242,7 @@ class UnifiedAIInterface:
             mathematical_strength=9,
             cost_per_1k_tokens=0.002,  # $2 / 1M input tokens
             latency_avg_ms=800,
-            verified_on="2026-12-26",
+            verified_on="2027-01-02",
             verified_source="pricing-docs",
         ),
         AIModel.GPT_6_1_SOL: ModelCapabilities(
@@ -249,6 +271,68 @@ class UnifiedAIInterface:
             mathematical_strength=10,
             cost_per_1k_tokens=0.01,  # Standard uncached input; long-context surcharges apply.
             verified_on="2026-12-19",
+            verified_source="pricing-docs",
+        ),
+        AIModel.CLAUDE_OPUS_5_6: ModelCapabilities(
+            model=AIModel.CLAUDE_OPUS_5_6,
+            provider=AIProvider.ANTHROPIC,
+            context_window=1_000_000,
+            max_output_tokens=128_000,
+            supports_function_calling=True,
+            supports_vision=True,
+            supports_code_execution=True,
+            reasoning_strength=10,
+            code_generation_strength=10,
+            mathematical_strength=10,
+            cost_per_1k_tokens=0.004,  # $4 / 1M input tokens
+            enabled=False,  # Comparison candidate; routing waits for the T1 result.
+            verified_on="2027-01-02",
+            verified_source="pricing-docs",
+        ),
+        AIModel.CLAUDE_SONNET_5_6: ModelCapabilities(
+            model=AIModel.CLAUDE_SONNET_5_6,
+            provider=AIProvider.ANTHROPIC,
+            context_window=1_000_000,
+            max_output_tokens=128_000,
+            supports_function_calling=True,
+            supports_vision=True,
+            supports_code_execution=True,
+            reasoning_strength=9,
+            code_generation_strength=9,
+            mathematical_strength=9,
+            cost_per_1k_tokens=0.002,  # $2 / 1M input tokens
+            enabled=False,  # Comparison candidate; routing waits for the T1 result.
+            verified_on="2027-01-02",
+            verified_source="pricing-docs",
+        ),
+        AIModel.GPT_6_2_SOL: ModelCapabilities(
+            model=AIModel.GPT_6_2_SOL,
+            provider=AIProvider.OPENAI,
+            context_window=1_050_000,
+            max_output_tokens=128_000,
+            supports_function_calling=True,
+            supports_vision=True,
+            reasoning_strength=10,
+            code_generation_strength=10,
+            mathematical_strength=10,
+            cost_per_1k_tokens=0.002,  # Standard uncached input; long-context surcharges apply.
+            enabled=False,  # Comparison candidate; routing waits for the T1 result.
+            verified_on="2027-01-02",
+            verified_source="pricing-docs",
+        ),
+        AIModel.GPT_6_3_ASTRA: ModelCapabilities(
+            model=AIModel.GPT_6_3_ASTRA,
+            provider=AIProvider.OPENAI,
+            context_window=1_050_000,
+            max_output_tokens=128_000,
+            supports_function_calling=True,
+            supports_vision=True,
+            reasoning_strength=10,
+            code_generation_strength=10,
+            mathematical_strength=10,
+            cost_per_1k_tokens=0.008,  # Standard uncached input; long-context surcharges apply.
+            enabled=False,  # Comparison candidate; routing waits for the T1 result.
+            verified_on="2027-01-02",
             verified_source="pricing-docs",
         ),
         AIModel.GPT_4: ModelCapabilities(
@@ -384,7 +468,7 @@ class UnifiedAIInterface:
             _MAX_RETRIES = 2
 
             self.anthropic_client = anthropic.AsyncAnthropic(
-                api_key=self.config.get("anthropic_api_key", ""),
+                api_key=self.config.get("anthropic_api_key") or os.environ.get("ANTHROPIC_API_KEY", ""),
                 timeout=_TIMEOUT,
                 max_retries=_MAX_RETRIES,
             )
@@ -458,7 +542,7 @@ class UnifiedAIInterface:
 
         # Astra is opt-in, including when all ordinary defaults are disabled.
         for model, caps in self.CAPABILITIES.items():
-            if caps.routable and model is not AIModel.GPT_6_ASTRA:
+            if caps.routable and model not in OPT_IN_MODELS:
                 return model
 
         raise RuntimeError("No AI models available and enabled")
@@ -628,13 +712,17 @@ class UnifiedAIInterface:
 
         # `temperature` / `top_p` / `top_k` are deliberately not sent.
         # Sampling parameters were removed from the Claude models this
-        # interface can select: claude-opus-5 and claude-sonnet-5 reject a
+        # interface can select: Opus 5, Sonnet 5 and their 5.6 versions reject a
         # request that carries any of them. They are also absent from the
         # anthropic 1.x `messages.create()` signature, so passing them raises
         # TypeError there before a request is even made. `AIRequest.temperature`
         # and `.top_p` remain compatibility fields; reasoning OpenAI models
         # also omit them.
-        extra = {"tools": [_anthropic_tool(func) for func in request.functions]} if request.functions else {}
+        extra: Dict[str, Any] = {}
+        if request.functions:
+            extra["tools"] = [_anthropic_tool(func) for func in request.functions]
+        if request.reasoning_effort is not None:
+            extra["output_config"] = {"effort": _check_effort(request.reasoning_effort)}
         response = await self.anthropic_client.messages.create(
             model=model.value,
             max_tokens=request.max_tokens,
@@ -651,6 +739,9 @@ class UnifiedAIInterface:
             provider=AIProvider.ANTHROPIC,
             tokens_used=response.usage.input_tokens + response.usage.output_tokens,
             latency_ms=latency,
+            # A safety refusal arrives as HTTP 200, so it must not read as an answer.
+            success=response.stop_reason != "refusal",
+            error="Claude declined the request (stop_reason: refusal)" if response.stop_reason == "refusal" else None,
             function_calls=_anthropic_calls(response.content) or None,
             context_tag=request.context_tag,
             metadata={
@@ -681,10 +772,9 @@ class UnifiedAIInterface:
         }
         if request.system_prompt:
             kwargs["instructions"] = request.system_prompt
-        if model in (AIModel.GPT_6_1_SOL, AIModel.GPT_6_ASTRA):
-            if request.reasoning_effort not in {"low", "medium", "high", "xhigh", "max"}:
-                raise ValueError("Unsupported reasoning effort")
-            kwargs["reasoning"] = {"effort": request.reasoning_effort}
+        if model in OPENAI_REASONING_MODELS:
+            effort = OPENAI_DEFAULT_EFFORT if request.reasoning_effort is None else request.reasoning_effort
+            kwargs["reasoning"] = {"effort": _check_effort(effort)}
         if request.functions:
             # Responses uses flat function definitions, unlike Chat Completions.
             kwargs["tools"] = [{"type": "function", "strict": False, **func} for func in request.functions]

@@ -9,16 +9,16 @@ from pathlib import Path
 from typing import List, Optional
 
 from modules.ai_core.t1_eval import harness
-from modules.ai_core.unified_ai_interface import AIModel, AIProvider, UnifiedAIInterface
+from modules.ai_core.unified_ai_interface import REASONING_EFFORTS, AIModel, AIProvider, UnifiedAIInterface
 
 KEY_VARS = {AIProvider.ANTHROPIC: "ANTHROPIC_API_KEY", AIProvider.OPENAI: "OPENAI_API_KEY"}
 
 
 def _models(names: Optional[List[str]]) -> List[AIModel]:
-    """Resolve model ids, defaulting to every routable catalog model."""
+    """Resolve model ids, defaulting to every model the providers offer, routed or not."""
     if names:
         return [AIModel(name) for name in names]
-    return [m for m, caps in UnifiedAIInterface.CAPABILITIES.items() if caps.routable]
+    return [m for m, caps in UnifiedAIInterface.CAPABILITIES.items() if caps.available]
 
 
 def _live_interface(models: List[AIModel]) -> UnifiedAIInterface:
@@ -27,12 +27,10 @@ def _live_interface(models: List[AIModel]) -> UnifiedAIInterface:
     missing = sorted(name for name in needed if not os.environ.get(name))
     if missing:
         raise SystemExit(f"run needs {', '.join(missing)}; without it every call would be scored as a failure")
-    return UnifiedAIInterface(
-        {
-            "anthropic_api_key": os.environ.get("ANTHROPIC_API_KEY", ""),
-            "openai_api_key": os.environ.get("OPENAI_API_KEY"),
-        }
-    )
+    interface = UnifiedAIInterface()
+    for model in models:
+        interface.enable_model(model)  # this instance only; live routing keeps its own table
+    return interface
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -43,6 +41,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", action="append", dest="models", help="catalog model id; repeatable")
     parser.add_argument("--responses", type=Path, help="JSONL responses file (score reads, run writes)")
     parser.add_argument("--floor", type=int, default=harness.DEFAULT_MAX_TOKENS_FLOOR)
+    parser.add_argument("--effort", choices=sorted(REASONING_EFFORTS), default=harness.DEFAULT_EFFORT)
     parser.add_argument("--allow-spend", action="store_true", help="live run only, with the owner's approval")
     parser.add_argument("--max-usd", type=float, default=0.0)
     return parser
@@ -71,6 +70,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 allow_spend=args.allow_spend,
                 max_usd=args.max_usd,
                 floor=args.floor,
+                effort=args.effort,
             )
         )
         harness.write_records(args.responses, result.pop("records"))

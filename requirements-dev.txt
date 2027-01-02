@@ -50,7 +50,7 @@ watchfiles>=1.3.0                   # File watching for auto-reload
 mkdocs>=1.5.0                       # Documentation generator
 mkdocs-material>=9.7.6              # Material theme for MkDocs
 rich>=14.1.0                        # Rich terminal formatting
-Pygments>=2.21.0                    # Syntax highlighting
+Pygments>=2.21.1                    # Syntax highlighting
 markdown-it-py>=4.2.0               # Markdown parser
 
 # ===================================================================

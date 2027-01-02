@@ -60,21 +60,10 @@ Each bot comment type has a unique marker:
 - Clear timestamp for last update
 
 ### 2. Code Quality Analysis
-**File:** `.github/workflows/code-quality.yml`
 
-**Before:**
-- Posted new analysis report each run
-- Cluttered PR with duplicate violation reports
-
-**After:**
-- Updates single quality report comment
-- Shows current violation count and severity
-- Historical data available via edit history
-
-**Benefits:**
-- Single source of truth for code quality
-- Easy to track improvements over time
-- Severity trends visible
+Canonical Python checks run in [CI Check](workflows/aurora-ci-minimal.yml). Codacy and
+SonarCloud report through their GitHub integrations. See the [CI ownership map](../docs/operations/CI_WORKFLOW_MAP.md)
+for the current check and workflow responsibilities.
 
 ### 3. PR Selective Integration
 **File:** `.github/workflows/pr-selective-integration.yml`

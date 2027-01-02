@@ -111,24 +111,12 @@ python src/core/code_quality_issue_creator.py \
   --max-issues 5
 ```
 
-### 3. GitHub Actions Workflow (`.github/workflows/code-quality.yml`)
+### 3. CI and external analysis
 
-Automated CI/CD workflow for code quality analysis.
-
-**Triggers:**
-- Push to `main` or `develop` branches
-- Pull requests to `main` or `develop`
-- Manual workflow dispatch with options
-
-**Jobs:**
-1. **code-quality**: Runs flake8, generates reports, creates issues
-2. **sonarcloud**: Performs SonarCloud analysis (requires token)
-
-**Outputs:**
-- PR comments with analysis summary
-- Uploaded report artifacts
-- GitHub issues for critical violations (on main branch only)
-- Job summary with metrics
+[`aurora-ci-minimal.yml`](../.github/workflows/aurora-ci-minimal.yml) runs canonical Python validation.
+Codacy and SonarCloud publish their own analysis checks. The analyzer and issue creator above
+remain available for explicit reporting. See the [CI ownership map](operations/CI_WORKFLOW_MAP.md)
+for active workflow responsibilities and check names.
 
 ### 4. SonarCloud Configuration (`sonar-project.properties`)
 
@@ -183,13 +171,11 @@ max-line-length = 120
 exclude = deploykit_tmp/*,.venv/*,scripts/deprecated/*
 ```
 
-### Workflow Customization
+### Workflow customization
 
-Edit `.github/workflows/code-quality.yml` to customize:
-- **Paths to analyze**: Modify step arguments
-- **Issue creation threshold**: Change `max_issues` parameter
-- **Analysis frequency**: Modify triggers
-- **Quality gates**: Adjust pass/fail criteria
+Use [.flake8](../.flake8) for local Flake8 rules and the analyzer's CLI options for the
+scope of an explicit report. Check the [CI ownership map](operations/CI_WORKFLOW_MAP.md)
+before changing workflow coverage or check names.
 
 ## Setting Up SonarCloud
 

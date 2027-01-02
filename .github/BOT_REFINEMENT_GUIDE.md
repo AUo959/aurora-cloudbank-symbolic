@@ -148,21 +148,11 @@ Review failed checks and push fixes. CI will re-run automatically.
 <!-- identifier: ci-status -->
 ```
 
-### 4. Code Quality Analysis (`code-quality.yml`)
+### 4. Code Quality Analysis
 
-**When it runs**: Push to main/develop, PRs
-
-**Smart behavior**:
-- ✅ **No violations**: No comment, silent pass
-- ⚠️ **Has violations**: Comment only if severity ≥ high
-- 🎯 **Show only critical/high** violations
-- 📊 **Severity breakdown** for quick assessment
-- 🔄 **Update existing comment**
-
-**Only comments when**:
-- Critical violations exist
-- OR High-severity violations exist
-- OR total violations > threshold
+Canonical Python checks run in [CI Check](workflows/aurora-ci-minimal.yml). Codacy and
+SonarCloud report through their GitHub integrations. See the [CI ownership map](../docs/operations/CI_WORKFLOW_MAP.md)
+for the current check and workflow responsibilities.
 
 ### 5. Auto-Labeling (`auto-labeler.yml`)
 

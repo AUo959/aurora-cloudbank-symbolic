@@ -107,7 +107,7 @@ aurora-cloudbank-symbolic/
 ├── static/                 # Web dashboards and assets
 ├── monitoring/             # Prometheus/Grafana configs
 ├── tools/                  # Development tools (quicksave, PR evaluation, etc.)
-├── .github/workflows/      # CI/CD pipelines (50 workflows)
+├── .github/workflows/      # CI/CD pipelines and operational automation
 └── config/                 # Configuration files
 ```
 
@@ -1287,7 +1287,7 @@ bottlenecks = analyzer.identify_bottlenecks()
 ### CI/CD
 
 - **`.github/workflows/aurora-ci-minimal.yml`**: Core CI pipeline
-- **`.github/workflows/code-quality.yml`**: Quality checks
+- **[CI workflow ownership](docs/operations/CI_WORKFLOW_MAP.md)** lists the current quality checks and reporting tools.
 - **`.github/workflows/dependency-validation.yml`**: Dependency checks
 - **`.github/workflows/pr_evaluation.yml`**: PR evaluation
 

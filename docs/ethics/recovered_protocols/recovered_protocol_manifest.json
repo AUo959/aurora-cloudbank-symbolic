@@ -1,9 +1,9 @@
 {
   "manifest_id": "recovered-ethics-protocols-custody-live",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "status": "custody_fixture",
   "created": "2026-06-22",
-  "updated": "2026-11-23",
+  "updated": "2027-01-02",
   "update_ref": "https://github.com/AUo959/aurora-cloudbank-symbolic/issues/1233",
   "decision_recorded_by": "operator (session 2026-06-22)",
   "decision_ref": "https://github.com/AUo959/aurora-cloudbank-symbolic/issues/1126",
@@ -39,8 +39,8 @@
         "verification_date": "PENDING",
         "reviewer_or_agent_surface": "PENDING",
         "unresolved_blockers": [
-          "Exact source package name and hash not yet verified.",
-          "Internal file path and hash not yet verified.",
+          "Source package not identified. All six candidate packages in the custody retrieval worklist were found and hash-verified on 2027-01-02, but none holds the expected internal file, so none is recorded as the source.",
+          "Internal file mismatch (2027-01-02): Sherlock_Protocol_v1.1.json in ETHICS_LAYER_v2.5-FINAL_BUNDLE.zip and ETHICS_LAYER_v2.5-FINAL_BUNDLE (1).zip is 80 bytes with SHA-256 e53fe1e2..., not the expected 1c40e15f... from ETHICS_LAYER_v2.5_CHECKSUMS.txt. The only other candidate is SHERLOCK_PROTOCOL_v1.json (v1, 1394 bytes, 8c6e685f) in ETHICS_BUNDLE_v2.5-rc_with_Watson.zip, which also does not match. Recorded as found; not corrected.",
           "Protocol-specific schema not yet promoted."
         ],
         "promotion_decision": "pending_custody_verification"
@@ -90,8 +90,8 @@
         "verification_date": "PENDING",
         "reviewer_or_agent_surface": "PENDING",
         "unresolved_blockers": [
-          "Exact source package name and hash not yet verified.",
-          "Internal file path and hash not yet verified.",
+          "Source package not identified. All six candidate packages in the custody retrieval worklist were found and hash-verified on 2027-01-02, but none holds the expected internal file, so none is recorded as the source.",
+          "Internal file mismatch (2027-01-02): Watson_Protocol_v1.json in ETHICS_LAYER_v2.5-FINAL_BUNDLE.zip and ETHICS_LAYER_v2.5-FINAL_BUNDLE (1).zip is 76 bytes with SHA-256 29a1f4ab..., not the expected 434dab79... from ETHICS_LAYER_v2.5_CHECKSUMS.txt. The only other candidate is WATSON_PROTOCOL_v1.json (1401 bytes, d42f29ad) in ETHICS_BUNDLE_v2.5-rc_with_Watson.zip, which also does not match. Recorded as found; not corrected.",
           "Protocol-specific schema not yet promoted."
         ],
         "promotion_decision": "pending_custody_verification"
@@ -137,8 +137,8 @@
         "verification_date": "PENDING",
         "reviewer_or_agent_surface": "PENDING",
         "unresolved_blockers": [
-          "Exact source package name and hash not yet verified.",
-          "Internal file path and hash not yet verified.",
+          "Source package not identified. All six candidate packages in the custody retrieval worklist were found and hash-verified on 2027-01-02, but none holds the expected internal file, so none is recorded as the source.",
+          "Internal file mismatch (2027-01-02): Moriarty_Protocol_v1.json in ETHICS_LAYER_v2.5-FINAL_BUNDLE.zip and ETHICS_LAYER_v2.5-FINAL_BUNDLE (1).zip is 78 bytes with SHA-256 d40f6e71..., not the expected ec05e2c7... from ETHICS_LAYER_v2.5_CHECKSUMS.txt. The only other candidate is MORIARTY_PROTOCOL_v1.json (1998 bytes, 02da50ca, already ruled out) in the rc_with_Watson bundle and MORIARTY_Operational_Pack_v1.zip, which also does not match. Recorded as found; not corrected.",
           "Runtime containment boundaries not yet tested — HARD BLOCK on wiring."
         ],
         "promotion_decision": "pending_custody_verification"
@@ -198,8 +198,8 @@
         "verification_date": "PENDING",
         "reviewer_or_agent_surface": "PENDING",
         "unresolved_blockers": [
-          "Exact source package name and hash not yet verified.",
-          "Internal file path and hash not yet verified.",
+          "Source package not identified. All six candidate packages in the custody retrieval worklist were found and hash-verified on 2027-01-02, but none holds the expected internal file, so none is recorded as the source.",
+          "Internal file mismatch (2027-01-02): Tribunal_Spec_v1.json in ETHICS_LAYER_v2.5-FINAL_BUNDLE.zip and ETHICS_LAYER_v2.5-FINAL_BUNDLE (1).zip is 74 bytes with SHA-256 650532cd..., not the expected b59dafe3... from ETHICS_LAYER_v2.5_CHECKSUMS.txt. The only other candidate is TRIBUNAL_SPEC_v1.json (1386 bytes, a30a52cb) in ETHICS_BUNDLE_v2.5-rc_with_Watson.zip, which also does not match. Recorded as found; not corrected.",
           "Quorum and appeal semantics not yet verified."
         ],
         "promotion_decision": "pending_custody_verification"
@@ -249,7 +249,8 @@
         "reviewer_or_agent_surface": "PENDING",
         "unresolved_blockers": [
           "HARD BLOCK on any wiring decision: the identified archive is hash-verified, but no internal file has been attributed to the standalone SHADOWFAX protocol. Internal file path, hash, and full custody sign-off remain pending.",
-          "ORD-3 lineage and runtime-surface reconciliation are tracked in issue #1361."
+          "ORD-3 lineage and runtime-surface reconciliation are tracked in issue #1361.",
+          "Archive listing (2027-01-02): SRB_SHADOWFAX_Stillness_v1.0.zip holds 11 entries dated 2025-04-09 (Master Knowledge Core v2.2.6b, staff registry, tool and anchor indexes, manifests, continuity seal, safety lock); none is named for SHADOWFAX. The larger variant SRB_SHADOWFAX_Stillness_v1.0 2.zip (08267e4d...) holds the same entries plus one PDF. The only SHADOWFAX-named file found is SHADOWFAX_Activation_Playbook.md (916 bytes) in MORIARTY_Operational_Pack_v1.zip; it is not attributed."
         ],
         "promotion_decision": "pending_custody_verification"
       },

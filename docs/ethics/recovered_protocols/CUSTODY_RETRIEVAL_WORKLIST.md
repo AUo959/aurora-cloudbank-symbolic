@@ -1,7 +1,7 @@
 # Recovered Protocol Custody Retrieval Worklist
 
 **Tracking:** #1233 (ethics documentation follow-ups) and #1361 (SHADOWFAX)  
-**Updated:** 2026-12-22  
+**Updated:** 2027-01-02  
 **Runtime posture:** planning only. Nothing here authorizes wiring.
 
 The custody records in [`recovered_protocol_manifest.json`](recovered_protocol_manifest.json)
@@ -68,6 +68,37 @@ the protocol.
   `reviewer_or_agent_surface`.
 - A mismatch is recorded as a blocker, not silently corrected.
 - Promotion still needs every other gate in the manifest's `wiring_gate`.
+
+## Results, 2027-01-02
+
+A read-only session on the machine that holds the workspace ran the retrieval steps above: hashes and archive listings only, nothing extracted or committed, and `git status` unchanged before and after.
+
+**Packages:** all eight are present, and every size and SHA-256 matches the table above.
+
+**Internal files:** none of the four matches its expected hash, so no custody record is filled and each mismatch is recorded as a blocker in the manifest.
+
+| Protocol | Where found | Bytes | SHA-256 found | Expected |
+| --- | --- | --- | --- | --- |
+| sherlock | `Sherlock_Protocol_v1.1.json` in FINAL_BUNDLE.zip and FINAL_BUNDLE (1).zip | 80 | `e53fe1e27ac5cce5e314fe24daf4a7591dc46c33556bf0898722551f05f6f086` | `1c40e15f…` |
+| watson | `Watson_Protocol_v1.json`, same two bundles | 76 | `29a1f4ab97d954b6967ce4b88bf7283689b6a03791b95c2a816bbe8ee589f6c7` | `434dab79…` |
+| moriarty | `Moriarty_Protocol_v1.json`, same two bundles | 78 | `d40f6e71f5e940e5151f719c1e02692de603fd3f9dce40d115b5e7264b238adf` | `ec05e2c7…` |
+| tribunal | `Tribunal_Spec_v1.json`, same two bundles | 74 | `650532cdb41ebd96e4219b0ae778c8dcf3fa93ea207c777a14fcad847247cebd` | `b59dafe3…` |
+
+The four files are 74 to 80 bytes and may be placeholder stubs; their contents were not read.
+FINAL_BUNDLE_UPDATED.zip and FINAL_BUNDLE_UPDATED_v2.zip hold none of the four (only PDFs, plus an index page in v2).
+
+Uppercase versions elsewhere, also not matching:
+
+| File | Package | Bytes | SHA-256 |
+| --- | --- | --- | --- |
+| `SHERLOCK_PROTOCOL_v1.json` (v1, not v1.1) | rc_with_Watson | 1394 | `8c6e685f90f4c29e45743b230e8691b1b03847b5f6e28d8feeff59ad06176fde` |
+| `WATSON_PROTOCOL_v1.json` | rc_with_Watson | 1401 | `d42f29adee35634cc3aecb65ba6e38b6f5ae58c0e0a853c53b07a8f1a53f1b83` |
+| `MORIARTY_PROTOCOL_v1.json` | rc_with_Watson and MORIARTY_Operational_Pack_v1 | 1998 | `02da50cab457542bc9f071b3792fe0913d7410055ae7a03114ed47a7fb8064e3` (already ruled out above) |
+| `TRIBUNAL_SPEC_v1.json` | rc_with_Watson | 1386 | `a30a52cb23d65eba448eb9ad49aeeee8407121108e3dd57c700ba5c88ec65ca5` |
+
+**SHADOWFAX:** both zips list the same 11 entries, all dated 2025-04-09 03:28: the Master Knowledge Core v2.2.6b (cleaned), `staff_registry_bundle.json`, `tools_and_symbolic_index.json`, the Symbolic Anchor Map v2.2.6 (patched), `manifest_20250406_050305.json`, the ToolRegistry update v2.2.6, the Continuity Seal v2.2.5, and the boot manifest, module manifest, safety lock and readable digital key. The larger variant also holds `Aurora_Framework_Adaptive_Symbolic_Architecture_R.pdf`. No entry is named for SHADOWFAX. The only SHADOWFAX-named file is `SHADOWFAX_Activation_Playbook.md` (916 bytes) in MORIARTY_Operational_Pack_v1.zip, and it is not attributed as the protocol file.
+
+**What this leaves:** the expected internal files listed in `ETHICS_LAYER_v2.5_CHECKSUMS.txt` are not in any known package. Either another package holds them, or the checksum list describes files that were never bundled. Finding that out comes before any custody record can be filled.
 
 ## Other open evidence in #1233
 

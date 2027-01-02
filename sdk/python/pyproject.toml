@@ -31,29 +31,29 @@ classifiers = [
 ]
 
 dependencies = [
-    "httpx>=0.28.0",
+    "httpx>=0.29.0",
     # Ceiling per the selective-bounding policy: pydantic has a breaking
     # major in this project's history (V1->V2) and a V2->V3 step would be
     # breaking again. Other runtime deps here stay unbounded so they do not
     # constrain consumers. See #1417.
-    "pydantic>=2.5.0,<3.0.0",
-    "python-dotenv>=1.0.0",
-    "typing-extensions>=4.8.0",
+    "pydantic>=2.14.4,<3.0.0",
+    "python-dotenv>=1.2.4",
+    "typing-extensions>=4.16.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=7.4.0",
-    "pytest-asyncio>=0.21.0",
-    "pytest-cov>=4.1.0",
-    "mypy>=1.7.0",
-    "ruff>=0.1.0",
-    "black>=23.0.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "mypy>=2.5.0",
+    "ruff>=0.17.8",
+    "black>=26.12.0",
 ]
 docs = [
-    "sphinx>=7.0.0",
-    "sphinx-rtd-theme>=2.0.0",
-    "sphinx-autodoc-typehints>=1.25.0",
+    "sphinx>=9.0.4",
+    "sphinx-rtd-theme>=3.1.1",
+    "sphinx-autodoc-typehints>=3.6.1",
 ]
 
 [project.urls]

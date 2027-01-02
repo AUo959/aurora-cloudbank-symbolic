@@ -225,3 +225,11 @@ def test_metrics_updated_after_load(tmp_path):
     metrics = manager2.get_metrics()
     assert metrics["total_memories"] == 3
     assert metrics["active_memories"] == 3
+
+
+
+@pytest.mark.parametrize("payload", ["[]", '{"memories": null}'])
+def test_load_rejects_invalid_snapshot_structure(tmp_path, payload):
+    path = tmp_path / "memory.json"
+    path.write_text(payload)
+    assert HierarchicalMemoryManager(persist_path=str(path)).active_tier == {}

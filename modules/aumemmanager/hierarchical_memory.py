@@ -466,7 +466,7 @@ class HierarchicalMemoryManager:
         try:
             with open(self._persist_path, "r", encoding="utf-8") as fh:
                 payload = json.load(fh)
-        except (json.JSONDecodeError, OSError) as exc:
+        except (UnicodeDecodeError, json.JSONDecodeError, OSError) as exc:
             logger.warning(
                 "AuMemManager: could not read persist file %s (%s: %s) — starting with empty memory",
                 str(self._persist_path)[:SUMMARY_MAX_LENGTH],
@@ -475,7 +475,10 @@ class HierarchicalMemoryManager:
             )
             return
 
-        memories_raw: List[Dict[str, Any]] = payload.get("memories", [])
+        memories_raw = payload.get("memories", []) if isinstance(payload, dict) else None
+        if not isinstance(memories_raw, list):
+            logger.warning("AuMemManager: invalid snapshot structure")
+            return
         restored = 0
 
         for raw in memories_raw:

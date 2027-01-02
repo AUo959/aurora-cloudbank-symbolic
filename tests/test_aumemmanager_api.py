@@ -81,6 +81,20 @@ def test_memory_metrics_endpoint(client):
 
 @pytest.mark.api
 @pytest.mark.aurora
+def test_create_memory_survives_restart(client, monkeypatch, tmp_path):
+    from modules.aumemmanager import HierarchicalMemoryManager
+    from modules.aumemmanager import api_integration
+
+    path = str(tmp_path / "memory.json")
+    monkeypatch.setattr(api_integration, "memory_manager", HierarchicalMemoryManager(persist_path=path))
+    response = client.post("/memory/create", json=_memory_payload(), headers=_auth_header())
+    assert response.status_code == 200
+    restarted = HierarchicalMemoryManager(persist_path=path)
+    assert response.json()["memory_id"] in restarted.active_tier
+
+
+@pytest.mark.api
+@pytest.mark.aurora
 def test_create_and_retrieve_memory_flow(client):
     # Create
     c_resp = client.post("/memory/create", json=_memory_payload(), headers=_auth_header())

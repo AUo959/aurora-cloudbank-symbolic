@@ -4,6 +4,7 @@ FastAPI endpoints for hierarchical memory management with quantum-symbolic capab
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 import logging
@@ -118,6 +119,7 @@ async def create_memory(payload: MemoryCreateRequest, request: Request):
             cultural_score=payload.cultural_score,
         )
 
+        await run_in_threadpool(memory_manager.save_to_disk)
         return {
             "memory_id": memory_id,
             "status": "created",
@@ -300,6 +302,7 @@ async def batch_process_lifecycle():
     """Process memory lifecycle operations (decay, compression, cleanup)"""
     try:
         results = memory_manager.batch_process_lifecycle()
+        await run_in_threadpool(memory_manager.save_to_disk)
 
         return {
             "status": "completed",
@@ -325,6 +328,7 @@ async def compress_memories(
         results = memory_manager.compress_memories(
             compression_ratio=compression_ratio, importance_threshold=importance_threshold
         )
+        await run_in_threadpool(memory_manager.save_to_disk)
 
         return {
             "status": "completed",

@@ -252,6 +252,27 @@ class TestSubroutineRegistry:
         assert subroutine.total_executions > 0
         assert len(subroutine.executions) > 0
 
+    def test_execution_history_survives_restart(self, tmp_path, monkeypatch):
+        history = tmp_path / "state" / "subroutines.sqlite"
+        monkeypatch.setenv("AURORA_SUBROUTINE_HISTORY_PATH", str(history))
+        first = SubroutineRegistry()
+        peer = SubroutineRegistry()
+        routine = "reality_sim_monitor"
+        assert first.record_execution(routine, {"x": 1}, {"y": 2}, True, 2.0)
+        assert peer.record_execution(routine, {}, {}, False, 3.0, error="private", metadata={"private": True})
+
+        restarted = SubroutineRegistry()
+        subroutine = restarted.get(routine)
+        assert restarted.get_stats()["total_executions"] == 2
+        assert (subroutine.total_executions, subroutine.success_count, subroutine.failure_count) == (2, 1, 1)
+        first_record, second_record = subroutine.executions
+        assert first_record.inputs_hash == first.get(routine).executions[0].inputs_hash
+        assert first_record.execution_id != second_record.execution_id
+        assert second_record.error is None
+        assert second_record.metadata == {}
+        assert restarted.record_execution(routine, {}, {}, True, 1.0)
+        assert len({entry.execution_id for entry in SubroutineRegistry().get(routine).executions}) == 3
+
     def test_search_by_query(self):
         """Test searching subroutines by query"""
         registry = SubroutineRegistry()

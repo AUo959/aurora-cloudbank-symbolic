@@ -277,9 +277,12 @@ class TestMonitoringSystem:
             )
             monitoring.check_agent_behavior(agent_id="test-agent")
 
+            before = monitoring.generate_compliance_report(agent_id="test-agent")["summary"]
             restarted = MonitoringSystem(storage_dir=storage_dir)
-            assert restarted.ethics_engine.get_violations(agent_id="test-agent")
-            assert restarted.drift_detector.get_alerts(agent_id="test-agent")
+            after = restarted.generate_compliance_report(agent_id="test-agent")["summary"]
+            assert before["total_violations"] > 0
+            assert before["total_drift_alerts"] > 0
+            assert after == before
     
     def test_automated_intervention_disabled(self):
         """Test with automated intervention disabled"""

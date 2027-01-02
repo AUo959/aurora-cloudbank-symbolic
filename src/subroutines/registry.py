@@ -11,12 +11,17 @@ Provides versioning, provenance, dependency management, and execution monitoring
 """
 
 from typing import Dict, Any, Optional, List
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime, UTC
 from enum import Enum
 import logging
 import hashlib
 import json
+import os
+from pathlib import Path
+import sqlite3
+from threading import Lock
 
 logger = logging.getLogger(__name__)
 
@@ -185,15 +190,18 @@ class Subroutine:
             metadata=metadata or {}
         )
         
+        self._append_execution(execution)
+
+    def _append_execution(self, execution: SubroutineExecution) -> None:
         self.executions.append(execution)
         self.total_executions += 1
-        
-        if success:
+
+        if execution.success:
             self.success_count += 1
         else:
             self.failure_count += 1
         
-        self.updated_at = datetime.now(UTC).isoformat()
+        self.updated_at = execution.timestamp
 
     @staticmethod
     def _hash_data(data: Dict[str, Any]) -> str:
@@ -210,15 +218,67 @@ class SubroutineRegistry:
     Integrates with DLP tracker for audit trails.
     """
 
-    def __init__(self):
+    def __init__(self, history_path: Optional[Path] = None):
+        """Enable durable trace history with a path or AURORA_SUBROUTINE_HISTORY_PATH."""
+        configured = history_path or os.environ.get("AURORA_SUBROUTINE_HISTORY_PATH")
+        self._history_path = Path(configured).absolute() if configured else None
+        self._execution_lock = Lock()
         self._subroutines: Dict[str, Subroutine] = {}
         self._by_category: Dict[SubroutineCategory, List[str]] = {
             category: [] for category in SubroutineCategory
         }
         self._execution_count = 0
         
+        if self._history_path is not None:
+            self._initialize_history(self._history_path)
+
         # Register built-in subroutines
         self._register_builtin_subroutines()
+
+    def _initialize_history(self, path: Path) -> None:
+        """Open the opt-in SQLite history and read its execution sequence."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(path)) as db, db:
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS executions (
+                    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                    subroutine_id TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    inputs_hash TEXT NOT NULL,
+                    outputs_hash TEXT NOT NULL,
+                    success INTEGER NOT NULL,
+                    duration_ms REAL NOT NULL
+                )
+            """)
+            db.execute("CREATE INDEX IF NOT EXISTS subroutine_history ON executions(subroutine_id, sequence)")
+            self._execution_count = db.execute("SELECT COUNT(*) FROM executions").fetchone()[0]
+
+    def _restore_history(self, subroutine: Subroutine) -> None:
+        if self._history_path is None:
+            return
+        with closing(sqlite3.connect(self._history_path)) as db:
+            rows = db.execute(
+                "SELECT sequence, timestamp, inputs_hash, outputs_hash, success, duration_ms "
+                "FROM executions WHERE subroutine_id = ? ORDER BY sequence",
+                (subroutine.id,),
+            )
+            for sequence, timestamp, inputs_hash, outputs_hash, success, duration in rows:
+                subroutine._append_execution(SubroutineExecution(
+                    f"{subroutine.id}_exec_{sequence}", timestamp, inputs_hash,
+                    outputs_hash, bool(success), duration,
+                ))
+
+    def _record_persistent_execution(self, subroutine: Subroutine, execution: SubroutineExecution) -> None:
+        """Save only the trace fields. Errors and free-form metadata stay in memory."""
+        with closing(sqlite3.connect(self._history_path)) as db, db:
+            cursor = db.execute(
+                "INSERT INTO executions (subroutine_id, timestamp, inputs_hash, outputs_hash, success, duration_ms) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (subroutine.id, execution.timestamp, execution.inputs_hash, execution.outputs_hash,
+                 execution.success, execution.duration_ms),
+            )
+            sequence = cursor.lastrowid
+        execution.execution_id = f"{subroutine.id}_exec_{sequence}"
 
     def _register_builtin_subroutines(self):
         """Register Aurora's built-in subroutines"""
@@ -298,6 +358,7 @@ class SubroutineRegistry:
                 if dep.required:
                     return False
         
+        self._restore_history(subroutine)
         self._subroutines[subroutine.id] = subroutine
         self._by_category[subroutine.category].append(subroutine.id)
         
@@ -365,19 +426,22 @@ class SubroutineRegistry:
             logger.error("Cannot record execution for unknown subroutine: %s", subroutine_id)
             return False
         
-        self._execution_count += 1
-        execution_id = f"{subroutine_id}_exec_{self._execution_count}"
-        
-        subroutine.record_execution(
-            execution_id=execution_id,
-            inputs=inputs,
-            outputs=outputs,
-            success=success,
-            duration_ms=duration_ms,
-            error=error,
-            metadata=metadata
-        )
-        
+        with self._execution_lock:
+            execution = SubroutineExecution(
+                execution_id=f"{subroutine_id}_exec_{self._execution_count + 1}",
+                timestamp=datetime.now(UTC).isoformat(),
+                inputs_hash=subroutine._hash_data(inputs),
+                outputs_hash=subroutine._hash_data(outputs) if success else "",
+                success=success,
+                duration_ms=duration_ms,
+                error=error,
+                metadata=metadata or {},
+            )
+            if self._history_path is not None:
+                self._record_persistent_execution(subroutine, execution)
+            subroutine._append_execution(execution)
+            self._execution_count += 1
+
         logger.info(
             "Recorded execution for '%s': success=%s, duration=%.2fms",
             subroutine_id,

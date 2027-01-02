@@ -411,7 +411,7 @@
       "method": "GET",
       "path": "/api/aurora/health/l1",
       "summary": "Get L1 Health",
-      "description": "Return L1 Station layer health derived from the canonical state.",
+      "description": "Report historical snapshot availability and the unbound runtime.",
       "tags": [
         "L1 Station"
       ],
@@ -430,7 +430,7 @@
       "method": "GET",
       "path": "/api/aurora/simulation/state",
       "summary": "Get Simulation State",
-      "description": "Return the current canonical simulation state (read-only).",
+      "description": "Return the historical project snapshot (read-only).",
       "tags": [
         "L1 Station"
       ],

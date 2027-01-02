@@ -2,7 +2,7 @@ l1_station_endpoints:
   health:
     path: "/api/aurora/health/l1"
     method: "GET"
-    description: "L1 Station layer health status"
+    description: "Historical station snapshot availability and runtime binding status"
   
   crew:
     list: "/api/aurora/crew"

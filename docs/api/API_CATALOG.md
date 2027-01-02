@@ -1342,7 +1342,7 @@ Cryptographically verify the integrity of the entire ledger or a subset
 ### `GET /api/aurora/health/l1`
 
 **Summary:** Get L1 Health
-Return L1 Station layer health derived from the canonical state.
+Report historical snapshot availability and the unbound runtime.
 
 **Responses:**
 
@@ -1354,7 +1354,7 @@ Return L1 Station layer health derived from the canonical state.
 ### `GET /api/aurora/simulation/state`
 
 **Summary:** Get Simulation State
-Return the current canonical simulation state (read-only).
+Return the historical project snapshot (read-only).
 
 **Responses:**
 

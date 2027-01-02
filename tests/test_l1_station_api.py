@@ -32,10 +32,11 @@ def test_l1_health_endpoint():
     data = resp.json()
     case.assertEqual(data["layer"], "L1")
     case.assertIn("timestamp", data)
-    # The canonical state file ships with this PR, so it must load and the
-    # layer must report operational — a broken state-file path is a regression.
     case.assertEqual(data["state_file"], "loaded")
-    case.assertEqual(data["status"], "operational")
+    case.assertEqual(data["status"], "historical")
+    case.assertEqual(data["runtime_availability"], "unbound")
+    case.assertEqual(data["source_authority"], "historical_project_state")
+    case.assertFalse(data["genesis_authority"])
     case.assertIsNotNone(data["simulation_status"])
     case.assertIsNotNone(data["station_name"])
 
@@ -46,9 +47,11 @@ def test_l1_simulation_state_endpoint():
     resp = client.get("/api/aurora/simulation/state", headers=login_headers())
     case.assertEqual(resp.status_code, 200)
     data = resp.json()
-    # The canonical state file ships with this PR, so it must load.
     case.assertEqual(data["state_file"], "loaded")
     case.assertEqual(data["status"], "success")
+    case.assertEqual(data["runtime_availability"], "unbound")
+    case.assertEqual(data["source_authority"], "historical_project_state")
+    case.assertFalse(data["genesis_authority"])
     case.assertIsInstance(data["state"], dict)
     case.assertIn("simulation", data["state"])
 
@@ -64,16 +67,19 @@ def test_l1_state_is_read_only():
 
 @pytest.mark.unit
 @pytest.mark.api
-def test_l1_health_degrades_on_corrupt_state(tmp_path, monkeypatch):
-    """A non-UTF8/corrupt state file degrades to invalid, never 5xx."""
+@pytest.mark.parametrize("content, status", [(b"\xff not UTF-8", "invalid"), (b"[]", "invalid"), (None, "missing")])
+def test_l1_health_degrades_on_unavailable_snapshot(tmp_path, monkeypatch, content, status):
+    """An absent or invalid snapshot leaves the runtime unbound."""
     bad = tmp_path / "SIMULATION_STATE.json"
-    bad.write_bytes(b"\xff\xfe\x00 not-valid-utf8")
+    if content is not None:
+        bad.write_bytes(content)
     monkeypatch.setattr("src.api.l1_station_api._STATE_FILE", bad)
 
     resp = client.get("/api/aurora/health/l1")
     case.assertEqual(resp.status_code, 200)
     data = resp.json()
-    case.assertEqual(data["state_file"], "invalid")
+    case.assertEqual(data["state_file"], status)
+    case.assertEqual(data["runtime_availability"], "unbound")
     case.assertEqual(data["status"], "degraded")
 
 

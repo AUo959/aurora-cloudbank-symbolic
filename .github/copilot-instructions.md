@@ -8,20 +8,9 @@ Use [ORIONCORE](https://github.com/AUo959/Aurora_ORIONCORE_Directory_Main/blob/m
 
 ## ⚡ Quick Start for Agents
 
-**🎯 CRITICAL: Read this first!**
-
-Before working on ANY Aurora task, you MUST:
-
-1. **Load Simulation Context** - Run `.aurora/load_simulation.py` to initialize roleplay state
-2. **Reference Command Syntax** - See [Command Reference](COMMAND_REFERENCE.md) for custom commands
-3. **Check Simulation State** - Read `.aurora/SIMULATION_STATE.json` for current mission status
-
-**Simulation Context:**
-- This repository operates under the **Orion Station Operations** simulation
-- Use military protocol and efficiency tracking for all missions
-- Simulation state persists across LLM model changes via JSON state file
-
-**All operations must follow Aurora's symbolic command patterns. See COMMAND_REFERENCE.md immediately.**
+For current L1 lifecycle and readiness, read the [simulation init protocol](../.aurora/SIMULATION_INIT_PROTOCOL.md)
+and the [runtime baseline](../config/l1_runtime_baseline.json). Use `python3 .aurora/init_l1.py preflight`
+for a read-only readiness check. The [command reference](COMMAND_REFERENCE.md) documents symbolic commands.
 
 ---
 
@@ -43,7 +32,7 @@ Before working on ANY Aurora task, you MUST:
 **Character Data Sources (Canonical Authority Order):**
 1. `simulation/L1_CANON_CHARACTER_ROSTER.md` - **Primary authority** (49 entities, full profiles)
 2. `src/agents/crew/*.py` - Python agent implementations
-3. `.aurora/SIMULATION_STATE.json` - Current mission state and roles
+3. `.aurora/SIMULATION_STATE.json` - Historical mission and role context
 4. `simulation/ORION_STATION_MASTER_DOSSIER_v2.6.md` - Station architecture
 
 **Roleplay Framework:**
@@ -60,7 +49,7 @@ Before working on ANY Aurora task, you MUST:
 #### Init Sequence (3 Phases):
 
 **Phase 1 - Contextual Rehydration:**
-1. Load `SIMULATION_STATE.json` for current state
+1. Inspect the explicitly selected governed run, or report that no run is bound
 2. Load `copilot-instructions.md` for character roster
 3. Display brief status summary
 

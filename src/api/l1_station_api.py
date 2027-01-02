@@ -4,12 +4,12 @@ Aurora CloudBank Symbolic
 
 FastAPI router exposing the read-only L1 (Station / Simulation) layer surface
 described in ``config/l1_endpoints.yaml``. This is the first implemented slice
-of that contract; it is backed by the canonical simulation state in
+of that contract; it exposes the historical project snapshot in
 ``.aurora/SIMULATION_STATE.json``.
 
 API Routes:
 - GET /api/aurora/health/l1        - L1 Station layer health status
-- GET /api/aurora/simulation/state - Current canonical simulation state
+- GET /api/aurora/simulation/state - Historical project snapshot
 
 Read-only by design: these endpoints observe the simulation state and never
 mutate it. Mutating operations (crew activate/deactivate, dispatch) are
@@ -35,7 +35,7 @@ _STATE_FILE = Path(__file__).resolve().parents[2] / ".aurora" / "SIMULATION_STAT
 
 
 def _load_state() -> tuple[Optional[Dict[str, Any]], str]:
-    """Load the canonical simulation state.
+    """Load the historical project snapshot.
 
     Returns a ``(state, status)`` tuple where ``status`` is one of
     ``"loaded"``, ``"missing"`` or ``"invalid"``. The endpoints degrade
@@ -46,7 +46,8 @@ def _load_state() -> tuple[Optional[Dict[str, Any]], str]:
         return None, "missing"
     try:
         with _STATE_FILE.open("r", encoding="utf-8") as fh:
-            return json.load(fh), "loaded"
+            snapshot = json.load(fh)
+        return (snapshot, "loaded") if isinstance(snapshot, dict) else (None, "invalid")
     except (json.JSONDecodeError, UnicodeDecodeError, OSError):
         # UnicodeDecodeError (a ValueError, not an OSError) covers a
         # non-UTF8/corrupt file, so the endpoint degrades to "invalid"
@@ -54,24 +55,33 @@ def _load_state() -> tuple[Optional[Dict[str, Any]], str]:
         return None, "invalid"
 
 
-class L1HealthResponse(BaseModel):
-    """L1 Station layer health summary."""
+class HistoricalStateMetadata(BaseModel):
+    """Source and runtime authority of the compatibility endpoints."""
+
+    source: str = ".aurora/SIMULATION_STATE.json"
+    source_authority: str = "historical_project_state"
+    genesis_authority: bool = False
+    runtime_availability: str = "unbound"
+
+
+class L1HealthResponse(HistoricalStateMetadata):
+    """Availability of the historical station snapshot."""
 
     model_config = ConfigDict(use_enum_values=True)
 
     layer: str = "L1"
     status: str = Field(
-        description="operational when the state file loads, else degraded"
+        description="historical when the snapshot loads, else degraded"
     )
     state_file: str = Field(description="loaded | missing | invalid")
     simulation_status: Optional[str] = None
     station_name: Optional[str] = None
     station_operational_status: Optional[str] = None
     population: Optional[Dict[str, Any]] = Field(
-        default=None, description="Typed counts; terms are defined in config/l1_population_model.json"
+        default=None, description="Historical snapshot counts, with terms defined in config/l1_population_model.json"
     )
     current_crew: Optional[int] = Field(
-        default=None, deprecated=True, description="Use population.current_human_crew_complement"
+        default=None, deprecated=True, description="Use the historical population.current_human_crew_complement field"
     )
     warnings: List[str] = Field(default_factory=list)
     crew_capacity: Optional[int] = None
@@ -79,8 +89,8 @@ class L1HealthResponse(BaseModel):
     timestamp: str
 
 
-class SimulationStateResponse(BaseModel):
-    """Wrapper around the canonical simulation state."""
+class SimulationStateResponse(HistoricalStateMetadata):
+    """Wrapper around the historical project snapshot."""
 
     status: str
     state_file: str
@@ -89,7 +99,7 @@ class SimulationStateResponse(BaseModel):
 
 @router.get("/health/l1", response_model=L1HealthResponse)
 async def get_l1_health() -> L1HealthResponse:
-    """Return L1 Station layer health derived from the canonical state."""
+    """Report historical snapshot availability and the unbound runtime."""
     state, file_status = _load_state()
     now = utc_iso()
 
@@ -105,7 +115,7 @@ async def get_l1_health() -> L1HealthResponse:
     population = state.get("population") or {}
 
     return L1HealthResponse(
-        status="operational",
+        status="historical",
         state_file=file_status,
         simulation_status=simulation.get("status"),
         station_name=station.get("name"),
@@ -129,7 +139,7 @@ async def get_l1_health() -> L1HealthResponse:
     dependencies=[Depends(get_current_active_user)],
 )
 async def get_simulation_state() -> SimulationStateResponse:
-    """Return the current canonical simulation state (read-only)."""
+    """Return the historical project snapshot (read-only)."""
     state, file_status = _load_state()
     return SimulationStateResponse(
         status="success" if state is not None else "unavailable",
